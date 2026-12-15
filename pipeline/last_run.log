@@ -1,32 +1,32 @@
 [build] data di riferimento 2026-12-15
 [fetch] seasonal-api.open-meteo.com ['weekly'] punti=797 lotti=6
   [get] 169 kB in 0.9s
+  [get] 169 kB in 0.9s
+  [get] 169 kB in 0.9s
+  [get] 169 kB in 0.9s
   [get] 169 kB in 0.8s
-  [get] 169 kB in 0.8s
-  [get] 169 kB in 0.8s
-  [get] 169 kB in 0.8s
-  [get] 53 kB in 0.7s
+  [get] 53 kB in 0.8s
 [fetch] seasonal-api.open-meteo.com ['monthly'] punti=797 lotti=6
+  [get] 83 kB in 0.8s
   [get] 83 kB in 0.7s
-  [get] 83 kB in 0.7s
-  [get] 83 kB in 0.7s
-  [get] 83 kB in 0.7s
-  [get] 84 kB in 0.7s
-  [get] 26 kB in 0.6s
+  [get] 83 kB in 0.8s
+  [get] 83 kB in 0.8s
+  [get] 84 kB in 0.8s
+  [get] 26 kB in 0.7s
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=36 lotti=3
   [get] 394 kB in 1.0s
   [get] 384 kB in 1.0s
-  [get] 222 kB in 1.0s
-  [get] 811 kB in 0.8s
-  [get] 809 kB in 0.7s
-  [get] 2703 kB in 1.6s
-  [get] 2718 kB in 1.6s
+  [get] 222 kB in 0.9s
+  [get] 811 kB in 0.9s
+  [get] 809 kB in 0.9s
+  [get] 2703 kB in 1.8s
+  [get] 2718 kB in 1.9s
   [get] 22 kB in 0.4s
 [fetch] seasonal-api.open-meteo.com ['daily', 'start_date'] punti=36 lotti=4
   [get] 362 kB in 1.0s
   [get] 348 kB in 1.0s
   [get] 358 kB in 1.0s
-  [get] 214 kB in 0.9s
+  [get] 214 kB in 1.0s
 [build] intervalli ['14–20 dic', '21–27 dic', '28 dic–3 gen', '4–10 gen', '11–17 gen', '18–24 gen', '25 gen–7 feb', '8–21 feb', '22 feb–7 mar']
 [build] 14–20 dic membri 51 scenari 2 {'A': 0.41, 'B': 0.59} silhouette [0.131, 0.134]
 [build] 21–27 dic membri 51 scenari 2 {'A': 0.76, 'B': 0.24} silhouette [0.176, 0.087]
