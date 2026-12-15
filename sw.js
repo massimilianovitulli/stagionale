@@ -1,5 +1,5 @@
 // Service worker: app shell cached on install, data refreshed network-first (weekly updates), maps cached as viewed.
-const VERSION = 'v2026-12-15';
+const VERSION = 'v2026-12-15b';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -10,7 +10,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.endsWith('data.json')) {
+  if (/\.json$/.test(url.pathname)) {
     e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r; })
       .catch(() => caches.match(e.request)));
     return;
