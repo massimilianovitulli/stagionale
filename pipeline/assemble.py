@@ -192,7 +192,11 @@ def indices(today, D0, NDAY, cpc, prev):
     if q:
         try:
             NUM = re.compile(r'-?\d+(?:\.\d+)?')
-            vals = [float(x) for l in q.splitlines() if l.strip()[:4].isdigit() for x in NUM.findall(l)[1:]]
+            block, started = [], False   # first block only (original data; later blocks are anomalies)
+            for l in q.splitlines():
+                if l.strip()[:4].isdigit(): block.append(l); started = True
+                elif started and l.strip(): break
+            vals = [float(x) for l in block for x in NUM.findall(l)[1:]]
             vals = [x for x in vals if -900 < x < 900]
             v = vals[-1] / 10 if abs(vals[-1]) > 60 else vals[-1]
             o = next((x for x in out if x['n'].startswith('QBO')), None)
@@ -205,18 +209,20 @@ def indices(today, D0, NDAY, cpc, prev):
         try:
             # NOAA PSL OMI: year month day hour PC1 PC2 amplitude; RMM-like phase from (PC2, -PC1)
             ln = [l.split() for l in mj.splitlines() if l.strip()[:4].isdigit()]
-            ln = [[float(x) for x in l] for l in ln if len(l) >= 7]
-            ln = [l for l in ln if abs(l[6]) < 90 and (l[4] or l[5])]
-            pc1, pc2, amp = ln[-1][4], ln[-1][5], ln[-1][6]
+            ln = [[float(x) for x in l] for l in ln if len(l) >= 6]
+            ln = [l for l in ln if abs(l[-1]) < 90 and (l[-3] or l[-2])]
+            last = dt.date(int(ln[-1][0]), int(ln[-1][1]), int(ln[-1][2]))
+            if (D0 - last).days > 20: raise ValueError(f'dati fermi al {last}')
+            pc1, pc2, amp = ln[-1][-3], ln[-1][-2], ln[-1][-1]
             import math
             ph = int((math.atan2(-pc1, pc2) + math.pi) // (math.pi / 4)) % 8 + 1
             o = next((x for x in out if x['n'].startswith('MJO')), None)
             if o is None: o = dict(n='MJO – ampiezza dell\'onda tropicale (meno 1)', u='ampiezza − 1', lim=2, ab=False, pos='onda attiva: può spostare i blocchi', neg='onda debole: effetto trascurabile', w='peso 5% · verso 0'); out.append(o)
             t = np.arange(NDAY); c = (amp - 1) * np.exp(-t / 25)
             o.update(A=r2(c + 0.2 + 0.5 * t / NDAY), B=r2(c - 0.2 - 0.5 * t / NDAY), today=round(amp - 1, 2), auto=True, w=f'fase {ph} · ampiezza {amp:.1f} · peso 5%'.replace('.', ','))
-        except Exception as e: print('MJO non leggibile', e, repr(mj[:150]), repr(mj[-200:]))
+        except Exception as e: print('MJO non leggibile', e)
     # polar vortex from GFS 10 hPa
-    vx = cpc.get('vortex')
+    vx = cpc.get('vortex'); print('vortice GFS: giorni', len(vx or {}))
     if vx:
         try:
             ks = sorted(vx); vals = [vx[k] for k in ks]

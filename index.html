@@ -475,7 +475,7 @@ const PAGES = {
   indici() {
     return `<div class="card"><p class="sub" style="margin:0">Barra: valore di oggi (blu = negativo, rosso = positivo). Grafico: proiezione fino al 15 marzo, con il range colorato tra gli scenari.</p></div>` +
       D.indices.map(d => { const pos = (d.today + d.lim) / (2 * d.lim) * 100;
-        return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="left:${Math.max(12, Math.min(88, pos))}%">oggi ${fmt(d.today)} ${d.u}</span></div>
+        return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="${pos > 50 ? `left:${Math.min(pos, 78)}%;transform:translateX(calc(-100% - 6px))` : `left:${Math.max(pos, 2)}%;transform:translateX(6px)`}">oggi ${fmt(d.today)} ${d.u}</span></div>
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
         ${tchart({ S: { A: d.A, B: d.B }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02 })}${legend(!d.ab)}</div>`; }).join('');
