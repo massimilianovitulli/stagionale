@@ -1,45 +1,41 @@
 [build] data di riferimento 2026-12-15
 [fetch] seasonal-api.open-meteo.com ['weekly'] punti=797 lotti=6
-  [get] 169 kB in 1.1s
-  [get] 169 kB in 1.1s
-  [get] 169 kB in 1.1s
-  [get] 169 kB in 1.1s
-  [get] 169 kB in 1.1s
-  [get] 53 kB in 0.9s
+  [get] 169 kB in 0.7s
+  [get] 169 kB in 0.7s
+  [get] 169 kB in 0.7s
+  [get] 169 kB in 0.7s
+  [get] 169 kB in 0.7s
+  [get] 53 kB in 0.6s
 [fetch] seasonal-api.open-meteo.com ['monthly'] punti=797 lotti=6
-  [get] 83 kB in 0.9s
-  [get] 83 kB in 0.9s
-  [get] 83 kB in 0.9s
-  [get] 83 kB in 0.9s
-  [get] 84 kB in 0.9s
-  [get] 26 kB in 0.8s
+  [get] 83 kB in 0.6s
+  [get] 83 kB in 0.6s
+  [get] 83 kB in 0.6s
+  [get] 83 kB in 0.6s
+  [get] 84 kB in 0.6s
+  [get] 26 kB in 0.5s
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=36 lotti=3
-  [get] 394 kB in 1.2s
-  [get] 384 kB in 1.2s
-  [get] 222 kB in 1.2s
-  [get] 811 kB in 1.3s
-  [get] 809 kB in 1.4s
-  [get] 2703 kB in 2.7s
-  [get] 2718 kB in 2.8s
-  [get] 22 kB in 0.6s
-  [get] 810 kB in 1.2s
-  [get] 2707 kB in 2.8s
-  [get] 69 kB in 0.6s
-  [get] 13 kB in 0.6s
-  [get] 145 kB in 0.8s
-  [get] HTTP 403 dopo 0s: <p>Your access is blocked due to the detection of a potential automated access request. The Bureau of Meteorology website does not support web scraping: if you are trying to access Bureau data through
-  [get] HTTP 403 dopo 0s: <p>Your access is blocked due to the detection of a potential automated access request. The Bureau of Meteorology website does not support web scraping: if you are trying to access Bureau data through
-  [get] HTTP 403 dopo 0s: <p>Your access is blocked due to the detection of a potential automated access request. The Bureau of Meteorology website does not support web scraping: if you are trying to access Bureau data through
-  [get] HTTP 403 dopo 0s: <p>Your access is blocked due to the detection of a potential automated access request. The Bureau of Meteorology website does not support web scraping: if you are trying to access Bureau data through
-CPC mjo non disponibile: download fallito: https://www.bom.gov.au/climate/mjo/graphics/rmm.74toRealtime.txt
-  [get] 55 kB in 0.6s
+  [get] 394 kB in 0.8s
+  [get] 384 kB in 0.8s
+  [get] 222 kB in 0.8s
+  [get] 811 kB in 0.6s
+  [get] 809 kB in 0.5s
+  [get] 2703 kB in 1.2s
+  [get] 2718 kB in 1.2s
+  [get] 22 kB in 0.3s
+  [get] 810 kB in 0.6s
+  [get] 2707 kB in 1.2s
+  [get] 69 kB in 0.3s
+  [get] 13 kB in 0.3s
+  [get] 145 kB in 0.4s
+  [get] 442 kB in 0.5s
+  [get] 55 kB in 0.2s
 [fetch] api.open-meteo.com ['hourly', 'forecast_days'] punti=12 lotti=1
-  [get] 134 kB in 0.3s
+  [get] 134 kB in 0.1s
 [fetch] seasonal-api.open-meteo.com ['daily', 'start_date'] punti=36 lotti=4
-  [get] 362 kB in 1.2s
-  [get] 348 kB in 1.2s
-  [get] 358 kB in 1.2s
-  [get] 214 kB in 1.2s
+  [get] 362 kB in 0.8s
+  [get] 348 kB in 0.8s
+  [get] 358 kB in 0.8s
+  [get] 214 kB in 0.7s
 [build] intervalli ['14–20 dic', '21–27 dic', '28 dic–3 gen', '4–10 gen', '11–17 gen', '18–24 gen', '25 gen–7 feb', '8–21 feb', '22 feb–7 mar']
 [build] 14–20 dic membri 51 scenari 2 {'A': 0.41, 'B': 0.59} silhouette [0.131, 0.134]
 [build] 21–27 dic membri 51 scenari 2 {'A': 0.76, 'B': 0.24} silhouette [0.176, 0.087]
@@ -59,46 +55,17 @@ CPC mjo non disponibile: download fallito: https://www.bom.gov.au/climate/mjo/gr
 [build] intervallo 6 25 gen–7 feb fatto
 [build] intervallo 7 8–21 feb fatto
 [build] intervallo 8 22 feb–7 mar fatto
-tele_index non leggibile could not convert string to float: '-1.88-99.90'
-QBO non leggibile could not convert string to float: '14.57-999.90'
+tele_index non leggibile cannot access local variable 're' where it is not associated with a value
+QBO non leggibile cannot access local variable 're' where it is not associated with a value
+MJO non leggibile list index out of range
 [build] fatto: 9 intervalli
-[mv] norme 1991–2020 da ERA5 (una tantum)
-[fetch] archive-api.open-meteo.com ['start_date', 'end_date'] punti=12 lotti=12
-  [get] 190 kB in 1.7s
-  [get] 190 kB in 1.5s
-  [get] 190 kB in 1.7s
-  [get] 190 kB in 2.0s
-  [get] 191 kB in 1.2s
-  [get] 192 kB in 1.2s
-  [get] 191 kB in 2.6s
-  [get] 192 kB in 1.6s
-  [get] 192 kB in 1.8s
-  [get] 190 kB in 3.2s
-  [get] 192 kB in 1.3s
-  [get] 192 kB in 2.3s
-[fetch] archive-api.open-meteo.com ['start_date', 'end_date'] punti=12 lotti=12
-  [get] 193 kB in 1.2s
-  [get] 193 kB in 1.2s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 193 kB in 1.2s
-  [get] 193 kB in 1.1s
-  [get] 193 kB in 1.2s
-  [get] 193 kB in 1.1s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 193 kB in 1.3s
-  [get] 193 kB in 1.2s
-  [get] 193 kB in 1.1s
-  [get] 193 kB in 1.2s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 193 kB in 1.1s
-  [get] 193 kB in 1.2s
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=12 lotti=1
-  [get] 295 kB in 1.2s
+  [get] 295 kB in 0.8s
 [mv] modello EC46 ok
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=12 lotti=1
-  [get] 179 kB in 1.1s
+  [get] 179 kB in 0.7s
 [mv] modello GEFS ok
 [fetch] seasonal-api.open-meteo.com ['daily', 'start_date'] punti=12 lotti=1
-  [get] 290 kB in 1.2s
+  [get] 290 kB in 0.8s
 [mv] modello SEAS5 ok
 [mv] MV Model scritto: 3 modelli Italia T [1.93, 0.51, 0.52, -0.01, 0.1]
