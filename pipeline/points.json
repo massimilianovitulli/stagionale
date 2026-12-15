@@ -1,0 +1,97 @@
+{
+"Torino": {
+"lon": 7.69,
+"lat": 45.07,
+"elev": 239
+},
+"Milano": {
+"lon": 9.19,
+"lat": 45.46,
+"elev": 120
+},
+"Bolzano": {
+"lon": 11.35,
+"lat": 46.5,
+"elev": 262
+},
+"Cortina d'Ampezzo": {
+"lon": 12.14,
+"lat": 46.54,
+"elev": 1224
+},
+"Bologna": {
+"lon": 11.34,
+"lat": 44.49,
+"elev": 54
+},
+"Firenze": {
+"lon": 11.25,
+"lat": 43.77,
+"elev": 50
+},
+"Roma": {
+"lon": 12.5,
+"lat": 41.9,
+"elev": 20
+},
+"L'Aquila": {
+"lon": 13.4,
+"lat": 42.35,
+"elev": 714
+},
+"Campobasso": {
+"lon": 14.66,
+"lat": 41.56,
+"elev": 701
+},
+"Napoli": {
+"lon": 14.27,
+"lat": 40.85,
+"elev": 17
+},
+"Potenza": {
+"lon": 15.8,
+"lat": 40.64,
+"elev": 819
+},
+"Bari": {
+"lon": 16.87,
+"lat": 41.12,
+"elev": 5
+},
+"Palermo": {
+"lon": 13.36,
+"lat": 38.12,
+"elev": 14
+},
+"Pianura Padana": {
+"lon": 10.5,
+"lat": 45.1,
+"elev": 30
+},
+"Valdarno fiorentino": {
+"lon": 11.25,
+"lat": 43.77,
+"elev": 50
+},
+"Frusinate (Valle del Sacco)": {
+"lon": 13.35,
+"lat": 41.64,
+"elev": 180
+},
+"Valle Umbra e Conca ternana": {
+"lon": 12.6,
+"lat": 42.85,
+"elev": 200
+},
+"Conca aquilana": {
+"lon": 13.4,
+"lat": 42.35,
+"elev": 680
+},
+"Piana di Benevento": {
+"lon": 14.78,
+"lat": 41.13,
+"elev": 140
+}
+}

@@ -1,0 +1,5 @@
+{
+  "maxScenarios": 3,
+  "scenarioOverride": null,
+  "_note": "scenarioOverride: per forzare le probabilita', es. {\"2\": {\"A\": 0.5, \"B\": 0.5}} (indice dell'intervallo, da 0)"
+}

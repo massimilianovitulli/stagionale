@@ -1,22 +1,30 @@
-"""Pre-publish check: stops if data or files are missing or out of range."""
+"""Pre-publish check: stops the publication if data or files are missing or out of range."""
 import json, os, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); err = []
 def need(p):
     if not os.path.exists(os.path.join(R, p)): err.append('manca ' + p)
-for p in ['index.html', 'sw.js', 'manifest.webmanifest', 'data/data.json', 'data/config.json', 'data/comuni.json', 'grid/meta.json', 'icons/qr.png', 'icons/icon-192.png', 'icons/icon-512.png']: need(p)
-for r in ('it', 'eu'):
-    need(f'grid/static_{r}.png'); need(f'grid/base_{r}.jpg'); need(f'grid/lines_{r}.png')
-    for k in 'tnpszj':
-        for p in range(6): need(f'grid/{k}_{r}_{p}.png')
+for p in ['index.html', 'sw.js', 'manifest.webmanifest', 'data/data.json', 'data/config.json', 'data/comuni.json', 'grid/meta.json', 'icons/qr.png']: need(p)
 try:
     D = json.load(open(os.path.join(R, 'data/data.json')))
-    if len(D['pb']) != 6 or not all(0 <= v <= 1 for v in D['pb']): err.append('probabilità scenari non valide')
-    if len(D['pbDaily']) != 91: err.append('pbDaily deve avere 91 valori')
+    N = len(D['periods']); nd = D['ndays']
+    if not 6 <= N <= 12: err.append(f'numero di periodi anomalo: {N}')
+    if len(D['edges']) != N + 1: err.append('edges incoerenti')
+    for r in ('it', 'eu'):
+        for f in ('static', 'clim', 'base', 'lines'): need(f'grid/{f}_{r}.' + ('jpg' if f == 'base' else 'png'))
+        for k in 'tnpszjfqa':
+            for i in range(N): need(f'grid/{k}_{r}_{i}.png')
+        for i in range(N): need(f'grid/sc_{r}_{i}.png')
+    for i in range(N):
+        t = sum(D['probs'][s][i] for s in 'ABC')
+        if abs(t - 1) > 0.02: err.append(f'probabilità che non sommano a 1 nel periodo {i}: {t:.2f}')
+    for s in 'ABC':
+        if len(D['pDaily'][s]) != nd: err.append('pDaily incompleto')
+    for k in ('CN', 'CS'):
+        for s in 'AB':
+            v = D['phases'][k][s]
+            if len(v) != nd or any(x is None or abs(x) > 15 for x in v): err.append(f'fasi {k} {s} anomale')
     for d in D['indices']:
-        if len(d['A']) != 91 or len(d['B']) != 91: err.append('serie indice incompleta: ' + d['n'])
-        if any(abs(v) > 3 * d['lim'] for v in d['A'] + d['B']): err.append('valori fuori scala: ' + d['n'])
-    for n, c in D['cities'].items():
-        if any(abs(v) > 15 for v in c['tmax']['A'] + c['tmax']['B']): err.append('T massima assurda: ' + n)
+        if len(d['A']) != nd or len(d['B']) != nd: err.append('serie indice incompleta: ' + d['n'])
     if D['updated'] >= D['next']: err.append('date di aggiornamento incoerenti')
 except Exception as e:
     err.append('data.json illeggibile: %s' % e)

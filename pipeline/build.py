@@ -1,0 +1,224 @@
+"""Season Weatherz – weekly build: downloads, scenario clustering, 5-km downscaling, grids + data.json for the app."""
+import os, sys, json, math, shutil, datetime as dt, numpy as np
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import core as C
+import fetch as F
+from scipy.stats import norm
+OUT_GRID = os.path.join(ROOT, 'grid'); OUT_DATA = os.path.join(ROOT, 'data')
+CFG = json.load(open(os.path.join(HERE, 'config.json')))
+MESI = ['', 'gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
+def lab(d0, d1):
+    return f'{d0.day}–{d1.day} {MESI[d1.month]}' if d0.month == d1.month else f'{d0.day} {MESI[d0.month]}–{d1.day} {MESI[d1.month]}'
+def log(*a): print('[build]', *a, flush=True)
+
+# ---------------- points ----------------
+def frange(a, b, s): return [round(a + i * s, 3) for i in range(int(round((b - a) / s)) + 1)]
+DENSE = [(x, y) for y in frange(33, 72, 2.5) for x in frange(-25, 45, 2.5)] + [(x, y) for y in frange(36, 47.25, 0.75) for x in frange(6, 19.5, 0.75)]
+CLUS = [(x, y) for y in frange(35, 70, 5) for x in frange(-20, 40, 5)] + [(9.2, 45.5), (11.3, 43.8), (12.5, 41.9), (14.3, 40.9), (16.9, 41.1), (13.4, 38.1), (9.1, 39.2), (13.4, 42.4)]
+IT_CL = [i for i, (x, y) in enumerate(CLUS) if 6 <= x <= 19 and 36 <= y <= 47.5]
+
+VER_PTS = [(7.69, 45.07), (9.19, 45.46), (12.33, 45.44), (11.34, 44.49), (11.25, 43.77), (12.5, 41.9), (14.21, 42.46), (14.27, 40.85), (16.87, 41.12), (15.8, 40.64), (13.36, 38.12), (9.11, 39.22)]
+def norms():
+    p = os.path.join(HERE, 'static', 'norms_tmax.json')
+    if os.path.exists(p): return json.load(open(p))
+    log('calcolo una tantum delle norme 1991–2020 (ERA5) per la verifica')
+    res = F.era5(VER_PTS, '1991-01-01', '2020-12-31')
+    out = []
+    for r in res:
+        t = r['daily']['time']; v = r['daily']['temperature_2m_max']; acc = np.zeros(366); n = np.zeros(366)
+        for d, x in zip(t, v):
+            if x is None: continue
+            k = dt.date.fromisoformat(d).timetuple().tm_yday - 1; acc[k] += x; n[k] += 1
+        m = acc / np.maximum(n, 1); m = np.convolve(np.r_[m[-15:], m, m[:15]], np.ones(31) / 31, 'same')[15:-15]
+        out.append([round(float(x), 2) for x in m])
+    json.dump(out, open(p, 'w')); return out
+def observed_anomaly(a, b):
+    N_ = norms(); res = F.era5(VER_PTS, a.isoformat(), b.isoformat()); an_ = []
+    for r, nm in zip(res, N_):
+        for d, x in zip(r['daily']['time'], r['daily']['temperature_2m_max']):
+            if x is not None: an_.append(x - nm[dt.date.fromisoformat(d).timetuple().tm_yday - 1])
+    return float(np.mean(an_)) if an_ else None
+
+def main():
+    today = dt.date.fromisoformat(os.environ.get('RUN_DATE', dt.date.today().isoformat()))
+    log('data di riferimento', today)
+    # ---------- download ----------
+    an = F.cached(f'anom_{today}.json', lambda: F.anomalies(DENSE))
+    m46 = F.cached(f'ec46_{today}.json', lambda: F.members_ec46(CLUS))
+    ms5 = F.cached(f'seas5_{today}.json', lambda: F.members_seas5(CLUS))
+    cpc = F.cached(f'cpc_{today}.json', F.cpc)
+    # ---------- intervals: 6 weeks + 3 fortnights ----------
+    wt = [dt.date.fromisoformat(t) for t in an['weekly'][0]['weekly']['time']]
+    w0 = max([t for t in wt if t <= today] or [wt[0]])
+    weeks_avail = [t for t in wt if t >= w0][:6]
+    iv = [(t, t + dt.timedelta(days=6), 'w') for t in weeks_avail]
+    s = iv[-1][1] + dt.timedelta(days=1)
+    for k in range(3): iv.append((s + dt.timedelta(days=14 * k), s + dt.timedelta(days=14 * k + 13), 'f'))
+    D0 = iv[0][0]; NDAY = (iv[-1][1] - D0).days + 1
+    labels = [lab(a, b) for a, b, _ in iv]
+    log('intervalli', labels)
+    # ---------- ensemble-mean anomalies at dense points per interval ----------
+    def mean_anom(var, a, b, kind):
+        vals = []
+        for pw, pm in zip(an['weekly'], an['monthly']):
+            if kind == 'w':
+                tt = pw['weekly']['time']; v = pw['weekly'].get(var)
+                x = v[tt.index(a.isoformat())] if a.isoformat() in tt and v else None
+            else:
+                tt = [dt.date.fromisoformat(t) for t in pm['monthly']['time']]; v = pm['monthly'].get(var) or []
+                acc, wsum = 0, 0
+                for d in range((b - a).days + 1):
+                    day = a + dt.timedelta(days=d); key = day.replace(day=1)
+                    if key in tt and v[tt.index(key)] is not None: acc += v[tt.index(key)]; wsum += 1
+                x = acc / wsum if wsum else None
+            vals.append(np.nan if x is None else float(x))
+        return np.array(vals)
+    # ---------- member deviations at cluster points ----------
+    def member_block(src, a, b, var):
+        """returns array [members, points] of interval-mean values (absolute)."""
+        res = []
+        for p in src:
+            d = p['daily']; tt = [dt.date.fromisoformat(t) for t in d['time']]
+            idx = [i for i, t in enumerate(tt) if a <= t <= b]
+            keys = sorted(k for k in d if k.startswith(var))
+            row = [np.nanmean([d[k][i] if d[k][i] is not None else np.nan for i in idx]) if idx else np.nan for k in keys]
+            res.append(row)
+        L = min(len(r) for r in res); return np.array([r[:L] for r in res], dtype=float).T
+    tvar = lambda src: 'temperature_2m_mean' if any('temperature_2m_mean' in k for k in src[0]['daily']) else 'temperature_2m_max'
+    has_p = lambda src: any(k.startswith('pressure_msl_mean') for k in src[0]['daily'])
+    def kmeans(X, k, it=60, seeds=12):
+        best = None; rng = np.random.default_rng(0)
+        for s_ in range(seeds):
+            c = X[rng.choice(len(X), k, replace=False)]
+            for _ in range(it):
+                lab_ = np.argmin(((X[:, None] - c[None]) ** 2).sum(-1), 1)
+                c = np.array([X[lab_ == j].mean(0) if (lab_ == j).any() else c[j] for j in range(k)])
+            sse = ((X - c[lab_]) ** 2).sum()
+            if best is None or sse < best[0]: best = (sse, lab_, c)
+        return best[1]
+    def silhouette(X, lab_):
+        D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(-1)); s_ = []
+        for i in range(len(X)):
+            same = lab_ == lab_[i]; a_ = D[i, same].sum() / max(same.sum() - 1, 1)
+            b_ = min(D[i, lab_ == j].mean() for j in set(lab_) if j != lab_[i])
+            s_.append((b_ - a_) / max(a_, b_))
+        return float(np.mean(s_))
+    SC = []   # per interval: dict(probs, devT[s, pts], devP[s, pts], memT_it[m])
+    for a, b, kind in iv:
+        src = m46 if kind == 'w' and (a - today).days < 33 else ms5
+        T = member_block(src, a, b, tvar(src))
+        P = member_block(src, a, b, 'pressure_msl_mean') if has_p(src) else None
+        ok = ~np.isnan(T).any(1)
+        if P is not None: ok &= ~np.isnan(P).any(1)
+        T = T[ok]; P = P[ok] if P is not None else None
+        dT = T - T.mean(0); dP = (P - P.mean(0)) if P is not None else np.zeros_like(dT)
+        X = np.c_[dT / (dT.std() + 1e-6), 0.7 * dP / (dP.std() + 1e-6)]
+        w_it = np.zeros(dT.shape[1]); w_it[IT_CL] = 1
+        l2 = kmeans(X, 2); l3 = kmeans(X, 3)
+        s2, s3 = silhouette(X, l2), silhouette(X, l3)
+        use3 = CFG.get('maxScenarios', 3) >= 3 and min(np.bincount(l3, minlength=3)) >= 0.15 * len(X) and s3 >= s2 and s3 > 0.08
+        labs = l3 if use3 else l2; k = 3 if use3 else 2
+        itT = np.array([dT[labs == j][:, IT_CL].mean() for j in range(k)])
+        order = list(np.argsort(-itT))   # warmest first
+        names = ['A', 'B'] if k == 2 else ['A', 'C', 'B']
+        res = {'n': len(X), 'k': k, 'sil': [round(s2, 3), round(s3, 3)]}
+        for nm, j in zip(names, order):
+            res[nm] = dict(p=float((labs == j).mean()), dT=dT[labs == j].mean(0), dP=dP[labs == j].mean(0))
+        itm = dT[:, IT_CL].mean(1); res['itdev'] = itm
+        SC.append(res)
+        log(lab(a, b), 'membri', len(X), 'scenari', k, {nm: round(res[nm]['p'], 2) for nm in names}, 'silhouette', res['sil'])
+    # optional manual override from config (probabilities per interval)
+    ov = CFG.get('scenarioOverride')
+    if ov:
+        for i, s_ in enumerate(SC):
+            if str(i) in ov: [s_[k_].__setitem__('p', v) for k_, v in ov[str(i)].items() if k_ in s_]
+    # ---------- fields ----------
+    dx, dy = zip(*DENSE); cx, cy = zip(*CLUS)
+    os.makedirs(OUT_GRID, exist_ok=True)
+    stats = {'areas': {}, 'iv': []}
+    it = C.LAND & (C.ELEV < 1000)
+    MASK = {'CN': it & (C.LA >= 42.3) & (C.LO <= 14.5), 'CS': it & (C.LA < 42.3) & (C.LO >= 12.4),
+            'Nord': it & (C.LA >= 44.0) & (C.LO >= 6.6) & (C.LO <= 14.0), 'Centro': it & (C.LA >= 41.6) & (C.LA < 44.0) & (C.LO >= 9.9) & (C.LO <= 16.0),
+            'Sud': it & (C.LA < 41.6) & (C.LA >= 37.9) & (C.LO >= 13.6) & (C.LO <= 18.6),
+            'Isole': it & (((C.LO >= 8.1) & (C.LO <= 9.9) & (C.LA >= 38.8) & (C.LA <= 41.3)) | ((C.LO >= 12.3) & (C.LO <= 15.7) & (C.LA >= 36.6) & (C.LA <= 38.3)))}
+    REGS = {'Nord-Ovest': (6.6, 10.2, 44.0, 46.3), 'Nord-Est': (10.2, 13.9, 44.4, 46.6), 'Centro tirrenico': (10.0, 13.6, 41.2, 44.0), 'Centro adriatico': (12.8, 15.2, 41.7, 44.0),
+            'Sud': (13.9, 18.6, 38.0, 41.7), 'Sicilia': (12.3, 15.7, 36.6, 38.3), 'Sardegna': (8.1, 9.9, 38.8, 41.3)}
+    RMASK = {n: C.LAND & (C.ELEV < 500) & (C.LO >= a) & (C.LO <= b) & (C.LA >= c) & (C.LA <= d) for n, (a, b, c, d) in REGS.items()}
+    MNT = {'Alpi': (6.6, 13.8, 45.5, 47.2), 'Appennino settentrionale': (9.2, 12.4, 43.6, 44.6), 'Appennino centrale': (12.5, 14.6, 41.6, 43.2), 'Appennino meridionale': (14.6, 16.6, 39.3, 41.4)}
+    MMASK = {n: C.LAND & (C.ELEV > 200) & (C.LO >= a) & (C.LO <= b) & (C.LA >= c) & (C.LA <= d) for n, (a, b, c, d) in MNT.items()}
+    SEA = {'Mar Ligure': (7.8, 10.2, 43.3, 44.3), 'Alto Adriatico': (12.3, 14.2, 44.2, 45.6), 'Medio e basso Adriatico': (14.0, 18.5, 40.6, 43.8), 'Tirreno': (10.0, 15.0, 38.6, 42.4)}
+    SMASK = {n: ~C.LAND & (C.LO >= a) & (C.LO <= b) & (C.LA >= c) & (C.LA <= d) for n, (a, b, c, d) in SEA.items()}
+    POINTS = json.load(open(os.path.join(HERE, 'points.json')))
+    pstats = {n: [] for n in POINTS}
+    slead = []
+    for i, ((a, b, kind), sc) in enumerate(zip(iv, SC)):
+        days = (b - a).days + 1; mid = a + dt.timedelta(days=days // 2)
+        coff = C.clim_offset(mid.timetuple().tm_yday)
+        lead = (mid - today).days; slead.append(round(0.45 + 0.85 * min(lead, 80) / 80, 2))
+        Tm = C.interp_points(dx, dy, mean_anom('temperature_2m_anomaly', a, b, kind))
+        Pm = C.interp_points(dx, dy, mean_anom('precipitation_anomaly', a, b, kind))
+        Mm = C.interp_points(dx, dy, mean_anom('pressure_msl_anomaly', a, b, kind))
+        # precipitation anomaly from Open-Meteo is in mm (weekly sum) -> convert to % of climatology
+        clim_mm = C.PJAN_OR * days / 30.5
+        Ppct = np.clip(100 * Pm / np.maximum(clim_mm, 5), -95, 250)
+        names = [n for n in ('A', 'B', 'C') if n in sc]
+        F_ = {}
+        for nm in names:
+            dT = C.interp_points(cx, cy, sc[nm]['dT']); dP = C.interp_points(cx, cy, sc[nm]['dP'])
+            t_ls = Tm + dT; msl = Mm + dP
+            p_ls = np.clip(Ppct - 6.0 * dP, -95, 250)
+            z = 8.0 * msl + 2.5 * t_ls
+            F_[nm] = C.downscale(t_ls, p_ls, z, days, coff, slead[-1], nm)
+        if 'C' not in F_: F_['C'] = F_['B']
+        for k_, key in C.KEYS.items():
+            for r in C.REG:
+                im = np.dstack([C.enc(C.crop(F_[n][key], r), k_) for n in ('A', 'B', 'C')])
+                Image.fromarray(im, 'RGB').save(os.path.join(OUT_GRID, f'{k_}_{r}_{i}.png'), optimize=True)
+        for r in C.REG:
+            sc_ = C.enc(C.crop(F_['A']['sclim'], r), 's')
+            Image.fromarray(np.dstack([sc_, sc_, sc_]), 'RGB').save(os.path.join(OUT_GRID, f'sc_{r}_{i}.png'), optimize=True)
+        P_ = {n: sc[n]['p'] for n in names}
+        rec = {'probs': {n: P_[n] / sum(P_.values()) for n in P_}, 'days': days, 'coff': coff}
+        for n in names:
+            f = F_[n]
+            rec[n] = dict(areas={k_: float(f['tmax'][m].mean()) for k_, m in MASK.items()},
+                          reg={k_: dict(tmean=float(f['tmean'][m].mean()), p=float(f['panom'][m].mean()), z=float(f['z'][m].mean()), snow=float(f['snow'][m].mean()), fog=float(f['fog'][m].mean()), stag=float(f['stag'][m].mean())) for k_, m in RMASK.items()},
+                          mnt={k_: float(np.median(f['snowlevel'][m])) for k_, m in MMASK.items()},
+                          mnt0={k_: float(np.median(np.clip((C.TSL[m] + coff - 0.8) / 0.0055 - 500, 0, 3500))) for k_, m in MMASK.items()},
+                          sea={k_: dict(u=float(f['u'][m].mean()), v=float(f['v'][m].mean()), sp=float(np.hypot(f['u'][m], f['v'][m]).mean())) for k_, m in SMASK.items()},
+                          jet={'Europa': float(f['uj'][(C.LO >= -10) & (C.LO <= 30) & (C.LA >= 40) & (C.LA <= 60)].mean()), 'Italia': float(f['uj'][(C.LO >= 6) & (C.LO <= 19) & (C.LA >= 37) & (C.LA <= 47)].mean())})
+        stats['iv'].append(rec)
+        for pn, pv in POINTS.items():
+            yy, xx = C.cell(pv['lat'], pv['lon'])
+            pstats[pn].append({n: dict(tmax=float(F_[n]['tmax'][yy, xx]), tmin=float(F_[n]['tmin'][yy, xx]), tmean=float(F_[n]['tmean'][yy, xx]), fog=float(F_[n]['fog'][yy, xx]),
+                                       z=float(F_[n]['z'][yy, xx])) for n in names})
+        log('intervallo', i, labels[i], 'fatto')
+    # ---------- static layers ----------
+    for r in C.REG:
+        tj = C.crop(C.TSL, r); Image.fromarray(np.dstack([C.enc(tj + 0 * tj, 'c')] * 3), 'RGB').save(os.path.join(OUT_GRID, f'clim_{r}.png'), optimize=True)
+    for r in C.REG:
+        p = os.path.join(OUT_GRID, f'static_{r}.png')
+        if not os.path.exists(p):
+            land = C.crop(C.LAND.astype(float), r); el = C.crop(np.clip(C.ELEV, 0, 4080), r)
+            Image.fromarray(np.dstack([(land > 0.5).astype(np.uint8) * 255, np.round(el / 16).astype(np.uint8), np.zeros_like(el, dtype=np.uint8)]), 'RGB').save(p, optimize=True)
+    # ---------- data.json ----------
+    import assemble
+    prev = json.load(open(os.path.join(OUT_DATA, 'data.json'))) if os.path.exists(os.path.join(OUT_DATA, 'data.json')) else None
+    CFG2 = dict(CFG); CFG2['_obs_fn'] = lambda a, b: observed_anomaly(a, b)
+    D = assemble.make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, prev, CFG2)
+    D['coffDaily'] = [round(C.clim_offset((D0 + dt.timedelta(days=k)).timetuple().tm_yday), 2) for k in range(NDAY)]
+    if prev: shutil.copy(os.path.join(OUT_DATA, 'data.json'), os.path.join(OUT_DATA, 'prev.json'))
+    json.dump(D, open(os.path.join(OUT_DATA, 'data.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    meta = json.load(open(os.path.join(OUT_GRID, 'meta.json')))
+    meta['enc'] = C.ENC; meta['slead'] = slead; meta['n'] = len(iv); meta['labels'] = labels
+    meta['scales'].update({
+        'f': dict(lev=[0, 0.5, 1, 2, 3, 4, 5, 7, 10, 15], col=['#f7f4ea', '#ece6d2', '#ddd5bb', '#c9c0a4', '#b3aa90', '#9a927b', '#807966', '#655f51', '#4a463c'], label='Giorni con nebbia o forte inversione nel periodo', land=True),
+        'q': dict(lev=[0, 200, 400, 600, 800, 1000, 1200, 1500, 1800, 2200, 2600, 3500], col=['#3b0f70', '#5a2a8c', '#6d4ea6', '#7f72bf', '#8f95d3', '#a3b5e1', '#bcd2ec', '#d6e6f3', '#eaf2f8', '#f6f9fb', '#ffffff'], label='Quota neve media durante le precipitazioni (m) · viola = neve fino a quote basse', land=True),
+        'a': dict(lev=[0, 0.2, 0.35, 0.5, 0.65, 0.8, 1.01], col=['#e5f5e0', '#c7e9c0', '#fdd49e', '#fdae6b', '#e6550d', '#a63603'], label='Rischio di ristagno dell\'aria (accumulo di inquinanti): verde basso, marrone alto', land=True)})
+    json.dump(meta, open(os.path.join(OUT_GRID, 'meta.json'), 'w'), ensure_ascii=False)
+    log('fatto:', len(iv), 'intervalli')
+
+if __name__ == '__main__':
+    main()

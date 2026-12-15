@@ -1,0 +1,208 @@
+"""Season Weatherz – builds data.json from the processed fields."""
+import datetime as dt, numpy as np, io, csv
+from scipy.stats import norm
+SCN = ('A', 'B', 'C')
+MM = {'Torino': ([3, 2, 4, 8.5], 2617), 'Milano': ([3.5, 2.5, 4.5, 9], 2404), 'Bolzano': ([1.5, 0.5, 3, 8], 2791), 'Bologna': ([3.5, 2.5, 4.5, 9], 2259),
+      'Firenze': ([6.5, 6, 7.5, 10.5], 1821), "L'Aquila": ([3.5, 2.5, 3.5, 6.5], 2514), 'Roma': ([9, 8, 8.5, 11.5], 1415), 'Campobasso': ([4.5, 3.5, 4, 7], 2346),
+      'Potenza': ([4, 3, 3.5, 6], 2472), 'Napoli': ([10.5, 9.5, 10, 12.5], 1034), 'Bari': ([10, 9, 9.5, 12], 1185), 'Palermo': ([13, 12, 12, 13.5], 751),
+      "Cortina d'Ampezzo": ([-2.5, -3.5, -2.5, 1], 4000)}
+DTR = {'Roma': 9, 'Bari': 7, 'Firenze': 9, "Cortina d'Ampezzo": 10}
+FOGBASE = {'Pianura Padana': 7.0, 'Valdarno fiorentino': 3.0, 'Frusinate (Valle del Sacco)': 4.5, 'Valle Umbra e Conca ternana': 4.0, 'Conca aquilana': 3.0, 'Piana di Benevento': 3.5}
+r2 = lambda a, k=2: [None if v is None or (isinstance(v, float) and np.isnan(v)) else round(float(v), k) for v in a]
+
+def make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, prev, CFG):
+    CFG = dict(CFG)
+    N = len(iv); edges = [(a - D0).days for a, b, k in iv] + [NDAY]
+    mids = [(edges[i] + edges[i + 1] - 1) / 2 for i in range(N)]
+    T = np.arange(NDAY)
+    prob = {s: [float(SC[i][s]['p']) if s in SC[i] else 0.0 for i in range(N)] for s in SCN}
+    daily = lambda vals: np.interp(T, mids, vals)
+    pD = {s: daily(prob[s]) for s in SCN}
+    tot = sum(pD.values()); pD = {s: pD[s] / tot for s in SCN}
+    def scen(i, s): return s if s in stats['iv'][i] else 'B'
+    def series(fn):  # per scenario daily curve from per-interval values
+        return {s: r2(daily([fn(i, scen(i, s)) for i in range(N)])) for s in SCN}
+    D = {'updated': today.isoformat(), 'next': (today + dt.timedelta(days=7)).isoformat(), 'd0': D0.isoformat(), 'ndays': NDAY,
+         'periods': labels, 'kinds': [k for a, b, k in iv], 'edges': edges, 'probs': {s: r2(prob[s], 3) for s in SCN},
+         'pDaily': {s: r2(pD[s], 3) for s in SCN}, 'hasC': any(prob['C'][i] > 0 for i in range(N)),
+         'scenarios': {'A': {'name': 'Mite', 'desc': 'Il gruppo di membri più caldo: correnti atlantiche o anticiclone dal sud-ovest'},
+                       'B': {'name': 'Freddo', 'desc': 'Il gruppo di membri più freddo: blocco al nord e aria fredda verso l\'Italia'},
+                       'C': {'name': 'Intermedio', 'desc': 'Gruppo intermedio, spesso anticiclone sull\'Europa centrale con inversioni e nebbie'}},
+         'slead': slead}
+    # phases
+    D['phases'] = {'CN': series(lambda i, s: stats['iv'][i][s]['areas']['CN']), 'CS': series(lambda i, s: stats['iv'][i][s]['areas']['CS'])}
+    D['jet'] = {k: series(lambda i, s, k=k: stats['iv'][i][s]['jet'][k]) for k in ('Europa', 'Italia')}
+    # weeks (12) for weekly charts
+    weeks = []
+    for i, (a, b, k) in enumerate(iv):
+        n = 1 if k == 'w' else 2
+        for j in range(n): weeks.append((i, a + dt.timedelta(days=7 * j)))
+    MESI = ['', 'gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
+    D['weeks'] = [f'{d.day} {MESI[d.month]}' for i, d in weeks]; D['weekDays'] = [(d - D0).days + 3 for i, d in weeks]
+    cold, warm = [], []
+    for i, d in weeks:
+        st = stats['iv'][i]; xbar = sum(st['probs'][s] * 0.5 * (st[s]['areas']['CN'] + st[s]['areas']['CS']) for s in st['probs'])
+        m = xbar + SC[i]['itdev']; thr = 1.0 if iv[i][2] == 'w' else 0.7
+        cold.append(int(round(100 * np.mean(m < -2.0 * thr)))); warm.append(int(round(100 * np.mean(m > 2.5 * thr))))
+    D['cold'], D['warm'] = cold, warm
+    # cities: frost, ice, hdd
+    cities = {}
+    for n, (mm, gg) in MM.items():
+        if n not in pstats: continue
+        dd = [D0 + dt.timedelta(days=int(t)) for t in T]
+        # monthly means at mid-month -> daily climatology
+        def clim(d):
+            xs = [dt.date(d.year if d.month != 12 else d.year, 12, 15), dt.date(d.year + (1 if d.month == 12 else 0), 1, 15), dt.date(d.year + (1 if d.month == 12 else 0), 2, 14), dt.date(d.year + (1 if d.month == 12 else 0), 3, 15)]
+            return float(np.interp((d - xs[0]).days, [(x - xs[0]).days for x in xs], mm))
+        cl = np.array([clim(d) for d in dd])
+        ia = np.searchsorted(edges, T, side='right') - 1
+        def an(key, s): return np.array([pstats[n][i][scen(i, s) if scen(i, s) in pstats[n][i] else 'A'][key] for i in ia])
+        o = {'lon': POINTS[n]['lon'], 'lat': POINTS[n]['lat'], 'elev': POINTS[n]['elev']}
+        for key, half, nm in (('tmin', -1, 'frost'), ('tmax', 1, 'ice')):
+            c = cl + half * DTR.get(n, 8) / 2
+            o[nm] = {'N': int(round(norm.cdf((0 - c) / 3.0).sum()))}
+            for s in SCN: o[nm][s] = int(round(norm.cdf((0 - (c + an(key, s))) / 3.0).sum()))
+        if gg < 4000:
+            H = lambda x: np.cumsum(np.maximum(0, 20 - (cl + x)))
+            o['hdd'] = {'N': r2(H(0 * cl), 0), 'gg': gg}
+            for s in SCN: o['hdd'][s] = r2(H(an('tmean', s)), 0)
+        cities[n] = o
+    D['cities'] = cities; D['gasPrice'] = (prev or {}).get('gasPrice', 1.79)
+    # snow line, risk, wind, fog, uncertainty
+    sv = lambda i, s: stats['iv'][i][scen(i, s)]
+    D['snowline'] = {m: {**{s: [round(sv(i, s)['mnt'][m]) for i in range(N)] for s in SCN}, 'N': [round(stats['iv'][i]['A']['mnt0'][m]) for i in range(N)]} for m in stats['iv'][0]['A']['mnt']}
+    sig = lambda x: 1 / (1 + np.exp(-x))
+    fog_base = {'Nord-Ovest': 1.0, 'Nord-Est': 1.0, 'Centro tirrenico': 0.55, 'Centro adriatico': 0.35, 'Sud': 0.3, 'Sicilia': 0.1, 'Sardegna': 0.15}
+    def rv(kind, reg, i):
+        v = 0
+        for s, p in stats['iv'][i]['probs'].items():
+            r = stats['iv'][i][s]['reg'][reg]
+            if kind == 'freddo': x = sig((-r['tmean'] - 1.0) / 0.5)
+            elif kind == 'neve': x = np.clip(r['snow'] / (12 * stats['iv'][i]['days'] / 15), 0, 1) * sig((-r['tmean'] - 0.3) / 0.5)
+            elif kind == 'pioggia': x = sig((r['p'] - 30) / 9)
+            elif kind == 'smog': x = r['stag']
+            else: x = 0.8 * fog_base[reg] * sig((r['z'] - 10) / 8)
+            v += p * x
+        return int(np.digitize(v, [0.15, 0.3, 0.5]))
+    regs = list(stats['iv'][0]['A']['reg'])
+    D['risk'] = {k: {r: [rv(k, r, i) for i, d in weeks] for r in regs} for k in ('freddo', 'neve', 'pioggia', 'nebbia', 'smog')}
+    def dirname(u, v):
+        ang = (np.degrees(np.arctan2(-u, -v)) + 360) % 360
+        return ['Tramontana', 'Grecale/Bora', 'Levante', 'Scirocco', 'Ostro', 'Libeccio', 'Ponente', 'Maestrale'][int(((ang + 22.5) % 360) // 45)]
+    D['wind'] = {}
+    for sea in stats['iv'][0]['A']['sea']:
+        lv = []
+        for i, d in weeks:
+            r = sum(p * np.clip((stats['iv'][i][s]['sea'][sea]['sp'] - 2) / 6, 0, 1) for s, p in stats['iv'][i]['probs'].items())
+            lv.append(0 if r < 0.25 else 1 if r < 0.45 else 2)
+        mid = N // 2; a_, b_ = stats['iv'][mid]['A']['sea'][sea], stats['iv'][mid][scen(mid, 'B')]['sea'][sea]
+        D['wind'][sea] = {'lv': lv, 'dirA': dirname(a_['u'], a_['v']), 'dirB': dirname(b_['u'], b_['v'])}
+    D['fog'] = {}
+    for n, base in FOGBASE.items():
+        o = {s: [round(pstats[n][i][scen(i, s) if scen(i, s) in pstats[n][i] else 'A']['fog'], 1) for i in range(N)] for s in SCN}
+        o['N'] = [round(base * stats['iv'][i]['days'] / 15 * (1.0 if iv[i][0].month in (12, 1) else 0.8 if iv[i][0].month == 2 else 0.5), 1) for i in range(N)]
+        D['fog'][n] = o
+    D['uncert'] = {}
+    for a in ('Nord', 'Centro', 'Sud', 'Isole'):
+        u = []
+        for i in range(N):
+            st = stats['iv'][i]; xs = {s: st[s]['areas'][a] for s in st['probs']}; xb = sum(st['probs'][s] * xs[s] for s in xs)
+            u.append(round(float(np.sqrt(sum(st['probs'][s] * (xs[s] - xb) ** 2 for s in xs) + slead[i] ** 2)), 2))
+        D['uncert'][a] = u
+    # indices: AO/NAO from NOAA CPC GEFS; others carried from previous week
+    D['indices'] = indices(today, D0, NDAY, cpc, prev)
+    D['nh'] = next(({'A': d['A'], 'B': d['B']} for d in D['indices'] if d['n'].startswith('AO')), None)
+    shift = lambda arr: carry(arr, (D0 - dt.date.fromisoformat(prev.get('d0', '2026-12-15'))).days if prev else 0, NDAY)
+    D['strat'] = {k: shift(v) for k, v in (prev or {}).get('strat', {}).items()}
+    D['weights'] = {'periods': labels, 'sources': [
+        {'n': 'ECMWF EC46 (ensemble, 50 membri)', 'col': '#1b4f8a', 'w': [90 if k == 'w' else 0 for a, b, k in iv]},
+        {'n': 'ECMWF SEAS5 (stagionale)', 'col': '#2a9d8f', 'w': [0 if k == 'w' else 85 for a, b, k in iv]},
+        {'n': 'Indici NOAA CPC e climatologia', 'col': '#9a9a9a', 'w': [10 if k == 'w' else 15 for a, b, k in iv]}],
+        'rel': [[('Alta' if s_ < 0.6 else 'Medio-alta' if s_ < 0.8 else 'Media' if s_ < 1.0 else 'Bassa' if s_ < 1.2 else 'Molto bassa'), round(1.3 - s_, 2)] for s_ in slead]}
+    D['outlooks'] = (prev or {}).get('outlooks', [])
+    D['verif'] = verif(prev, today, iv, stats, CFG.get('_obs_fn', lambda a, b: None))
+    D['credits'] = ('ECMWF EC46 e SEAS5 tramite Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indici AO, NAO, ENSO) · CAMS (qualità dell\'aria) · '
+                    'ERA5 (verifica) · orografia NOAA ETOPO 2022 · cartografia Natural Earth · comuni ISTAT')
+    D['maps'] = {'kinds': {'t': 'T massima', 'n': 'T minima', 'p': 'Precipitazioni', 's': 'Neve', 'q': 'Quota neve', 'f': 'Nebbia', 'a': 'Ristagno aria', 'z': 'Pressione', 'j': 'Getto', 'u': 'Incertezza'}}
+    return D
+
+def carry(arr, shift, n):
+    if not arr: return arr
+    a = list(arr)[max(shift, 0):]
+    return (a + [a[-1]] * n)[:n] if a else [arr[-1]] * n
+
+def parse_csv(txt):
+    return list(csv.DictReader(io.StringIO(txt))) if txt else []
+
+def indices(today, D0, NDAY, cpc, prev):
+    out = []
+    old = {d['n']: d for d in (prev or {}).get('indices', [])}
+    sh = (D0 - dt.date.fromisoformat(prev.get('d0', '2026-12-15'))).days if prev else 0
+    def from_gefs(name, key_obs, key_fc, lim, meta):
+        o = dict(meta); fc = parse_csv(cpc.get(key_fc)); ob = parse_csv(cpc.get(key_obs))
+        today_v = None
+        if ob:
+            v = [float(r[list(r)[-1]]) for r in ob[-7:] if r[list(r)[-1]] not in ('', 'nan')]
+            today_v = float(np.mean(v)) if v else None
+        if fc:
+            vcol = [c for c in fc[0] if c.endswith('index')][0]
+            last_init = max(r['time'] for r in fc if r['lead'] == '0')
+            rows = [r for r in fc if r['time'] >= last_init or r.get('valid_time', '') >= last_init]
+            by = {}
+            for r in rows:
+                if r['time'] < last_init: continue
+                vd = dt.date.fromisoformat(r.get('valid_time') or r['time']); k = (vd - D0).days
+                if 0 <= k < NDAY: by.setdefault(k, []).append(float(r[vcol]))
+            if by:
+                ks = sorted(by); hi = [np.percentile(by[k], 75) for k in ks]; lo = [np.percentile(by[k], 25) for k in ks]
+                kmax = ks[-1]
+                tail = np.arange(kmax + 1, NDAY)
+                A = np.interp(np.arange(NDAY), ks + list(tail), hi + list(hi[-1] * np.exp(-(tail - kmax) / 25.0)))
+                B = np.interp(np.arange(NDAY), ks + list(tail), lo + list(lo[-1] * np.exp(-(tail - kmax) / 25.0)))
+                spread = np.clip((np.arange(NDAY) - kmax) / 30.0, 0, 1)
+                o['A'] = r2(A + spread * 0.6 * lim / 3); o['B'] = r2(B - spread * 0.6 * lim / 3)
+                o['today'] = round(today_v if today_v is not None else (A[0] + B[0]) / 2, 2); o['auto'] = True
+                return o
+        p = old.get(meta['n'])
+        if p: o.update(A=carry(p['A'], sh, NDAY), B=carry(p['B'], sh, NDAY), today=p['today'], auto=False)
+        return o
+    out.append(from_gefs('NAO', 'nao_obs', 'nao_fc', 3, dict(n='NAO – Oscillazione Nord Atlantica', u='dev. std', lim=3, ab=True, pos='Atlantico attivo, Italia mite', neg='blocchi, freddo e perturbazioni verso il Mediterraneo', w='peso 18% · verso −0,6')))
+    out.append(from_gefs('AO', 'ao_obs', 'ao_fc', 4, dict(n='AO – Oscillazione Artica', u='dev. std', lim=4, ab=True, pos='freddo chiuso al polo', neg='aria artica verso le medie latitudini', w='insieme al vortice: peso 14% · verso −0,6')))
+    # ENSO from ONI
+    oni = cpc.get('oni'); onival = None
+    if oni:
+        rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
+        if rows: onival = float(rows[-1][3])
+    for n, p in old.items():
+        if n.startswith('NAO') or n.startswith('AO'): continue
+        o = dict(p); o['A'] = carry(p['A'], sh, NDAY); o['B'] = carry(p['B'], sh, NDAY); o['auto'] = False
+        if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
+        out.append(o)
+    return [o for o in out if 'A' in o]
+
+def grade(err):
+    e = abs(err); return 10 if e < 0.5 else 8 if e < 1 else 6 if e < 1.5 else 4 if e < 2.5 else 2
+
+def verif(prev, today, iv, stats, obs_fn):
+    v = (prev or {}).get('verif', {}) or {}
+    hist = [h for h in v.get('history', []) if isinstance(h, dict)]
+    pend = {p['start']: p for p in v.get('pending', []) if isinstance(p, dict)}
+    # new forecasts for weeks that have not started yet (shortest lead wins)
+    for i, (a, b, k) in enumerate(iv):
+        if k != 'w' or a <= today: continue
+        st = stats['iv'][i]; xs = {s: np.mean([st[s]['areas'][r] for r in ('Nord', 'Centro', 'Sud', 'Isole')]) for s in st['probs']}
+        fc = sum(st['probs'][s] * xs[s] for s in xs)
+        pend[a.isoformat()] = {'start': a.isoformat(), 'end': b.isoformat(), 'fc': round(float(fc), 2), 'lo': round(float(min(xs.values())), 2), 'hi': round(float(max(xs.values())), 2), 'issued': today.isoformat()}
+    done = {h['start'] for h in hist}
+    for k_, p in sorted(pend.items()):
+        end = dt.date.fromisoformat(p['end'])
+        if end <= today - dt.timedelta(days=5) and k_ not in done:
+            try:
+                ob = obs_fn(dt.date.fromisoformat(p['start']), end)
+                if ob is not None:
+                    hist.append(dict(p, obs=round(ob, 2), grade=grade(p['fc'] - ob)))
+            except Exception as e:
+                print('verifica non disponibile per', k_, e)
+    done = {h['start'] for h in hist}
+    pend = [p for k_, p in sorted(pend.items()) if k_ not in done and dt.date.fromisoformat(p['end']) > today - dt.timedelta(days=40)]
+    return {'history': hist[-20:], 'pending': pend}

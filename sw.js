@@ -1,5 +1,5 @@
 // Service worker: app shell cached on install, data refreshed network-first (weekly updates), maps cached as viewed.
-const VERSION = 'v2026-12-15b';
+const VERSION = 'v2026-12-15c';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -19,3 +19,22 @@ self.addEventListener('fetch', e => {
     const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r;
   })));
 });
+
+// ---- notifications: weekly update and big scenario changes (Android periodic sync; also checked on message) ----
+const META = 'sw-meta';
+async function getMeta() { const c = await caches.open(META); const r = await c.match('meta'); return r ? r.json() : {}; }
+async function setMeta(m) { const c = await caches.open(META); await c.put('meta', new Response(JSON.stringify(m))); }
+async function checkUpdate() {
+  const m = await getMeta(); if (!m.on) return;
+  try {
+    const d = await fetch('./data/data.json', { cache: 'no-store' }).then(r => r.json());
+    if (d.updated && d.updated !== m.seen) {
+      const pb = (d.probs && d.probs.B) || [], old = m.pb || [], big = pb.slice(0, 4).some((v, i) => old[i] != null && Math.abs(v - old[i]) >= 0.15);
+      await self.registration.showNotification('Season Weatherz', { body: big ? `Lo scenario freddo è cambiato molto: ora al ${Math.round(pb[1] * 100)}% tra due settimane.` : 'È uscito l\'aggiornamento settimanale delle proiezioni.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'update' });
+      m.seen = d.updated; m.pb = pb; await setMeta(m);
+    }
+  } catch (e) {}
+}
+self.addEventListener('periodicsync', e => { if (e.tag === 'sw-update') e.waitUntil(checkUpdate()); });
+self.addEventListener('message', e => { if (e.data && e.data.type === 'notify') e.waitUntil(getMeta().then(m => setMeta(Object.assign(m, { on: e.data.on }, e.data.seen ? { seen: e.data.seen, pb: e.data.pb } : {})))); });
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.openWindow('./index.html#cambiato')); });

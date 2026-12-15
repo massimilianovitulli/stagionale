@@ -122,21 +122,33 @@ const fmt0 = v => Math.round(v).toLocaleString('it-IT');
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let D = null;
-let sel = store.get('scen', { auto: true, A: true, B: true, C: false });
-const TICKS = [[0, '15 dic'], [17, '1 gen'], [31, '15 gen'], [48, '1 feb'], [62, '15 feb'], [76, '1 mar'], [90, '15 mar']];
+let sel = Object.assign({ auto: true, A: true, B: true, C: true }, store.get('scen2', {}));
 const BR2 = ['#173f78', '#2f6fb5', '#79aad6', '#e9eef2', '#f2b29b', '#d6503d', '#8e1420'];
 
-// ---------- scenario weights ----------
-function weights(i) { // i = day index 0..90
-  const pb = D.pbDaily[i];
-  let wa = sel.A ? (sel.auto ? 1 - pb : 1) : 0, wb = sel.B ? (sel.auto ? pb : 1) : 0;
-  if (!sel.auto && sel.A && sel.B) { wa = 1 - pb; wb = pb; }
-  const s = wa + wb || 1; return [wa / s, wb / s];
+// ---------- scenario weights (A mite, B freddo, C intermedio) ----------
+const SC3 = ['A', 'B', 'C'];
+const ND = () => D.ndays || D.pDaily.A.length;
+const NP = () => D.periods.length;
+function weights(i) { // i = day index
+  i = Math.max(0, Math.min(ND() - 1, i)); const o = {};
+  for (const s of SC3) { const p = (D.pDaily[s] || [])[i] || 0, on = sel[s] && (s !== 'C' || D.hasC); o[s] = on ? (sel.auto ? p : (p > 0 ? 1 : 0)) : 0; }
+  if (!sel.auto) for (const s of SC3) if (o[s]) o[s] = (D.pDaily[s] || [])[i] || 0.001;
+  const t = o.A + o.B + o.C; if (!t) { o.A = 1; return o; } for (const s of SC3) o[s] /= t; return o;
 }
-function mean(A, B) { return A.map((a, i) => { const [wa, wb] = weights(i); return wa * a + wb * B[i]; }); }
-function wSeason() { let a = 0, b = 0; for (let i = 0; i <= 90; i++) { const [x, y] = weights(i); a += x; b += y; } return [a / 91, b / 91]; }
-function cumMean(A, B) { let m = 0; return A.map((a, i) => { if (i === 0) { m = 0; return 0; } const [wa, wb] = weights(i); m += wa * (a - A[i - 1]) + wb * (B[i] - B[i - 1]); return m; }); }
-function pPer(k) { const mid = Math.round((D.edges[k] + D.edges[k + 1]) / 2); return weights(Math.min(mid, 90)); }
+const has = (S, s) => S && S[s] && S[s].length;
+function mean(S) { return S.A.map((_, i) => { const w = weights(i); let m = 0, t = 0; for (const s of SC3) if (has(S, s) && w[s]) { m += w[s] * S[s][i]; t += w[s]; } return t ? m / t : S.A[i]; }); }
+function wSeason() { const o = { A: 0, B: 0, C: 0 }; for (let i = 0; i < ND(); i++) { const w = weights(i); for (const s of SC3) o[s] += w[s] / ND(); } return o; }
+function cumMean(S) { let m = 0; return S.A.map((_, i) => { if (i === 0) return 0; const w = weights(i); let d = 0, t = 0; for (const s of SC3) if (has(S, s) && w[s]) { d += w[s] * (S[s][i] - S[s][i - 1]); t += w[s]; } m += t ? d / t : 0; return m; }); }
+function pPer(k) { return weights(Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2)); }
+function shown(S) { return SC3.filter(s => has(S, s) && sel[s] && (s !== 'C' || D.hasC)); }
+const SCOL = { A: 'var(--A)', B: 'var(--B)', C: 'var(--C)' };
+const pctTxt = w => SC3.filter(s => w[s] > 0.005).map(s => `${s} ${Math.round(w[s] * 100)}%`).join(' · ');
+function ticks() {
+  const d0 = new Date(D.d0 + 'T00:00:00'), out = [[0, d0.getDate() + ' ' + MES[d0.getMonth()]]];
+  for (let i = 5; i < ND() - 4; i++) { const d = new Date(d0); d.setDate(d.getDate() + i); if (d.getDate() === 1 || d.getDate() === 15) out.push([i, d.getDate() + ' ' + MES[d.getMonth()]]); }
+  return out;
+}
+const MES = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
 // ---------- SVG time chart with coloured range ----------
 let gid = 0;
@@ -146,58 +158,56 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
   return out;
 }
-function tchart({ A, B, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false }) {
-  const W = 340, l = 34, r = 6, t = 8, b = 20, n = A.length;
+function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false }) {
+  const W = 340, l = 34, r = 6, t = 8, b = 20, n = S.A.length;
   const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
-  const id = 'g' + (++gid);
-  const M = single ? A : mean(A, B);
-  const showA = single || sel.A, showB = !single && sel.B;
-  const e = i => (eps + 0.08 * i / 90) * lim;
-  let lo, hi;
-  if (single) { lo = A.map((v, i) => v - e(i)); hi = A.map((v, i) => v + e(i)); }
-  else if (showA && showB) { lo = A.map((v, i) => Math.min(v, B[i]) - e(i)); hi = A.map((v, i) => Math.max(v, B[i]) + e(i)); }
-  else { const S = showA ? A : B; lo = S.map((v, i) => v - 2 * e(i)); hi = S.map((v, i) => v + 2 * e(i)); }
-  const poly = hi.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).concat(lo.map((v, i) => [i, v]).reverse().map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join(' ');
-  const line = (S, extraAttr) => `<polyline fill="none" points="${S.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" ${extraAttr}/>`;
+  const id = 'g' + (++gid), on = single ? ['A'] : shown(S), M = single ? S.A : mean(S);
+  const e = i => (eps + 0.08 * i / Math.max(n, 1)) * lim * (on.length < 2 ? 2 : 1);
+  const lo = S.A.map((_, i) => Math.min(...on.map(s => S[s][i])) - e(i)), hi = S.A.map((_, i) => Math.max(...on.map(s => S[s][i])) + e(i));
+  const P = (arr, k) => `${x(k).toFixed(1)},${y(arr).toFixed(1)}`;
+  const poly = hi.map((v, i) => P(v, i)).concat(lo.map((v, i) => [i, v]).reverse().map(([i, v]) => P(v, i))).join(' ');
+  const line = (A, attr) => `<polyline fill="none" points="${A.map((v, i) => P(v, i)).join(' ')}" ${attr}/>`;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y(lim)}" x2="0" y2="${y(-lim)}">`;
   BR2.slice().reverse().forEach((c, k) => s += `<stop offset="${k / 6}" stop-color="${c}"/>`);
   s += `</linearGradient><clipPath id="c${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
-  TICKS.forEach(([d, lab], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : k === 6 ? 'end' : 'middle'}" fill="#677284">${lab}</text>`; });
+  const TK = ticks(); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; });
   niceTicks(ylo, yhi).forEach(v => s += `<text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#333'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−').replace('.', ',')}</text>`);
   s += `<g clip-path="url(#c${id})"><polygon points="${poly}" fill="url(#${id})" opacity=".92"/>`;
   s += line(hi, 'stroke="#8d8d8d" stroke-width=".5"') + line(lo, 'stroke="#8d8d8d" stroke-width=".5"');
   s += `<line x1="${l}" x2="${W - r}" y1="${y(0)}" y2="${y(0)}" stroke="#444" stroke-width="1"/>`;
   extra.forEach(ex => s += line(ex.S, ex.attr));
-  if (!single) { if (showA) s += line(A, 'stroke="var(--A)" stroke-width="1.3" stroke-dasharray="4 3"'); if (showB) s += line(B, 'stroke="var(--B)" stroke-width="1.3" stroke-dasharray="4 3"'); }
+  if (!single) on.forEach(k => s += line(S[k], `stroke="${SCOL[k]}" stroke-width="1.3" stroke-dasharray="4 3"`));
   s += line(M, 'stroke="#111" stroke-width="2.2"') + '</g>';
   if (unit) s += `<text x="2" y="${t + 2}" font-size="9" fill="#677284" transform="rotate(-90 2 ${t + 2})" text-anchor="end" dy="8">${unit}</text>`;
   if (top) s += `<text x="${W - r - 2}" y="${t + 10}" font-size="9" text-anchor="end" fill="#b2182b">${top}</text>`;
   if (bottom) s += `<text x="${W - r - 2}" y="${H - b - 4}" font-size="9" text-anchor="end" fill="#2166ac">${bottom}</text>`;
-  regChart(id, { A, B, M, W, H, l, r, t, b, n, unit: unit && unit.length < 6 ? ' ' + unit : '', single, dec: lim >= 20 ? 0 : 1 });
+  regChart(id, { S, on, M, W, H, l, r, t, b, n, unit: unit && unit.length < 6 ? ' ' + unit : '', single, dec: lim >= 20 ? 0 : 1 });
   return `<div class="chart" data-cid="${id}">` + s + '</svg></div>';
 }
 const legend = (single) => single ? `<div class="legend"><span><i class="m"></i>valore centrale</span><span>area colorata = forbice di incertezza</span></div>` :
-  `<div class="legend">${sel.A ? '<span><i style="border-color:var(--A)"></i>Scenario A</span>' : ''}${sel.B ? '<span><i style="border-color:var(--B)"></i>Scenario B</span>' : ''}<span><i class="m"></i>media pesata</span><span>area colorata = forbice A–B</span></div>`;
+  `<div class="legend">${sel.A ? '<span><i style="border-color:var(--A)"></i>Scenario A</span>' : ''}${sel.B ? '<span><i style="border-color:var(--B)"></i>Scenario B</span>' : ''}${sel.C && D.hasC ? '<span><i style="border-color:var(--C)"></i>Scenario C</span>' : ''}<span><i class="m"></i>media pesata</span><span>area colorata = forbice tra gli scenari</span></div>`;
 
 // ---------- scenario probability chart ----------
 function scenChart() {
-  const W = 340, H = 120, l = 30, r = 6, t = 6, b = 20, n = 91;
-  const x = i => l + i / 90 * (W - l - r), y = v => t + (1 - v) * (H - t - b);
-  const pa = D.pbDaily.map(p => 1 - p);
-  const top = pa.map((v, i) => `${x(i)},${y(v)}`).join(' ');
-  let s = `<svg viewBox="0 0 ${W} ${H}"><polygon points="${x(0)},${y(0)} ${top} ${x(90)},${y(0)}" fill="var(--A)" opacity=".9"/>`;
-  s += `<polygon points="${x(0)},${y(1)} ${pa.map((v, i) => `${x(i)},${y(v)}`).join(' ')} ${x(90)},${y(1)}" fill="var(--B)" opacity=".9"/>`;
-  D.periods.forEach((p, k) => { const d = Math.round((D.edges[k] + D.edges[k + 1]) / 2), a = pa[Math.min(d, 90)];
-    s += `<text x="${x(d)}" y="${y(a / 2) + 3}" font-size="9.5" fill="#fff" font-weight="700" text-anchor="middle">A ${Math.round(a * 100)}%</text>`;
-    if (1 - a > 0.15) s += `<text x="${x(d)}" y="${y(a + (1 - a) / 2) + 3}" font-size="9.5" fill="#fff" font-weight="700" text-anchor="middle">B ${Math.round((1 - a) * 100)}%</text>`; });
+  const W = 340, H = 130, l = 30, r = 6, t = 6, b = 20, n = ND();
+  const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (1 - v) * (H - t - b);
+  const pA = D.pDaily.A, pB = D.pDaily.B;
+  const band = (lo, hi, col) => `<polygon points="${lo.map((v, i) => `${x(i)},${y(v)}`).join(' ')} ${hi.map((v, i) => [i, v]).reverse().map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}" fill="${col}" opacity=".9"/>`;
+  const z = pA.map(() => 0), a = pA, ab = pA.map((v, i) => v + (D.pDaily.C ? D.pDaily.C[i] : 0)), one = pA.map(() => 1);
+  let s = `<svg viewBox="0 0 ${W} ${H}">` + band(z, a, 'var(--A)') + (D.hasC ? band(a, ab, 'var(--C)') : '') + band(ab, one, 'var(--B)');
+  D.periods.forEach((p, k) => { const d = Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2), pa = D.probs.A[k], pc = D.probs.C[k] || 0, pb = D.probs.B[k];
+    if (k % (NP() > 6 ? 2 : 1) && k !== NP() - 1) return;
+    s += `<text x="${x(d)}" y="${y(pa / 2) + 3}" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">A ${Math.round(pa * 100)}%</text>`;
+    if (pc > 0.12) s += `<text x="${x(d)}" y="${y(pa + pc / 2) + 3}" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">C ${Math.round(pc * 100)}%</text>`;
+    if (pb > 0.12) s += `<text x="${x(d)}" y="${y(1 - pb / 2) + 3}" font-size="9" fill="#fff" font-weight="700" text-anchor="middle">B ${Math.round(pb * 100)}%</text>`; });
   [0, .5, 1].forEach(v => s += `<text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v * 100}%</text>`);
-  TICKS.forEach(([d, lab], k) => s += `<text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : k === 6 ? 'end' : 'middle'}" fill="#677284">${lab}</text>`);
+  ticks().forEach(([d, lb], k) => s += `<text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
   return s + '</svg>';
 }
 
 // ---------- weekly cold / warm bars ----------
 function coldWarm() {
-  const W = 340, H = 170, l = 30, r = 6, t = 10, b = 22, n = D.cold.length, mid = t + (H - t - b) / 2, sc = (H - t - b) / 2 / 55;
+  const W = 340, H = 170, l = 30, r = 6, t = 10, b = 22, n = D.cold.length, mid = t + (H - t - b) / 2, mx = Math.max(55, ...D.cold, ...D.warm) + 5, sc = (H - t - b) / 2 / mx;
   const bw = (W - l - r) / n;
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   [25, -25].forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${mid - v * sc}" y2="${mid - v * sc}" stroke="#bbb" stroke-dasharray="3 3"/>`);
@@ -209,26 +219,33 @@ function coldWarm() {
   return s + '</svg>';
 }
 
-// ---------- city vertical histogram (time downwards) ----------
-function cityHist(A, B, opts = {}) {
-  const W = 340, rowH = 30, t = 18, H = t + rowH * 6 + 18, c = W / 2 + 30, lab = 70;
-  const sigma = [0.5, 0.8, 1.0, 1.15, 1.25, 1.3].map(v => v * (opts.sigK || 1));
-  const vals = A.map((a, k) => { const [wa, wb] = pPer(k); return wa * a + wb * B[k]; });
-  const lo = A.map((a, k) => (sel.A && sel.B ? Math.min(a, B[k]) : sel.A ? a : B[k]) - sigma[k]);
-  const hi = A.map((a, k) => (sel.A && sel.B ? Math.max(a, B[k]) : sel.A ? a : B[k]) + sigma[k]);
+// ---------- city vertical histogram (time downwards; weeks thinner rows, fortnights thicker) ----------
+function cityHist(S, opts = {}) {
+  const N = NP(), rh = k => (D.kinds && D.kinds[k] === 'f' ? 38 : 26), W = 340, t = 18, lab = 92;
+  const ys = []; let acc = t; for (let k = 0; k < N; k++) { ys.push(acc); acc += rh(k); }
+  const H = acc + 18, c = W / 2 + 40;
+  const sl = (GM && GM.slead) || D.slead || [];
+  const vals = [], lo = [], hi = [];
+  for (let k = 0; k < N; k++) {
+    const w = pPer(k), on = shown(S); let m = 0, tt = 0;
+    for (const s of on) { m += w[s] * S[s][k]; tt += w[s]; } vals.push(tt ? m / tt : S.A[k]);
+    const sg = (sl[k] || 1) * (opts.sigK || 1);
+    lo.push(Math.min(...on.map(s => S[s][k])) - sg); hi.push(Math.max(...on.map(s => S[s][k])) + sg);
+  }
   const lim = opts.lim || Math.max(3, ...hi.map(Math.abs), ...lo.map(Math.abs));
   const half = W - c - 8, X = v => c + Math.max(-1, Math.min(1, v / lim)) * Math.min(half, c - lab - 4);
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   s += `<text x="${X(-lim)}" y="10" font-size="9" fill="var(--blue)">${opts.neg || 'più freddo'}</text><text x="${X(lim)}" y="10" font-size="9" text-anchor="end" fill="var(--red)">${opts.pos || 'più caldo'}</text>`;
-  D.periods.forEach((p, k) => { const yy = t + k * rowH;
-    s += `<text x="${lab - 6}" y="${yy + rowH / 2 + 4}" font-size="10" text-anchor="end" fill="#333">${p}</text>`;
-    s += `<rect x="${X(lo[k])}" y="${yy + 5}" width="${X(hi[k]) - X(lo[k])}" height="${rowH - 10}" fill="#c9ccd1" opacity=".75" rx="3"/>`;
-    const v = vals[k], col = (opts.invert ? -v : v) >= 0 ? 'var(--red)' : 'var(--blue)';
-    s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + 9}" width="${Math.abs(X(v) - X(0))}" height="${rowH - 18}" fill="${col}" rx="2"/>`;
-    s += `<text x="${v >= 0 ? Math.max(X(hi[k]), X(v)) + 4 : Math.min(X(lo[k]), X(v)) - 4}" y="${yy + rowH / 2 + 4}" font-size="10" font-weight="700" text-anchor="${v >= 0 ? 'start' : 'end'}" fill="${col}">${fmt(v, opts.dec ?? 1)}${opts.u || '°'}</text>`;
-    const [wa, wb] = pPer(k), U = opts.u || '°', dd = opts.dec ?? 1;
-    s += `<rect class="hit" x="0" y="${yy}" width="${W}" height="${rowH}" fill="transparent" data-tip="<b>${p}</b><br>media <b>${fmt(v, dd)}${U}</b><br><span style='color:var(--A)'>A ${fmt(A[k], dd)}${U}</span> · <span style='color:var(--B)'>B ${fmt(B[k], dd)}${U}</span><br><span class='note'>prob. A ${Math.round(wa * 100)}% · B ${Math.round(wb * 100)}%</span>"/>`; });
-  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 2}" y2="${t + rowH * 6}" stroke="#333" stroke-width="1.2"/>`;
+  D.periods.forEach((p, k) => { const yy = ys[k], h = rh(k);
+    if (k && D.kinds && D.kinds[k] === 'f' && D.kinds[k - 1] === 'w') s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#d6dbe3" stroke-dasharray="3 3"/>`;
+    s += `<text x="${lab - 6}" y="${yy + h / 2 + 4}" font-size="9.5" text-anchor="end" fill="#333">${p}</text>`;
+    s += `<rect x="${X(lo[k])}" y="${yy + 4}" width="${Math.max(1, X(hi[k]) - X(lo[k]))}" height="${h - 8}" fill="#c9ccd1" opacity=".75" rx="3"/>`;
+    const v = vals[k], col = (opts.invert ? -v : v) >= 0 ? 'var(--red)' : 'var(--blue)', U = opts.u || '°', dd = opts.dec ?? 1;
+    s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + 8}" width="${Math.abs(X(v) - X(0))}" height="${h - 16}" fill="${col}" rx="2"/>`;
+    s += `<text x="${v >= 0 ? Math.max(X(hi[k]), X(v)) + 4 : Math.min(X(lo[k]), X(v)) - 4}" y="${yy + h / 2 + 4}" font-size="10" font-weight="700" text-anchor="${v >= 0 ? 'start' : 'end'}" fill="${col}">${fmt(v, dd)}${U}</text>`;
+    const w = pPer(k), sc = shown(S).map(z => `<span style='color:${SCOL[z]}'>${z} ${fmt(S[z][k], dd)}${U}</span>`).join(' · ');
+    s += `<rect class="hit" x="0" y="${yy}" width="${W}" height="${h}" fill="transparent" data-tip="<b>${p}</b><br>media <b>${fmt(v, dd)}${U}</b><br>${sc}<br><span class='note'>prob. ${pctTxt(w)}</span>"/>`; });
+  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 2}" y2="${acc}" stroke="#333" stroke-width="1.2"/>`;
   s += `<text x="${X(0)}" y="${H - 3}" font-size="9" text-anchor="middle" fill="#677284">${opts.zero || 'norma'}</text>`;
   return '<div class="chart rows">' + s + '</svg></div>';
 }
@@ -240,11 +257,11 @@ const PAGES = {
     const P = D.phases;
     return `<div class="disc">Le proiezioni stagionali indicano <b>tendenze</b> e probabilità, non previsioni del tempo giorno per giorno. Il valore più probabile è la linea nera; l'area colorata è il range di incertezza.</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>La mia città · ${placeLabel(pl)}</h2><button class="chip" data-go="citta">Cambia</button></div>
-      <p class="sub">Temperatura massima rispetto alla norma, quindicina per quindicina · tocca una riga</p><div id="homePlace"><p class="note">Caricamento…</p></div></div>
+      <p class="sub">Temperatura massima rispetto alla norma, periodo per periodo · tocca una riga</p><div id="homePlace"><p class="note">Caricamento…</p></div></div>
     <div class="card"><h2>Probabilità degli scenari</h2><p class="sub">A = ${D.scenarios.A.desc.toLowerCase()} · B = ${D.scenarios.B.desc.toLowerCase()}</p>${scenChart()}</div>
-    <div class="card"><h2>Centro-Nord: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ A: P.CN.A, B: P.CN.B, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}</div>
-    <div class="card"><h2>Centro-Sud: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ A: P.CS.A, B: P.CS.B, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}
-      <p class="note">${P.list.map(p => `<b>${p.n}</b> ${p.t}`).join(' · ')}</p></div>
+    <div class="card"><h2>Centro-Nord: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ S: P.CN, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}</div>
+    <div class="card"><h2>Centro-Sud: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ S: P.CS, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}
+      <p class="note">${(P.list || []).map(p => `<b>${p.n}</b> ${p.t}`).join(' · ')}</p></div>
     <div class="card"><h2>Freddo e caldo anomalo, settimana per settimana</h2><p class="sub">Probabilità (%) per l'Italia · tratteggio = frequenza normale</p>${coldWarm()}
       <div class="legend"><span style="color:var(--red)">▲ ondata di caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div></div>`;
   },
@@ -262,13 +279,13 @@ const PAGES = {
         return `<div class="card"><h2>${d.n}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="left:${Math.max(12, Math.min(88, pos))}%">oggi ${fmt(d.today)} ${d.u}</span></div>
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
-        ${tchart({ A: d.A, B: d.B, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02 })}${legend(!d.ab)}</div>`; }).join('');
+        ${tchart({ S: { A: d.A, B: d.B }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02 })}${legend(!d.ab)}</div>`; }).join('');
   },
   mappe() { return mapPage(); },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['strat', 'Stratosfera', 'riscaldamento e forza del vortice polare'], ['circ', 'Circolazione', 'flusso zonale e corrente a getto'], ['rischi', 'Rischi', 'calendario, vento e mareggiate'],
       ['neve', 'Neve e nebbie', 'quota neve, nebbie e inversioni'], ['bolletta', 'Bolletta', 'gradi giorno e spesa per il riscaldamento'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['impostazioni', 'Impostazioni', 'notifiche e scenari'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -283,7 +300,9 @@ const PAGES = {
     if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello della settimana prima. Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}.</p></div>`;
     const ar = d => Math.abs(d) < 0.05 ? '<span class="note">=</span>' : d > 0 ? '<span style="color:var(--red)">▲</span>' : '<span style="color:var(--blue)">▼</span>';
     const rows = D.indices.map((d, i) => { const o = PREV.indices[i]; return o ? `<tr><td>${d.n.split(' –')[0]}</td><td>${fmt(o.today)}</td><td>${fmt(d.today)}</td><td>${ar(d.today - o.today)}</td></tr>` : ''; }).join('');
-    const sr = D.periods.map((p, k) => `<tr><td>${p}</td><td>${Math.round(PREV.pb[k] * 100)}%</td><td>${Math.round(D.pb[k] * 100)}%</td><td>${ar(D.pb[k] - PREV.pb[k])}</td></tr>`).join('');
+    const pb = (P, k) => P.probs ? P.probs.B[k] : (P.pb || [])[k];
+    const sr = D.periods.map((p, k) => { const j = (PREV.periods || []).indexOf(p), o = j >= 0 ? pb(PREV, j) : null, n = D.probs.B[k];
+      return `<tr><td>${p}</td><td>${o == null ? '—' : Math.round(o * 100) + '%'}</td><td>${Math.round(n * 100)}%</td><td>${o == null ? '<span class="note">nuovo</span>' : ar(n - o)}</td></tr>`; }).join('');
     return back() + `<div class="card"><h2>Scenario B (freddo)</h2><table class="tbl"><tr><th>Quindicina</th><th>prima</th><th>ora</th><th></th></tr>${sr}</table></div>
       <div class="card"><h2>Indici</h2><table class="tbl"><tr><th>Indice</th><th>prima</th><th>ora</th><th></th></tr>${rows}</table></div>`;
   },
@@ -293,6 +312,12 @@ const PAGES = {
       <button class="btn" id="shareApp">Condividi il link</button><button class="chip" id="copyLink">Copia link</button>
       <p class="note" style="text-align:left;margin-top:12px">Chi apre il link vede subito le istruzioni per installarla: Chrome su Android, Safari su iPhone.</p></div>`;
   },
+  impostazioni() {
+    const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
+    return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami quando esce l'aggiornamento settimanale o lo scenario cambia molto</label>
+      <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
+      <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;
+  },
   segnala() {
     return back() + `<div class="card"><h2>Segnala un problema</h2><p>Hai trovato un errore o hai un'idea? Scrivici: si apre un modulo dove puoi descrivere il problema, anche con uno screenshot.</p>
       <a class="btn" style="text-align:center;text-decoration:none" href="${CFG.feedbackUrl}" target="_blank" rel="noopener">Apri il modulo</a>
@@ -301,18 +326,18 @@ const PAGES = {
   strat() {
     const S = D.strat;
     return back() + `<div class="card"><h2>Riscaldamento della stratosfera polare</h2><p class="sub">Temperatura a 10 hPa sopra 60°N, anomalia (°C)</p>
-      ${tchart({ A: S.TA, B: S.TB, lim: 30, ylo: -15, yhi: 32, top: 'riscaldamento: vortice indebolito', bottom: 'stratosfera fredda: vortice robusto', extra: [{ S: S.TA.map(() => 15), attr: 'stroke="#8e1420" stroke-dasharray="2 3"' }] })}${legend()}
+      ${tchart({ S: { A: S.TA, B: S.TB }, lim: 30, ylo: -15, yhi: 32, top: 'riscaldamento: vortice indebolito', bottom: 'stratosfera fredda: vortice robusto', extra: [{ S: S.TA.map(() => 15), attr: 'stroke="#8e1420" stroke-dasharray="2 3"' }] })}${legend()}
       <p class="note">Linea puntinata: +15 °C, riscaldamento improvviso marcato.</p></div>
       <div class="card"><h2>Forza del vortice polare</h2><p class="sub">Vento da ovest a 10 hPa, 60°N (m/s) · sotto zero il vortice si rompe</p>
-      ${tchart({ A: S.UA, B: S.UB, lim: 45, ylo: -20, yhi: 50, extra: [{ S: S.UCL, attr: 'stroke="#666" stroke-dasharray="2 3"' }], top: 'vortice forte: inverno mite', bottom: 'venti invertiti: vortice rotto' })}${legend()}
+      ${tchart({ S: { A: S.UA, B: S.UB }, lim: 45, ylo: -20, yhi: 50, extra: [{ S: S.UCL, attr: 'stroke="#666" stroke-dasharray="2 3"' }], top: 'vortice forte: inverno mite', bottom: 'venti invertiti: vortice rotto' })}${legend()}
       <p class="note">Puntinato grigio: media climatologica. Gli effetti al suolo arrivano di solito 1–3 settimane dopo.</p></div>`;
   },
   circ() {
-    return back() + `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ A: D.nh.A, B: D.nh.B, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 })}${legend()}</div>` +
-      Object.entries(D.jet).map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ A: v.A, B: v.B, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
+    return back() + `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ S: { A: D.nh.A, B: D.nh.B }, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 })}${legend()}</div>` +
+      Object.entries(D.jet).map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
   },
   rischi() {
-    const names = { freddo: 'Freddo', neve: 'Neve in pianura', pioggia: 'Pioggia forte', nebbia: 'Nebbia' };
+    const names = { freddo: 'Freddo', neve: 'Neve in pianura', pioggia: 'Pioggia forte', nebbia: 'Nebbia', smog: 'Ristagno aria (smog)' };
     const head = `<thead><tr><th></th>${D.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead>`;
     let h = back();
     for (const [k, n] of Object.entries(names)) {
@@ -328,31 +353,27 @@ const PAGES = {
     const cols = ['#5b4b8a', '#2a9d8f', '#e9a23b', '#c0504d'];
     let s = `<svg viewBox="0 0 ${W} ${H}">`;
     [0, 500, 1000, 1500, 2000].forEach(v => s += `<line x1="${l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceff3"/><text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v}</text>`);
-    Object.values(D.snowline).forEach((r, j) => r.A.forEach((a, k) => { const [wa, wb] = pPer(k), m = wa * a + wb * r.B[k], x0 = l + k * bw + 6 + j * (bw - 12) / 4, w = (bw - 12) / 4 - 2;
-      s += `<rect x="${x0}" y="${Y(Math.max(a, r.B[k]))}" width="${w}" height="${Math.max(1, Y(Math.min(a, r.B[k])) - Y(Math.max(a, r.B[k])))}" fill="${cols[j]}" opacity=".35"/>`;
+    Object.values(D.snowline).forEach((r, j) => r.A.forEach((a, k) => { const w0 = pPer(k), on = shown(r), m = on.reduce((t, z) => t + w0[z] * r[z][k], 0) / (on.reduce((t, z) => t + w0[z], 0) || 1), x0 = l + k * bw + 6 + j * (bw - 12) / 4, w = (bw - 12) / 4 - 2;
+      const mx = Math.max(...on.map(z => r[z][k])), mn = Math.min(...on.map(z => r[z][k]));
+      s += `<rect x="${x0}" y="${Y(mx)}" width="${w}" height="${Math.max(1, Y(mn) - Y(mx))}" fill="${cols[j]}" opacity=".35"/>`;
       s += `<line x1="${x0}" x2="${x0 + w}" y1="${Y(m)}" y2="${Y(m)}" stroke="${cols[j]}" stroke-width="3"/><line x1="${x0}" x2="${x0 + w}" y1="${Y(r.N[k])}" y2="${Y(r.N[k])}" stroke="#222" stroke-dasharray="2 2"/>`; }));
-    D.periods.forEach((p, k) => s += `<text x="${l + k * bw + bw / 2}" y="${H - 14}" font-size="8.5" text-anchor="middle" fill="#677284">${p}</text>`);
+    D.periods.forEach((p, k) => { if (k % 2 === 0 || k === NP() - 1) s += `<text x="${l + k * bw + bw / 2}" y="${H - 14}" font-size="8.5" text-anchor="middle" fill="#677284">${p.split('–')[0]}</text>`; });
     s += '</svg>';
-    const fz = Object.entries(D.fog).map(([n, v]) => `<tr><td>${n}</td>${v.A.map((a, k) => { const [wa, wb] = pPer(k), m = wa * a + wb * v.B[k], d = m - v.N[k];
+    const fz = Object.entries(D.fog).map(([n, v]) => `<tr><td>${n}</td>${v.A.map((a, k) => { const w0 = pPer(k), on = shown(v), m = on.reduce((t, z) => t + w0[z] * v[z][k], 0) / (on.reduce((t, z) => t + w0[z], 0) || 1), d = m - v.N[k];
       return `<td style="color:${d > 0.5 ? '#8a5a00' : d < -0.5 ? '#2a6f4f' : 'inherit'}">${m.toFixed(0)}</td>`; }).join('')}</tr>`).join('');
     return back() + `<div class="card"><h2>Quota neve durante le precipitazioni</h2><p class="sub">Fascia = tra scenario A e B · linea piena = media pesata · tratteggio = norma (m)</p>${s}
       <div class="legend">${Object.keys(D.snowline).map((n, j) => `<span><span class="dot" style="background:${cols[j]}"></span> ${n}</span>`).join('')}</div></div>
       <div class="card"><h2>Nebbie e inversioni termiche</h2><p class="sub">Giorni previsti per quindicina (media pesata) · marrone = più della norma</p>
-      <table class="tbl"><tr><th></th>${D.periods.map(p => `<th style="font-size:10px">${p}</th>`).join('')}</tr>${fz}</table></div>`;
+      <div style="overflow-x:auto"><table class="tbl"><tr><th></th>${D.periods.map(p => `<th style="font-size:9.5px">${p.split('–')[0]}</th>`).join('')}</tr>${fz}</table></div></div>`;
   },
   bolletta() {
-    const names = Object.keys(D.cities).filter(n => D.cities[n].hdd), c0 = store.get('city', 'Milano'), c = names.includes(c0) ? c0 : 'Milano';
-    const cons = store.get('cons', 1000), price = store.get('price', D.gasPrice);
-    const C = D.cities[c], h = C.hdd, last = h.N.length - 1;
-    const fc = cumMean(h.A, h.B)[last], dPct = (fc - h.N[last]) / h.N[last] * 100;
-    const eur = price * cons * (fc - h.N[last]) / h.gg, eA = price * cons * (h.A[last] - h.N[last]) / h.gg, eB = price * cons * (h.B[last] - h.N[last]) / h.gg;
-    return back() + `<div class="card"><h2>Bolletta del riscaldamento</h2><p class="sub">Stima della differenza di spesa gas tra 15 dicembre e 15 marzo rispetto a un inverno normale</p>
-      <div class="row" style="flex-wrap:wrap;gap:10px"><label>Città<br><select id="bCity">${names.map(n => `<option ${n === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    const p = getPlace(), cons = store.get('cons', 1000), price = store.get('price', D.gasPrice);
+    return back() + `<div class="card"><h2>Bolletta del riscaldamento</h2><p class="sub">Differenza di spesa gas nei prossimi tre mesi rispetto a un inverno normale · ${placeLabel(p)}</p>
+      <div class="row" style="flex-wrap:wrap;gap:10px"><button class="chip" data-go="citta">Cambia località</button>
       <label>Consumo annuo (Smc)<br><input type="number" id="bCons" value="${cons}" min="50" step="50" style="width:110px"></label>
       <label>Prezzo (€/Smc)<br><input type="number" id="bPrice" value="${price}" min="0.3" step="0.01" style="width:90px"></label></div>
-      <div class="kpi" style="margin-top:12px"><div>Fabbisogno rispetto alla norma<b style="color:${dPct < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(dPct, 0)}%</b></div>
-      <div>Differenza di spesa<b style="color:${eur < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(eur, 0)} €</b>range ${fmt(Math.min(eA, eB), 0)} / ${fmt(Math.max(eA, eB), 0)} €</div></div>
-      ${hddChart(C)}<p class="note">Prezzo predefinito: riferimento ARERA per la tutela della vulnerabilità, novembre 2026, imposte incluse. Il calcolo scala il consumo annuo con i gradi giorno (DPR 412/93). È una stima indicativa.</p></div>`;
+      <div id="billBox"><p class="note">Calcolo…</p></div>
+      <p class="note">Prezzo predefinito: riferimento ARERA per la tutela della vulnerabilità, imposte incluse. Il consumo annuo viene ripartito con i gradi giorno della località. È una stima indicativa.</p></div>`;
   },
   fonti() {
     const v = store.get('fontiView', 'peso');
@@ -360,29 +381,35 @@ const PAGES = {
   },
   incert() {
     const cols = { Nord: '#5b4b8a', Centro: '#2a9d8f', Sud: '#e9a23b', Isole: '#c0504d' };
-    const W = 340, H = 170, l = 30, t = 8, b = 22, bw = (W - l) / 6, Y = v => t + (1 - v / 2.6) * (H - t - b);
+    const W = 340, H = 170, l = 30, t = 8, b = 22, bw = (W - l) / NP(), Y = v => t + (1 - v / 2.6) * (H - t - b);
     let s = `<svg viewBox="0 0 ${W} ${H}">`;
     [[0.8, 'alta'], [1.3, 'media'], [1.8, 'bassa']].forEach(([v, n]) => s += `<line x1="${l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ccc" stroke-dasharray="3 3"/><text x="${W - 2}" y="${Y(v) - 2}" font-size="8.5" text-anchor="end" fill="#677284">${n}</text>`);
     [0, 1, 2].forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">±${v}</text>`);
     Object.entries(D.uncert).forEach(([n, v]) => s += `<polyline fill="none" stroke="${cols[n]}" stroke-width="2.2" points="${v.map((u, k) => `${l + k * bw + bw / 2},${Y(u)}`).join(' ')}"/>`);
-    D.periods.forEach((p, k) => s += `<text x="${l + k * bw + bw / 2}" y="${H - 6}" font-size="8.5" text-anchor="middle" fill="#677284">${p}</text>`);
+    D.periods.forEach((p, k) => { if (k % 2 === 0 || k === NP() - 1) s += `<text x="${l + k * bw + bw / 2}" y="${H - 6}" font-size="8" text-anchor="middle" fill="#677284">${p.split('–')[0]}</text>`; });
     return back() + `<div class="card"><h2>Quanto è incerta la previsione</h2><p class="sub">± °C sulla temperatura massima, per zona d'Italia</p>${s}+
       <div class="legend">${Object.keys(cols).map(n => `<span><span class="dot" style="background:${cols[n]}"></span> ${n}</span>`).join('')}</div>
       <p class="note">Le mappe a 5 km dell'incertezza sono in Mappe → Incertezza.</p></div>`.replace('</svg>+', '</svg>');
   },
   verifica() {
-    const W = 340, H = 150, l = 30, t = 8, b = 22, n = 13, bw = (W - l) / n, Y = v => t + (3 - v) / 6 * (H - t - b);
-    let s = `<svg viewBox="0 0 ${W} ${H}"><line x1="${l}" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#444"/>`;
-    D.verif.forecast.forEach((v, k) => { s += `<rect x="${l + k * bw + 2}" y="${Math.min(Y(0), Y(v))}" width="${bw - 4}" height="${Math.abs(Y(v) - Y(0))}" fill="${v >= 0 ? 'var(--red)' : 'var(--blue)'}" opacity=".35"/>`;
-      if (k % 2 === 0) s += `<text x="${l + k * bw + bw / 2}" y="${H - 6}" font-size="8.5" text-anchor="middle" fill="#677284">${D.weeks[k]}</text>`; });
-    [-2, 0, 2].forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v > 0 ? '+' : ''}${v}</text>`);
+    const V = D.verif || {}, H = V.history || [], P = V.pending || [];
+    const all = H.map(h => ({ ...h, past: 1 })).concat(P), W = 340, Hh = 160, l = 30, t = 8, b = 26, n = Math.max(all.length, 1), bw = (W - l) / n, Y = v => t + (3.5 - v) / 7 * (Hh - t - b);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}"><line x1="${l}" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#444"/>`;
+    all.forEach((h, k) => { const x0 = l + k * bw;
+      s += `<rect x="${x0 + 3}" y="${Math.min(Y(0), Y(h.fc))}" width="${bw - 6}" height="${Math.abs(Y(h.fc) - Y(0))}" fill="${h.fc >= 0 ? 'var(--red)' : 'var(--blue)'}" opacity=".35"/>`;
+      s += `<line x1="${x0 + bw / 2}" x2="${x0 + bw / 2}" y1="${Y(h.lo)}" y2="${Y(h.hi)}" stroke="#888"/>`;
+      if (h.obs != null) s += `<path d="M${x0 + bw / 2} ${Y(h.obs) - 5} l5 5 l-5 5 l-5 -5z" fill="#111"/><text x="${x0 + bw / 2}" y="${t + 8}" font-size="9" text-anchor="middle" font-weight="700">${h.grade}</text>`;
+      const d = new Date(h.start + 'T12:00'); s += `<text x="${x0 + bw / 2}" y="${Hh - 8}" font-size="8.5" text-anchor="middle" fill="#677284">${d.getDate()} ${MES[d.getMonth()]}</text>`; });
+    [-3, 0, 3].forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v > 0 ? '+' : ''}${v}</text>`);
     s += '</svg>';
-    return back() + `<div class="card"><h2>Previsto contro osservato</h2><p class="sub">Anomalia della temperatura massima in Italia (°C), settimana per settimana</p>${s}
-      <p class="note">Le osservazioni e il voto al modello compaiono dall'aggiornamento del ${new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}.</p>
-      <table class="tbl"><tr><th>Voto</th><th>Errore medio</th></tr><tr><td>10</td><td>meno di 0,5 °C</td></tr><tr><td>8</td><td>0,5–1 °C</td></tr><tr><td>6</td><td>1–1,5 °C</td></tr><tr><td>4</td><td>1,5–2,5 °C</td></tr><tr><td>2</td><td>oltre 2,5 °C</td></tr></table></div>`;
+    const avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
+    return back() + `<div class="card"><h2>Previsto contro osservato</h2><p class="sub">Anomalia della temperatura massima in Italia (°C), settimana per settimana · barra = previsto · rombo nero = osservato (ERA5) · numero = voto</p>${s}
+      ${avg ? `<div class="kpi"><div>Voto medio<b>${avg}/10</b>${H.length} settimane verificate</div><div>Ultima settimana<b>${H[H.length - 1].grade}/10</b>errore ${fmt(H[H.length - 1].fc - H[H.length - 1].obs)} °C</div></div>` : `<p class="note">Le prime verifiche compaiono quando una settimana prevista è conclusa da almeno 5 giorni (servono i dati osservati ERA5).</p>`}
+      <table class="tbl"><tr><th>Voto</th><th>Errore</th></tr><tr><td>10</td><td>meno di 0,5 °C</td></tr><tr><td>8</td><td>0,5–1 °C</td></tr><tr><td>6</td><td>1–1,5 °C</td></tr><tr><td>4</td><td>1,5–2,5 °C</td></tr><tr><td>2</td><td>oltre 2,5 °C</td></tr></table></div>`;
   },
   info() {
-    return back() + `<div class="card"><h2>Come leggere l'app</h2><p>Ogni grafico mostra due scenari estremi plausibili: <b style="color:var(--A)">A</b>, inverno mite e atlantico, e <b style="color:var(--B)">B</b>, blocco al nord e freddo da nord-est. La <b>linea nera</b> è la media pesata con le probabilità: è il valore più probabile. L'<b>area colorata</b> è il range tra i due scenari: rossa sopra lo zero, blu sotto.</p>
+    return back() + `<div class="card"><h2>Come leggere l'app</h2><p>Ogni settimana i 50 membri del modello ECMWF vengono raggruppati in famiglie simili: <b style="color:var(--A)">A</b> la più mite, <b style="color:var(--B)">B</b> la più fredda e, quando esiste, <b style="color:var(--C)">C</b> quella intermedia. La probabilità di ogni scenario è la quota di membri che lo seguono. La <b>linea nera</b> è la media pesata: il valore più probabile. L'<b>area colorata</b> è il range tra gli scenari: rossa sopra lo zero, blu sotto.</p>
+      <p>Le prime 6 settimane usano il modello a 46 giorni (EC46), poi 3 quindicine il modello stagionale (SEAS5), meno dettagliato.</p>
       <p>Con il pulsante <b>Scenari</b> puoi mostrare solo A, solo B, o lasciare le probabilità automatiche.</p>
       <p class="disc">Le proiezioni stagionali sono tendenze, non previsioni del tempo. Per decisioni che dipendono dal tempo dei prossimi giorni consulta le previsioni ufficiali.</p></div>
       <div class="card"><h2>Fonti e licenze</h2><p class="note">${D.credits}.</p>
@@ -390,16 +417,48 @@ const PAGES = {
       <p class="note">Aggiornato il ${new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} · prossimo aggiornamento ${new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}.</p></div>`;
   }
 };
+function levelBars(L, elev) {
+  const W = 340, rh = 24, t = 6, lab = 92, N = NP(), H = t + rh * N + 22, mx = 2500, X = v => lab + Math.min(v, mx) / mx * (W - lab - 10);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  [0, 500, 1000, 1500, 2000, 2500].forEach(v => s += `<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${t + rh * N}" stroke="#eceff3"/><text x="${X(v)}" y="${H - 6}" font-size="8.5" text-anchor="middle" fill="#677284">${v}</text>`);
+  if (elev != null) s += `<line x1="${X(elev)}" x2="${X(elev)}" y1="${t}" y2="${t + rh * N}" stroke="#111" stroke-dasharray="3 2"/><text x="${X(elev) + 3}" y="${t + 8}" font-size="8.5" fill="#111">qui ${elev} m</text>`;
+  D.periods.forEach((p, k) => { const yy = t + k * rh, on = shown(L), w = pPer(k), m = on.reduce((a, z) => a + w[z] * L[z][k], 0) / (on.reduce((a, z) => a + w[z], 0) || 1);
+    const lo = Math.min(...on.map(z => L[z][k])), hi = Math.max(...on.map(z => L[z][k])), snowHere = elev != null && m <= elev;
+    s += `<text x="${lab - 6}" y="${yy + rh / 2 + 4}" font-size="9.5" text-anchor="end">${p}</text><rect x="${X(lo)}" y="${yy + 5}" width="${Math.max(2, X(hi) - X(lo))}" height="${rh - 10}" fill="#bcd0ea" rx="3"/>`;
+    s += `<rect x="${X(m) - 2}" y="${yy + 3}" width="4" height="${rh - 6}" fill="${snowHere ? '#5a2a8c' : '#2f6fb5'}"/><text x="${Math.min(X(m) + 6, W - 40)}" y="${yy + rh / 2 + 4}" font-size="9" fill="#333">${m < 50 ? 'pianura' : Math.round(m / 50) * 50 + ' m'}</text>`; });
+  return s + '</svg><p class="note">Barra azzurra = tra gli scenari · tratto viola = può nevicare fino alla quota del punto</p>';
+}
+async function airQuality(p) {
+  const box = $('#aqBox'); if (!box) return;
+  try {
+    const u = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&hourly=european_aqi,pm10,pm2_5,ozone,nitrogen_dioxide&domains=cams_europe&forecast_days=4&timezone=Europe%2FRome`;
+    const d = await fetch(u).then(r => r.json()), h = d.hourly, days = {};
+    h.time.forEach((t, i) => { const k = t.slice(0, 10); (days[k] = days[k] || []).push(i); });
+    const lvl = v => v <= 20 ? ['Buona', '#50f0e6'] : v <= 40 ? ['Discreta', '#50ccaa'] : v <= 60 ? ['Moderata', '#f0e641'] : v <= 80 ? ['Scadente', '#ff5050'] : v <= 100 ? ['Molto scadente', '#960032'] : ['Pessima', '#7d2181'];
+    const mx = (k, idx) => Math.round(Math.max(...idx.map(i => h[k][i] ?? 0)));
+    box.innerHTML = `<table class="tbl"><tr><th>Giorno</th><th>Indice</th><th>PM10</th><th>PM2,5</th><th>O₃</th><th>NO₂</th></tr>${Object.entries(days).map(([k, idx]) => { const a = mx('european_aqi', idx), [n, c] = lvl(a);
+      return `<tr><td>${new Date(k + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' })}</td><td><span class="cell" style="background:${c};vertical-align:middle"></span> ${n}</td><td>${mx('pm10', idx)}</td><td>${mx('pm2_5', idx)}</td><td>${mx('ozone', idx)}</td><td>${mx('nitrogen_dioxide', idx)}</td></tr>`; }).join('')}</table>
+      <p class="note">Valori massimi del giorno in µg/m³. Per i giorni successivi vedi la mappa "Ristagno aria".</p>`;
+  } catch (e) { box.innerHTML = '<p class="note">Qualità dell\'aria non disponibile in questo momento.</p>'; }
+}
+async function fillBill() {
+  const box = $('#billBox'); if (!box) return; const p = getPlace(), S = await pointSeries(p.lat, p.lon); if (!S || !box.isConnected) return;
+  const C = placeClimate(S, p.elev), h = C.hdd, last = h.N.length - 1, cons = store.get('cons', 1000), price = store.get('price', D.gasPrice);
+  const fc = cumMean(h)[last], dPct = (fc - h.N[last]) / h.N[last] * 100, e = v => price * cons * (v - h.N[last]) / h.gg;
+  const es = shown(h).map(z => e(h[z][last]));
+  box.innerHTML = `<div class="kpi" style="margin-top:12px"><div>Fabbisogno rispetto alla norma<b style="color:${dPct < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(dPct, 0)}%</b></div>
+    <div>Differenza di spesa<b style="color:${e(fc) < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(e(fc), 0)} €</b>range ${fmt(Math.min(...es), 0)} / ${fmt(Math.max(...es), 0)} €</div></div>${hddChart({ hdd: h })}`;
+}
 function back() { return `<button class="chip" data-go="altro" style="margin-bottom:10px">‹ Altro</button>`; }
 function hddChart(C) {
-  const h = C.hdd, W = 340, H = 150, l = 36, t = 8, b = 20, n = h.N.length, mx = Math.max(...h.A, ...h.B, ...h.N) * 1.05;
+  const h = C.hdd, W = 340, H = 150, l = 36, t = 8, b = 20, n = h.N.length, on = shown(h), mx = Math.max(...on.flatMap(z => h[z]), ...h.N) * 1.05;
   const X = i => l + i / (n - 1) * (W - l - 6), Y = v => t + (1 - v / mx) * (H - t - b);
-  const M = cumMean(h.A, h.B);
+  const M = cumMean(h), up = h.N.map((_, i) => Math.max(...on.map(z => h[z][i]))), dn = h.N.map((_, i) => Math.min(...on.map(z => h[z][i])));
   const P = S => S.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
-  let s = `<svg viewBox="0 0 ${W} ${H}"><polygon points="${P(h.A.map((a, i) => Math.max(a, h.B[i])))} ${h.A.map((a, i) => [i, Math.min(a, h.B[i])]).reverse().map(([i, v]) => `${X(i)},${Y(v)}`).join(' ')}" fill="#9db7d8" opacity=".5"/>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}"><polygon points="${P(up)} ${dn.map((v, i) => [i, v]).reverse().map(([i, v]) => `${X(i)},${Y(v)}`).join(' ')}" fill="#9db7d8" opacity=".5"/>`;
   s += `<polyline fill="none" stroke="#111" stroke-width="2" points="${P(M)}"/><polyline fill="none" stroke="#666" stroke-dasharray="3 3" points="${P(h.N)}"/>`;
   niceTicks(0, mx, 4).forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${fmt0(v)}</text>`);
-  TICKS.forEach(([d, lab], k) => s += `<text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : k === 6 ? 'end' : 'middle'}" fill="#677284">${lab}</text>`);
+  ticks().forEach(([d, lb], k) => s += `<text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
   return s + `</svg><div class="legend"><span><i class="m"></i>gradi giorno previsti (cumulati)</span><span><i style="border-color:#666"></i>norma</span></div>`;
 }
 function fontiPeso() {
@@ -423,8 +482,7 @@ function fontiAnom() {
 let CFG = { name: 'Season Weatherz', author: 'Massimiliano Vitulli', url: location.href.split('#')[0], feedbackUrl: '', goatcounter: '' };
 let GM = null, COMUNI = null, PREV = null;
 const GC = {};
-const D0 = new Date(2026, 11, 15);
-const dayLabel = i => { const d = new Date(D0); d.setDate(d.getDate() + i); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }); };
+const dayLabel = i => { const d = new Date(D.d0 + 'T00:00:00'); d.setDate(d.getDate() + i); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }); };
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function loadImg(src) { return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; }); }
 async function grid(k, r, p) {
@@ -437,17 +495,33 @@ function regionOf(lat, lon) { const b = GM.regions.it; return lon >= b.lon0 && l
 function cellOf(r, lat, lon) { const b = GM.regions[r]; const i = Math.floor((b.lat0 - lat) / b.dlat), j = Math.floor((lon - b.lon0) / b.dlon);
   return (i < 0 || j < 0 || i >= b.ny || j >= b.nx) ? -1 : (i * b.nx + j) * 4; }
 async function pointSeries(lat, lon) {
-  const r = regionOf(lat, lon), o = { r, tmax: { A: [], B: [] }, tmin: { A: [], B: [] }, snow: { A: [], B: [] }, snowClim: [], prec: { A: [], B: [] } };
-  const st = await grid('static', r, 'x').catch(() => null);
-  for (let p = 0; p < 6; p++) {
-    const [t, n, s, pr] = await Promise.all(['t', 'n', 's', 'p'].map(k => grid(k, r, p)));
-    const c = cellOf(r, lat, lon); if (c < 0) return null;
-    o.tmax.A.push(dec('t', t.d[c])); o.tmax.B.push(dec('t', t.d[c + 1]));
-    o.tmin.A.push(dec('n', n.d[c])); o.tmin.B.push(dec('n', n.d[c + 1]));
-    o.snow.A.push(dec('s', s.d[c])); o.snow.B.push(dec('s', s.d[c + 1])); o.snowClim.push(dec('s', s.d[c + 2]));
-    o.prec.A.push(dec('p', pr.d[c])); o.prec.B.push(dec('p', pr.d[c + 1]));
+  const r = regionOf(lat, lon), Z = () => ({ A: [], B: [], C: [] });
+  const o = { r, tmax: Z(), tmin: Z(), snow: Z(), prec: Z(), snowlevel: Z(), fog: Z(), snowClim: [] };
+  const c = cellOf(r, lat, lon); if (c < 0) return null;
+  for (let p = 0; p < NP(); p++) {
+    const [t, n, s, pr, q, f, sc] = await Promise.all(['t', 'n', 's', 'p', 'q', 'f', 'sc'].map(k => grid(k, r, p)));
+    SC3.forEach((z, j) => { o.tmax[z].push(dec('t', t.d[c + j])); o.tmin[z].push(dec('n', n.d[c + j])); o.snow[z].push(dec('s', s.d[c + j]));
+      o.prec[z].push(dec('p', pr.d[c + j])); o.snowlevel[z].push(dec('q', q.d[c + j])); o.fog[z].push(dec('f', f.d[c + j])); });
+    o.snowClim.push(dec('s', sc.d[c]));
   }
+  const cl = await grid('clim', r, 'x'); o.tjan = dec('c', cl.d[c]);
   return o;
+}
+// climate-based extras for any place: frost/ice days, heating degree days
+function placeClimate(S, elev) {
+  const N = ND(), t0 = S.tjan - 0.0055 * (elev || 0), out = { frost: { N: 0 }, ice: { N: 0 }, hdd: { N: [] , gg: Math.max(300, 183 * (20 - t0 - 4.5)) } };
+  const ia = i => { let k = 0; while (k < NP() - 1 && i >= D.edges[k + 1]) k++; return k; };
+  const Phi = x => 0.5 * (1 + Math.tanh(0.7978845608 * (x + 0.044715 * x ** 3)));
+  SC3.forEach(z => { out.frost[z] = 0; out.ice[z] = 0; out.hdd[z] = []; });
+  let hn = 0; const hz = { A: 0, B: 0, C: 0 };
+  for (let i = 0; i < N; i++) {
+    const cm = t0 + (D.coffDaily ? D.coffDaily[i] : 0), k = ia(i);
+    out.frost.N += Phi((0 - (cm - 4)) / 3); out.ice.N += Phi((0 - (cm + 4)) / 3); hn += Math.max(0, 20 - cm); out.hdd.N.push(hn);
+    SC3.forEach(z => { const tx = S.tmax[z][k], tn = S.tmin[z][k], tm = (tx + tn) / 2;
+      out.frost[z] += Phi((0 - (cm - 4 + tn)) / 3); out.ice[z] += Phi((0 - (cm + 4 + tx)) / 3); hz[z] += Math.max(0, 20 - (cm + tm)); out.hdd[z].push(hz[z]); });
+  }
+  ['frost', 'ice'].forEach(q => Object.keys(out[q]).forEach(z => out[q][z] = Math.round(out[q][z])));
+  return out;
 }
 function getPlace() { return store.get('place', { name: 'Roma', prov: 'RM', lat: 41.8928, lon: 12.4837, elev: 38 }); }
 function setPlace(p) { store.set('place', p); }
@@ -463,30 +537,31 @@ const placeLabel = p => p.prov ? `${p.name} (${p.prov})` : p.name;
 async function ensureComuni() { if (!COMUNI) COMUNI = await fetch('data/comuni.json').then(r => r.json()).catch(() => []); return COMUNI; }
 
 // ================= place charts (async fill) =================
-const REF = { 'Roma': 'Roma', 'Milano': 'Milano', 'Torino': 'Torino', 'Bolzano': 'Bolzano', "Cortina d'Ampezzo": "Cortina d'Ampezzo", 'Bologna': 'Bologna', 'Firenze': 'Firenze',
+const REF_UNUSED = { 'Roma': 'Roma', 'Milano': 'Milano', 'Torino': 'Torino', 'Bolzano': 'Bolzano', "Cortina d'Ampezzo": "Cortina d'Ampezzo", 'Bologna': 'Bologna', 'Firenze': 'Firenze',
   "L'Aquila": "L'Aquila", 'Campobasso': 'Campobasso', 'Napoli': 'Napoli', 'Potenza': 'Potenza', 'Bari': 'Bari', 'Palermo': 'Palermo' };
 async function fillPlace(el, p, full) {
   const S = await pointSeries(p.lat, p.lon);
   if (!el.isConnected) return;
   if (!S) { el.innerHTML = '<p class="note">Punto fuori dall\'area coperta (Europa 33–72°N, 25°O–45°E).</p>'; return; }
-  const sd = S.snow.A.map((a, k) => a - S.snowClim[k]), sdB = S.snow.B.map((b, k) => b - S.snowClim[k]);
-  const snowLim = Math.max(3, ...sd.map(Math.abs), ...sdB.map(Math.abs)) * 1.15;
+  const sdS = {}; SC3.forEach(z => sdS[z] = S.snow[z].map((a, k) => a - S.snowClim[k]));
+  const snowLim = Math.max(3, ...SC3.flatMap(z => sdS[z].map(Math.abs))) * 1.15;
   const snowCard = Math.max(...S.snow.A, ...S.snow.B, ...S.snowClim) < 3 ? '<p class="sub">Neve rara in questo periodo: nessuno scostamento significativo previsto.</p>' :
-    `<p class="sub">cm in più o in meno rispetto alla norma della quindicina (norma: ${S.snowClim.map(v => Math.round(v)).join(' · ')} cm)</p>${cityHist(sd, sdB, { lim: snowLim, u: ' cm', dec: 0, pos: 'più neve', neg: 'meno neve', invert: true, sigK: snowLim / 6 })}`;
-  if (!full) { el.innerHTML = cityHist(S.tmax.A, S.tmax.B); return; }
-  let h = `<div class="card"><h2>Temperatura massima</h2><p class="sub">Scostamento dalla norma · barra grigia = range di affidabilità · tocca una riga</p>${cityHist(S.tmax.A, S.tmax.B)}</div>
-    <div class="card"><h2>Temperatura minima</h2><p class="sub">Scostamento dalla norma</p>${cityHist(S.tmin.A, S.tmin.B)}</div>
+    `<p class="sub">cm in più o in meno rispetto alla norma della quindicina (norma: ${S.snowClim.map(v => Math.round(v)).join(' · ')} cm)</p>${cityHist(sdS, { lim: snowLim, u: ' cm', dec: 0, pos: 'più neve', neg: 'meno neve', invert: true, sigK: snowLim / 6 })}`;
+  if (!full) { el.innerHTML = cityHist(S.tmax); return; }
+  let h = `<div class="card"><h2>Temperatura massima</h2><p class="sub">Scostamento dalla norma · barra grigia = range di affidabilità · tocca una riga</p>${cityHist(S.tmax)}</div>
+    <div class="card"><h2>Temperatura minima</h2><p class="sub">Scostamento dalla norma</p>${cityHist(S.tmin)}</div>
     <div class="card"><h2>Neve fresca</h2>${snowCard}</div>
-    <div class="card"><h2>Precipitazioni</h2><p class="sub">% rispetto alla norma della quindicina</p>${cityHist(S.prec.A, S.prec.B, { lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 })}</div>`;
-  const C = D.cities[p.name] && REF[p.name] ? D.cities[p.name] : null;
-  if (C) {
-    const [wa, wb] = wSeason();
-    h += `<div class="card"><h2>Gelo e ghiaccio</h2><p class="sub">Giorni dal 15 dicembre al 15 marzo</p><div class="kpi">
-      <div>Giorni di gelo (min &lt; 0 °C)<b>${Math.round(C.frost.A * wa + C.frost.B * wb)}</b>norma ${C.frost.N} · range ${Math.min(C.frost.A, C.frost.B)}–${Math.max(C.frost.A, C.frost.B)}</div>
-      <div>Giorni di ghiaccio (max &lt; 0 °C)<b>${Math.round(C.ice.A * wa + C.ice.B * wb)}</b>norma ${C.ice.N} · range ${Math.min(C.ice.A, C.ice.B)}–${Math.max(C.ice.A, C.ice.B)}</div></div></div>`;
-    if (C.hdd) h += `<div class="card"><h2>Riscaldamento</h2><p class="sub">Gradi giorno cumulati · stima della spesa in Altro → Bolletta</p>${hddChart(C)}</div>`;
-  }
-  el.innerHTML = h; decorate(el);
+    <div class="card"><h2>Precipitazioni</h2><p class="sub">% rispetto alla norma della quindicina</p>${cityHist(S.prec, { lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 })}</div>`;
+  const C = placeClimate(S, p.elev);
+  const ws = wSeason(), on = SC3.filter(z => sel[z] && (z !== 'C' || D.hasC)), fx = o => Math.round(on.reduce((t, z) => t + ws[z] * o[z], 0) / (on.reduce((t, z) => t + ws[z], 0) || 1));
+  const rg = o => `${Math.min(...on.map(z => o[z]))}–${Math.max(...on.map(z => o[z]))}`;
+  h += `<div class="card"><h2>Quota neve</h2><p class="sub">Quota media a cui può nevicare durante le precipitazioni (m) · il punto è a ${p.elev ?? '?'} m</p>${levelBars(S.snowlevel, p.elev)}</div>
+    <div class="card"><h2>Gelo e ghiaccio</h2><p class="sub">Giorni nei prossimi tre mesi</p><div class="kpi">
+      <div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div>
+      <div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div></div>
+    <div class="card"><h2>Riscaldamento</h2><p class="sub">Gradi giorno cumulati · stima della spesa in Altro → Bolletta</p>${hddChart({ hdd: C.hdd })}</div>
+    <div class="card"><h2>Qualità dell'aria</h2><p class="sub">Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS</p><div id="aqBox"><p class="note">Caricamento…</p></div></div>`;
+  el.innerHTML = h; decorate(el); airQuality(p);
 }
 function searchBox(id) {
   return `<div class="search"><input id="${id}" type="search" placeholder="Cerca un comune…" autocomplete="off" aria-label="Cerca un comune"><div class="sugg" id="${id}S"></div></div>`;
@@ -501,17 +576,19 @@ async function suggest(input) {
 }
 
 // ================= interactive map =================
-const MAPK = { t: 'T massima', n: 'T minima', p: 'Precipitazioni', s: 'Neve', z: 'Pressione', j: 'Getto', u: 'Incertezza' };
+const MAPK = { t: 'T massima', n: 'T minima', p: 'Precipitazioni', s: 'Neve', q: 'Quota neve', f: 'Nebbia', a: 'Ristagno aria', z: 'Pressione', j: 'Getto', u: 'Incertezza' };
 const MV = { st: null, imgs: {}, field: null, view: { z: 1, ox: 0, oy: 0 }, timer: null, tip: null };
-function mapState() { return Object.assign({ k: 't', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); }
+function mapState() { const s0 = Object.assign({ k: 't', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); s0.p = Math.min(s0.p, NP() - 1); if (s0.m === 'C' && !D.hasC) s0.m = 'W'; return s0; }
 function colorOf(sc, v) { const L = sc.lev; if (v < L[0]) return sc.col[0]; for (let i = 1; i < L.length; i++) if (v < L[i]) return sc.col[i - 1]; return sc.col[sc.col.length - 1]; }
 const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-function mapWeights(st) { if (st.m === 'A') return [1, 0]; if (st.m === 'B') return [0, 1]; return pPer(st.p); }
+function mapWeights(st) { if (st.m === 'A') return { A: 1, B: 0, C: 0 }; if (st.m === 'B') return { A: 0, B: 1, C: 0 }; if (st.m === 'C') return { A: 0, B: 0, C: 1 }; return pPer(st.p); }
 function valueAt(st, g, c) {
-  const [wa, wb] = mapWeights(st);
-  if (st.k === 'u') { const a = dec('t', g.d[c]), b = dec('t', g.d[c + 1]); return Math.sqrt(wa * wb * (a - b) ** 2 + GM.slead[st.p] ** 2); }
-  const a = dec(st.k, g.d[c]), b = dec(st.k, g.d[c + 1]); return wa * a + wb * b;
+  const w = mapWeights(st);
+  if (st.k === 'u') { const v = SC3.map((z, j) => dec('t', g.d[c + j])), m = SC3.reduce((t, z, j) => t + w[z] * v[j], 0);
+    return Math.sqrt(SC3.reduce((t, z, j) => t + w[z] * (v[j] - m) ** 2, 0) + ((GM.slead || [])[st.p] || 1) ** 2); }
+  return SC3.reduce((t, z, j) => t + w[z] * dec(st.k, g.d[c + j]), 0);
 }
+function badgeHtml(w) { return SC3.filter(z => w[z] > 0.001).map(z => `<i style="width:${w[z] * 100}%;background:${SCOL[z]}">${w[z] >= 0.2 ? z + ' ' + Math.round(w[z] * 100) + '%' : ''}</i>`).join(''); }
 async function buildField(st) {
   const k = st.k === 'u' ? 't' : st.k, g = await grid(k, st.r, st.p), stat = await grid('static', st.r, 'x');
   const sc = GM.scales[st.k], b = GM.regions[st.r], cv = document.createElement('canvas'); cv.width = b.nx; cv.height = b.ny;
@@ -566,7 +643,7 @@ function setupMap() {
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(cv, e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY); }, { passive: false });
   drawMap(); preloadMap();
 }
-function preloadMap() { const st = MV.st, k = st.k === 'u' ? 't' : st.k; for (let p = 0; p < 6; p++) grid(k, st.r, p); }
+function preloadMap() { const st = MV.st, k = st.k === 'u' ? 't' : st.k; for (let p = 0; p < NP(); p++) grid(k, st.r, p); }
 async function mapTap(cv, mx, my) {
   const st = MV.st, { b, s0 } = mapGeom(cv, st.r), V = MV.view;
   const [lon, lat] = pxToLonlat(b, (mx - V.ox) / (s0 * V.z), (my - V.oy) / (s0 * V.z));
@@ -575,38 +652,38 @@ async function mapTap(cv, mx, my) {
   const com = st.r === 'it' || regionOf(lat, lon) === 'it' ? nearestComune(lat, lon) : null;
   const place = com || { name: `${lat.toFixed(2).replace('.', ',')}°N ${lon.toFixed(2).replace('.', ',')}°E`, lat: +lat.toFixed(3), lon: +lon.toFixed(3), elev: stat.d[c + 1] * 16 };
   const u = { t: '°C', n: '°C', p: '%', s: ' cm', z: ' m', j: ' m/s', u: ' °C' }[st.k], d = st.k === 's' || st.k === 'p' || st.k === 'z' ? 0 : 1;
-  const w = valueAt(st, g, c), vA = valueAt(Object.assign({}, st, { m: 'A' }), g, c), vB = valueAt(Object.assign({}, st, { m: 'B' }), g, c);
-  const F = v => st.k === 's' ? Math.round(v) + ' cm' : st.k === 'u' ? '±' + v.toFixed(1).replace('.', ',') + ' °C' : fmt(v, d) + u;
+  const w = valueAt(st, g, c), vs = {}; SC3.forEach(z => vs[z] = valueAt(Object.assign({}, st, { m: z }), g, c));
+  const F = v => st.k === 's' ? Math.round(v) + ' cm' : st.k === 'u' ? '±' + v.toFixed(1).replace('.', ',') + ' °C' : st.k === 'q' ? (v < 50 ? 'fino in pianura' : 'da ' + Math.round(v / 50) * 50 + ' m') :
+    st.k === 'f' ? v.toFixed(1).replace('.', ',') + ' giorni' : st.k === 'a' ? (v < 0.35 ? 'basso' : v < 0.6 ? 'moderato' : 'alto') + ` (${Math.round(v * 100)}%)` : fmt(v, d) + u;
   MV.tip = place;
   $('#mapTip').innerHTML = `<div class="row" style="justify-content:space-between"><b>${placeLabel(place)}</b><button class="x0" data-close-tip>✕</button></div>
     <div class="note">${com ? 'quota ' + com.elev + ' m · ' : ''}cella di 5 km${st.r === 'eu' ? ' (15 km in vista Europa)' : ''} a ${stat.d[c + 1] * 16} m</div>
     <div class="tipv"><span>${st.m === 'W' ? 'Media pesata' : 'Scenario ' + st.m}</span><b>${F(w)}</b></div>
-    ${st.k !== 'u' ? `<div class="tipab"><span style="color:var(--A)">A ${F(vA)}</span><span style="color:var(--B)">B ${F(vB)}</span></div>` : ''}
+    ${st.k !== 'u' ? `<div class="tipab">${SC3.filter(z => z !== 'C' || D.hasC).map(z => `<span style="color:${SCOL[z]}">${z} ${F(vs[z])}</span>`).join('')}</div>` : ''}
     <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-fav='${JSON.stringify(place).replace(/'/g, '&#39;')}'>${isFav(place) ? '★ Salvato' : '☆ Salva'}</button><button class="chip" data-openplace='${JSON.stringify(place).replace(/'/g, '&#39;')}'>Apri grafici</button></div>`;
   $('#mapTip').style.display = 'block'; drawMap();
 }
 function mapPage() {
   const st = MV.st = mapState(); MV.field = null;
   const kc = Object.entries(MAPK).map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('');
-  const [wa, wb] = mapWeights(st);
+  const w = mapWeights(st);
   return `<div class="card"><div class="chips">${kc}</div>
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-mr="${k}">${n}</button>`).join('')}</div>
-    <div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div></div>
+    <div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(D.hasC ? [['C', 'C']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div></div>
     <div class="mapbox"><canvas id="mapCv" aria-label="Mappa interattiva"></canvas>
-      <div class="badge"><i style="width:${wa * 100}%;background:var(--A)">${wa >= 0.2 ? 'A ' + Math.round(wa * 100) + '%' : ''}</i><i style="width:${wb * 100}%;background:var(--B)">${wb >= 0.2 ? 'B ' + Math.round(wb * 100) + '%' : ''}</i></div>
+      <div class="badge">${badgeHtml(w)}</div>
       <div class="zbtn"><button data-zoom="1.6">+</button><button data-zoom="0.625">−</button><button data-zoom="0">⟲</button></div>
       <div id="mapTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="play" aria-label="Animazione">${MV.timer ? '❚❚' : '▶'}</button>
-      <div style="flex:1"><b id="perLab">${D.periods[st.p]}</b><input type="range" min="0" max="5" step="1" value="${st.p}" id="perRange" aria-label="Quindicina">
-      <div class="plabels">${['dic II', 'gen I', 'gen II', 'feb I', 'feb II', 'mar I'].map(p => `<span>${p}</span>`).join('')}</div></div></div>
+      <div style="flex:1"><b id="perLab">${D.periods[st.p]}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${Math.min(st.p, NP() - 1)}" id="perRange" aria-label="Periodo">
+      <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? p.split('–')[0] : ''}</span>`).join('')}</div></div></div>
     ${legendHtml(st.k)}
-    <p class="note">Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima le quindicine. A = scenario mite, B = scenario freddo, Media = pesata con le probabilità.</p></div>`;
+    <p class="note">Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, C = intermedio, Media = pesata con le probabilità.</p></div>`;
 }
 function setMap(ch) { Object.assign(MV.st, ch); store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(p) {
   setMap({ p }); const r = $('#perRange'); if (r) r.value = p; $('#perLab') && ($('#perLab').textContent = D.periods[p]);
-  const [wa, wb] = mapWeights(MV.st), bd = document.querySelector('.badge');
-  if (bd) bd.innerHTML = `<i style="width:${wa * 100}%;background:var(--A)">${wa >= 0.2 ? 'A ' + Math.round(wa * 100) + '%' : ''}</i><i style="width:${wb * 100}%;background:var(--B)">${wb >= 0.2 ? 'B ' + Math.round(wb * 100) + '%' : ''}</i>`;
+  const bd = document.querySelector('.badge'); if (bd) bd.innerHTML = badgeHtml(mapWeights(MV.st));
   await drawMap(); if (MV.tip && $('#mapTip').style.display === 'block') { const cv = $('#mapCv'), { b, s0 } = mapGeom(cv, MV.st.r), [px, py] = lonlatToPx(b, MV.tip.lon, MV.tip.lat); mapTap(cv, px * s0 * MV.view.z + MV.view.ox, py * s0 * MV.view.z + MV.view.oy); }
 }
 
@@ -621,7 +698,7 @@ async function favMap() {
 async function compareHist(p1, p2) {
   const [a, b] = await Promise.all([pointSeries(p1.lat, p1.lon), pointSeries(p2.lat, p2.lon)]); if (!a || !b) return '<p class="note">Punto fuori area.</p>';
   const W = 340, rowH = 34, t = 26, H = t + rowH * 6 + 16, c = 200, lab = 70;
-  const val = (S, k) => { const [wa, wb] = pPer(k); return wa * S.tmax.A[k] + wb * S.tmax.B[k]; };
+  const val = (S, k) => { const w = pPer(k); return SC3.reduce((t, z) => t + w[z] * S.tmax[z][k], 0); };
   const vs = [...Array(6).keys()].flatMap(k => [val(a, k), val(b, k)]), lim = Math.max(3, ...vs.map(Math.abs)) + 0.5, X = v => c + v / lim * 120;
   const cols = ['#7b3fa0', '#1f9e89'];
   let s = `<svg viewBox="0 0 ${W} ${H}"><text x="${lab}" y="10" font-size="10" fill="${cols[0]}" font-weight="700">■ ${p1.name}</text><text x="${lab}" y="21" font-size="10" fill="${cols[1]}" font-weight="700">■ ${p2.name}</text>`;
@@ -640,8 +717,8 @@ function chartTip(el, clientX) {
   let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
   cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - o.b); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-width', '1'); cur.setAttribute('stroke-dasharray', '2 2');
   let tip = el.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; el.appendChild(tip); }
-  const [wa, wb] = weights(Math.min(i, 90)), u = o.unit || '', d = o.dec ?? 1;
-  tip.innerHTML = `<b>${dayLabel(i)}</b><br>${o.single ? 'valore' : 'media'} <b>${fmt(o.M[i], d)}${u}</b>` + (o.single ? '' : `<br><span style="color:var(--A)">A ${fmt(o.A[i], d)}</span> · <span style="color:var(--B)">B ${fmt(o.B[i], d)}</span><br><span class="note">prob. A ${Math.round(wa * 100)}% · B ${Math.round(wb * 100)}%</span>`);
+  const w = weights(i), u = o.unit || '', d = o.dec ?? 1;
+  tip.innerHTML = `<b>${dayLabel(i)}</b><br>${o.single ? 'valore' : 'media'} <b>${fmt(o.M[i], d)}${u}</b>` + (o.single ? '' : `<br>${o.on.map(z => `<span style="color:${SCOL[z]}">${z} ${fmt(o.S[z][i], d)}</span>`).join(' · ')}<br><span class="note">prob. ${pctTxt(w)}</span>`);
   const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block';
 }
 const INFO = {
@@ -726,17 +803,16 @@ function maybeInstall() { if (standalone() || store.get('installDismissed', 0) >
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheetBg').style.display = 'block'; requestAnimationFrame(() => $('#sheet').classList.add('open')); }
 function closeSheet() { $('#sheet').classList.remove('open'); setTimeout(() => $('#sheetBg').style.display = 'none', 250); }
 $('#sheetBg').onclick = closeSheet;
-$('#scenBtn').onclick = () => openSheet(`<h3>Scenari da mostrare</h3>
+function scenSheet() { openSheet(`<h3>Scenari da mostrare</h3>
   <label class="opt"><input type="checkbox" id="sAuto" ${sel.auto ? 'checked' : ''}> Automatico (probabilità dei modelli)</label>
-  <label class="opt"><input type="checkbox" id="sA" ${sel.A ? 'checked' : ''}> <span class="dot" style="background:var(--A)"></span> A · ${D.scenarios.A.name}</label>
-  <label class="opt"><input type="checkbox" id="sB" ${sel.B ? 'checked' : ''}> <span class="dot" style="background:var(--B)"></span> B · ${D.scenarios.B.name}</label>
-  <label class="opt" style="opacity:.5"><input type="checkbox" disabled> <span class="dot" style="background:var(--C)"></span> C · non attivo questa settimana</label>
-  <p class="note">Con un solo scenario la media coincide con quello scenario. Le mappe mostrano sempre la media pesata automatica.</p>`);
+  ${SC3.map(z => `<label class="opt" ${z === 'C' && !D.hasC ? 'style="opacity:.5"' : ''}><input type="checkbox" id="s${z}" ${sel[z] && (z !== 'C' || D.hasC) ? 'checked' : ''} ${z === 'C' && !D.hasC ? 'disabled' : ''}> <span class="dot" style="background:${SCOL[z]}"></span> ${z} · ${D.scenarios[z].name}${z === 'C' && !D.hasC ? ' · non presente questa settimana' : ''}<br><small class="note">${D.scenarios[z].desc}</small></label>`).join('')}
+  <p class="note">Gli scenari nascono dai 50 membri del modello ECMWF raggruppati in famiglie simili: la probabilità è la quota di membri di ogni famiglia. Con un solo scenario la media coincide con quello scenario.</p>`); }
+$('#scenBtn').onclick = scenSheet;
 $('#sheetBody').addEventListener('change', e => {
-  if (['sAuto', 'sA', 'sB'].includes(e.target.id)) {
-    sel = { auto: $('#sAuto').checked, A: $('#sA').checked, B: $('#sB').checked, C: false };
-    if (!sel.A && !sel.B) { sel.A = true; $('#sA').checked = true; }
-    store.set('scen', sel); render();
+  if (['sAuto', 'sA', 'sB', 'sC'].includes(e.target.id)) {
+    sel = { auto: $('#sAuto').checked, A: $('#sA').checked, B: $('#sB').checked, C: $('#sC') ? $('#sC').checked : true };
+    if (!sel.A && !sel.B && !(sel.C && D.hasC)) { sel.A = true; $('#sA').checked = true; }
+    store.set('scen2', sel); render();
   }
 });
 $('#sheetBody').addEventListener('click', e => {
@@ -760,6 +836,7 @@ function render() {
   if (page === 'mappe') setupMap();
   if (page === 'home') fillPlace($('#homePlace'), getPlace(), false).then(() => decorate($('#main')));
   if (page === 'citta') fillPlace($('#placeFull'), getPlace(), true);
+  if (page === 'bolletta') fillBill();
   if (page === 'preferiti') { favMap(); const f = favs(), c = store.get('cmp', [0, 1]); if (f.length >= 2 && f[c[0]] && f[c[1]]) compareHist(f[c[0]], f[c[1]]).then(h => { const el = $('#cmpBox'); if (el) el.innerHTML = h; }); }
 }
 const J = el => JSON.parse(el.getAttribute(el.dataset.pick !== undefined ? 'data-pick' : el.dataset.fav !== undefined ? 'data-fav' : 'data-openplace'));
@@ -771,7 +848,7 @@ document.addEventListener('click', e => {
   const mk = T.closest('[data-mk]'), mr = T.closest('[data-mr]'), mm = T.closest('[data-mm]');
   if (mk || mr || mm) { if (mk) setMap({ k: mk.dataset.mk }); if (mr) setMap({ r: mr.dataset.mr }); if (mm) setMap({ m: mm.dataset.mm }); render(); return; }
   const zb = T.closest('[data-zoom]'); if (zb) { const cv = $('#mapCv'), f = +zb.dataset.zoom; if (!f) { MV.view = { z: 1, ox: 0, oy: 0 }; drawMap(); } else zoomAt(cv, f, cv.clientWidth / 2, cv.clientHeight / 2); return; }
-  if (T.id === 'play') { if (MV.timer) { clearInterval(MV.timer); MV.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; MV.timer = setInterval(() => stepMap((MV.st.p + 1) % 6), 1300); } return; }
+  if (T.id === 'play') { if (MV.timer) { clearInterval(MV.timer); MV.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; MV.timer = setInterval(() => stepMap((MV.st.p + 1) % NP()), 1100); } return; }
   if (T.closest('[data-close-tip]')) { $('#mapTip').style.display = 'none'; MV.tip = null; drawMap(); return; }
   const fv = T.closest('[data-fav]'); if (fv) { toggleFav(J(fv)); if (page === 'mappe') { fv.textContent = isFav(J(fv)) ? '★ Salvato' : '☆ Salva'; drawMap(); } else render(); return; }
   const op = T.closest('[data-openplace]'); if (op) { setPlace(J(op)); page = 'citta'; history.replaceState(null, '', '#citta'); render(); window.scrollTo(0, 0); return; }
@@ -787,6 +864,7 @@ document.addEventListener('click', e => {
   if (T.id === 'shareApp') { const d = { title: CFG.name, text: `${CFG.name}: proiezioni stagionali gratuite per Italia ed Europa`, url: CFG.url }; if (navigator.share) navigator.share(d).catch(() => {}); else navigator.clipboard && navigator.clipboard.writeText(CFG.url).then(() => T.textContent = 'Link copiato'); }
   if (T.id === 'copyLink') navigator.clipboard && navigator.clipboard.writeText(CFG.url).then(() => T.textContent = 'Copiato ✓');
   if (T.id === 'doInstall' && deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; closeSheet(); }); }
+  if (T.id === 'openScen') { scenSheet(); return; }
   if (T.id === 'installLater') { store.set('installDismissed', Date.now()); closeSheet(); }
 });
 document.addEventListener('pointerdown', e => { const c = e.target.closest('.chart:not(.rows)'); if (c) chartTip(c, e.clientX); });
@@ -799,6 +877,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'bCity') { store.set('city', e.target.value); render(); }
   if (e.target.id === 'bCons') { store.set('cons', Math.max(50, +e.target.value || 1000)); render(); }
   if (e.target.id === 'bPrice') { store.set('price', Math.max(0.1, +e.target.value || D.gasPrice)); render(); }
+  if (e.target.id === 'notifyOn') toggleNotify(e.target.checked);
   if (e.target.id === 'cmp0' || e.target.id === 'cmp1') { store.set('cmp', [+$('#cmp0').value, +$('#cmp1').value]); render(); }
 });
 function locate() {
@@ -809,6 +888,17 @@ function locate() {
   }, () => alert('Non è stato possibile leggere la posizione. Cerca il comune per nome.'), { timeout: 10000 });
 }
 
+async function toggleNotify(on) {
+  if (on) {
+    const p = await Notification.requestPermission(); if (p !== 'granted') { store.set('notify', false); render(); return; }
+    store.set('notify', true);
+    try { const reg = await navigator.serviceWorker.ready; if (reg.periodicSync) await reg.periodicSync.register('sw-update', { minInterval: 12 * 3600 * 1000 }); } catch (e) {}
+    try { const reg = await navigator.serviceWorker.ready; reg.active && reg.active.postMessage({ type: 'notify', on: true, seen: D.updated, pb: D.probs.B }); } catch (e) {}
+  } else {
+    store.set('notify', false);
+    try { const reg = await navigator.serviceWorker.ready; if (reg.periodicSync) await reg.periodicSync.unregister('sw-update'); reg.active && reg.active.postMessage({ type: 'notify', on: false }); } catch (e) {}
+  }
+}
 // ---------- start ----------
 Promise.all([
   fetch('data/data.json', { cache: 'no-cache' }).then(r => r.json()),

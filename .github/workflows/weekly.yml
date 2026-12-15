@@ -1,0 +1,33 @@
+name: Aggiornamento settimanale
+on:
+  schedule:
+    - cron: '23 5 * * 1'     # ogni lunedì alle 06:23 ora italiana (invernale)
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ['pipeline/**', '.github/workflows/weekly.yml']
+permissions:
+  contents: write
+concurrency: weekly-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - name: Scarica i dati e calcola
+        run: python pipeline/build.py 2>&1 | tee pipeline/last_run.log; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+      - name: Controllo prima della pubblicazione
+        run: python tools/check.py
+      - name: Pubblica
+        run: |
+          sed -i "s/const VERSION = '[^']*'/const VERSION = 'v$(date +%Y%m%d%H%M)'/" sw.js
+          git config user.name "Season Weatherz bot"
+          git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add grid data sw.js pipeline/last_run.log pipeline/static
+          git commit -m "Aggiornamento automatico $(date +%Y-%m-%d)" || echo "nessuna modifica"
+          git push
