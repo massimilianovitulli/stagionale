@@ -199,7 +199,8 @@ def main():
         log('intervallo', i, labels[i], 'fatto')
     # ---------- static layers ----------
     for r in C.REG:
-        tj = C.crop(C.TSL, r); Image.fromarray(np.dstack([C.enc(tj + 0 * tj, 'c')] * 3), 'RGB').save(os.path.join(OUT_GRID, f'clim_{r}.png'), optimize=True)
+        tj = C.enc(C.crop(C.TSL, r), 'c'); pj = C.enc(C.crop(C.PJAN_OR, r), 'cp')   # R = January mean T at sea level, G = monthly precipitation (mm)
+        Image.fromarray(np.dstack([tj, pj, tj]), 'RGB').save(os.path.join(OUT_GRID, f'clim_{r}.png'), optimize=True)
     for r in C.REG:
         p = os.path.join(OUT_GRID, f'static_{r}.png')
         if not os.path.exists(p):

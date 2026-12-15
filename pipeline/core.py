@@ -85,7 +85,7 @@ def downscale(t_ls, p_ls, z, days, clim_off, slead, scen='A'):
 
 # ---------- encoding ----------
 ENC = {'t': (-12, 12, 'lin'), 'n': (-12, 12, 'lin'), 'p': (-100, 200, 'lin'), 's': (0, 300, 'sqrt'), 'z': (-160, 160, 'lin'), 'j': (-40, 40, 'lin'),
-       'f': (0, 15, 'lin'), 'q': (0, 3500, 'lin'), 'a': (0, 1, 'lin'), 'c': (-15, 25, 'lin')}
+       'f': (0, 15, 'lin'), 'q': (0, 3500, 'lin'), 'a': (0, 1, 'lin'), 'c': (-15, 25, 'lin'), 'cp': (0, 400, 'lin')}
 KEYS = {'t': 'tmax', 'n': 'tmin', 'p': 'panom', 's': 'snow', 'z': 'z', 'j': 'uj', 'f': 'fog', 'q': 'snowlevel', 'a': 'stag'}
 def enc(v, k):
     lo, hi, m = ENC[k]

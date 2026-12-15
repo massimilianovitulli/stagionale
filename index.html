@@ -74,6 +74,10 @@ table.grid thead th{font-size:9.5px;color:var(--mute);writing-mode:vertical-rl;t
 .kpi div{background:#f3f5f8;border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mute)}
 .kpi b{display:block;font-size:18px;color:var(--ink)}
 a{color:var(--navy)}
+.hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px 14px;padding:0 12px 6px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.hs>.card{flex:0 0 86%;scroll-snap-align:center;margin:0}
+.famh{font-size:15px;margin:6px 2px 8px;color:var(--navy)}
 header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;letter-spacing:.2px}
 .chart{position:relative;touch-action:pan-y}
 .ctip{position:absolute;top:4px;display:none;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12);width:150px;pointer-events:none;z-index:5}
@@ -122,6 +126,181 @@ const fmt0 = v => Math.round(v).toLocaleString('it-IT');
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let D = null;
+// ================= language (IT / EN) =================
+let LANG = store.get('lang', null) || 'it';
+let LOC = LANG === 'en' ? 'en-GB' : 'it-IT';
+const EN = {
+ // navigation / header
+ 'Mappe': 'Maps', 'Città': 'Places', 'Home': 'Home', 'Altro': 'More', 'Indici': 'Indices', 'Scenari': 'Scenarios', 'Developed by Massimiliano Vitulli': 'Developed by Massimiliano Vitulli',
+ 'Aggiornato il': 'Updated on', 'prossimo': 'next', 'Caricamento…': 'Loading…', 'Calcolo…': 'Calculating…', '‹ Altro': '‹ More', 'Cambia': 'Change', 'Apri': 'Open', 'Rimuovi': 'Remove', 'Non ora': 'Not now',
+ // home
+ 'Le proiezioni stagionali indicano': 'Seasonal projections show', 'tendenze': 'trends', 'e probabilità, non previsioni del tempo giorno per giorno. Il valore più probabile è la linea nera; l\'area colorata è il range di incertezza.': 'and probabilities, not day-by-day forecasts. The most likely value is the black line; the coloured area is the uncertainty range.',
+ 'La mia città': 'My place', 'Temperatura massima rispetto alla norma, periodo per periodo · tocca una riga': 'Maximum temperature vs normal, period by period · tap a row',
+ 'Probabilità degli scenari': 'Scenario probabilities', 'Centro-Nord: fasi calde e fredde': 'Centre-North: warm and cold spells', 'Centro-Sud: fasi calde e fredde': 'Centre-South: warm and cold spells',
+ 'Anomalia della temperatura massima (°C)': 'Maximum temperature anomaly (°C)', 'Freddo e caldo anomalo, settimana per settimana': 'Unusual cold and warmth, week by week',
+ 'Probabilità (%) per l\'Italia · tratteggio = frequenza normale': 'Probability (%) for Italy · dashed = normal frequency', '▲ ondata di caldo anomalo': '▲ unusual warm spell', '▼ episodio freddo': '▼ cold spell',
+ 'fase calda': 'warm spell', 'fase fredda': 'cold spell', 'Scenario A': 'Scenario A', 'Scenario B': 'Scenario B', 'Scenario C': 'Scenario C', 'media pesata': 'weighted mean',
+ 'area colorata = forbice tra gli scenari': 'coloured area = range between scenarios', 'area colorata = forbice di incertezza': 'coloured area = uncertainty range', 'valore centrale': 'central value',
+ 'più freddo': 'colder', 'più caldo': 'warmer', 'norma': 'normal', 'media': 'mean', 'prob.': 'prob.', 'valore': 'value',
+ // city
+ 'Italia': 'Italy', 'Europa': 'Europe', 'Cerca un comune…': 'Search a place…', 'Tutti i comuni italiani': 'All Italian municipalities', 'Capitali e capoluoghi regionali europei': 'European capitals and regional capitals',
+ 'prossimi due mesi · scorri i grafici verso sinistra': 'next two months · swipe the charts to the left', 'grafici ›': 'charts ›',
+ 'Temperature': 'Temperature', 'Pioggia e neve': 'Rain and snow', 'Gelo, riscaldamento e aria': 'Frost, heating and air',
+ 'Temperatura massima': 'Maximum temperature', 'Temperatura minima': 'Minimum temperature', 'Scostamento dalla norma · barra grigia = range · tocca una riga': 'Departure from normal · grey bar = range · tap a row', 'Scostamento dalla norma': 'Departure from normal',
+ 'Massime previste': 'Expected maximums', 'Minime previste': 'Expected minimums', 'Temperatura massima in °C · tratteggio = norma': 'Maximum temperature in °C · dashed = normal', 'Temperatura minima in °C · tratteggio = norma': 'Minimum temperature in °C · dashed = normal',
+ 'Precipitazioni': 'Precipitation', '% rispetto alla norma del periodo': '% of the normal for the period', 'più piovoso': 'wetter', 'più secco': 'drier',
+ 'Pioggia prevista': 'Expected rain', 'Millimetri al giorno (media del periodo) · tratteggio = norma': 'Millimetres per day (period mean) · dashed = normal',
+ 'Neve fresca': 'Fresh snow', 'Neve rara in questo periodo': 'Snow is rare in this period', 'Nessuno scostamento significativo previsto.': 'No significant departure expected.', 'cm in più o in meno rispetto alla norma del periodo': 'cm more or less than normal for the period', 'più neve': 'more snow', 'meno neve': 'less snow',
+ 'Neve prevista': 'Expected snow', 'Centimetri di neve fresca a settimana · tratteggio = norma': 'Centimetres of fresh snow per week · dashed = normal',
+ 'Quota neve': 'Snow level', 'Quota a cui può nevicare durante le precipitazioni · il punto è a': 'Level at which it can snow during precipitation · this place is at',
+ 'Barra azzurra = tra gli scenari · tratto viola = può nevicare fino alla quota del punto': 'Blue bar = between scenarios · purple mark = snow possible down to this place', 'pianura': 'lowland', 'qui': 'here',
+ 'Gelo e ghiaccio': 'Frost and ice days', 'Giorni nei prossimi due mesi': 'Days in the next two months', 'Giorni di gelo (min < 0 °C)': 'Frost days (min < 0 °C)', 'Giorni di ghiaccio (max < 0 °C)': 'Ice days (max < 0 °C)', 'range': 'range',
+ 'Riscaldamento': 'Heating', 'Gradi giorno cumulati · stima della spesa in Altro → Bolletta': 'Cumulative degree days · cost estimate in More → Heating bill', 'gradi giorno previsti (cumulati)': 'expected degree days (cumulative)',
+ 'Qualità dell\'aria': 'Air quality', 'Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS': 'Next 4 days · European index (EAQI), Copernicus CAMS data', 'Giorno': 'Day', 'Indice': 'Index',
+ 'Buona': 'Good', 'Discreta': 'Fair', 'Moderata': 'Moderate', 'Scadente': 'Poor', 'Molto scadente': 'Very poor', 'Pessima': 'Extremely poor',
+ 'Valori massimi del giorno in µg/m³. Per i giorni successivi vedi la mappa "Ristagno aria".': 'Daily maximum values in µg/m³. For later days see the "Air stagnation" map.', 'Qualità dell\'aria non disponibile in questo momento.': 'Air quality not available right now.',
+ 'Nessun comune trovato': 'No place found', 'Nessuna città trovata': 'No city found', 'capitale': 'capital', 'La mia posizione': 'My location',
+ // maps
+ 'T massima': 'Max temp', 'T minima': 'Min temp', 'Neve': 'Snow', 'Nebbia': 'Fog', 'Ristagno aria': 'Air stagnation', 'Pressione': 'Pressure', 'Getto': 'Jet stream', 'Incertezza': 'Uncertainty', 'Media': 'Mean', 'Media pesata': 'Weighted mean',
+ 'settimana in corso': 'current week', 'Salva': 'Save', 'Salvato': 'Saved', 'Apri grafici': 'Open charts', 'quota': 'elevation', 'cella di 5 km': '5-km cell', 'fino in pianura': 'down to the lowlands', 'da': 'from', 'giorni': 'days', 'basso': 'low', 'moderato': 'moderate', 'alto': 'high', 'elevato': 'elevated',
+ 'Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, C = intermedio, Media = pesata con le probabilità.': 'Tap a point to read the value · two fingers or double tap to zoom · ▶ animates the periods (6 weeks, then 3 fortnights). A = mild scenario, B = cold, C = intermediate, Mean = probability-weighted.',
+ 'Anomalia della temperatura massima giornaliera (°C, media della quindicina) · bianco = entro ±0,25 °C': 'Daily maximum temperature anomaly (°C, period mean) · white = within ±0.25 °C',
+ 'Anomalia della temperatura minima giornaliera (°C, media della quindicina) · bianco = entro ±0,25 °C': 'Daily minimum temperature anomaly (°C, period mean) · white = within ±0.25 °C',
+ 'Anomalia di precipitazione (% rispetto alla norma 1991–2020) · marrone = più secco, verde = più umido': 'Precipitation anomaly (% of 1991–2020 normal) · brown = drier, green = wetter',
+ 'Neve fresca cumulata nella quindicina (cm)': 'Accumulated fresh snow in the period (cm)', 'Giorni con nebbia o forte inversione nel periodo': 'Days with fog or strong inversion in the period',
+ 'Quota neve media durante le precipitazioni (m) · viola = neve fino a quote basse': 'Mean snow level during precipitation (m) · purple = snow down to low levels',
+ 'Rischio di ristagno dell\'aria (accumulo di inquinanti): verde basso, marrone alto': 'Air stagnation risk (pollutant build-up): green low, brown high',
+ 'Anomalia di geopotenziale a 850 hPa (m) · A = alta, B = bassa · grigio = rilievi oltre 1.500 m, sopra la superficie di 850 hPa': '850 hPa geopotential anomaly (m) · A = high, B = low · grey = terrain above 1,500 m',
+ 'Anomalia del vento zonale a 250 hPa (m/s) · viola = getto più forte da ovest, arancio = più debole o da est · frecce = vento anomalo': '250 hPa zonal wind anomaly (m/s) · purple = stronger westerly jet, orange = weaker or easterly',
+ 'Incertezza della temperatura massima (°C, deviazione standard tra gli scenari pesati) · più scuro = meno affidabile': 'Maximum temperature uncertainty (°C, standard deviation between weighted scenarios) · darker = less reliable',
+ // indices
+ 'Barra: valore di oggi (blu = negativo, rosso = positivo). Grafico: proiezione fino al 15 marzo, con il range colorato tra gli scenari.': 'Bar: today\'s value (blue = negative, red = positive). Chart: projection with the coloured range between scenarios.',
+ 'oggi': 'today', 'NAO – Oscillazione Nord Atlantica': 'NAO – North Atlantic Oscillation', 'AO – Oscillazione Artica': 'AO – Arctic Oscillation', 'Vortice polare – vento a 10 hPa, 60°N (anomalia)': 'Polar vortex – 10 hPa wind, 60°N (anomaly)',
+ 'Circolazione di Brewer-Dobson – flusso di calore a 100 hPa': 'Brewer-Dobson circulation – 100 hPa heat flux', 'EA – East Atlantic': 'EA – East Atlantic', 'El Niño – anomalia Niño 3.4': 'El Niño – Niño 3.4 anomaly', 'QBO – vento a 30 hPa ai tropici': 'QBO – tropical 30 hPa wind',
+ 'Neve in Eurasia – estensione (anomalia)': 'Eurasian snow cover (anomaly)', 'MJO – ampiezza dell\'onda tropicale (meno 1)': 'MJO – tropical wave amplitude (minus 1)', 'Atlantico e Mediterraneo – temperatura del mare (anomalia)': 'Atlantic and Mediterranean – sea temperature (anomaly)', 'PDO – Oscillazione Pacifica Decennale': 'PDO – Pacific Decadal Oscillation',
+ 'Atlantico attivo, Italia mite': 'active Atlantic, mild Italy', 'blocchi, freddo e perturbazioni verso il Mediterraneo': 'blocking, cold and storms towards the Mediterranean', 'freddo chiuso al polo': 'cold locked at the pole', 'aria artica verso le medie latitudini': 'Arctic air towards mid-latitudes',
+ 'vortice forte e compatto': 'strong, compact vortex', 'vortice debole; sotto −34 m/s i venti si invertono': 'weak vortex; below −34 m/s winds reverse', 'nastro trasportatore veloce, vortice frenato': 'fast conveyor belt, vortex slowed', 'nastro lento, vortice indisturbato': 'slow conveyor belt, undisturbed vortex',
+ 'minimi a ovest dell\'Iberia, correnti miti da sud-ovest': 'lows west of Iberia, mild south-westerlies', 'alta sull\'Atlantico orientale, correnti da nord': 'high over the eastern Atlantic, northerly flow', 'El Niño: getto forte, Atlantico attivo': 'El Niño: strong jet, active Atlantic', 'La Niña': 'La Niña',
+ 'fase occidentale: vortice più compatto': 'westerly phase: more compact vortex', 'fase orientale: vortice più fragile': 'easterly phase: more fragile vortex', 'più neve: anticicloni continentali, vortice più debole': 'more snow: continental highs, weaker vortex', 'meno neve': 'less snow',
+ 'onda attiva: può spostare i blocchi': 'active wave: can shift blocking', 'onda debole: effetto trascurabile': 'weak wave: negligible effect', 'mari caldi: perturbazioni e piogge più intense': 'warm seas: stronger storms and rain', 'mari freddi': 'cold seas', 'fase positiva': 'positive phase', 'fase negativa': 'negative phase',
+ 'peso': 'weight', 'verso': 'sign', 'insieme al vortice': 'together with the vortex',
+ // more
+ 'Preferiti e confronto': 'Favourites and comparison', 'le tue località sulla mappa e confronto tra due': 'your places on the map and side-by-side comparison', 'Cosa è cambiato': 'What changed', 'novità rispetto alla settimana scorsa': 'changes since the previous update',
+ 'Condividi l\'app': 'Share the app', 'QR code e link da mandare agli amici': 'QR code and link to send to friends', 'Stratosfera': 'Stratosphere', 'riscaldamento e forza del vortice polare': 'warming and strength of the polar vortex',
+ 'Circolazione': 'Circulation', 'flusso zonale e corrente a getto': 'zonal flow and jet stream', 'Rischi': 'Risks', 'calendario, vento e mareggiate': 'calendar, wind and storm surges', 'Neve e nebbie': 'Snow and fog', 'quota neve, nebbie e inversioni': 'snow level, fog and inversions',
+ 'Bolletta': 'Heating bill', 'gradi giorno e spesa per il riscaldamento': 'degree days and heating cost', 'Fonti': 'Sources', 'pesatura dei modelli e anomalie degli altri outlook': 'model weights and other outlooks', 'quanto è affidabile la previsione': 'how reliable the forecast is',
+ 'Verifica': 'Verification', 'previsto contro osservato': 'forecast vs observed', 'Info': 'Info', 'come leggere l\'app, licenze, crediti': 'how to read the app, licences, credits', 'Impostazioni': 'Settings', 'notifiche, lingua e scenari': 'notifications, language and scenarios',
+ 'Segnala un problema': 'Report a problem', 'scrivici cosa non funziona o cosa vorresti': 'tell us what does not work or what you would like', 'Tutorial': 'Tutorial', 'rivedi la guida iniziale': 'see the quick guide again',
+ 'Notifiche': 'Notifications', 'Lingua': 'Language', 'Scenari da mostrare': 'Scenarios to show', 'Automatico (probabilità dei modelli)': 'Automatic (model probabilities)', 'Mite': 'Mild', 'Freddo': 'Cold', 'Intermedio': 'Intermediate',
+ 'Il gruppo di membri più caldo: correnti atlantiche o anticiclone dal sud-ovest': 'The warmest group of members: Atlantic flow or a south-westerly high', 'Il gruppo di membri più freddo: blocco al nord e aria fredda verso l\'Italia': 'The coldest group of members: northern blocking and cold air towards Italy',
+ 'Gruppo intermedio, spesso anticiclone sull\'Europa centrale con inversioni e nebbie': 'Intermediate group, often a central-European high with inversions and fog', 'non presente questa settimana': 'not present this week',
+ 'Gli scenari nascono dai 50 membri del modello ECMWF raggruppati in famiglie simili: la probabilità è la quota di membri di ogni famiglia. Con un solo scenario la media coincide con quello scenario.': 'Scenarios come from the 50 ECMWF ensemble members grouped into similar families: the probability is the share of members in each family. With a single scenario the mean equals that scenario.',
+ 'Avvisami del nuovo aggiornamento del lunedì e, il giovedì, solo se lo scenario cambia molto': 'Notify me of the Monday update and, on Thursdays, only if the scenario changes a lot',
+ 'Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)': 'Choose which scenarios to show (also from the Scenarios button)', 'Apri la scelta degli scenari': 'Open scenario choice',
+ 'Le tue località': 'Your places', 'Aggiungile con ☆ nella pagina Città o toccando un punto sulla mappa': 'Add them with ☆ on the Places page or by tapping a point on the map', 'Nessuna località salvata.': 'No saved places.', 'Confronto': 'Comparison', 'Temperatura massima rispetto alla norma (media pesata)': 'Maximum temperature vs normal (weighted mean)',
+ 'Condividi': 'Share', 'Fai inquadrare il QR code con la fotocamera, oppure manda il link': 'Let them scan the QR code with the camera, or send the link', 'Condividi il link': 'Share the link', 'Copia link': 'Copy link', 'Copiato ✓': 'Copied ✓', 'Link copiato': 'Link copied',
+ 'Chi apre il link vede subito le istruzioni per installarla: Chrome su Android, Safari su iPhone.': 'Whoever opens the link immediately sees how to install it: Chrome on Android, Safari on iPhone.',
+ 'Hai trovato un errore o hai un\'idea? Scrivici: si apre un modulo dove puoi descrivere il problema, anche con uno screenshot.': 'Found a bug or have an idea? Write to us: a form opens where you can describe it, also with a screenshot.', 'Apri il modulo': 'Open the form',
+ 'Riscaldamento della stratosfera polare': 'Polar stratosphere warming', 'Forza del vortice polare': 'Polar vortex strength', 'Flusso zonale dell\'emisfero nord': 'Northern hemisphere zonal flow', 'Corrente a getto': 'Jet stream',
+ 'Rischio': 'Risk', 'basso': 'low', 'Pioggia forte': 'Heavy rain', 'Neve in pianura': 'Lowland snow', 'Ristagno aria (smog)': 'Air stagnation (smog)', 'Vento forte e mareggiate': 'Strong wind and storm surges',
+ 'Nord-Ovest': 'North-West', 'Nord-Est': 'North-East', 'Centro tirrenico': 'Tyrrhenian centre', 'Centro adriatico': 'Adriatic centre', 'Sud': 'South', 'Sicilia': 'Sicily', 'Sardegna': 'Sardinia', 'Nord': 'North', 'Centro': 'Centre', 'Isole': 'Islands',
+ 'Quota neve durante le precipitazioni': 'Snow level during precipitation', 'Nebbie e inversioni termiche': 'Fog and temperature inversions', 'Bolletta del riscaldamento': 'Heating bill', 'Cambia località': 'Change place', 'Consumo annuo (Smc)': 'Annual use (Smc)', 'Prezzo (€/Smc)': 'Price (€/Smc)',
+ 'Fabbisogno rispetto alla norma': 'Heating need vs normal', 'Differenza di spesa': 'Cost difference', 'Quanto è incerta la previsione': 'How uncertain the forecast is', 'Previsto contro osservato': 'Forecast vs observed', 'Voto medio': 'Average score', 'Ultima settimana': 'Last week', 'Voto': 'Score', 'Errore': 'Error',
+ 'Come leggere l\'app': 'How to read the app', 'Fonti e licenze': 'Sources and licences', 'Pesatura dei modelli': 'Model weighting', 'Pesatura modelli': 'Model weighting', 'Anomalia T modelli': 'Model temperature anomalies', 'Anomalia di temperatura dei modelli': 'Model temperature anomalies',
+ 'Scenario B (freddo)': 'Scenario B (cold)', 'Quindicina': 'Period', 'prima': 'before', 'ora': 'now', 'nuovo': 'new',
+ 'Installa': 'Install', 'Installa ora': 'Install now', 'È gratuita, si aggiorna da sola ogni settimana e si apre come una normale app.': 'It is free, updates itself every week and opens like a normal app.', 'oppure:': 'or:',
+ 'Dati non disponibili. Controlla la connessione e riprova.': 'Data not available. Check your connection and try again.', 'Avanti': 'Next', 'Salta': 'Skip', 'Inizia': 'Start',
+ 'gen': 'Jan', 'feb': 'Feb', 'mar': 'Mar', 'apr': 'Apr', 'mag': 'May', 'giu': 'Jun', 'lug': 'Jul', 'ago': 'Aug', 'set': 'Sep', 'ott': 'Oct', 'nov': 'Nov', 'dic': 'Dec'
+};
+Object.assign(EN, { 'Apri il menu': 'Open the', 'di Chrome, in alto a destra.': 'menu in Chrome, top right.', 'Scegli': 'Choose', 'Conferma con': 'Confirm with', '(o "Aggiungi a schermata Home").': '(or "Add to Home screen").',
+  'Tocca il pulsante': 'Tap the', 'Condividi': 'Share', '(quadrato con la freccia in su), in basso.': 'button (square with an up arrow), at the bottom.', 'Scorri e scegli': 'Scroll and choose', 'Aggiungi': 'Add',
+  'oggi ': 'today ', 'prossimo ': 'next ', 'norma ': 'normal ', 'Aggiornato il ': 'Updated on ', 'quota ': 'elevation ', 'da ': 'from ', 'giorni': 'days', 'Scenario ': 'Scenario ', 'capitale': 'capital', ' · capitale': ' · capital' });
+const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const PHR = Object.keys(EN).filter(k => /[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8).sort((a, b) => b.length - a.length);
+const PHR_RE = new RegExp(PHR.map(k => /^[A-Za-zÀ-ÿ]/.test(k) ? '(?<![A-Za-zÀ-ÿ])' + esc(k) : esc(k)).join('|'), 'g');
+const MONTH_RE = /(?<![A-Za-zÀ-ÿ])(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)(?![A-Za-zÀ-ÿ])/g;
+function trText(t) {
+  if (LANG !== 'en' || !t || !/[a-zàèéìòù]/i.test(t)) return t;
+  const k = t.trim(); if (EN[k]) return t.replace(k, EN[k]);
+  return t.replace(PHR_RE, m => EN[m]).replace(MONTH_RE, m => EN[m]).replace(/(\d),(\d)/g, '$1.$2');
+}
+function trNode(root) {
+  if (LANG !== 'en' || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { if (n.parentNode && /SCRIPT|STYLE/.test(n.parentNode.nodeName)) continue; const v = trText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  if (root.querySelectorAll) root.querySelectorAll('[placeholder],[aria-label],[data-tip]').forEach(e => ['placeholder', 'aria-label', 'data-tip'].forEach(a => { if (e.hasAttribute(a)) e.setAttribute(a, trText(e.getAttribute(a))); }));
+}
+new MutationObserver(ms => { if (LANG === 'en') ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? trNode(x) : x.nodeType === 3 && (x.nodeValue = trText(x.nodeValue)))); }).observe(document.body, { childList: true, subtree: true });
+function setLang(l) { LANG = l; LOC = l === 'en' ? 'en-GB' : 'it-IT'; store.set('lang', l); document.documentElement.lang = l; location.reload(); }
+function langSheet(first) {
+  openSheet(`<h3>Lingua · Language</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button></div>`);
+}
+// ================= first-run tutorial =================
+const TUT = [
+  ['🏠', 'La tua località, in un colpo d\'occhio', 'In Home trovi la tua città con lo scostamento delle temperature dalla norma, la probabilità degli scenari e le fasi calde e fredde per il Centro-Nord e il Centro-Sud.'],
+  ['👆', 'Tocca e trascina i grafici', 'Trascinando il dito su un grafico leggi data e valori. Il tasto "i" spiega il grafico in due righe, il tasto ⤴ lo condivide come immagine.'],
+  ['🗺️', 'Mappe interattive a 5 km', 'Temperature, pioggia, neve, quota neve, nebbia e altro. Tocca un punto per leggere il valore, ingrandisci con due dita, premi ▶ per animare le settimane.'],
+  ['📍', 'Qualunque comune, anche in Europa', 'In Città cerchi il tuo comune o una città europea. I grafici sono raggruppati per famiglie: scorrili verso sinistra.'],
+  ['🎚️', 'Scenari A, B e C', 'Con il pulsante Scenari in alto scegli quali scenari vedere. La linea nera è sempre il valore più probabile; l\'area colorata è l\'incertezza.']
+];
+const TUT_EN = [
+  ['🏠', 'Your place at a glance', 'Home shows your place with temperature departures from normal, scenario probabilities and the warm and cold spells for central-northern and central-southern Italy.'],
+  ['👆', 'Tap and drag the charts', 'Drag your finger across a chart to read dates and values. The "i" button explains the chart, the ⤴ button shares it as an image.'],
+  ['🗺️', 'Interactive 5-km maps', 'Temperature, rain, snow, snow level, fog and more. Tap a point to read the value, pinch to zoom, press ▶ to animate the weeks.'],
+  ['📍', 'Any place, also in Europe', 'In Places search for your town or a European city. Charts are grouped by family: swipe them to the left.'],
+  ['🎚️', 'Scenarios A, B and C', 'Use the Scenarios button at the top to choose which scenarios to see. The black line is always the most likely value; the coloured area is the uncertainty.']
+];
+function tutorial(k = 0) {
+  const T = LANG === 'en' ? TUT_EN : TUT, [ic, t, d] = T[k];
+  openSheet(`<div style="text-align:center;font-size:44px;margin:4px 0">${ic}</div><h3 style="text-align:center">${t}</h3><p style="text-align:center">${d}</p>
+    <div style="display:flex;justify-content:center;gap:6px;margin:10px 0">${T.map((_, i) => `<span class="dot" style="background:${i === k ? 'var(--navy)' : '#ccd3dd'}"></span>`).join('')}</div>
+    <div class="row" style="justify-content:space-between"><button class="chip" data-tut="end">${LANG === 'en' ? 'Skip' : 'Salta'}</button>
+    <button class="btn" style="width:auto;padding:10px 22px;margin:0" data-tut="${k + 1 < T.length ? k + 1 : 'end'}">${k + 1 < T.length ? (LANG === 'en' ? 'Next' : 'Avanti') : (LANG === 'en' ? 'Start' : 'Inizia')}</button></div>`);
+}
+const INFO_EN = {
+  'La mia città': 'Maximum temperature departure from the 1991–2020 normal at the chosen place, period by period. The coloured bar is the most likely value, the grey bar the range between scenarios.',
+  'Probabilità degli scenari': 'How likely each scenario is over time, from the share of model members in each family.',
+  'Centro-Nord': 'Above zero: warmer than normal; below zero: colder. The black line is the weighted mean, the coloured area the range between scenarios.',
+  'Centro-Sud': 'As for the Centre-North: the South is less exposed to cold north-easterly outbreaks and usually stays milder.',
+  'Freddo e caldo': 'Probability that the week has at least 3 days much colder (blue) or much warmer (red) than normal. Dashed: normal frequency (25%).',
+  'NAO': 'Pressure difference between the Azores and Iceland. Positive: fast Atlantic storms and a mild winter. Negative: blocking and more cold towards the Mediterranean.',
+  'AO': 'Shows whether Arctic cold stays locked at the pole (positive) or spills to mid-latitudes (negative).',
+  'Vortice polare': 'Strength of the stratospheric winds around the pole. A weak or broken vortex favours cold spells in Europe 1–3 weeks later.',
+  'Circolazione di Brewer-Dobson': 'The upper-atmosphere "conveyor belt": when it speeds up it brings heat to the pole and weakens the vortex.',
+  'EA': 'East Atlantic pattern. Positive: mild south-westerly flow over Italy. Negative: cooler northerly flow.',
+  'El Niño': 'Warming of the tropical Pacific. It affects Europe indirectly, strengthening the Atlantic jet.',
+  'QBO': 'Tropical stratospheric wind that reverses every ~14 months. In its westerly phase the polar vortex tends to be more stable.',
+  'Neve in Eurasia': 'A lot of autumn snow over Siberia strengthens the continental high and can weaken the polar vortex.',
+  'MJO': 'A wave of tropical thunderstorms moving east; when active it can favour blocking at our latitudes.',
+  'Atlantico e Mediterraneo': 'Warmer than normal seas give more energy to storms: rain and snow can be heavier.',
+  'PDO': 'Slow oscillation of the North Pacific; weak, indirect effect on Europe.',
+  'Riscaldamento della stratosfera': 'Temperature anomaly about 30 km above the pole. A rapid rise (over +15 °C) is a sudden warming that can break the vortex.',
+  'Forza del vortice polare': 'Westerly wind about 30 km up at 60°N. Below zero the vortex breaks down and cold can reach Europe.',
+  'Flusso zonale': 'How strong the westerlies are in the northern hemisphere. Negative phase = wavy flow, blocking, north–south exchange of air.',
+  'Corrente a getto': 'The strong upper-level wind that steers storms. Stronger than normal: mild, changeable weather. Weaker or displaced: blocking.',
+  'Temperatura massima': 'Departure of the day\'s highest temperature from normal, averaged over the period.',
+  'Temperatura minima': 'Departure of the lowest (night) temperature. In basins and valleys inversions can make it much lower.',
+  'Massime previste': 'Expected daily maximum temperature in °C, with the normal dashed.',
+  'Minime previste': 'Expected daily minimum temperature in °C, with the normal dashed.',
+  'Neve fresca': 'Centimetres of new snow more or less than a normal period.',
+  'Neve prevista': 'Expected fresh snow per week, with the normal dashed.',
+  'Precipitazioni': 'Rain or snow as a percentage of normal: +50% means one and a half times the normal.',
+  'Pioggia prevista': 'Expected precipitation in millimetres per day, with the normal dashed.',
+  'Rischio': 'Each cell is one week for one area: warmer colour = higher risk than normal.',
+  'Vento forte': 'Risk of strong wind and storm surges on Italian seas, week by week.',
+  'Quota neve': 'Mean level at which snow can fall during precipitation. The band shows the difference between the scenarios.',
+  'Nebbie': 'Days with fog or strong temperature inversion where it is frequent.',
+  'Bolletta': 'More degree days = more heating. The cost scales with your annual use and the gas price you enter.',
+  'Gelo e ghiaccio': 'Frost days: minimum below 0 °C. Ice days: maximum below 0 °C.',
+  'Riscaldamento': 'Cumulative heating degree days compared with a normal winter.',
+  'Qualità dell\'aria': 'Copernicus CAMS forecast for the next 4 days, European Air Quality Index.',
+  'Pesatura': 'How much each model counts in each period.',
+  'Anomalia di temperatura dei modelli': 'What other centres and websites expect, filtered by area.',
+  'Quanto è incerta': 'The higher the line, the less reliable the forecast. Uncertainty grows with time and where scenarios are far apart.',
+  'Previsto contro osservato': 'Each week the forecast is compared with what really happened (ERA5), with a score from 2 to 10.',
+  'Confronto': 'Maximum temperature vs normal for two places, period by period (weighted mean).'
+};
+
 let sel = Object.assign({ auto: true, A: true, B: true, C: true }, store.get('scen2', {}));
 const BR2 = ['#173f78', '#2f6fb5', '#79aad6', '#e9eef2', '#f2b29b', '#d6503d', '#8e1420'];
 
@@ -143,9 +322,9 @@ function pPer(k) { return weights(Math.round((D.edges[k] + D.edges[k + 1] - 1) /
 function shown(S) { return SC3.filter(s => has(S, s) && sel[s] && (s !== 'C' || D.hasC)); }
 const SCOL = { A: 'var(--A)', B: 'var(--B)', C: 'var(--C)' };
 const pctTxt = w => SC3.filter(s => w[s] > 0.005).map(s => `${s} ${Math.round(w[s] * 100)}%`).join(' · ');
-function ticks() {
+function ticks(n) {
   const d0 = new Date(D.d0 + 'T00:00:00'), out = [[0, d0.getDate() + ' ' + MES[d0.getMonth()]]];
-  for (let i = 5; i < ND() - 4; i++) { const d = new Date(d0); d.setDate(d.getDate() + i); if (d.getDate() === 1 || d.getDate() === 15) out.push([i, d.getDate() + ' ' + MES[d.getMonth()]]); }
+  for (let i = 5; i < (n || ND()) - 4; i++) { const d = new Date(d0); d.setDate(d.getDate() + i); if (d.getDate() === 1 || d.getDate() === 15) out.push([i, d.getDate() + ' ' + MES[d.getMonth()]]); }
   return out;
 }
 const MES = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -158,7 +337,7 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
   return out;
 }
-function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false }) {
+function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null }) {
   const W = 340, l = 34, r = 6, t = 8, b = 20, n = S.A.length;
   const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
   const id = 'g' + (++gid), on = single ? ['A'] : shown(S), M = single ? S.A : mean(S);
@@ -170,9 +349,9 @@ function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], 
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y(lim)}" x2="0" y2="${y(-lim)}">`;
   BR2.slice().reverse().forEach((c, k) => s += `<stop offset="${k / 6}" stop-color="${c}"/>`);
   s += `</linearGradient><clipPath id="c${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
-  const TK = ticks(); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; });
+  const TK = ticks(n); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; });
   niceTicks(ylo, yhi).forEach(v => s += `<text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#333'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−').replace('.', ',')}</text>`);
-  s += `<g clip-path="url(#c${id})"><polygon points="${poly}" fill="url(#${id})" opacity=".92"/>`;
+  s += `<g clip-path="url(#c${id})"><polygon points="${poly}" fill="${fill || `url(#${id})`}" opacity="${fill ? .55 : .92}"/>`;
   s += line(hi, 'stroke="#8d8d8d" stroke-width=".5"') + line(lo, 'stroke="#8d8d8d" stroke-width=".5"');
   s += `<line x1="${l}" x2="${W - r}" y1="${y(0)}" y2="${y(0)}" stroke="#444" stroke-width="1"/>`;
   extra.forEach(ex => s += line(ex.S, ex.attr));
@@ -221,7 +400,7 @@ function coldWarm() {
 
 // ---------- city vertical histogram (time downwards; weeks thinner rows, fortnights thicker) ----------
 function cityHist(S, opts = {}) {
-  const N = NP(), rh = k => (D.kinds && D.kinds[k] === 'f' ? 38 : 26), W = 340, t = 18, lab = 92;
+  const N = opts.n || NP(), rh = k => (D.kinds && D.kinds[k] === 'f' ? 38 : 26), W = 340, t = 18, lab = 92;
   const ys = []; let acc = t; for (let k = 0; k < N; k++) { ys.push(acc); acc += rh(k); }
   const H = acc + 18, c = W / 2 + 40;
   const sl = (GM && GM.slead) || D.slead || [];
@@ -236,7 +415,7 @@ function cityHist(S, opts = {}) {
   const half = W - c - 8, X = v => c + Math.max(-1, Math.min(1, v / lim)) * Math.min(half, c - lab - 4);
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   s += `<text x="${X(-lim)}" y="10" font-size="9" fill="var(--blue)">${opts.neg || 'più freddo'}</text><text x="${X(lim)}" y="10" font-size="9" text-anchor="end" fill="var(--red)">${opts.pos || 'più caldo'}</text>`;
-  D.periods.forEach((p, k) => { const yy = ys[k], h = rh(k);
+  D.periods.slice(0, N).forEach((p, k) => { const yy = ys[k], h = rh(k);
     if (k && D.kinds && D.kinds[k] === 'f' && D.kinds[k - 1] === 'w') s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#d6dbe3" stroke-dasharray="3 3"/>`;
     s += `<text x="${lab - 6}" y="${yy + h / 2 + 4}" font-size="9.5" text-anchor="end" fill="#333">${p}</text>`;
     s += `<rect x="${X(lo[k])}" y="${yy + 4}" width="${Math.max(1, X(hi[k]) - X(lo[k]))}" height="${h - 8}" fill="#c9ccd1" opacity=".75" rx="3"/>`;
@@ -258,7 +437,7 @@ const PAGES = {
     return `<div class="disc">Le proiezioni stagionali indicano <b>tendenze</b> e probabilità, non previsioni del tempo giorno per giorno. Il valore più probabile è la linea nera; l'area colorata è il range di incertezza.</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>La mia città · ${placeLabel(pl)}</h2><button class="chip" data-go="citta">Cambia</button></div>
       <p class="sub">Temperatura massima rispetto alla norma, periodo per periodo · tocca una riga</p><div id="homePlace"><p class="note">Caricamento…</p></div></div>
-    <div class="card"><h2>Probabilità degli scenari</h2><p class="sub">A = ${D.scenarios.A.desc.toLowerCase()} · B = ${D.scenarios.B.desc.toLowerCase()}</p>${scenChart()}</div>
+    <div class="card"><h2>Probabilità degli scenari</h2><p class="sub"><b>A</b> · ${D.scenarios.A.desc}<br><b>B</b> · ${D.scenarios.B.desc}</p>${scenChart()}</div>
     <div class="card"><h2>Centro-Nord: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ S: P.CN, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}</div>
     <div class="card"><h2>Centro-Sud: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ S: P.CS, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}
       <p class="note">${(P.list || []).map(p => `<b>${p.n}</b> ${p.t}`).join(' · ')}</p></div>
@@ -267,8 +446,11 @@ const PAGES = {
   },
   citta() {
     const p = getPlace();
-    return `<div class="card"><div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
-      <div class="row" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · il tempo scorre dall'alto verso il basso</div></div>
+    const zone = store.get('zone', 'it');
+    return `<div class="card"><div class="seg" style="margin-bottom:8px">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}">${n}</button>`).join('')}</div>
+      <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
+      <p class="note" style="margin:4px 0 0">${zone === 'it' ? 'Tutti i comuni italiani' : 'Capitali e capoluoghi regionali europei'}</p>
+      <div class="row" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · prossimi due mesi · scorri i grafici verso sinistra</div></div>
       <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       <div id="placeFull"><div class="card"><p class="note">Caricamento…</p></div></div>`;
@@ -285,7 +467,7 @@ const PAGES = {
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['strat', 'Stratosfera', 'riscaldamento e forza del vortice polare'], ['circ', 'Circolazione', 'flusso zonale e corrente a getto'], ['rischi', 'Rischi', 'calendario, vento e mareggiate'],
       ['neve', 'Neve e nebbie', 'quota neve, nebbie e inversioni'], ['bolletta', 'Bolletta', 'gradi giorno e spesa per il riscaldamento'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['impostazioni', 'Impostazioni', 'notifiche e scenari'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['impostazioni', 'Impostazioni', 'notifiche, lingua e scenari'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -297,13 +479,13 @@ const PAGES = {
       ${f.length >= 2 ? `<div class="card"><h2>Confronto</h2><p class="sub">Temperatura massima rispetto alla norma (media pesata)</p><div class="row" style="gap:6px"><select id="cmp0" style="width:44%">${opt(0)}</select><span>vs</span><select id="cmp1" style="width:44%">${opt(1)}</select></div><div id="cmpBox"><p class="note">Caricamento…</p></div></div>` : ''}`;
   },
   cambiato() {
-    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello precedente (lunedì e giovedì). Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}.</p></div>`;
+    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello precedente (lunedì e giovedì). Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
     const ar = d => Math.abs(d) < 0.05 ? '<span class="note">=</span>' : d > 0 ? '<span style="color:var(--red)">▲</span>' : '<span style="color:var(--blue)">▼</span>';
     const rows = D.indices.map((d, i) => { const o = PREV.indices[i]; return o ? `<tr><td>${d.n.split(' –')[0]}</td><td>${fmt(o.today)}</td><td>${fmt(d.today)}</td><td>${ar(d.today - o.today)}</td></tr>` : ''; }).join('');
     const pb = (P, k) => P.probs ? P.probs.B[k] : (P.pb || [])[k];
     const sr = D.periods.map((p, k) => { const j = (PREV.periods || []).indexOf(p), o = j >= 0 ? pb(PREV, j) : null, n = D.probs.B[k];
       return `<tr><td>${p}</td><td>${o == null ? '—' : Math.round(o * 100) + '%'}</td><td>${Math.round(n * 100)}%</td><td>${o == null ? '<span class="note">nuovo</span>' : ar(n - o)}</td></tr>`; }).join('');
-    return back() + `<div class="card"><p class="sub" style="margin:0">Confronto tra l'aggiornamento del ${new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} e quello precedente${PREV.updated ? ' del ' + new Date(PREV.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : ''}.</p></div><div class="card"><h2>Scenario B (freddo)</h2><table class="tbl"><tr><th>Quindicina</th><th>prima</th><th>ora</th><th></th></tr>${sr}</table></div>
+    return back() + `<div class="card"><p class="sub" style="margin:0">Confronto tra l'aggiornamento del ${new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })} e quello precedente${PREV.updated ? ' del ' + new Date(PREV.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) : ''}.</p></div><div class="card"><h2>Scenario B (freddo)</h2><table class="tbl"><tr><th>Quindicina</th><th>prima</th><th>ora</th><th></th></tr>${sr}</table></div>
       <div class="card"><h2>Indici</h2><table class="tbl"><tr><th>Indice</th><th>prima</th><th>ora</th><th></th></tr>${rows}</table></div>`;
   },
   condividi() {
@@ -316,6 +498,7 @@ const PAGES = {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami del nuovo aggiornamento del lunedì e, il giovedì, solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
+      <div class="card"><h2>Lingua</h2><div class="seg">${[['it', 'Italiano'], ['en', 'English']].map(([k, n]) => `<button class="${k === LANG ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;
   },
   segnala() {
@@ -414,15 +597,15 @@ const PAGES = {
       <p class="disc">Le proiezioni stagionali sono tendenze, non previsioni del tempo. Per decisioni che dipendono dal tempo dei prossimi giorni consulta le previsioni ufficiali.</p></div>
       <div class="card"><h2>Fonti e licenze</h2><p class="note">${D.credits}.</p>
       <p class="note">Dati ECMWF e Copernicus sotto licenza Creative Commons CC BY 4.0, con attribuzione; orografia NOAA ETOPO 2022 e cartografia Natural Earth di pubblico dominio. Prezzo del gas: ARERA.</p>
-      <p class="note">Aggiornato il ${new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} · prossimo aggiornamento ${new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}.</p></div>`;
+      <p class="note">Aggiornato il ${new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })} · prossimo aggiornamento ${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
   }
 };
-function levelBars(L, elev) {
-  const W = 340, rh = 24, t = 6, lab = 92, N = NP(), H = t + rh * N + 22, mx = 2500, X = v => lab + Math.min(v, mx) / mx * (W - lab - 10);
+function levelBars(L, elev, nn) {
+  const W = 340, rh = 24, t = 6, lab = 92, N = nn || NP(), H = t + rh * N + 22, mx = 2500, X = v => lab + Math.min(v, mx) / mx * (W - lab - 10);
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
   [0, 500, 1000, 1500, 2000, 2500].forEach(v => s += `<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${t + rh * N}" stroke="#eceff3"/><text x="${X(v)}" y="${H - 6}" font-size="8.5" text-anchor="middle" fill="#677284">${v}</text>`);
   if (elev != null) s += `<line x1="${X(elev)}" x2="${X(elev)}" y1="${t}" y2="${t + rh * N}" stroke="#111" stroke-dasharray="3 2"/><text x="${X(elev) + 3}" y="${t + 8}" font-size="8.5" fill="#111">qui ${elev} m</text>`;
-  D.periods.forEach((p, k) => { const yy = t + k * rh, on = shown(L), w = pPer(k), m = on.reduce((a, z) => a + w[z] * L[z][k], 0) / (on.reduce((a, z) => a + w[z], 0) || 1);
+  D.periods.slice(0, N).forEach((p, k) => { const yy = t + k * rh, on = shown(L), w = pPer(k), m = on.reduce((a, z) => a + w[z] * L[z][k], 0) / (on.reduce((a, z) => a + w[z], 0) || 1);
     const lo = Math.min(...on.map(z => L[z][k])), hi = Math.max(...on.map(z => L[z][k])), snowHere = elev != null && m <= elev;
     s += `<text x="${lab - 6}" y="${yy + rh / 2 + 4}" font-size="9.5" text-anchor="end">${p}</text><rect x="${X(lo)}" y="${yy + 5}" width="${Math.max(2, X(hi) - X(lo))}" height="${rh - 10}" fill="#bcd0ea" rx="3"/>`;
     s += `<rect x="${X(m) - 2}" y="${yy + 3}" width="4" height="${rh - 6}" fill="${snowHere ? '#5a2a8c' : '#2f6fb5'}"/><text x="${Math.min(X(m) + 6, W - 40)}" y="${yy + rh / 2 + 4}" font-size="9" fill="#333">${m < 50 ? 'pianura' : Math.round(m / 50) * 50 + ' m'}</text>`; });
@@ -437,7 +620,7 @@ async function airQuality(p) {
     const lvl = v => v <= 20 ? ['Buona', '#50f0e6'] : v <= 40 ? ['Discreta', '#50ccaa'] : v <= 60 ? ['Moderata', '#f0e641'] : v <= 80 ? ['Scadente', '#ff5050'] : v <= 100 ? ['Molto scadente', '#960032'] : ['Pessima', '#7d2181'];
     const mx = (k, idx) => Math.round(Math.max(...idx.map(i => h[k][i] ?? 0)));
     box.innerHTML = `<table class="tbl"><tr><th>Giorno</th><th>Indice</th><th>PM10</th><th>PM2,5</th><th>O₃</th><th>NO₂</th></tr>${Object.entries(days).map(([k, idx]) => { const a = mx('european_aqi', idx), [n, c] = lvl(a);
-      return `<tr><td>${new Date(k + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' })}</td><td><span class="cell" style="background:${c};vertical-align:middle"></span> ${n}</td><td>${mx('pm10', idx)}</td><td>${mx('pm2_5', idx)}</td><td>${mx('ozone', idx)}</td><td>${mx('nitrogen_dioxide', idx)}</td></tr>`; }).join('')}</table>
+      return `<tr><td>${new Date(k + 'T12:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' })}</td><td><span class="cell" style="background:${c};vertical-align:middle"></span> ${n}</td><td>${mx('pm10', idx)}</td><td>${mx('pm2_5', idx)}</td><td>${mx('ozone', idx)}</td><td>${mx('nitrogen_dioxide', idx)}</td></tr>`; }).join('')}</table>
       <p class="note">Valori massimi del giorno in µg/m³. Per i giorni successivi vedi la mappa "Ristagno aria".</p>`;
   } catch (e) { box.innerHTML = '<p class="note">Qualità dell\'aria non disponibile in questo momento.</p>'; }
 }
@@ -460,7 +643,7 @@ function hddChart(C) {
   let s = `<svg viewBox="0 0 ${W} ${H}"><polygon points="${P(up)} ${dn.map((v, i) => [i, v]).reverse().map(([i, v]) => `${X(i)},${Y(v)}`).join(' ')}" fill="#9db7d8" opacity=".5"/>`;
   s += `<polyline fill="none" stroke="#111" stroke-width="2" points="${P(M)}"/><polyline fill="none" stroke="#666" stroke-dasharray="3 3" points="${P(h.N)}"/>`;
   niceTicks(0, mx, 4).forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${fmt0(v)}</text>`);
-  ticks().forEach(([d, lb], k) => s += `<text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
+  ticks(n).forEach(([d, lb], k) => s += `<text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
   return s + `</svg><div class="legend"><span><i class="m"></i>gradi giorno previsti (cumulati)</span><span><i style="border-color:#666"></i>norma</span></div>`;
 }
 function fontiPeso() {
@@ -484,7 +667,7 @@ function fontiAnom() {
 let CFG = { name: 'Season Weatherz', author: 'Massimiliano Vitulli', url: location.href.split('#')[0], feedbackUrl: '', goatcounter: '' };
 let GM = null, COMUNI = null, PREV = null;
 const GC = {};
-const dayLabel = i => { const d = new Date(D.d0 + 'T00:00:00'); d.setDate(d.getDate() + i); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }); };
+const dayLabel = i => { const d = new Date(D.d0 + 'T00:00:00'); d.setDate(d.getDate() + i); return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); };
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function loadImg(src) { return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; }); }
 async function grid(k, r, p) {
@@ -506,12 +689,12 @@ async function pointSeries(lat, lon) {
       o.prec[z].push(dec('p', pr.d[c + j])); o.snowlevel[z].push(dec('q', q.d[c + j])); o.fog[z].push(dec('f', f.d[c + j])); });
     o.snowClim.push(dec('s', sc.d[c]));
   }
-  const cl = await grid('clim', r, 'x'); o.tjan = dec('c', cl.d[c]);
+  const cl = await grid('clim', r, 'x'); o.tjan = dec('c', cl.d[c]); o.pclim = GM.enc.cp ? dec('cp', cl.d[c + 1]) : 60;
   return o;
 }
 // climate-based extras for any place: frost/ice days, heating degree days
-function placeClimate(S, elev) {
-  const N = ND(), t0 = S.tjan - 0.0055 * (elev || 0), out = { frost: { N: 0 }, ice: { N: 0 }, hdd: { N: [] , gg: Math.max(300, 183 * (20 - t0 - 4.5)) } };
+function placeClimate(S, elev, L) {
+  const N = L || ND(), t0 = S.tjan - 0.0055 * (elev || 0), out = { frost: { N: 0 }, ice: { N: 0 }, hdd: { N: [] , gg: Math.max(300, 183 * (20 - t0 - 4.5)) } };
   const ia = i => { let k = 0; while (k < NP() - 1 && i >= D.edges[k + 1]) k++; return k; };
   const Phi = x => 0.5 * (1 + Math.tanh(0.7978845608 * (x + 0.044715 * x ** 3)));
   SC3.forEach(z => { out.frost[z] = 0; out.ice[z] = 0; out.hdd[z] = []; });
@@ -541,36 +724,68 @@ async function ensureComuni() { if (!COMUNI) COMUNI = await fetch('data/comuni.j
 // ================= place charts (async fill) =================
 const REF_UNUSED = { 'Roma': 'Roma', 'Milano': 'Milano', 'Torino': 'Torino', 'Bolzano': 'Bolzano', "Cortina d'Ampezzo": "Cortina d'Ampezzo", 'Bologna': 'Bologna', 'Firenze': 'Firenze',
   "L'Aquila": "L'Aquila", 'Campobasso': 'Campobasso', 'Napoli': 'Napoli', 'Potenza': 'Potenza', 'Bari': 'Bari', 'Palermo': 'Palermo' };
+const H2M = () => { const t = Math.max(0, Math.floor((Date.now() - new Date(D.d0 + 'T00:00:00')) / 864e5)); return Math.min(ND(), t + 60); };
+const NP2 = () => { const L = H2M(); let k = 0; while (k < NP() && D.edges[k] < L) k++; return k; };
+const cut = (S, n) => { const o = {}; for (const z of SC3) if (S[z]) o[z] = S[z].slice(0, n); return o; };
+function dailyOf(perVals, L) { // per-period values -> smoothed daily series of length L
+  const out = []; for (let i = 0; i < L; i++) { let k = 0; while (k < NP() - 1 && i >= D.edges[k + 1]) k++; out.push(perVals[k]); }
+  return out.map((v, i) => { const a = out.slice(Math.max(0, i - 2), i + 3); return a.reduce((x, y) => x + y, 0) / a.length; });
+}
+function fam(title, cards) { return `<h3 class="famh">${title}<span class="note"> · ${cards.length} grafici ›</span></h3><div class="hs">${cards.join('')}</div>`; }
 async function fillPlace(el, p, full) {
   const S = await pointSeries(p.lat, p.lon);
   if (!el.isConnected) return;
   if (!S) { el.innerHTML = '<p class="note">Punto fuori dall\'area coperta (Europa 33–72°N, 25°O–45°E).</p>'; return; }
-  const sdS = {}; SC3.forEach(z => sdS[z] = S.snow[z].map((a, k) => a - S.snowClim[k]));
-  const snowLim = Math.max(3, ...SC3.flatMap(z => sdS[z].map(Math.abs))) * 1.15;
-  const snowCard = Math.max(...S.snow.A, ...S.snow.B, ...S.snowClim) < 3 ? '<p class="sub">Neve rara in questo periodo: nessuno scostamento significativo previsto.</p>' :
-    `<p class="sub">cm in più o in meno rispetto alla norma della quindicina (norma: ${S.snowClim.map(v => Math.round(v)).join(' · ')} cm)</p>${cityHist(sdS, { lim: snowLim, u: ' cm', dec: 0, pos: 'più neve', neg: 'meno neve', invert: true, sigK: snowLim / 6 })}`;
-  if (!full) { el.innerHTML = cityHist(S.tmax); return; }
-  let h = `<div class="card"><h2>Temperatura massima</h2><p class="sub">Scostamento dalla norma · barra grigia = range di affidabilità · tocca una riga</p>${cityHist(S.tmax)}</div>
-    <div class="card"><h2>Temperatura minima</h2><p class="sub">Scostamento dalla norma</p>${cityHist(S.tmin)}</div>
-    <div class="card"><h2>Neve fresca</h2>${snowCard}</div>
-    <div class="card"><h2>Precipitazioni</h2><p class="sub">% rispetto alla norma della quindicina</p>${cityHist(S.prec, { lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 })}</div>`;
-  const C = placeClimate(S, p.elev);
+  const n2 = NP2(), L = H2M(), ho = { n: n2 };
+  if (!full) { el.innerHTML = cityHist(cut(S.tmax, n2), ho); return; }
+  const sdS = {}; SC3.forEach(z => sdS[z] = S.snow[z].map((a, k) => a - S.snowClim[k]).slice(0, n2));
+  const snowLim = Math.max(3, ...SC3.flatMap(z => sdS[z].map(Math.abs))) * 1.15, rare = Math.max(...SC3.flatMap(z => S.snow[z].slice(0, n2)), ...S.snowClim.slice(0, n2)) < 3;
+  // absolute curves
+  const t0 = S.tjan - 0.0055 * (p.elev || 0), cof = i => D.coffDaily ? D.coffDaily[i] : 0;
+  const tmaxN = [...Array(L).keys()].map(i => t0 + cof(i) + 4), tminN = [...Array(L).keys()].map(i => t0 + cof(i) - 4);
+  const abs = (A, N) => { const o = {}; SC3.forEach(z => o[z] = dailyOf(A[z], L).map((v, i) => v + N[i])); return o; };
+  const TX = abs(S.tmax, tmaxN), TN = abs(S.tmin, tminN), rngT = [...SC3.flatMap(z => TX[z].concat(TN[z]))];
+  const tlo = Math.floor(Math.min(...rngT, ...tminN) - 2), thi = Math.ceil(Math.max(...rngT, ...tmaxN) + 2);
+  const days = k => D.edges[k + 1] - D.edges[k];
+  const PR = {}; SC3.forEach(z => PR[z] = dailyOf(S.prec[z].map(v => S.pclim / 30.5 * (1 + v / 100)), L));
+  const prN = [...Array(L).keys()].map(() => S.pclim / 30.5);
+  const SN = {}; SC3.forEach(z => SN[z] = dailyOf(S.snow[z].map((v, k) => v / days(k) * 7), L));
+  const snN = dailyOf(S.snowClim.map((v, k) => v / days(k) * 7), L);
+  const pmax = Math.ceil(Math.max(...SC3.flatMap(z => PR[z]), ...prN) * 1.3 + 0.5), smax = Math.ceil(Math.max(...SC3.flatMap(z => SN[z]), ...snN) * 1.3 + 1);
+  const card = (t, sub, body) => `<div class="card"><h2>${t}</h2><p class="sub">${sub}</p>${body}</div>`;
+  const C = placeClimate(S, p.elev, L);
   const ws = wSeason(), on = SC3.filter(z => sel[z] && (z !== 'C' || D.hasC)), fx = o => Math.round(on.reduce((t, z) => t + ws[z] * o[z], 0) / (on.reduce((t, z) => t + ws[z], 0) || 1));
   const rg = o => `${Math.min(...on.map(z => o[z]))}–${Math.max(...on.map(z => o[z]))}`;
-  h += `<div class="card"><h2>Quota neve</h2><p class="sub">Quota media a cui può nevicare durante le precipitazioni (m) · il punto è a ${p.elev ?? '?'} m</p>${levelBars(S.snowlevel, p.elev)}</div>
-    <div class="card"><h2>Gelo e ghiaccio</h2><p class="sub">Giorni nei prossimi tre mesi</p><div class="kpi">
-      <div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div>
-      <div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div></div>
-    <div class="card"><h2>Riscaldamento</h2><p class="sub">Gradi giorno cumulati · stima della spesa in Altro → Bolletta</p>${hddChart({ hdd: C.hdd })}</div>
-    <div class="card"><h2>Qualità dell'aria</h2><p class="sub">Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS</p><div id="aqBox"><p class="note">Caricamento…</p></div></div>`;
+  let h = fam('Temperature', [
+    card('Temperatura massima', 'Scostamento dalla norma · barra grigia = range · tocca una riga', cityHist(cut(S.tmax, n2), ho)),
+    card('Massime previste', 'Temperatura massima in °C · tratteggio = norma', tchart({ S: TX, lim: 15, ylo: tlo, yhi: thi, eps: 0.02, extra: [{ S: tmaxN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
+    card('Temperatura minima', 'Scostamento dalla norma', cityHist(cut(S.tmin, n2), ho)),
+    card('Minime previste', 'Temperatura minima in °C · tratteggio = norma', tchart({ S: TN, lim: 15, ylo: tlo, yhi: thi, eps: 0.02, extra: [{ S: tminN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend())]);
+  h += fam('Pioggia e neve', [
+    card('Precipitazioni', '% rispetto alla norma del periodo', cityHist(cut(S.prec, n2), { n: n2, lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 })),
+    card('Pioggia prevista', 'Millimetri al giorno (media del periodo) · tratteggio = norma', tchart({ S: PR, lim: pmax, ylo: 0, yhi: pmax, eps: 0.01, fill: '#7fb3d5', unit: 'mm/g', extra: [{ S: prN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
+    card('Neve fresca', rare ? 'Neve rara in questo periodo' : 'cm in più o in meno rispetto alla norma del periodo', rare ? '<p class="note">Nessuno scostamento significativo previsto.</p>' : cityHist(sdS, { n: n2, lim: snowLim, u: ' cm', dec: 0, pos: 'più neve', neg: 'meno neve', invert: true, sigK: snowLim / 6 })),
+    card('Neve prevista', 'Centimetri di neve fresca a settimana · tratteggio = norma', tchart({ S: SN, lim: smax, ylo: 0, yhi: smax, eps: 0.01, fill: '#b4a7d6', unit: 'cm/sett', extra: [{ S: snN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
+    card('Quota neve', `Quota a cui può nevicare durante le precipitazioni · il punto è a ${p.elev ?? '?'} m`, levelBars(cut(S.snowlevel, n2), p.elev, n2))]);
+  h += fam('Gelo, riscaldamento e aria', [
+    card('Gelo e ghiaccio', 'Giorni nei prossimi due mesi', `<div class="kpi"><div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div><div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div>`),
+    card('Riscaldamento', 'Gradi giorno cumulati · stima della spesa in Altro → Bolletta', hddChart({ hdd: C.hdd })),
+    card('Qualità dell\'aria', 'Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS', '<div id="aqBox"><p class="note">Caricamento…</p></div>')]);
   el.innerHTML = h; decorate(el); airQuality(p);
 }
 function searchBox(id) {
   return `<div class="search"><input id="${id}" type="search" placeholder="Cerca un comune…" autocomplete="off" aria-label="Cerca un comune"><div class="sugg" id="${id}S"></div></div>`;
 }
+let EUROPA = null;
 async function suggest(input) {
   const q = norm(input.value), box = $('#' + input.id + 'S'); if (!box) return;
   if (q.length < 2) { box.innerHTML = ''; return; }
+  if (store.get('zone', 'it') === 'eu') {
+    if (!EUROPA) EUROPA = await fetch('data/europa.json').then(r => r.json()).catch(() => []);
+    const nm = c => LANG === 'en' ? c[7] : c[0], st0 = c => norm(c[0]).startsWith(q) || norm(c[7]).startsWith(q), hits = EUROPA.filter(st0).concat(EUROPA.filter(c => !st0(c) && (norm(c[0]).includes(q) || norm(c[7]).includes(q)))).slice(0, 8);
+    box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
+    return;
+  }
   await ensureComuni();
   const hits = []; for (const c of COMUNI) { const n = norm(c[0]); if (n.startsWith(q)) hits.push(c); if (hits.length >= 8) break; }
   if (hits.length < 8) for (const c of COMUNI) { const n = norm(c[0]); if (!n.startsWith(q) && n.includes(q)) hits.push(c); if (hits.length >= 8) break; }
@@ -759,7 +974,7 @@ const INFO = {
   'Previsto contro osservato': 'Ogni settimana confronteremo la previsione con quanto successo davvero, con un voto da 2 a 10.',
   'Confronto': 'Temperatura massima rispetto alla norma per due località, quindicina per quindicina (media pesata).'
 };
-function infoFor(t) { for (const k of Object.keys(INFO)) if (t.startsWith(k)) return INFO[k]; return null; }
+function infoFor(t) { for (const k of Object.keys(INFO)) if (t.startsWith(k)) return (LANG === 'en' && INFO_EN[k]) || INFO[k]; return null; }
 function decorate(root) {
   root.querySelectorAll('.card > h2, .card .row > h2').forEach(h => {
     if (h.dataset.dec) return; h.dataset.dec = 1; const card = h.closest('.card'), t = h.textContent, inf = infoFor(t), hasSvg = !!card.querySelector('svg');
@@ -780,7 +995,7 @@ async function shareCard(card) {
   x.fillStyle = '#1b2f4e'; x.fillRect(0, 0, Wd, 10); x.fillStyle = '#1c2430'; x.font = '700 40px sans-serif'; x.fillText(title, 40, 70);
   x.fillStyle = '#677284'; x.font = '26px sans-serif'; x.fillText(sub.slice(0, 80), 40, 110);
   const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src)); x.drawImage(im, 20, 130, Wd - 40, Hs - 40 * Hs / Wd);
-  x.fillStyle = '#677284'; x.font = '24px sans-serif'; x.fillText(`${CFG.name} · aggiornato il ${new Date(D.updated).toLocaleDateString('it-IT')} · ${CFG.url.replace('https://', '')}`, 40, cv.height - 30);
+  x.fillStyle = '#677284'; x.font = '24px sans-serif'; x.fillText(`${CFG.name} · aggiornato il ${new Date(D.updated).toLocaleDateString(LOC)} · ${CFG.url.replace('https://', '')}`, 40, cv.height - 30);
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), file = new File([blob], 'season-weatherz.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title, text: `${title} · ${CFG.name}` }); } catch (e) {} }
   else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'season-weatherz.png'; a.click(); }
@@ -822,8 +1037,8 @@ $('#sheetBody').addEventListener('click', e => {
 });
 
 // ---------- navigation ----------
-const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
-  ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7'], ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01']];
+const NAV = [['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
+  ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01'], ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7']];
 let page = location.hash.slice(1) || 'home';
 function navHtml() {
   const top = ['home', 'citta', 'indici', 'mappe'].includes(page) ? page : 'altro';
@@ -846,6 +1061,7 @@ document.addEventListener('click', e => {
   const T = e.target;
   if (!T.closest('.chart')) document.querySelectorAll('.ctip').forEach(t => t.style.display = 'none');
   const g = T.closest('[data-go]');
+  if (g && g.dataset.go === 'tutorial') { tutorial(0); return; }
   if (g) { page = g.dataset.go; history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); return; }
   const mk = T.closest('[data-mk]'), mr = T.closest('[data-mr]'), mm = T.closest('[data-mm]');
   if (mk || mr || mm) { if (mk) setMap({ k: mk.dataset.mk }); if (mr) setMap({ r: mr.dataset.mr }); if (mm) setMap({ m: mm.dataset.mm }); render(); return; }
@@ -860,6 +1076,7 @@ document.addEventListener('click', e => {
   const sh = T.closest('[data-share]'); if (sh) { shareCard(sh.closest('.card')); return; }
   const hit = T.closest('.rows .hit'); if (hit) { const w = hit.closest('.chart'); let tip = w.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; w.appendChild(tip); }
     tip.innerHTML = hit.getAttribute('data-tip'); const rc = w.getBoundingClientRect(), hr = hit.getBoundingClientRect(); tip.style.left = (rc.width - 160) + 'px'; tip.style.top = Math.max(0, hr.top - rc.top - 6) + 'px'; tip.style.display = 'block'; return; }
+  const zb2 = T.closest('[data-zone]'); if (zb2) { store.set('zone', zb2.dataset.zone); render(); return; }
   const fa = T.closest('[data-fa]'); if (fa) { store.set('fontiArea', fa.dataset.fa); render(); return; }
   if (T.id === 'fontiSheet') openSheet(`<h3>Fonti</h3><div class="list"><button data-fv="peso"><span>Pesatura modelli<small>peso di ogni fonte per quindicina e affidabilità</small></span></button><button data-fv="anom"><span>Anomalia T modelli<small>cosa dicono gli altri outlook, per area</small></span></button></div>`);
   if (T.id === 'geo') locate();
@@ -867,6 +1084,8 @@ document.addEventListener('click', e => {
   if (T.id === 'copyLink') navigator.clipboard && navigator.clipboard.writeText(CFG.url).then(() => T.textContent = 'Copiato ✓');
   if (T.id === 'doInstall' && deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; closeSheet(); }); }
   if (T.id === 'openScen') { scenSheet(); return; }
+  const lg = T.closest('[data-lang]'); if (lg) { closeSheet(); if (lg.dataset.lang !== LANG || !store.get('lang', null)) setLang(lg.dataset.lang); return; }
+  const tu = T.closest('[data-tut]'); if (tu) { if (tu.dataset.tut === 'end') { store.set('tutorialDone', 1); closeSheet(); setTimeout(maybeInstall, 400); } else tutorial(+tu.dataset.tut); return; }
   if (T.id === 'installLater') { store.set('installDismissed', Date.now()); closeSheet(); }
 });
 document.addEventListener('pointerdown', e => { const c = e.target.closest('.chart:not(.rows)'); if (c) chartTip(c, e.clientX); });
@@ -909,8 +1128,9 @@ Promise.all([
   fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
 ]).then(([d, gm, cfg, prev]) => {
   D = d; GM = gm; CFG = Object.assign(CFG, cfg); PREV = prev;
-  $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
-  render(); maybeInstall();
+  $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
+  render(); document.documentElement.lang = LANG; trNode(document.body);
+  if (!store.get('lang', null)) langSheet(true); else if (!store.get('tutorialDone', 0)) setTimeout(() => tutorial(0), 600); else maybeInstall();
   if (CFG.goatcounter) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${CFG.goatcounter}.goatcounter.com/count`; document.body.appendChild(sc); }
 }).catch(() => { $('#main').innerHTML = '<div class="card">Dati non disponibili. Controlla la connessione e riprova.</div>'; });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== page && D) { page = h; render(); window.scrollTo(0, 0); } });
