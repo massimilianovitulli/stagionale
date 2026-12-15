@@ -1,0 +1,17 @@
+{
+  "name": "Inverno 2026-27 · Proiezioni stagionali",
+  "short_name": "Stagionale",
+  "description": "Proiezioni stagionali per Italia ed Europa: indici, fasi calde e fredde, mappe a 5 km, città. Aggiornamento settimanale.",
+  "lang": "it",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#1b2f4e",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
