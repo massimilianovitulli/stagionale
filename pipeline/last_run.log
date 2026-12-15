@@ -1,0 +1,49 @@
+[build] data di riferimento 2026-12-15
+[fetch] seasonal-api.open-meteo.com ['weekly'] punti=797 lotti=6
+  [get] 169 kB in 0.9s
+  [get] 169 kB in 0.8s
+  [get] 169 kB in 0.8s
+  [get] 169 kB in 0.8s
+  [get] 169 kB in 0.8s
+  [get] 53 kB in 0.7s
+[fetch] seasonal-api.open-meteo.com ['monthly'] punti=797 lotti=6
+  [get] 83 kB in 0.7s
+  [get] 83 kB in 0.7s
+  [get] 83 kB in 0.7s
+  [get] 83 kB in 0.7s
+  [get] 84 kB in 0.7s
+  [get] 26 kB in 0.6s
+[fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=36 lotti=3
+  [get] 394 kB in 1.0s
+  [get] 384 kB in 1.0s
+  [get] 222 kB in 1.0s
+  [get] 811 kB in 0.8s
+  [get] 809 kB in 0.7s
+  [get] 2703 kB in 1.6s
+  [get] 2718 kB in 1.6s
+  [get] 22 kB in 0.4s
+[fetch] seasonal-api.open-meteo.com ['daily', 'start_date'] punti=36 lotti=4
+  [get] 362 kB in 1.0s
+  [get] 348 kB in 1.0s
+  [get] 358 kB in 1.0s
+  [get] 214 kB in 0.9s
+[build] intervalli ['14–20 dic', '21–27 dic', '28 dic–3 gen', '4–10 gen', '11–17 gen', '18–24 gen', '25 gen–7 feb', '8–21 feb', '22 feb–7 mar']
+[build] 14–20 dic membri 51 scenari 2 {'A': 0.41, 'B': 0.59} silhouette [0.131, 0.134]
+[build] 21–27 dic membri 51 scenari 2 {'A': 0.76, 'B': 0.24} silhouette [0.176, 0.087]
+[build] 28 dic–3 gen membri 51 scenari 2 {'A': 0.59, 'B': 0.41} silhouette [0.193, 0.167]
+[build] 4–10 gen membri 51 scenari 2 {'A': 0.65, 'B': 0.35} silhouette [0.267, 0.208]
+[build] 11–17 gen membri 51 scenari 2 {'A': 0.69, 'B': 0.31} silhouette [0.222, 0.146]
+[build] 18–24 gen membri 51 scenari 2 {'A': 0.49, 'B': 0.51} silhouette [0.163, 0.176]
+[build] 25 gen–7 feb membri 51 scenari 2 {'A': 0.47, 'B': 0.53} silhouette [0.191, 0.166]
+[build] 8–21 feb membri 51 scenari 2 {'A': 0.49, 'B': 0.51} silhouette [0.182, 0.174]
+[build] 22 feb–7 mar membri 51 scenari 2 {'A': 0.53, 'B': 0.47} silhouette [0.184, 0.152]
+[build] intervallo 0 14–20 dic fatto
+[build] intervallo 1 21–27 dic fatto
+[build] intervallo 2 28 dic–3 gen fatto
+[build] intervallo 3 4–10 gen fatto
+[build] intervallo 4 11–17 gen fatto
+[build] intervallo 5 18–24 gen fatto
+[build] intervallo 6 25 gen–7 feb fatto
+[build] intervallo 7 8–21 feb fatto
+[build] intervallo 8 22 feb–7 mar fatto
+[build] fatto: 9 intervalli
