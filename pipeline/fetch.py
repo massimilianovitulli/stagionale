@@ -21,13 +21,23 @@ def cached(name, fn):
     p = os.path.join(RAW, name)
     if os.path.exists(p): return json.load(open(p))
     d = fn(); json.dump(d, open(p, 'w')); return d
-def om_points(base, pts, params, batch=150, pause=4):
-    """Query an Open-Meteo endpoint for many points; returns list of JSON objects (one per point)."""
+_BUDGET = []   # (time, weight) of recent requests, to respect the free limit of 600 calls per minute
+def _pace(w, per_min=420):
+    while True:
+        now = time.time(); recent = [(t, x) for t, x in _BUDGET if now - t < 61]; _BUDGET[:] = recent
+        if sum(x for t, x in recent) + w <= per_min or not recent: break
+        time.sleep(5)
+    _BUDGET.append((time.time(), w))
+def om_points(base, pts, params, batch=150, pause=1, weight=1.0):
+    """Query an Open-Meteo endpoint for many points; returns list of JSON objects (one per point).
+    weight = estimated API calls per location (Open-Meteo counts many variables/members/days as several calls)."""
     out = []
+    batch = max(1, min(batch, int(380 // max(weight, 0.01))))
     print(f'[fetch] {base.split("/")[2]} {list(params)[:2]} punti={len(pts)} lotti={(len(pts) + batch - 1) // batch}', flush=True)
     for i in range(0, len(pts), batch):
         b = pts[i:i + batch]
         q = dict(params, latitude=','.join(f'{y:.3f}' for x, y in b), longitude=','.join(f'{x:.3f}' for x, y in b))
+        _pace(len(b) * weight)
         d = json.loads(get(base + '?' + urllib.parse.urlencode(q)))
         out += d if isinstance(d, list) else [d]
         time.sleep(pause)
@@ -36,19 +46,22 @@ SEAS = 'https://seasonal-api.open-meteo.com/v1/seasonal'
 ENS = 'https://ensemble-api.open-meteo.com/v1/ensemble'
 def anomalies(pts):
     v = 'temperature_2m_anomaly,precipitation_anomaly,pressure_msl_anomaly'
-    return dict(weekly=om_points(SEAS, pts, {'weekly': v}), monthly=om_points(SEAS, pts, {'monthly': v}))
+    return dict(weekly=om_points(SEAS, pts, {'weekly': v}, weight=1.0), monthly=om_points(SEAS, pts, {'monthly': v}, weight=1.0))
+def _w(nvar, members, days): return max(1.0, nvar * members / 10 * days / 14)
 def members_ec46(pts):
     try:
-        return om_points(ENS, pts, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_mean,pressure_msl_mean', 'forecast_days': 36}, batch=25, pause=8)
+        return om_points(ENS, pts, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_mean,pressure_msl_mean', 'forecast_days': 36}, weight=_w(2, 51, 36))
     except RuntimeError as e:
         print('EC46 con pressione non disponibile, solo temperatura:', e)
-        return om_points(ENS, pts, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_mean', 'forecast_days': 36}, batch=25, pause=8)
-def members_seas5(pts):
-    try:
-        return om_points(SEAS, pts, {'daily': 'temperature_2m_mean,pressure_msl_mean', 'forecast_days': 100}, batch=25, pause=8)
-    except RuntimeError as e:
-        print('SEAS5 giornaliero con pressione non disponibile:', e)
-        return om_points(SEAS, pts, {'daily': 'temperature_2m_max', 'forecast_days': 100}, batch=25, pause=8)
+        return om_points(ENS, pts, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_mean', 'forecast_days': 36}, weight=_w(1, 51, 36))
+def members_seas5(pts, start, end):
+    days = (end - start).days + 1
+    for daily in ('temperature_2m_mean,pressure_msl_mean', 'temperature_2m_mean', 'temperature_2m_max'):
+        try:
+            return om_points(SEAS, pts, {'daily': daily, 'start_date': start.isoformat(), 'end_date': end.isoformat()}, weight=_w(daily.count(',') + 1, 51, days))
+        except RuntimeError as e:
+            print('SEAS5 giornaliero', daily, 'non disponibile:', e)
+    raise RuntimeError('SEAS5 non disponibile')
 def cpc():
     out = {}
     for k, u in {'nao_obs': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.nao.cdas.z500.19500101_current.csv',
@@ -60,4 +73,6 @@ def cpc():
         except Exception as e: print('CPC', k, 'non disponibile:', e); out[k] = None
     return out
 def era5(pts, start, end, var='temperature_2m_max'):
-    return om_points('https://archive-api.open-meteo.com/v1/archive', pts, {'start_date': start, 'end_date': end, 'daily': var}, batch=50, pause=6)
+    import datetime as _dt
+    days = (_dt.date.fromisoformat(end) - _dt.date.fromisoformat(start)).days + 1
+    return om_points('https://archive-api.open-meteo.com/v1/archive', pts, {'start_date': start, 'end_date': end, 'daily': var}, batch=1, weight=max(1.0, days / 14 / 10))

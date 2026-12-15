@@ -16,7 +16,7 @@ def log(*a): print('[build]', *a, flush=True)
 # ---------------- points ----------------
 def frange(a, b, s): return [round(a + i * s, 3) for i in range(int(round((b - a) / s)) + 1)]
 DENSE = [(x, y) for y in frange(33, 72, 2.5) for x in frange(-25, 45, 2.5)] + [(x, y) for y in frange(36, 47.25, 0.75) for x in frange(6, 19.5, 0.75)]
-CLUS = [(x, y) for y in frange(35, 70, 5) for x in frange(-20, 40, 5)] + [(9.2, 45.5), (11.3, 43.8), (12.5, 41.9), (14.3, 40.9), (16.9, 41.1), (13.4, 38.1), (9.1, 39.2), (13.4, 42.4)]
+CLUS = [(x, y) for y in frange(35, 65, 10) for x in frange(-20, 40, 10)] + [(9.2, 45.5), (11.3, 43.8), (12.5, 41.9), (14.3, 40.9), (16.9, 41.1), (13.4, 38.1), (9.1, 39.2), (13.4, 42.4)]
 IT_CL = [i for i, (x, y) in enumerate(CLUS) if 6 <= x <= 19 and 36 <= y <= 47.5]
 
 VER_PTS = [(7.69, 45.07), (9.19, 45.46), (12.33, 45.44), (11.34, 44.49), (11.25, 43.77), (12.5, 41.9), (14.21, 42.46), (14.27, 40.85), (16.87, 41.12), (15.8, 40.64), (13.36, 38.12), (9.11, 39.22)]
@@ -47,7 +47,6 @@ def main():
     # ---------- download ----------
     an = F.cached(f'anom_{today}.json', lambda: F.anomalies(DENSE))
     m46 = F.cached(f'ec46_{today}.json', lambda: F.members_ec46(CLUS))
-    ms5 = F.cached(f'seas5_{today}.json', lambda: F.members_seas5(CLUS))
     cpc = F.cached(f'cpc_{today}.json', F.cpc)
     # ---------- intervals: 6 weeks + 3 fortnights ----------
     wt = [dt.date.fromisoformat(t) for t in an['weekly'][0]['weekly']['time']]
@@ -57,6 +56,8 @@ def main():
     s = iv[-1][1] + dt.timedelta(days=1)
     for k in range(3): iv.append((s + dt.timedelta(days=14 * k), s + dt.timedelta(days=14 * k + 13), 'f'))
     D0 = iv[0][0]; NDAY = (iv[-1][1] - D0).days + 1
+    s5a = min(a for a, b, k in iv if k == 'f' or (a - today).days >= 33)
+    ms5 = F.cached(f'seas5_{today}.json', lambda: F.members_seas5(CLUS, s5a, iv[-1][1]))
     labels = [lab(a, b) for a, b, _ in iv]
     log('intervalli', labels)
     # ---------- ensemble-mean anomalies at dense points per interval ----------
