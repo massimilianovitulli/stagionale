@@ -162,6 +162,7 @@ def main():
         Pm = C.interp_points(dx, dy, mean_anom('precipitation_anomaly', a, b, kind))
         Mm = C.interp_points(dx, dy, mean_anom('pressure_msl_anomaly', a, b, kind))
         # precipitation anomaly from Open-Meteo is in mm (weekly sum) -> convert to % of climatology
+        if kind == 'f': Pm = Pm * days / 30.5     # monthly anomaly (mm/month) -> period total
         clim_mm = C.PJAN_OR * days / 30.5
         Ppct = np.clip(100 * Pm / np.maximum(clim_mm, 5), -95, 250)
         names = [n for n in ('A', 'B', 'C') if n in sc]
