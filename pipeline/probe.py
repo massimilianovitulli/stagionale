@@ -18,6 +18,18 @@ tests = {
  'cpc_ao_fcst': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.gefs.z1000.120days.csv',
  'cpc_oni': 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt',
 }
+import re, urllib.error
+def body(u):
+    try: return urllib.request.urlopen(u, timeout=60).read().decode()[:600]
+    except urllib.error.HTTPError as e: return 'HTTP %s %s' % (e.code, e.read().decode()[:600])
+print('### ec46 error:', body(tests['om_ec46']))
+for m in ['ecmwf_ifs025_ensemble', 'ecmwf_ec46', 'ecmwf_aifs025_ensemble', 'ecmwf_extended']:
+    print('### ens model', m, body(f'https://ensemble-api.open-meteo.com/v1/ensemble?latitude=45.46&longitude=9.19&daily=temperature_2m_mean&models={m}&forecast_days=35')[:160])
+print('### seasonal models', body('https://seasonal-api.open-meteo.com/v1/seasonal?latitude=45.46&longitude=9.19&weekly=temperature_2m_mean_anomaly&models=ecmwf_seas5')[:300])
+print('### seasonal weekly', body('https://seasonal-api.open-meteo.com/v1/seasonal?latitude=45.46&longitude=9.19&weekly=temperature_2m_anomaly')[:300])
+for d in ['https://data.ecmwf.int/forecasts/20261215/00z/ifs/0p25/', 'https://data.ecmwf.int/forecasts/20261215/00z/aifs-ens/0p25/', 'https://data.ecmwf.int/forecasts/20261215/00z/']:
+    t = body(d); print('### dir', d, sorted(set(re.findall(r'href="[^"]*/([a-z0-9_-]+)/"', t)))[:30])
+import sys; sys.exit(0)
 for k, u in tests.items(): print(f'### {k}: {get(u)}\n')
 # CDS seasonal (needs key + licence)
 try:
