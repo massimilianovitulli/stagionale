@@ -1,0 +1,37 @@
+name: Dati statici (confini comunali e rischio idrogeologico)
+on:
+  workflow_dispatch:
+    inputs:
+      idrogeo:
+        description: 'Scarica anche gli indicatori IdroGEO'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency: weekly-update
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Confini comunali (openpolis, CC BY 4.0) semplificati
+        run: |
+          mkdir -p /tmp/g data/geo
+          curl -sfL -o /tmp/g/com.topo.json https://raw.githubusercontent.com/openpolis/geojson-italy/master/topojson/limits_IT_municipalities.topo.json
+          curl -sfL -o /tmp/g/reg.topo.json https://raw.githubusercontent.com/openpolis/geojson-italy/master/topojson/limits_IT_regions.topo.json
+          ls -la /tmp/g
+          npx -y mapshaper@0.6 -i /tmp/g/com.topo.json -filter-fields com_istat_code,name,prov_acr -simplify 6% weighted keep-shapes -o format=topojson quantization=20000 data/geo/comuni.topo.json
+          npx -y mapshaper@0.6 -i /tmp/g/reg.topo.json -filter-fields reg_name -simplify 6% weighted keep-shapes -o format=topojson quantization=20000 data/geo/regioni.topo.json
+          ls -la data/geo
+      - name: Indicatori IdroGEO (ISPRA, CC BY 4.0)
+        if: ${{ inputs.idrogeo }}
+        run: python tools/idrogeo.py /tmp/g/com.topo.json 2>&1 | tee pipeline/static/idrogeo.log
+      - name: Pubblica
+        run: |
+          git config user.name "season-weatherz-bot"; git config user.email "actions@users.noreply.github.com"
+          git add data/geo pipeline/static/idrogeo_raw.json pipeline/static/idrogeo.log 2>/dev/null || true
+          git commit -m "Dati statici: confini comunali e indicatori IdroGEO" || echo "niente da pubblicare"
+          git pull --rebase -q && git push

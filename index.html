@@ -200,7 +200,7 @@ const EN = {
  'Il gruppo di membri più caldo: correnti atlantiche o anticiclone dal sud-ovest': 'The warmest group of members: Atlantic flow or a south-westerly high', 'Il gruppo di membri più freddo: blocco al nord e aria fredda verso l\'Italia': 'The coldest group of members: northern blocking and cold air towards Italy',
  'Gruppo intermedio, spesso anticiclone sull\'Europa centrale con inversioni e nebbie': 'Intermediate group, often a central-European high with inversions and fog', 'non presente questa settimana': 'not present this week',
  'Gli scenari nascono dai 50 membri del modello ECMWF raggruppati in famiglie simili: la probabilità è la quota di membri di ogni famiglia. Con un solo scenario la media coincide con quello scenario.': 'Scenarios come from the 50 ECMWF ensemble members grouped into similar families: the probability is the share of members in each family. With a single scenario the mean equals that scenario.',
- 'Avvisami del nuovo aggiornamento del lunedì e, il giovedì, solo se lo scenario cambia molto': 'Notify me of the Monday update and, on Thursdays, only if the scenario changes a lot',
+ 'Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto': 'Notify me of the full Monday update and, in the others (every 42 hours), only if the scenario changes a lot',
  'Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)': 'Choose which scenarios to show (also from the Scenarios button)', 'Apri la scelta degli scenari': 'Open scenario choice',
  'Le tue località': 'Your places', 'Aggiungile con ☆ nella pagina Città o toccando un punto sulla mappa': 'Add them with ☆ on the Places page or by tapping a point on the map', 'Nessuna località salvata.': 'No saved places.', 'Confronto': 'Comparison', 'Temperatura massima rispetto alla norma (media pesata)': 'Maximum temperature vs normal (weighted mean)',
  'Condividi': 'Share', 'Fai inquadrare il QR code con la fotocamera, oppure manda il link': 'Let them scan the QR code with the camera, or send the link', 'Condividi il link': 'Share the link', 'Copia link': 'Copy link', 'Copiato ✓': 'Copied ✓', 'Link copiato': 'Link copied',
@@ -496,7 +496,7 @@ const PAGES = {
       ${f.length >= 2 ? `<div class="card"><h2>Confronto</h2><p class="sub">Temperatura massima rispetto alla norma (media pesata)</p><div class="row" style="gap:6px"><select id="cmp0" style="width:44%">${opt(0)}</select><span>vs</span><select id="cmp1" style="width:44%">${opt(1)}</select></div><div id="cmpBox"><p class="note">Caricamento…</p></div></div>` : ''}`;
   },
   cambiato() {
-    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello precedente (lunedì e giovedì). Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
+    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello precedente (ogni 42 ore circa). Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
     const ar = d => Math.abs(d) < 0.05 ? '<span class="note">=</span>' : d > 0 ? '<span style="color:var(--red)">▲</span>' : '<span style="color:var(--blue)">▼</span>';
     const rows = D.indices.map((d, i) => { const o = PREV.indices[i]; return o ? `<tr><td>${d.n.split(' –')[0]}</td><td>${fmt(o.today)}</td><td>${fmt(d.today)}</td><td>${ar(d.today - o.today)}</td></tr>` : ''; }).join('');
     const pb = (P, k) => P.probs ? P.probs.B[k] : (P.pb || [])[k];
@@ -537,7 +537,7 @@ const PAGES = {
   },
   impostazioni() {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
-    return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami del nuovo aggiornamento del lunedì e, il giovedì, solo se lo scenario cambia molto</label>
+    return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
       <div class="card"><h2>Lingua</h2><div class="seg">${[['it', 'Italiano'], ['en', 'English']].map(([k, n]) => `<button class="${k === LANG ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;

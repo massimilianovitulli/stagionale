@@ -1,8 +1,11 @@
-name: Aggiornamento settimanale
+name: Aggiornamento ogni 42 ore
 on:
   schedule:
-    - cron: '23 5 * * 1'     # lunedì 06:23 ora italiana (invernale): aggiornamento completo
-    - cron: '23 17 * * 4'    # giovedì 18:23 ora italiana: aggiornamento infrasettimanale (84 ore dopo)
+    # ogni 42 ore (ora italiana invernale = UTC+1)
+    - cron: '23 5 * * 1'     # lunedì 06:23: aggiornamento completo
+    - cron: '23 23 * * 2'    # mercoledì 00:23 (martedì 23:23 UTC)
+    - cron: '23 17 * * 4'    # giovedì 18:23
+    - cron: '23 11 * * 6'    # sabato 12:23
   workflow_dispatch:
     inputs:
       dry_run:
