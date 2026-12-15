@@ -12,7 +12,7 @@ concurrency: weekly-update
 jobs:
   static:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,9 +26,13 @@ jobs:
           npx -y mapshaper@0.6 -i /tmp/g/com.topo.json -filter-fields com_istat_code,name,prov_acr -simplify 6% weighted keep-shapes -o format=topojson quantization=20000 data/geo/comuni.topo.json
           npx -y mapshaper@0.6 -i /tmp/g/reg.topo.json -filter-fields reg_name -simplify 6% weighted keep-shapes -o format=topojson quantization=20000 data/geo/regioni.topo.json
           ls -la data/geo
+      - name: Pubblica i confini
+        run: |
+          git config user.name "season-weatherz-bot"; git config user.email "actions@users.noreply.github.com"
+          git add data/geo && (git commit -m "Confini comunali semplificati" && git pull --rebase -q && git push) || echo "confini invariati"
       - name: Indicatori IdroGEO (ISPRA, CC BY 4.0)
         if: ${{ inputs.idrogeo }}
-        run: python tools/idrogeo.py /tmp/g/com.topo.json 2>&1 | tee pipeline/static/idrogeo.log
+        run: python tools/idrogeo.py 2>&1 | tee pipeline/static/idrogeo.log
       - name: Pubblica
         run: |
           git config user.name "season-weatherz-bot"; git config user.email "actions@users.noreply.github.com"
