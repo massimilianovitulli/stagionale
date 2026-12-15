@@ -1,4 +1,5 @@
 """Season Weatherz – builds data.json from the processed fields."""
+import re
 import datetime as dt, numpy as np, io, csv
 from scipy.stats import norm
 SCN = ('A', 'B', 'C')
@@ -175,9 +176,10 @@ def indices(today, D0, NDAY, cpc, prev):
     tele = cpc.get('tele')
     if tele:
         try:
-            rows = [l.split() for l in tele.splitlines() if l.strip()[:4].isdigit()]
-            rows = [r for r in rows if len(r) >= 12 and r[2] not in ('-99.90',)]
-            last = rows[-1]; ea = float(last[3]); sca = float(last[8])
+            NUM = re.compile(r'-?\d+(?:\.\d+)?')
+            rows = [[float(x) for x in NUM.findall(l)] for l in tele.splitlines() if l.strip()[:4].isdigit()]
+            rows = [r for r in rows if len(r) >= 11 and r[3] > -90 and r[8] > -90]
+            last = rows[-1]; ea = last[3]; sca = last[8]
             for n, v, lim, pos, neg in (('EA – East Atlantic', ea, 2.5, 'minimi a ovest dell\'Iberia, correnti miti da sud-ovest', 'alta sull\'Atlantico orientale, correnti da nord'),
                                          ('SCAND – Scandinavia', sca, 2.5, 'alta sulla Scandinavia: blocchi e freddo da est verso l\'Europa', 'bassa sulla Scandinavia: correnti occidentali')):
                 o = next((x for x in out if x['n'] == n), None) or dict(n=n, u='dev. std', lim=lim, ab=False, pos=pos, neg=neg, w='indice mensile NOAA CPC')
@@ -189,19 +191,25 @@ def indices(today, D0, NDAY, cpc, prev):
     q = cpc.get('qbo')
     if q:
         try:
-            vals = [float(x) for l in q.splitlines() if l.strip()[:4].isdigit() for x in l.split()[1:] if x not in ('-999.9', '999.9')]
+            NUM = re.compile(r'-?\d+(?:\.\d+)?')
+            vals = [float(x) for l in q.splitlines() if l.strip()[:4].isdigit() for x in NUM.findall(l)[1:]]
+            vals = [x for x in vals if -900 < x < 900]
             v = vals[-1] / 10 if abs(vals[-1]) > 60 else vals[-1]
             o = next((x for x in out if x['n'].startswith('QBO')), None)
             if o is None: o = dict(n='QBO – vento a 30 hPa ai tropici', u='m/s', lim=25, ab=False, pos='fase occidentale: vortice più compatto', neg='fase orientale: vortice più fragile', w='peso 9% · verso +0,6'); out.append(o)
             t = np.arange(NDAY); o.update(A=r2(v + 1 + 2 * t / NDAY), B=r2(v - 1 - 4 * t / NDAY), today=round(v, 1), auto=True)
         except Exception as e: print('QBO non leggibile', e)
-    # MJO (BoM RMM)
+    # MJO (NOAA PSL OMI)
     mj = cpc.get('mjo')
     if mj:
         try:
+            # NOAA PSL OMI: year month day hour PC1 PC2 amplitude; RMM-like phase from (PC2, -PC1)
             ln = [l.split() for l in mj.splitlines() if l.strip()[:4].isdigit()]
-            ln = [l for l in ln if len(l) >= 7 and float(l[6]) < 900]
-            amp = float(ln[-1][6]); ph = int(float(ln[-1][5]))
+            ln = [[float(x) for x in l] for l in ln if len(l) >= 7]
+            ln = [l for l in ln if abs(l[6]) < 90 and (l[4] or l[5])]
+            pc1, pc2, amp = ln[-1][4], ln[-1][5], ln[-1][6]
+            import math
+            ph = int((math.atan2(-pc1, pc2) + math.pi) // (math.pi / 4)) % 8 + 1
             o = next((x for x in out if x['n'].startswith('MJO')), None)
             if o is None: o = dict(n='MJO – ampiezza dell\'onda tropicale (meno 1)', u='ampiezza − 1', lim=2, ab=False, pos='onda attiva: può spostare i blocchi', neg='onda debole: effetto trascurabile', w='peso 5% · verso 0'); out.append(o)
             t = np.arange(NDAY); c = (amp - 1) * np.exp(-t / 25)

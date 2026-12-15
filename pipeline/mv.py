@@ -104,10 +104,8 @@ def run(today, D0, labels):
                 num[ok] += wgt * (x[ok] - b); den[ok] += wgt
                 W.setdefault(m, {}).setdefault(var, []).append(round(wgt, 4))
             out[:, w] = np.where(den > 0, num / np.maximum(den, 1e-9), np.nan)
-    for m in W:
-        for var in W[m]:
-            tot = [sum(W[k][var][w] for k in W) for w in range(NWEEKS)]
-            W[m][var] = [round(W[m][var][w] / tot[w], 3) for w in range(NWEEKS)]
+    tot = {var: [sum(W[k][var][w] for k in W) for w in range(NWEEKS)] for var in ('t', 'p')}
+    W = {m: {var: [round(W[m][var][w] / tot[var][w], 3) for w in range(NWEEKS)] for var in W[m]} for m in W}
     # ---- new pending forecasts (one per week start, lead 0..4) – keep latest issued before the week starts
     for w in range(NWEEKS):
         st = (week0 + dt.timedelta(days=7 * w)).isoformat()

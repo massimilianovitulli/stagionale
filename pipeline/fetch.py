@@ -11,7 +11,7 @@ def get(url, tries=4, timeout=120):
         except urllib.error.HTTPError as e:
             msg = e.read()[:300].decode('utf-8', 'replace')
             print(f'  [get] HTTP {e.code} dopo {time.time() - t0:.0f}s: {msg[:200]}', flush=True)
-            if e.code in (400, 404): raise RuntimeError(f'HTTP {e.code} {msg} :: {url[:200]}')
+            if e.code in (400, 401, 403, 404): raise RuntimeError(f'HTTP {e.code} {msg} :: {url[:200]}')
             time.sleep(30 * (k + 1))
         except Exception as e:
             print(f'  [get] errore {type(e).__name__} dopo {time.time() - t0:.0f}s: {e}', flush=True)
@@ -74,7 +74,7 @@ def cpc():
                  'tele': 'https://ftp.cpc.ncep.noaa.gov/wd52dg/data/indices/tele_index.nh',
                  'qbo': 'https://www.cpc.ncep.noaa.gov/data/indices/qbo.u30.index',
                  'nino_wk': 'https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for',
-                 'mjo': 'https://www.bom.gov.au/climate/mjo/graphics/rmm.74toRealtime.txt',
+                 'mjo': 'https://psl.noaa.gov/mjo/mjoindex/omi.1x.txt',
                  'snow_eu': 'https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt'}.items():
         try: out[k] = get(u).decode('utf-8', 'replace')
         except Exception as e: print('CPC', k, 'non disponibile:', e); out[k] = None
