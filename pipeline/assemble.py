@@ -221,6 +221,23 @@ def indices(today, D0, NDAY, cpc, prev):
             t = np.arange(NDAY); c = (amp - 1) * np.exp(-t / 25)
             o.update(A=r2(c + 0.2 + 0.5 * t / NDAY), B=r2(c - 0.2 - 0.5 * t / NDAY), today=round(amp - 1, 2), auto=True, w=f'fase {ph} · ampiezza {amp:.1f} · peso 5%'.replace('.', ','))
         except Exception as e: print('MJO non leggibile', e)
+    # ENSO from ONI
+    oni = cpc.get('oni'); onival = None
+    if oni:
+        rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
+        if rows: onival = float(rows[-1][3])
+    for n, p in old.items():
+        if n.startswith('NAO') or n.startswith('AO') or n.startswith('PNA') or any(x['n'] == n for x in out): continue
+        o = dict(p); o['A'] = carry(p['A'], sh, NDAY); o['B'] = carry(p['B'], sh, NDAY); o['auto'] = False
+        if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
+        if n.startswith('El Niño') and cpc.get('nino_wk'):
+            try:
+                lw = [l for l in cpc['nino_wk'].splitlines() if l.strip()[:2].isdigit()][-1]
+                nums = re.findall(r'-?\d+\.\d', lw[10:])
+                print('Niño settimanale:', lw.strip()[:80]); 
+                if len(nums) >= 8: o['today'] = float(nums[5]); o['auto'] = True
+            except Exception: pass
+        out.append(o)
     # polar vortex from GFS 10 hPa
     vx = cpc.get('vortex'); print('vortice GFS: giorni', len(vx or {}))
     if vx:
@@ -241,25 +258,8 @@ def indices(today, D0, NDAY, cpc, prev):
         try:
             ln = [l.split() for l in se.splitlines() if l.strip()[:4].isdigit()]
             v = float(ln[-1][-1]); o = next((x for x in out if x['n'].startswith('Neve')), None)
-            if o: o['w'] = (o.get('w', '') + f' · ultima estensione {v:,.0f} km²').replace(',', '.'); o['auto'] = True
+            if o: o['w'] = o.get('w', '').split(' · ultima estensione')[0] + ' · ultima estensione ' + f'{v:,.0f}'.replace(',', '.') + ' km²'; o['auto'] = True
         except Exception as e: print('neve Eurasia non leggibile', e)
-    # ENSO from ONI
-    oni = cpc.get('oni'); onival = None
-    if oni:
-        rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
-        if rows: onival = float(rows[-1][3])
-    for n, p in old.items():
-        if n.startswith('NAO') or n.startswith('AO') or n.startswith('PNA') or any(x['n'] == n for x in out): continue
-        o = dict(p); o['A'] = carry(p['A'], sh, NDAY); o['B'] = carry(p['B'], sh, NDAY); o['auto'] = False
-        if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
-        if n.startswith('El Niño') and cpc.get('nino_wk'):
-            try:
-                lw = [l for l in cpc['nino_wk'].splitlines() if l.strip()[:2].isdigit()][-1]
-                nums = re.findall(r'-?\d+\.\d', lw[10:])
-                print('Niño settimanale:', lw.strip()[:80]); 
-                if len(nums) >= 8: o['today'] = float(nums[5]); o['auto'] = True
-            except Exception: pass
-        out.append(o)
     return [o for o in out if 'A' in o]
 
 def grade(err):
