@@ -214,7 +214,7 @@ def indices(today, D0, NDAY, cpc, prev):
             if o is None: o = dict(n='MJO – ampiezza dell\'onda tropicale (meno 1)', u='ampiezza − 1', lim=2, ab=False, pos='onda attiva: può spostare i blocchi', neg='onda debole: effetto trascurabile', w='peso 5% · verso 0'); out.append(o)
             t = np.arange(NDAY); c = (amp - 1) * np.exp(-t / 25)
             o.update(A=r2(c + 0.2 + 0.5 * t / NDAY), B=r2(c - 0.2 - 0.5 * t / NDAY), today=round(amp - 1, 2), auto=True, w=f'fase {ph} · ampiezza {amp:.1f} · peso 5%'.replace('.', ','))
-        except Exception as e: print('MJO non leggibile', e)
+        except Exception as e: print('MJO non leggibile', e, repr(mj[:150]), repr(mj[-200:]))
     # polar vortex from GFS 10 hPa
     vx = cpc.get('vortex')
     if vx:
@@ -248,9 +248,9 @@ def indices(today, D0, NDAY, cpc, prev):
         if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
         if n.startswith('El Niño') and cpc.get('nino_wk'):
             try:
-                import re
                 lw = [l for l in cpc['nino_wk'].splitlines() if l.strip()[:2].isdigit()][-1]
                 nums = re.findall(r'-?\d+\.\d', lw[10:])
+                print('Niño settimanale:', lw.strip()[:80]); 
                 if len(nums) >= 8: o['today'] = float(nums[5]); o['auto'] = True
             except Exception: pass
         out.append(o)
