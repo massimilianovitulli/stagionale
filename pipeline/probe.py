@@ -35,3 +35,4 @@ try:
     print(f'### ecmwf_opendata_em: OK {os.path.getsize("/tmp/em.grib2")}B {time.time()-t:.0f}s date={r.datetime}')
 except Exception as e:
     print('### ecmwf_opendata_em: FAIL', type(e).__name__, str(e)[:400])
+# 1797350401
