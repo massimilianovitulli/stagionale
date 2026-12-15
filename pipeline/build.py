@@ -48,6 +48,8 @@ def main():
     an = F.cached(f'anom_{today}.json', lambda: F.anomalies(DENSE))
     m46 = F.cached(f'ec46_{today}.json', lambda: F.members_ec46(CLUS))
     cpc = F.cached(f'cpc_{today}.json', F.cpc)
+    try: cpc['vortex'] = F.cached(f'vortex_{today}.json', F.vortex)
+    except Exception as e: log('vortice da GFS non disponibile:', e); cpc['vortex'] = None
     # ---------- intervals: 6 weeks + 3 fortnights ----------
     wt = [dt.date.fromisoformat(t) for t in an['weekly'][0]['weekly']['time']]
     w0 = max([t for t in wt if t <= today] or [wt[0]])
@@ -222,6 +224,10 @@ def main():
         'a': dict(lev=[0, 0.2, 0.35, 0.5, 0.65, 0.8, 1.01], col=['#e5f5e0', '#c7e9c0', '#fdd49e', '#fdae6b', '#e6550d', '#a63603'], label='Rischio di ristagno dell\'aria (accumulo di inquinanti): verde basso, marrone alto', land=True)})
     json.dump(meta, open(os.path.join(OUT_GRID, 'meta.json'), 'w'), ensure_ascii=False)
     log('fatto:', len(iv), 'intervalli')
+    try:
+        import mv; mv.run(today, D0, labels)
+    except Exception as e:
+        import traceback; traceback.print_exc(); log('MV Model non aggiornato:', e)
 
 if __name__ == '__main__':
     main()

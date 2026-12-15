@@ -31,7 +31,7 @@ svg text{font-family:inherit}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:env(safe-area-inset-bottom)}nav::-webkit-scrollbar{display:none}nav button{flex:0 0 auto!important;min-width:21%}nav button.mv{color:#a07400}nav button.mv.on{color:#7a5600}
 nav button{flex:1;border:0;background:none;padding:8px 0 7px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
 nav button svg{width:22px;height:22px}
 nav button.on{color:var(--navy);font-weight:650}
@@ -45,7 +45,7 @@ nav button.on{color:var(--navy);font-weight:650}
 .list button:last-child{border-bottom:0}
 .list small{display:block;color:var(--mute);font-size:12px}
 .sheet-bg{position:fixed;inset:0;background:rgba(10,20,35,.4);z-index:50;display:none}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:#fff;border-radius:18px 18px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;max-width:720px;margin:0 auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:88vh;overflow-y:auto;background:#fff;border-radius:18px 18px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;max-width:720px;margin:0 auto}
 .sheet.open{transform:none}
 .sheet .grab{width:40px;height:4px;background:#ccd3dd;border-radius:2px;margin:0 auto 10px}
 .sheet h3{margin:4px 0 10px;font-size:16px}
@@ -74,6 +74,11 @@ table.grid thead th{font-size:9.5px;color:var(--mute);writing-mode:vertical-rl;t
 .kpi div{background:#f3f5f8;border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mute)}
 .kpi b{display:block;font-size:18px;color:var(--ink)}
 a{color:var(--navy)}
+.mvhead{background:linear-gradient(135deg,#fff8e1,#fff)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px}.form label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}.form input,.form select{width:100%;font-size:14px;color:var(--ink)}
+.placehead.photo{position:relative;background-size:cover;background-position:center;border-radius:12px;padding:70px 12px 26px;color:#fff;margin-left:-4px;margin-right:-4px}.placehead.photo .note{color:#e8edf3}.placehead.photo .chip{background:rgba(255,255,255,.9)}
+.placehead .credit{position:absolute;left:10px;bottom:5px;font-size:9.5px;color:#dfe6ee;text-decoration:none;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crown{display:inline-block;background:#f3c623;color:#5a3d00;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}
 .hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px 14px;padding:0 12px 6px;scrollbar-width:none}
 .hs::-webkit-scrollbar{display:none}
 .hs>.card{flex:0 0 86%;scroll-snap-align:center;margin:0}
@@ -144,7 +149,7 @@ const EN = {
  'più freddo': 'colder', 'più caldo': 'warmer', 'norma': 'normal', 'media': 'mean', 'prob.': 'prob.', 'valore': 'value',
  // city
  'Italia': 'Italy', 'Europa': 'Europe', 'Cerca un comune…': 'Search a place…', 'Tutti i comuni italiani': 'All Italian municipalities', 'Capitali e capoluoghi regionali europei': 'European capitals and regional capitals',
- 'prossimi due mesi · scorri i grafici verso sinistra': 'next two months · swipe the charts to the left', 'grafici ›': 'charts ›',
+ 'prossimi 45 giorni · scorri i grafici verso sinistra': 'next two months · swipe the charts to the left', 'grafici ›': 'charts ›',
  'Temperature': 'Temperature', 'Pioggia e neve': 'Rain and snow', 'Gelo, riscaldamento e aria': 'Frost, heating and air',
  'Temperatura massima': 'Maximum temperature', 'Temperatura minima': 'Minimum temperature', 'Scostamento dalla norma · barra grigia = range · tocca una riga': 'Departure from normal · grey bar = range · tap a row', 'Scostamento dalla norma': 'Departure from normal',
  'Massime previste': 'Expected maximums', 'Minime previste': 'Expected minimums', 'Temperatura massima in °C · tratteggio = norma': 'Maximum temperature in °C · dashed = normal', 'Temperatura minima in °C · tratteggio = norma': 'Minimum temperature in °C · dashed = normal',
@@ -174,7 +179,7 @@ const EN = {
  'Anomalia del vento zonale a 250 hPa (m/s) · viola = getto più forte da ovest, arancio = più debole o da est · frecce = vento anomalo': '250 hPa zonal wind anomaly (m/s) · purple = stronger westerly jet, orange = weaker or easterly',
  'Incertezza della temperatura massima (°C, deviazione standard tra gli scenari pesati) · più scuro = meno affidabile': 'Maximum temperature uncertainty (°C, standard deviation between weighted scenarios) · darker = less reliable',
  // indices
- 'Barra: valore di oggi (blu = negativo, rosso = positivo). Grafico: proiezione fino al 15 marzo, con il range colorato tra gli scenari.': 'Bar: today\'s value (blue = negative, red = positive). Chart: projection with the coloured range between scenarios.',
+ 'Barra: valore di oggi (blu = negativo, rosso = positivo). Grafico: proiezione nei prossimi mesi, con il range colorato tra gli scenari. ● = aggiornato in automatico dai dati NOAA/ECMWF.': 'Bar: today\'s value (blue = negative, red = positive). Chart: projection with the coloured range between scenarios.',
  'oggi': 'today', 'NAO – Oscillazione Nord Atlantica': 'NAO – North Atlantic Oscillation', 'AO – Oscillazione Artica': 'AO – Arctic Oscillation', 'Vortice polare – vento a 10 hPa, 60°N (anomalia)': 'Polar vortex – 10 hPa wind, 60°N (anomaly)',
  'Circolazione di Brewer-Dobson – flusso di calore a 100 hPa': 'Brewer-Dobson circulation – 100 hPa heat flux', 'EA – East Atlantic': 'EA – East Atlantic', 'El Niño – anomalia Niño 3.4': 'El Niño – Niño 3.4 anomaly', 'QBO – vento a 30 hPa ai tropici': 'QBO – tropical 30 hPa wind',
  'Neve in Eurasia – estensione (anomalia)': 'Eurasian snow cover (anomaly)', 'MJO – ampiezza dell\'onda tropicale (meno 1)': 'MJO – tropical wave amplitude (minus 1)', 'Atlantico e Mediterraneo – temperatura del mare (anomalia)': 'Atlantic and Mediterranean – sea temperature (anomaly)', 'PDO – Oscillazione Pacifica Decennale': 'PDO – Pacific Decadal Oscillation',
@@ -210,6 +215,10 @@ const EN = {
  'Scenario B (freddo)': 'Scenario B (cold)', 'Quindicina': 'Period', 'prima': 'before', 'ora': 'now', 'nuovo': 'new',
  'Installa': 'Install', 'Installa ora': 'Install now', 'È gratuita, si aggiorna da sola ogni settimana e si apre come una normale app.': 'It is free, updates itself every week and opens like a normal app.', 'oppure:': 'or:',
  'Dati non disponibili. Controlla la connessione e riprova.': 'Data not available. Check your connection and try again.', 'Avanti': 'Next', 'Salta': 'Skip', 'Inizia': 'Start',
+ 'MV Model': 'MV Model', 'Temperatura media prevista': 'Expected temperature', 'MV contro gli altri modelli': 'MV vs the other models', 'Prestazioni dei modelli': 'Model performance', 'Come funziona': 'How it works', 'Settimana': 'Week', 'Modello': 'Model', 'Errore T media': 'Mean T error', 'Errore pioggia': 'Rain error', 'Peso': 'Weight',
+ 'Superficie (m²)': 'Floor area (m²)', 'Classe energetica': 'Energy class', 'Impianto': 'Heating system', 'Temperatura in casa (°C)': 'Indoor temperature (°C)', 'Ore di riscaldamento al giorno': 'Heating hours per day', 'Posizione': 'Position', 'Spesa prevista (45 giorni)': 'Expected cost (45 days)', 'Rispetto a un inverno normale': 'Compared with a normal winter', 'normale': 'normal',
+ 'Caldaia a gas tradizionale': 'Standard gas boiler', 'Caldaia a gas a condensazione': 'Condensing gas boiler', 'Pompa di calore': 'Heat pump', 'Stufa o caldaia a pellet': 'Pellet stove or boiler', 'Teleriscaldamento': 'District heating', 'Appartamento a piano intermedio': 'Middle-floor flat', 'Piano terra o ultimo piano': 'Ground or top floor', 'Casa singola o villetta': 'Detached house',
+ 'Probabilità degli scenari': 'Scenario probabilities', 'capoluogo': 'provincial capital', 'Foto:': 'Photo:', 'spesa cumulata prevista (€)': 'expected cumulative cost (€)',
  'gen': 'Jan', 'feb': 'Feb', 'mar': 'Mar', 'apr': 'Apr', 'mag': 'May', 'giu': 'Jun', 'lug': 'Jul', 'ago': 'Aug', 'set': 'Sep', 'ott': 'Oct', 'nov': 'Nov', 'dic': 'Dec'
 };
 Object.assign(EN, { 'Apri il menu': 'Open the', 'di Chrome, in alto a destra.': 'menu in Chrome, top right.', 'Scegli': 'Choose', 'Conferma con': 'Confirm with', '(o "Aggiungi a schermata Home").': '(or "Add to Home screen").',
@@ -399,32 +408,41 @@ function coldWarm() {
 }
 
 // ---------- city vertical histogram (time downwards; weeks thinner rows, fortnights thicker) ----------
+function divColor(v, lim, invert) { // graded diverging colour: pale near zero, deep for large departures
+  const x = Math.max(-1, Math.min(1, (invert ? -v : v) / lim)), a = Math.abs(x);
+  if (a < 0.06) return '#b9bec7';
+  const R = ['#fbd3c7', '#f4a582', '#e2614d', '#c0302b', '#8e1420'], B = ['#d1e3f3', '#92c5de', '#4f93c5', '#2166ac', '#173f78'];
+  return (x > 0 ? R : B)[Math.min(4, Math.floor(a * 5))];
+}
 function cityHist(S, opts = {}) {
-  const N = opts.n || NP(), rh = k => (D.kinds && D.kinds[k] === 'f' ? 38 : 26), W = 340, t = 18, lab = 92;
+  const N = opts.n || NP(), rh = k => (D.kinds && D.kinds[k] === 'f' ? 34 : 26), W = 340, t = 20, lab = 84, valW = 50;
   const ys = []; let acc = t; for (let k = 0; k < N; k++) { ys.push(acc); acc += rh(k); }
-  const H = acc + 18, c = W / 2 + 40;
+  const H = acc + 18, x0 = lab + 4, x1 = W - valW - 4, c = (x0 + x1) / 2;
   const sl = (GM && GM.slead) || D.slead || [];
   const vals = [], lo = [], hi = [];
   for (let k = 0; k < N; k++) {
     const w = pPer(k), on = shown(S); let m = 0, tt = 0;
-    for (const s of on) { m += w[s] * S[s][k]; tt += w[s]; } vals.push(tt ? m / tt : S.A[k]);
+    for (const z of on) { m += w[z] * S[z][k]; tt += w[z]; } vals.push(tt ? m / tt : S.A[k]);
     const sg = (sl[k] || 1) * (opts.sigK || 1);
-    lo.push(Math.min(...on.map(s => S[s][k])) - sg); hi.push(Math.max(...on.map(s => S[s][k])) + sg);
+    lo.push(Math.min(...on.map(z => S[z][k])) - sg); hi.push(Math.max(...on.map(z => S[z][k])) + sg);
   }
   const lim = opts.lim || Math.max(3, ...hi.map(Math.abs), ...lo.map(Math.abs));
-  const half = W - c - 8, X = v => c + Math.max(-1, Math.min(1, v / lim)) * Math.min(half, c - lab - 4);
+  const X = v => c + Math.max(-1, Math.min(1, v / lim)) * (x1 - c);
   let s = `<svg viewBox="0 0 ${W} ${H}">`;
-  s += `<text x="${X(-lim)}" y="10" font-size="9" fill="var(--blue)">${opts.neg || 'più freddo'}</text><text x="${X(lim)}" y="10" font-size="9" text-anchor="end" fill="var(--red)">${opts.pos || 'più caldo'}</text>`;
-  D.periods.slice(0, N).forEach((p, k) => { const yy = ys[k], h = rh(k);
+  s += `<rect x="${x0}" y="${t - 4}" width="${x1 - x0}" height="${acc - t + 6}" fill="#f6f8fa" rx="6"/>`;
+  [-0.5, 0.5].forEach(f => s += `<line x1="${X(f * lim)}" x2="${X(f * lim)}" y1="${t - 2}" y2="${acc}" stroke="#e3e7ee"/>`);
+  s += `<text x="${x0 + 2}" y="11" font-size="9" fill="var(--blue)">◀ ${opts.neg || 'più freddo'}</text><text x="${x1 - 2}" y="11" font-size="9" text-anchor="end" fill="var(--red)">${opts.pos || 'più caldo'} ▶</text>`;
+  D.periods.slice(0, N).forEach((p, k) => { const yy = ys[k], h = rh(k), U = opts.u || '°', dd = opts.dec ?? 1;
     if (k && D.kinds && D.kinds[k] === 'f' && D.kinds[k - 1] === 'w') s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#d6dbe3" stroke-dasharray="3 3"/>`;
-    s += `<text x="${lab - 6}" y="${yy + h / 2 + 4}" font-size="9.5" text-anchor="end" fill="#333">${p}</text>`;
-    s += `<rect x="${X(lo[k])}" y="${yy + 4}" width="${Math.max(1, X(hi[k]) - X(lo[k]))}" height="${h - 8}" fill="#c9ccd1" opacity=".75" rx="3"/>`;
-    const v = vals[k], col = (opts.invert ? -v : v) >= 0 ? 'var(--red)' : 'var(--blue)', U = opts.u || '°', dd = opts.dec ?? 1;
-    s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + 8}" width="${Math.abs(X(v) - X(0))}" height="${h - 16}" fill="${col}" rx="2"/>`;
-    s += `<text x="${v >= 0 ? Math.max(X(hi[k]), X(v)) + 4 : Math.min(X(lo[k]), X(v)) - 4}" y="${yy + h / 2 + 4}" font-size="10" font-weight="700" text-anchor="${v >= 0 ? 'start' : 'end'}" fill="${col}">${fmt(v, dd)}${U}</text>`;
+    s += `<text x="${lab - 4}" y="${yy + h / 2 + 4}" font-size="9.5" text-anchor="end" fill="#333">${p}</text>`;
+    s += `<rect x="${X(lo[k])}" y="${yy + h / 2 - 2}" width="${Math.max(1, X(hi[k]) - X(lo[k]))}" height="4" fill="#c3c8d0" rx="2"/>`;
+    s += `<line x1="${X(lo[k])}" x2="${X(lo[k])}" y1="${yy + h / 2 - 5}" y2="${yy + h / 2 + 5}" stroke="#aab0b9"/><line x1="${X(hi[k])}" x2="${X(hi[k])}" y1="${yy + h / 2 - 5}" y2="${yy + h / 2 + 5}" stroke="#aab0b9"/>`;
+    const v = vals[k], col = divColor(v, lim, opts.invert);
+    s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + 6}" width="${Math.max(2, Math.abs(X(v) - X(0)))}" height="${h - 12}" fill="${col}" rx="4"/>`;
+    s += `<text x="${W - 4}" y="${yy + h / 2 + 4}" font-size="10.5" font-weight="700" text-anchor="end" fill="${Math.abs(v) / lim < 0.06 ? '#555' : (opts.invert ? -v : v) > 0 ? '#b2182b' : '#2166ac'}">${fmt(v, dd)}${U}</text>`;
     const w = pPer(k), sc = shown(S).map(z => `<span style='color:${SCOL[z]}'>${z} ${fmt(S[z][k], dd)}${U}</span>`).join(' · ');
     s += `<rect class="hit" x="0" y="${yy}" width="${W}" height="${h}" fill="transparent" data-tip="<b>${p}</b><br>media <b>${fmt(v, dd)}${U}</b><br>${sc}<br><span class='note'>prob. ${pctTxt(w)}</span>"/>`; });
-  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 2}" y2="${acc}" stroke="#333" stroke-width="1.2"/>`;
+  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 4}" y2="${acc + 2}" stroke="#333" stroke-width="1.2"/>`;
   s += `<text x="${X(0)}" y="${H - 3}" font-size="9" text-anchor="middle" fill="#677284">${opts.zero || 'norma'}</text>`;
   return '<div class="chart rows">' + s + '</svg></div>';
 }
@@ -437,7 +455,6 @@ const PAGES = {
     return `<div class="disc">Le proiezioni stagionali indicano <b>tendenze</b> e probabilità, non previsioni del tempo giorno per giorno. Il valore più probabile è la linea nera; l'area colorata è il range di incertezza.</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>La mia città · ${placeLabel(pl)}</h2><button class="chip" data-go="citta">Cambia</button></div>
       <p class="sub">Temperatura massima rispetto alla norma, periodo per periodo · tocca una riga</p><div id="homePlace"><p class="note">Caricamento…</p></div></div>
-    <div class="card"><h2>Probabilità degli scenari</h2><p class="sub"><b>A</b> · ${D.scenarios.A.desc}<br><b>B</b> · ${D.scenarios.B.desc}</p>${scenChart()}</div>
     <div class="card"><h2>Centro-Nord: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ S: P.CN, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}</div>
     <div class="card"><h2>Centro-Sud: fasi calde e fredde</h2><p class="sub">Anomalia della temperatura massima (°C)</p>${tchart({ S: P.CS, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 })}${legend()}
       <p class="note">${(P.list || []).map(p => `<b>${p.n}</b> ${p.t}`).join(' · ')}</p></div>
@@ -450,7 +467,7 @@ const PAGES = {
     return `<div class="card"><div class="seg" style="margin-bottom:8px">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}">${n}</button>`).join('')}</div>
       <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
       <p class="note" style="margin:4px 0 0">${zone === 'it' ? 'Tutti i comuni italiani' : 'Capitali e capoluoghi regionali europei'}</p>
-      <div class="row" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · prossimi due mesi · scorri i grafici verso sinistra</div></div>
+      <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · prossimi due mesi · scorri i grafici verso sinistra</div></div>
       <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       <div id="placeFull"><div class="card"><p class="note">Caricamento…</p></div></div>`;
@@ -458,7 +475,7 @@ const PAGES = {
   indici() {
     return `<div class="card"><p class="sub" style="margin:0">Barra: valore di oggi (blu = negativo, rosso = positivo). Grafico: proiezione fino al 15 marzo, con il range colorato tra gli scenari.</p></div>` +
       D.indices.map(d => { const pos = (d.today + d.lim) / (2 * d.lim) * 100;
-        return `<div class="card"><h2>${d.n}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="left:${Math.max(12, Math.min(88, pos))}%">oggi ${fmt(d.today)} ${d.u}</span></div>
+        return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="left:${Math.max(12, Math.min(88, pos))}%">oggi ${fmt(d.today)} ${d.u}</span></div>
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
         ${tchart({ S: { A: d.A, B: d.B }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02 })}${legend(!d.ab)}</div>`; }).join('');
@@ -493,6 +510,30 @@ const PAGES = {
       <img class="qr" src="icons/qr.png" alt="QR code dell'app"><p style="word-break:break-all"><b>${CFG.url}</b></p>
       <button class="btn" id="shareApp">Condividi il link</button><button class="chip" id="copyLink">Copia link</button>
       <p class="note" style="text-align:left;margin-top:12px">Chi apre il link vede subito le istruzioni per installarla: Chrome su Android, Safari su iPhone.</p></div>`;
+  },
+  mv() {
+    const head = `<div class="card mvhead"><div class="row" style="justify-content:space-between"><h2 style="margin:0">MV Model</h2><span class="crown">♛ Premium · beta gratuita</span></div>
+      <p class="sub" style="margin-top:6px">Il nostro modello stagionale: <b>un solo scenario</b>, costruito combinando ECMWF EC46, NOAA GEFS ed ECMWF SEAS5 in base a quanto ciascuno ha indovinato nelle settimane precedenti, con la correzione dei loro errori sistematici.</p></div>`;
+    if (!MVD) return head + `<div class="card"><p>Il modello è in preparazione: il primo calcolo arriva con il prossimo aggiornamento automatico (${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}).</p></div>`;
+    const names = Object.keys(MVD.points), pl = getPlace();
+    let c0 = store.get('mvCity', null); if (!names.includes(c0)) { let bd = 1e9; names.forEach(n => { const q = MVD.points[n], d = (q.lat - pl.lat) ** 2 + (q.lon - pl.lon) ** 2; if (d < bd) { bd = d; c0 = n; } }); }
+    const P = MVD.points[c0], mods = Object.keys(MVD.models);
+    const bars = (vals, lim, u, dec, inv) => { const W = 340, rh = 30, t = 18, lab = 70, H = t + rh * vals.length + 16, x0 = lab, x1 = W - 52, c = (x0 + x1) / 2, X = v => c + Math.max(-1, Math.min(1, v / lim)) * (x1 - c);
+      let s = `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${t - 4}" width="${x1 - x0}" height="${rh * vals.length + 6}" fill="#f6f8fa" rx="6"/>`;
+      vals.forEach((v, k) => { const yy = t + k * rh; s += `<text x="${lab - 6}" y="${yy + rh / 2 + 4}" font-size="10" text-anchor="end">${MVD.weeks[k]}</text>`;
+        if (v == null) return; s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + 6}" width="${Math.max(2, Math.abs(X(v) - X(0)))}" height="${rh - 12}" rx="4" fill="${divColor(v, lim, inv)}"/><text x="${W - 4}" y="${yy + rh / 2 + 4}" font-size="10.5" font-weight="700" text-anchor="end" fill="${(inv ? -v : v) > 0 ? '#b2182b' : '#2166ac'}">${fmt(v, dec)}${u}</text>`; });
+      return s + `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 4}" y2="${t + rh * vals.length + 2}" stroke="#333"/><text x="${X(0)}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#677284">norma</text></svg>`; };
+    const tbl = (v, dec, u) => `<div style="overflow-x:auto"><table class="tbl"><tr><th>Settimana</th>${mods.concat('MV').map(m => `<th>${m}</th>`).join('')}</tr>${MVD.weeks.map((w, k) => `<tr><td>${w}</td>${mods.map(m => `<td>${MVD.models[m][c0][v][k] == null ? '—' : fmt(MVD.models[m][c0][v][k], dec) + u}</td>`).join('')}<td><b>${P[v][k] == null ? '—' : fmt(P[v][k], dec) + u}</b></td></tr>`).join('')}</table></div>`;
+    const sc = MVD.score || {}, verified = Math.max(0, ...Object.values(sc).map(x => x.n || 0));
+    const perf = verified ? `<table class="tbl"><tr><th>Modello</th><th>Errore T media</th><th>Errore pioggia</th></tr>${Object.entries(sc).map(([m, x]) => `<tr><td>${m === 'MV' ? '<b>MV Model</b>' : m}</td><td>${x.t == null ? '—' : '± ' + String(x.t).replace('.', ',') + ' °C'}</td><td>${x.p == null ? '—' : '± ' + Math.round(x.p) + '%'}</td></tr>`).join('')}</table><p class="note">Errore medio assoluto su ${verified} settimane verificate con i dati osservati ERA5, 12 città italiane.</p>`
+      : `<p class="note">Le prestazioni compaiono quando la prima settimana prevista è conclusa da 5 giorni e verificata con i dati osservati ERA5.</p>`;
+    const wt = v => `<div style="overflow-x:auto"><table class="tbl"><tr><th>Peso</th>${MVD.weeks.map(w => `<th>${w}</th>`).join('')}</tr>${Object.entries(MVD.weights || {}).map(([m, x]) => `<tr><td>${m}</td>${(x[v] || []).map(p => `<td>${Math.round(p * 100)}%</td>`).join('')}</tr>`).join('')}</table></div>`;
+    return head + `<div class="card"><div class="chips">${names.map(n => `<button class="chip ${n === c0 ? 'on' : ''}" data-mvc="${n}">${n}</button>`).join('')}</div></div>`
+      + fam(c0, [`<div class="card"><h2>Temperatura media prevista</h2><p class="sub">Scostamento della temperatura massima dalla norma 1991–2020, settimana per settimana</p>${bars(P.t, 3, '°', 1)}</div>`,
+        `<div class="card"><h2>Pioggia prevista</h2><p class="sub">Precipitazioni rispetto alla norma della settimana</p>${bars(P.p, 100, '%', 0, true)}</div>`,
+        `<div class="card"><h2>MV contro gli altri modelli</h2><p class="sub">Temperatura (°C rispetto alla norma)</p>${tbl('t', 1, '°')}<p class="sub" style="margin-top:10px">Pioggia (% rispetto alla norma)</p>${tbl('p', 0, '%')}</div>`])
+      + `<div class="card"><div class="row" style="justify-content:space-between"><h2>Prestazioni dei modelli</h2><span class="crown">♛ Premium</span></div>${perf}<p class="sub" style="margin-top:10px">Quanto pesa ogni modello nel MV (temperatura)</p>${wt('t')}</div>
+      <div class="card"><h2>Come funziona</h2><p class="note">1) Ogni giorno di aggiornamento scarichiamo le previsioni dei modelli per 12 città italiane. 2) Ogni settimana confrontiamo ciò che ciascun modello aveva previsto con quanto è successo davvero (dati ERA5). 3) Il MV Model dà più peso ai modelli che hanno sbagliato meno di recente e corregge il loro errore medio. Con l'arrivo delle verifiche settimanali il modello diventa più preciso. Versione ${MVD.version} · aggiornato il ${new Date(MVD.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
   },
   impostazioni() {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
@@ -550,13 +591,19 @@ const PAGES = {
       <div style="overflow-x:auto"><table class="tbl"><tr><th></th>${D.periods.map(p => `<th style="font-size:9.5px">${p.split('–')[0]}</th>`).join('')}</tr>${fz}</table></div></div>`;
   },
   bolletta() {
-    const p = getPlace(), cons = store.get('cons', 1000), price = store.get('price', D.gasPrice);
-    return back() + `<div class="card"><h2>Bolletta del riscaldamento</h2><p class="sub">Differenza di spesa gas nei prossimi tre mesi rispetto a un inverno normale · ${placeLabel(p)}</p>
-      <div class="row" style="flex-wrap:wrap;gap:10px"><button class="chip" data-go="citta">Cambia località</button>
-      <label>Consumo annuo (Smc)<br><input type="number" id="bCons" value="${cons}" min="50" step="50" style="width:110px"></label>
-      <label>Prezzo (€/Smc)<br><input type="number" id="bPrice" value="${price}" min="0.3" step="0.01" style="width:90px"></label></div>
+    const p = getPlace(), B = billCfg(), opt = (id, arr, v) => `<select id="${id}">${arr.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    return back() + `<div class="card"><h2>Bolletta del riscaldamento</h2><p class="sub">Quanto spenderai nei prossimi 45 giorni rispetto a un inverno normale · ${placeLabel(p)} <button class="chip" data-go="citta">Cambia</button></p>
+      <div class="form">
+        <label>Superficie (m²)<input type="number" id="bM2" value="${B.m2}" min="20" max="1000" step="5"></label>
+        <label>Classe energetica ${opt('bCls', Object.keys(EPH).map(k => [k, k]), B.cls)}</label>
+        <label>Impianto ${opt('bSys', Object.entries(SYS).map(([k, v]) => [k, v.n]), B.sys)}</label>
+        <label>Prezzo (${SYS[B.sys].u})<input type="number" id="bPrice" value="${B.price[B.sys]}" min="0" step="0.01"></label>
+        <label>Temperatura in casa (°C)<input type="number" id="bTin" value="${B.tin}" min="15" max="25" step="0.5"></label>
+        <label>Ore di riscaldamento al giorno<input type="number" id="bHours" value="${B.hours}" min="1" max="24" step="1"></label>
+        <label>Posizione ${opt('bPos', Object.entries(POS).map(([k, v]) => [k, v.n]), B.pos)}</label>
+      </div>
       <div id="billBox"><p class="note">Calcolo…</p></div>
-      <p class="note">Prezzo predefinito: riferimento ARERA per la tutela della vulnerabilità, imposte incluse. Il consumo annuo viene ripartito con i gradi giorno della località. È una stima indicativa.</p></div>`;
+      <p class="note">Prezzi predefiniti: gas ${D.gasPrice} €/Smc (ARERA, tutela della vulnerabilità, novembre 2026); elettricità 0,434 €/kWh (ARERA, cliente vulnerabile, IV trimestre 2026); pellet 0,51 €/kg (media nazionale, settembre 2026). Teleriscaldamento: inserisci il prezzo del tuo contratto. Il calcolo usa il fabbisogno tipico della classe energetica, i gradi giorno della località e il rendimento dell'impianto: è una stima indicativa.</p></div>`;
   },
   fonti() {
     const v = store.get('fontiView', 'peso');
@@ -624,18 +671,55 @@ async function airQuality(p) {
       <p class="note">Valori massimi del giorno in µg/m³. Per i giorni successivi vedi la mappa "Ristagno aria".</p>`;
   } catch (e) { box.innerHTML = '<p class="note">Qualità dell\'aria non disponibile in questo momento.</p>'; }
 }
+const EPH = { A4: 15, A3: 25, A2: 35, A1: 45, B: 60, C: 80, D: 100, E: 130, F: 170, G: 220 };   // kWh/m² per year for heating, reference climate zone E (2400 degree days)
+const SYS = { gas: { n: 'Caldaia a gas tradizionale', u: '€/Smc', eff: 0.82, kwh: 10.7, q: 'Smc' }, gasc: { n: 'Caldaia a gas a condensazione', u: '€/Smc', eff: 0.97, kwh: 10.7, q: 'Smc' },
+  hp: { n: 'Pompa di calore', u: '€/kWh', cop: true, kwh: 1, q: 'kWh' }, pel: { n: 'Stufa o caldaia a pellet', u: '€/kg', eff: 0.88, kwh: 4.8, q: 'kg' }, tlr: { n: 'Teleriscaldamento', u: '€/kWh', eff: 1, kwh: 1, q: 'kWh' } };
+const POS = { mid: { n: 'Appartamento a piano intermedio', f: 0.85 }, edge: { n: 'Piano terra o ultimo piano', f: 1.05 }, house: { n: 'Casa singola o villetta', f: 1.3 } };
+function billCfg() { return Object.assign({ m2: 90, cls: 'D', sys: 'gasc', tin: 20, hours: 12, pos: 'mid', price: { gas: D.gasPrice, gasc: D.gasPrice, hp: 0.434, pel: 0.51, tlr: 0.15 } }, store.get('bill2', {})); }
 async function fillBill() {
   const box = $('#billBox'); if (!box) return; const p = getPlace(), S = await pointSeries(p.lat, p.lon); if (!S || !box.isConnected) return;
-  const C = placeClimate(S, p.elev), h = C.hdd, last = h.N.length - 1, cons = store.get('cons', 1000), price = store.get('price', D.gasPrice);
-  const fc = cumMean(h)[last], dPct = (fc - h.N[last]) / h.N[last] * 100, e = v => price * cons * (v - h.N[last]) / h.gg;
-  const es = shown(h).map(z => e(h[z][last]));
-  box.innerHTML = `<div class="kpi" style="margin-top:12px"><div>Fabbisogno rispetto alla norma<b style="color:${dPct < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(dPct, 0)}%</b></div>
-    <div>Differenza di spesa<b style="color:${e(fc) < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(e(fc), 0)} €</b>range ${fmt(Math.min(...es), 0)} / ${fmt(Math.max(...es), 0)} €</div></div>${hddChart({ hdd: h })}`;
+  const B = billCfg(), sy = SYS[B.sys], price = B.price[B.sys], L = H2M(), t0 = S.tjan - 0.0055 * (p.elev || 0), cof = i => D.coffDaily ? D.coffDaily[i] : 0;
+  const ggY = Math.max(300, 183 * (B.tin - t0 - 4.5)), Q = EPH[B.cls] * B.m2 * (ggY / 2400) * POS[B.pos].f * Math.min(1.4, 0.5 + 0.5 * B.hours / 14);
+  const ia = i => { let k = 0; while (k < NP() - 1 && i >= D.edges[k + 1]) k++; return k; };
+  const run = an => { let hdd = 0, tm = 0; const cum = []; for (let i = 0; i < L; i++) { const t = t0 + cof(i) + an(i); hdd += Math.max(0, B.tin - t); tm += t; cum.push(hdd); } return { cum, tm: tm / L }; };
+  const costOf = (r) => { const kwh = r.cum.map(h => Q * h / ggY), cop = sy.cop ? Math.max(2, Math.min(4.5, 2.4 + 0.12 * r.tm)) : 0;
+    const qty = kwh.map(k => sy.cop ? k / cop : k / (sy.eff * sy.kwh)); return { eur: qty.map(q => q * price), qty: qty[qty.length - 1] }; };
+  const N0 = costOf(run(() => 0)), R = {}; SC3.forEach(z => R[z] = costOf(run(i => { const k = ia(i); return (S.tmax[z][k] + S.tmin[z][k]) / 2; })));
+  const C = { hdd: { N: N0.eur, gg: ggY } }; SC3.forEach(z => C.hdd[z] = R[z].eur);
+  const last = L - 1, fc = cumMean(C.hdd)[last], nrm = N0.eur[last], d = fc - nrm, es = shown(C.hdd).map(z => C.hdd[z][last]);
+  const qf = SC3.reduce((t, z) => t + wSeason()[z] * R[z].qty, 0);
+  box.innerHTML = `<div class="kpi" style="margin-top:12px"><div>Spesa prevista (45 giorni)<b>${fmt0(fc)} €</b>range ${fmt0(Math.min(...es))}–${fmt0(Math.max(...es))} € · circa ${fmt0(qf)} ${sy.q}</div>
+    <div>Rispetto a un inverno normale<b style="color:${d < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(d, 0)} €</b>${fmt(d / nrm * 100, 0)}% · normale ${fmt0(nrm)} €</div></div>
+    ${hddChart(C, 'spesa cumulata prevista (€)')}`;
 }
 function isCurrent(k) { const d0 = new Date(D.d0 + 'T00:00:00'), t = (Date.now() - d0) / 864e5; return t >= D.edges[k] && t < D.edges[k + 1]; }
 function perName(k) { return D.periods[k] + (isCurrent(k) ? ' · settimana in corso' : ''); }
+async function cityPhoto(p) {
+  const head = $('#placeHead'); if (!head) return;
+  let wiki = p.wiki;
+  if (!wiki && !p.prov?.match(/^[A-Z]{2}$/)) return;
+  if (!wiki) { await ensureComuni(); const c = COMUNI.find(r => r[0] === p.name && r[6]); if (c) wiki = 'it:' + c[0]; }
+  if (!wiki) return;
+  const key = 'photo:' + wiki; let ph = store.get(key, null);
+  if (!ph) {
+    try {
+      const [lg, title] = [wiki.slice(0, 2), wiki.slice(3)];
+      const sm = await fetch(`https://${lg}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`).then(r => r.json());
+      const src = (sm.originalimage || sm.thumbnail || {}).source; if (!src) return;
+      const file = decodeURIComponent(src.split('/').pop()).replace(/^\d+px-/, '');
+      const ii = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&titles=File:${encodeURIComponent(file)}&prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=900&format=json&origin=*`).then(r => r.json());
+      const pg = Object.values(ii.query.pages)[0], inf = (pg.imageinfo || [])[0] || {}, md = inf.extmetadata || {};
+      const strip = h => (h || '').replace(/<[^>]*>/g, '').trim();
+      ph = { url: inf.thumburl || (sm.thumbnail || {}).source, author: strip(md.Artist && md.Artist.value).slice(0, 60) || 'Wikimedia Commons', lic: strip(md.LicenseShortName && md.LicenseShortName.value) || '', page: inf.descriptionurl || '' };
+      store.set(key, ph);
+    } catch (e) { return; }
+  }
+  if (!ph || !ph.url || !head.isConnected) return;
+  head.classList.add('photo'); head.style.backgroundImage = `linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.65)),url("${ph.url}")`;
+  head.insertAdjacentHTML('beforeend', `<a class="credit" href="${ph.page}" target="_blank" rel="noopener">Foto: ${ph.author}${ph.lic ? ' · ' + ph.lic : ''} · Wikimedia Commons</a>`);
+}
 function back() { return `<button class="chip" data-go="altro" style="margin-bottom:10px">‹ Altro</button>`; }
-function hddChart(C) {
+function hddChart(C, label) {
   const h = C.hdd, W = 340, H = 150, l = 36, t = 8, b = 20, n = h.N.length, on = shown(h), mx = Math.max(...on.flatMap(z => h[z]), ...h.N) * 1.05;
   const X = i => l + i / (n - 1) * (W - l - 6), Y = v => t + (1 - v / mx) * (H - t - b);
   const M = cumMean(h), up = h.N.map((_, i) => Math.max(...on.map(z => h[z][i]))), dn = h.N.map((_, i) => Math.min(...on.map(z => h[z][i])));
@@ -644,7 +728,7 @@ function hddChart(C) {
   s += `<polyline fill="none" stroke="#111" stroke-width="2" points="${P(M)}"/><polyline fill="none" stroke="#666" stroke-dasharray="3 3" points="${P(h.N)}"/>`;
   niceTicks(0, mx, 4).forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${fmt0(v)}</text>`);
   ticks(n).forEach(([d, lb], k) => s += `<text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
-  return s + `</svg><div class="legend"><span><i class="m"></i>gradi giorno previsti (cumulati)</span><span><i style="border-color:#666"></i>norma</span></div>`;
+  return s + `</svg><div class="legend"><span><i class="m"></i>${label || 'gradi giorno previsti (cumulati)'}</span><span><i style="border-color:#666"></i>norma</span></div>`;
 }
 function fontiPeso() {
   const w = D.weights;
@@ -665,7 +749,7 @@ function fontiAnom() {
 
 // ================= config, grids, places =================
 let CFG = { name: 'Season Weatherz', author: 'Massimiliano Vitulli', url: location.href.split('#')[0], feedbackUrl: '', goatcounter: '' };
-let GM = null, COMUNI = null, PREV = null;
+let GM = null, COMUNI = null, PREV = null, MVD = null;
 const GC = {};
 const dayLabel = i => { const d = new Date(D.d0 + 'T00:00:00'); d.setDate(d.getDate() + i); return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); };
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -724,7 +808,7 @@ async function ensureComuni() { if (!COMUNI) COMUNI = await fetch('data/comuni.j
 // ================= place charts (async fill) =================
 const REF_UNUSED = { 'Roma': 'Roma', 'Milano': 'Milano', 'Torino': 'Torino', 'Bolzano': 'Bolzano', "Cortina d'Ampezzo": "Cortina d'Ampezzo", 'Bologna': 'Bologna', 'Firenze': 'Firenze',
   "L'Aquila": "L'Aquila", 'Campobasso': 'Campobasso', 'Napoli': 'Napoli', 'Potenza': 'Potenza', 'Bari': 'Bari', 'Palermo': 'Palermo' };
-const H2M = () => { const t = Math.max(0, Math.floor((Date.now() - new Date(D.d0 + 'T00:00:00')) / 864e5)); return Math.min(ND(), t + 60); };
+const H2M = () => { const t = Math.max(0, Math.floor((Date.now() - new Date(D.d0 + 'T00:00:00')) / 864e5)); return Math.min(ND(), t + 45); };
 const NP2 = () => { const L = H2M(); let k = 0; while (k < NP() && D.edges[k] < L) k++; return k; };
 const cut = (S, n) => { const o = {}; for (const z of SC3) if (S[z]) o[z] = S[z].slice(0, n); return o; };
 function dailyOf(perVals, L) { // per-period values -> smoothed daily series of length L
@@ -757,18 +841,18 @@ async function fillPlace(el, p, full) {
   const ws = wSeason(), on = SC3.filter(z => sel[z] && (z !== 'C' || D.hasC)), fx = o => Math.round(on.reduce((t, z) => t + ws[z] * o[z], 0) / (on.reduce((t, z) => t + ws[z], 0) || 1));
   const rg = o => `${Math.min(...on.map(z => o[z]))}–${Math.max(...on.map(z => o[z]))}`;
   let h = fam('Temperature', [
-    card('Temperatura massima', 'Scostamento dalla norma · barra grigia = range · tocca una riga', cityHist(cut(S.tmax, n2), ho)),
     card('Massime previste', 'Temperatura massima in °C · tratteggio = norma', tchart({ S: TX, lim: 15, ylo: tlo, yhi: thi, eps: 0.02, extra: [{ S: tmaxN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
-    card('Temperatura minima', 'Scostamento dalla norma', cityHist(cut(S.tmin, n2), ho)),
-    card('Minime previste', 'Temperatura minima in °C · tratteggio = norma', tchart({ S: TN, lim: 15, ylo: tlo, yhi: thi, eps: 0.02, extra: [{ S: tminN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend())]);
+    card('Minime previste', 'Temperatura minima in °C · tratteggio = norma', tchart({ S: TN, lim: 15, ylo: tlo, yhi: thi, eps: 0.02, extra: [{ S: tminN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
+    card('Temperatura massima', 'Scostamento dalla norma · linea grigia = range · tocca una riga', cityHist(cut(S.tmax, n2), ho)),
+    card('Temperatura minima', 'Scostamento dalla norma', cityHist(cut(S.tmin, n2), ho))]);
   h += fam('Pioggia e neve', [
-    card('Precipitazioni', '% rispetto alla norma del periodo', cityHist(cut(S.prec, n2), { n: n2, lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 })),
     card('Pioggia prevista', 'Millimetri al giorno (media del periodo) · tratteggio = norma', tchart({ S: PR, lim: pmax, ylo: 0, yhi: pmax, eps: 0.01, fill: '#7fb3d5', unit: 'mm/g', extra: [{ S: prN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
-    card('Neve fresca', rare ? 'Neve rara in questo periodo' : 'cm in più o in meno rispetto alla norma del periodo', rare ? '<p class="note">Nessuno scostamento significativo previsto.</p>' : cityHist(sdS, { n: n2, lim: snowLim, u: ' cm', dec: 0, pos: 'più neve', neg: 'meno neve', invert: true, sigK: snowLim / 6 })),
+    card('Precipitazioni', '% rispetto alla norma del periodo', cityHist(cut(S.prec, n2), { n: n2, lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 })),
     card('Neve prevista', 'Centimetri di neve fresca a settimana · tratteggio = norma', tchart({ S: SN, lim: smax, ylo: 0, yhi: smax, eps: 0.01, fill: '#b4a7d6', unit: 'cm/sett', extra: [{ S: snN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
+    card('Neve fresca', rare ? 'Neve rara in questo periodo' : 'cm in più o in meno rispetto alla norma del periodo', rare ? '<p class="note">Nessuno scostamento significativo previsto.</p>' : cityHist(sdS, { n: n2, lim: snowLim, u: ' cm', dec: 0, pos: 'più neve', neg: 'meno neve', invert: true, sigK: snowLim / 6 })),
     card('Quota neve', `Quota a cui può nevicare durante le precipitazioni · il punto è a ${p.elev ?? '?'} m`, levelBars(cut(S.snowlevel, n2), p.elev, n2))]);
   h += fam('Gelo, riscaldamento e aria', [
-    card('Gelo e ghiaccio', 'Giorni nei prossimi due mesi', `<div class="kpi"><div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div><div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div>`),
+    card('Gelo e ghiaccio', 'Giorni nei prossimi 45 giorni', `<div class="kpi"><div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div><div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div>`),
     card('Riscaldamento', 'Gradi giorno cumulati · stima della spesa in Altro → Bolletta', hddChart({ hdd: C.hdd })),
     card('Qualità dell\'aria', 'Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS', '<div id="aqBox"><p class="note">Caricamento…</p></div>')]);
   el.innerHTML = h; decorate(el); airQuality(p);
@@ -783,13 +867,13 @@ async function suggest(input) {
   if (store.get('zone', 'it') === 'eu') {
     if (!EUROPA) EUROPA = await fetch('data/europa.json').then(r => r.json()).catch(() => []);
     const nm = c => LANG === 'en' ? c[7] : c[0], st0 = c => norm(c[0]).startsWith(q) || norm(c[7]).startsWith(q), hits = EUROPA.filter(st0).concat(EUROPA.filter(c => !st0(c) && (norm(c[0]).includes(q) || norm(c[7]).includes(q)))).slice(0, 8);
-    box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
+    box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
     return;
   }
   await ensureComuni();
   const hits = []; for (const c of COMUNI) { const n = norm(c[0]); if (n.startsWith(q)) hits.push(c); if (hits.length >= 8) break; }
   if (hits.length < 8) for (const c of COMUNI) { const n = norm(c[0]); if (!n.startsWith(q) && n.includes(q)) hits.push(c); if (hits.length >= 8) break; }
-  box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4] }).replace(/'/g, '&#39;')}'>${c[0]} <small>${c[1]} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessun comune trovato</p>';
+  box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: c[6] ? 'it:' + c[0] : null }).replace(/'/g, '&#39;')}'>${c[0]} <small>${c[1]}${c[6] ? ' · capoluogo' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessun comune trovato</p>';
 }
 
 // ================= interactive map =================
@@ -1020,7 +1104,7 @@ function maybeInstall() { if (standalone() || store.get('installDismissed', 0) >
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheetBg').style.display = 'block'; requestAnimationFrame(() => $('#sheet').classList.add('open')); }
 function closeSheet() { $('#sheet').classList.remove('open'); setTimeout(() => $('#sheetBg').style.display = 'none', 250); }
 $('#sheetBg').onclick = closeSheet;
-function scenSheet() { openSheet(`<h3>Scenari da mostrare</h3>
+function scenSheet() { openSheet(`<h3>Probabilità degli scenari</h3>${scenChart()}<p class="note" style="margin:4px 0 10px"><b>A</b> · ${D.scenarios.A.desc}<br><b>B</b> · ${D.scenarios.B.desc}${D.hasC ? '<br><b>C</b> · ' + D.scenarios.C.desc : ''}</p><h3>Scenari da mostrare</h3>
   <label class="opt"><input type="checkbox" id="sAuto" ${sel.auto ? 'checked' : ''}> Automatico (probabilità dei modelli)</label>
   ${SC3.map(z => `<label class="opt" ${z === 'C' && !D.hasC ? 'style="opacity:.5"' : ''}><input type="checkbox" id="s${z}" ${sel[z] && (z !== 'C' || D.hasC) ? 'checked' : ''} ${z === 'C' && !D.hasC ? 'disabled' : ''}> <span class="dot" style="background:${SCOL[z]}"></span> ${z} · ${D.scenarios[z].name}${z === 'C' && !D.hasC ? ' · non presente questa settimana' : ''}<br><small class="note">${D.scenarios[z].desc}</small></label>`).join('')}
   <p class="note">Gli scenari nascono dai 50 membri del modello ECMWF raggruppati in famiglie simili: la probabilità è la quota di membri di ogni famiglia. Con un solo scenario la media coincide con quello scenario.</p>`); }
@@ -1037,12 +1121,13 @@ $('#sheetBody').addEventListener('click', e => {
 });
 
 // ---------- navigation ----------
-const NAV = [['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
-  ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01'], ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7']];
+const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
+  ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01'],
+  ['mv', 'MV Model', 'M3 18h18M4 18l-1-10 5 4 4-7 4 7 5-4-1 10']];
 let page = location.hash.slice(1) || 'home';
 function navHtml() {
-  const top = ['home', 'citta', 'indici', 'mappe'].includes(page) ? page : 'altro';
-  $('#nav').innerHTML = NAV.map(([k, n, d]) => `<button class="${k === top ? 'on' : ''}" data-go="${k}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${n}</button>`).join('');
+  const top = ['home', 'citta', 'indici', 'mappe', 'mv'].includes(page) ? page : 'altro';
+  $('#nav').innerHTML = NAV.map(([k, n, d]) => `<button class="${k === top ? 'on' : ''}${k === 'mv' ? ' mv' : ''}" data-go="${k}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${n}</button>`).join('');
 }
 function render() {
   gid = 0;
@@ -1052,7 +1137,7 @@ function render() {
   navHtml(); decorate($('#main'));
   if (page === 'mappe') setupMap();
   if (page === 'home') fillPlace($('#homePlace'), getPlace(), false).then(() => decorate($('#main')));
-  if (page === 'citta') fillPlace($('#placeFull'), getPlace(), true);
+  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); }
   if (page === 'bolletta') fillBill();
   if (page === 'preferiti') { favMap(); const f = favs(), c = store.get('cmp', [0, 1]); if (f.length >= 2 && f[c[0]] && f[c[1]]) compareHist(f[c[0]], f[c[1]]).then(h => { const el = $('#cmpBox'); if (el) el.innerHTML = h; }); }
 }
@@ -1076,6 +1161,7 @@ document.addEventListener('click', e => {
   const sh = T.closest('[data-share]'); if (sh) { shareCard(sh.closest('.card')); return; }
   const hit = T.closest('.rows .hit'); if (hit) { const w = hit.closest('.chart'); let tip = w.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; w.appendChild(tip); }
     tip.innerHTML = hit.getAttribute('data-tip'); const rc = w.getBoundingClientRect(), hr = hit.getBoundingClientRect(); tip.style.left = (rc.width - 160) + 'px'; tip.style.top = Math.max(0, hr.top - rc.top - 6) + 'px'; tip.style.display = 'block'; return; }
+  const mvc = T.closest('[data-mvc]'); if (mvc) { store.set('mvCity', mvc.dataset.mvc); render(); return; }
   const zb2 = T.closest('[data-zone]'); if (zb2) { store.set('zone', zb2.dataset.zone); render(); return; }
   const fa = T.closest('[data-fa]'); if (fa) { store.set('fontiArea', fa.dataset.fa); render(); return; }
   if (T.id === 'fontiSheet') openSheet(`<h3>Fonti</h3><div class="list"><button data-fv="peso"><span>Pesatura modelli<small>peso di ogni fonte per quindicina e affidabilità</small></span></button><button data-fv="anom"><span>Anomalia T modelli<small>cosa dicono gli altri outlook, per area</small></span></button></div>`);
@@ -1096,7 +1182,10 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'bCity') { store.set('city', e.target.value); render(); }
-  if (e.target.id === 'bCons') { store.set('cons', Math.max(50, +e.target.value || 1000)); render(); }
+  if (['bM2', 'bCls', 'bSys', 'bPrice', 'bTin', 'bHours', 'bPos'].includes(e.target.id)) { const B = billCfg(), v = e.target.value;
+    if (e.target.id === 'bM2') B.m2 = Math.max(20, +v || 90); if (e.target.id === 'bCls') B.cls = v; if (e.target.id === 'bSys') B.sys = v; if (e.target.id === 'bPrice') B.price[B.sys] = Math.max(0, +v || 0);
+    if (e.target.id === 'bTin') B.tin = Math.min(25, Math.max(15, +v || 20)); if (e.target.id === 'bHours') B.hours = Math.min(24, Math.max(1, +v || 12)); if (e.target.id === 'bPos') B.pos = v;
+    store.set('bill2', B); render(); }
   if (e.target.id === 'bPrice') { store.set('price', Math.max(0.1, +e.target.value || D.gasPrice)); render(); }
   if (e.target.id === 'notifyOn') toggleNotify(e.target.checked);
   if (e.target.id === 'cmp0' || e.target.id === 'cmp1') { store.set('cmp', [+$('#cmp0').value, +$('#cmp1').value]); render(); }
@@ -1125,9 +1214,10 @@ Promise.all([
   fetch('data/data.json', { cache: 'no-cache' }).then(r => r.json()),
   fetch('grid/meta.json', { cache: 'no-cache' }).then(r => r.json()),
   fetch('data/config.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({})),
-  fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
-]).then(([d, gm, cfg, prev]) => {
-  D = d; GM = gm; CFG = Object.assign(CFG, cfg); PREV = prev;
+  fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch('data/mv.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([d, gm, cfg, prev, mvd]) => {
+  D = d; GM = gm; CFG = Object.assign(CFG, cfg); PREV = prev; MVD = mvd;
   $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
   render(); document.documentElement.lang = LANG; trNode(document.body);
   if (!store.get('lang', null)) langSheet(true); else if (!store.get('tutorialDone', 0)) setTimeout(() => tutorial(0), 600); else maybeInstall();

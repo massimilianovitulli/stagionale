@@ -68,7 +68,14 @@ def cpc():
                  'ao_obs': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.cdas.z1000.19500101_current.csv',
                  'ao_fc': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.gefs.z1000.120days.csv',
                  'nao_fc': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.nao.gefs.z500.120days.csv',
-                 'oni': 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt'}.items():
+                 'oni': 'https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt',
+                 'pna_obs': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.pna.cdas.z500.19500101_current.csv',
+                 'pna_fc': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.pna.gefs.z500.120days.csv',
+                 'tele': 'https://ftp.cpc.ncep.noaa.gov/wd52dg/data/indices/tele_index.nh',
+                 'qbo': 'https://www.cpc.ncep.noaa.gov/data/indices/qbo.u30.index',
+                 'nino_wk': 'https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for',
+                 'mjo': 'https://www.bom.gov.au/climate/mjo/graphics/rmm.74toRealtime.txt',
+                 'snow_eu': 'https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt'}.items():
         try: out[k] = get(u).decode('utf-8', 'replace')
         except Exception as e: print('CPC', k, 'non disponibile:', e); out[k] = None
     return out
@@ -76,3 +83,16 @@ def era5(pts, start, end, var='temperature_2m_max'):
     import datetime as _dt
     days = (_dt.date.fromisoformat(end) - _dt.date.fromisoformat(start)).days + 1
     return om_points('https://archive-api.open-meteo.com/v1/archive', pts, {'start_date': start, 'end_date': end, 'daily': var}, batch=1, weight=max(1.0, days / 14 / 10))
+
+def vortex():
+    """Zonal-mean zonal wind at 60N, 10 hPa, from GFS (Open-Meteo pressure levels): daily values for 16 days."""
+    pts = [(lon, 60.0) for lon in range(-180, 180, 30)]
+    res = om_points('https://api.open-meteo.com/v1/gfs', pts, {'hourly': 'wind_speed_10hPa,wind_direction_10hPa', 'forecast_days': 16, 'wind_speed_unit': 'ms'}, weight=3)
+    import math
+    days = {}
+    for r in res:
+        h = r['hourly']
+        for t, s, d in zip(h['time'], h['wind_speed_10hPa'], h['wind_direction_10hPa']):
+            if s is None or d is None: continue
+            u = -s * math.sin(math.radians(d)); days.setdefault(t[:10], []).append(u)
+    return {k: sum(v) / len(v) for k, v in sorted(days.items()) if len(v) > 50}

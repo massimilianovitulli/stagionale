@@ -170,15 +170,81 @@ def indices(today, D0, NDAY, cpc, prev):
         return o
     out.append(from_gefs('NAO', 'nao_obs', 'nao_fc', 3, dict(n='NAO – Oscillazione Nord Atlantica', u='dev. std', lim=3, ab=True, pos='Atlantico attivo, Italia mite', neg='blocchi, freddo e perturbazioni verso il Mediterraneo', w='peso 18% · verso −0,6')))
     out.append(from_gefs('AO', 'ao_obs', 'ao_fc', 4, dict(n='AO – Oscillazione Artica', u='dev. std', lim=4, ab=True, pos='freddo chiuso al polo', neg='aria artica verso le medie latitudini', w='insieme al vortice: peso 14% · verso −0,6')))
+    out.append(from_gefs('PNA', 'pna_obs', 'pna_fc', 3, dict(n='PNA – Pacifico-Nord America', u='dev. std', lim=3, ab=True, pos='dorsale sulle Montagne Rocciose: getto più ondulato verso l\'Europa', neg='flusso pacifico più zonale', w='peso 4% · effetto indiretto')))
+    # monthly CPC teleconnections: EA and Scandinavia
+    tele = cpc.get('tele')
+    if tele:
+        try:
+            rows = [l.split() for l in tele.splitlines() if l.strip()[:4].isdigit()]
+            rows = [r for r in rows if len(r) >= 12 and r[2] not in ('-99.90',)]
+            last = rows[-1]; ea = float(last[3]); sca = float(last[8])
+            for n, v, lim, pos, neg in (('EA – East Atlantic', ea, 2.5, 'minimi a ovest dell\'Iberia, correnti miti da sud-ovest', 'alta sull\'Atlantico orientale, correnti da nord'),
+                                         ('SCAND – Scandinavia', sca, 2.5, 'alta sulla Scandinavia: blocchi e freddo da est verso l\'Europa', 'bassa sulla Scandinavia: correnti occidentali')):
+                o = next((x for x in out if x['n'] == n), None) or dict(n=n, u='dev. std', lim=lim, ab=False, pos=pos, neg=neg, w='indice mensile NOAA CPC')
+                t = np.arange(NDAY); sp = 0.25 + 0.9 * t / NDAY
+                o.update(A=r2(v * np.exp(-t / 45) + sp), B=r2(v * np.exp(-t / 45) - sp), today=round(v, 2), auto=True, ab=False)
+                if o not in out: out.append(o)
+        except Exception as e: print('tele_index non leggibile', e)
+    # QBO (monthly u30)
+    q = cpc.get('qbo')
+    if q:
+        try:
+            vals = [float(x) for l in q.splitlines() if l.strip()[:4].isdigit() for x in l.split()[1:] if x not in ('-999.9', '999.9')]
+            v = vals[-1] / 10 if abs(vals[-1]) > 60 else vals[-1]
+            o = next((x for x in out if x['n'].startswith('QBO')), None)
+            if o is None: o = dict(n='QBO – vento a 30 hPa ai tropici', u='m/s', lim=25, ab=False, pos='fase occidentale: vortice più compatto', neg='fase orientale: vortice più fragile', w='peso 9% · verso +0,6'); out.append(o)
+            t = np.arange(NDAY); o.update(A=r2(v + 1 + 2 * t / NDAY), B=r2(v - 1 - 4 * t / NDAY), today=round(v, 1), auto=True)
+        except Exception as e: print('QBO non leggibile', e)
+    # MJO (BoM RMM)
+    mj = cpc.get('mjo')
+    if mj:
+        try:
+            ln = [l.split() for l in mj.splitlines() if l.strip()[:4].isdigit()]
+            ln = [l for l in ln if len(l) >= 7 and float(l[6]) < 900]
+            amp = float(ln[-1][6]); ph = int(float(ln[-1][5]))
+            o = next((x for x in out if x['n'].startswith('MJO')), None)
+            if o is None: o = dict(n='MJO – ampiezza dell\'onda tropicale (meno 1)', u='ampiezza − 1', lim=2, ab=False, pos='onda attiva: può spostare i blocchi', neg='onda debole: effetto trascurabile', w='peso 5% · verso 0'); out.append(o)
+            t = np.arange(NDAY); c = (amp - 1) * np.exp(-t / 25)
+            o.update(A=r2(c + 0.2 + 0.5 * t / NDAY), B=r2(c - 0.2 - 0.5 * t / NDAY), today=round(amp - 1, 2), auto=True, w=f'fase {ph} · ampiezza {amp:.1f} · peso 5%'.replace('.', ','))
+        except Exception as e: print('MJO non leggibile', e)
+    # polar vortex from GFS 10 hPa
+    vx = cpc.get('vortex')
+    if vx:
+        try:
+            ks = sorted(vx); vals = [vx[k] for k in ks]
+            UCL = lambda d: float(np.interp((d - dt.date(d.year if d.month > 6 else d.year - 1, 12, 15)).days, [0, 17, 31, 48, 62, 76, 90, 120], [34, 36, 37, 35, 31, 26, 20, 12]))
+            anom = [vx[k] - UCL(dt.date.fromisoformat(k)) for k in ks]
+            o = next((x for x in out if x['n'].startswith('Vortice')), None)
+            if o:
+                off = (dt.date.fromisoformat(ks[0]) - D0).days; t = np.arange(NDAY)
+                base = np.interp(t, [off + i for i in range(len(anom))] + [NDAY + 30], anom + [0])
+                sp = np.clip((t - off - len(anom)) / 25, 0, 1) * 18 + 3
+                o.update(A=r2(base + sp), B=r2(base - sp), today=round(anom[0], 1), auto=True)
+        except Exception as e: print('vortice non elaborato', e)
+    # Eurasian snow (Rutgers weekly), if reachable
+    se = cpc.get('snow_eu')
+    if se:
+        try:
+            ln = [l.split() for l in se.splitlines() if l.strip()[:4].isdigit()]
+            v = float(ln[-1][-1]); o = next((x for x in out if x['n'].startswith('Neve')), None)
+            if o: o['w'] = (o.get('w', '') + f' · ultima estensione {v:,.0f} km²').replace(',', '.'); o['auto'] = True
+        except Exception as e: print('neve Eurasia non leggibile', e)
     # ENSO from ONI
     oni = cpc.get('oni'); onival = None
     if oni:
         rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
         if rows: onival = float(rows[-1][3])
     for n, p in old.items():
-        if n.startswith('NAO') or n.startswith('AO'): continue
+        if n.startswith('NAO') or n.startswith('AO') or n.startswith('PNA') or any(x['n'] == n for x in out): continue
         o = dict(p); o['A'] = carry(p['A'], sh, NDAY); o['B'] = carry(p['B'], sh, NDAY); o['auto'] = False
         if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
+        if n.startswith('El Niño') and cpc.get('nino_wk'):
+            try:
+                import re
+                lw = [l for l in cpc['nino_wk'].splitlines() if l.strip()[:2].isdigit()][-1]
+                nums = re.findall(r'-?\d+\.\d', lw[10:])
+                if len(nums) >= 8: o['today'] = float(nums[5]); o['auto'] = True
+            except Exception: pass
         out.append(o)
     return [o for o in out if 'A' in o]
 
