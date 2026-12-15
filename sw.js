@@ -30,6 +30,7 @@ async function checkUpdate() {
     const d = await fetch('./data/data.json', { cache: 'no-store' }).then(r => r.json());
     if (d.updated && d.updated !== m.seen) {
       const pb = (d.probs && d.probs.B) || [], old = m.pb || [], big = pb.slice(0, 4).some((v, i) => old[i] != null && Math.abs(v - old[i]) >= 0.15);
+      if (d.run === 'midweek' && !big) { m.seen = d.updated; m.pb = pb; await setMeta(m); return; }
       await self.registration.showNotification('Season Weatherz', { body: big ? `Lo scenario freddo è cambiato molto: ora al ${Math.round(pb[1] * 100)}% tra due settimane.` : 'È uscito l\'aggiornamento settimanale delle proiezioni.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'update' });
       m.seen = d.updated; m.pb = pb; await setMeta(m);
     }

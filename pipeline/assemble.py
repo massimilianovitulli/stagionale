@@ -22,7 +22,9 @@ def make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, pre
     def scen(i, s): return s if s in stats['iv'][i] else 'B'
     def series(fn):  # per scenario daily curve from per-interval values
         return {s: r2(daily([fn(i, scen(i, s)) for i in range(N)])) for s in SCN}
-    D = {'updated': today.isoformat(), 'next': (today + dt.timedelta(days=7)).isoformat(), 'd0': D0.isoformat(), 'ndays': NDAY,
+    wd = today.weekday()   # 0 = Monday, 3 = Thursday
+    nxt = today + dt.timedelta(days=(3 - wd) if wd < 3 else (7 - wd))
+    D = {'updated': today.isoformat(), 'next': nxt.isoformat(), 'run': 'midweek' if wd in (3, 4) else 'weekly', 'd0': D0.isoformat(), 'ndays': NDAY,
          'periods': labels, 'kinds': [k for a, b, k in iv], 'edges': edges, 'probs': {s: r2(prob[s], 3) for s in SCN},
          'pDaily': {s: r2(pD[s], 3) for s in SCN}, 'hasC': any(prob['C'][i] > 0 for i in range(N)),
          'scenarios': {'A': {'name': 'Mite', 'desc': 'Il gruppo di membri più caldo: correnti atlantiche o anticiclone dal sud-ovest'},

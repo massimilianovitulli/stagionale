@@ -1,8 +1,14 @@
 name: Aggiornamento settimanale
 on:
   schedule:
-    - cron: '23 5 * * 1'     # ogni lunedì alle 06:23 ora italiana (invernale)
+    - cron: '23 5 * * 1'     # lunedì 06:23 ora italiana (invernale): aggiornamento completo
+    - cron: '23 17 * * 4'    # giovedì 18:23 ora italiana: aggiornamento infrasettimanale (84 ore dopo)
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Solo prova (non pubblica)'
+        type: boolean
+        default: false
   push:
     branches: [next]
     paths: ['pipeline/**', '.github/workflows/weekly.yml']
@@ -24,6 +30,7 @@ jobs:
       - name: Controllo prima della pubblicazione
         run: python tools/check.py
       - name: Pubblica
+        if: ${{ !inputs.dry_run }}
         run: |
           sed -i "s/const VERSION = '[^']*'/const VERSION = 'v$(date +%Y%m%d%H%M)'/" sw.js
           git config user.name "Season Weatherz bot"

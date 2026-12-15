@@ -297,13 +297,13 @@ const PAGES = {
       ${f.length >= 2 ? `<div class="card"><h2>Confronto</h2><p class="sub">Temperatura massima rispetto alla norma (media pesata)</p><div class="row" style="gap:6px"><select id="cmp0" style="width:44%">${opt(0)}</select><span>vs</span><select id="cmp1" style="width:44%">${opt(1)}</select></div><div id="cmpBox"><p class="note">Caricamento…</p></div></div>` : ''}`;
   },
   cambiato() {
-    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello della settimana prima. Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}.</p></div>`;
+    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello precedente (lunedì e giovedì). Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}.</p></div>`;
     const ar = d => Math.abs(d) < 0.05 ? '<span class="note">=</span>' : d > 0 ? '<span style="color:var(--red)">▲</span>' : '<span style="color:var(--blue)">▼</span>';
     const rows = D.indices.map((d, i) => { const o = PREV.indices[i]; return o ? `<tr><td>${d.n.split(' –')[0]}</td><td>${fmt(o.today)}</td><td>${fmt(d.today)}</td><td>${ar(d.today - o.today)}</td></tr>` : ''; }).join('');
     const pb = (P, k) => P.probs ? P.probs.B[k] : (P.pb || [])[k];
     const sr = D.periods.map((p, k) => { const j = (PREV.periods || []).indexOf(p), o = j >= 0 ? pb(PREV, j) : null, n = D.probs.B[k];
       return `<tr><td>${p}</td><td>${o == null ? '—' : Math.round(o * 100) + '%'}</td><td>${Math.round(n * 100)}%</td><td>${o == null ? '<span class="note">nuovo</span>' : ar(n - o)}</td></tr>`; }).join('');
-    return back() + `<div class="card"><h2>Scenario B (freddo)</h2><table class="tbl"><tr><th>Quindicina</th><th>prima</th><th>ora</th><th></th></tr>${sr}</table></div>
+    return back() + `<div class="card"><p class="sub" style="margin:0">Confronto tra l'aggiornamento del ${new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} e quello precedente${PREV.updated ? ' del ' + new Date(PREV.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : ''}.</p></div><div class="card"><h2>Scenario B (freddo)</h2><table class="tbl"><tr><th>Quindicina</th><th>prima</th><th>ora</th><th></th></tr>${sr}</table></div>
       <div class="card"><h2>Indici</h2><table class="tbl"><tr><th>Indice</th><th>prima</th><th>ora</th><th></th></tr>${rows}</table></div>`;
   },
   condividi() {
@@ -314,7 +314,7 @@ const PAGES = {
   },
   impostazioni() {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
-    return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami quando esce l'aggiornamento settimanale o lo scenario cambia molto</label>
+    return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami del nuovo aggiornamento del lunedì e, il giovedì, solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
       <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;
   },
@@ -449,6 +449,8 @@ async function fillBill() {
   box.innerHTML = `<div class="kpi" style="margin-top:12px"><div>Fabbisogno rispetto alla norma<b style="color:${dPct < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(dPct, 0)}%</b></div>
     <div>Differenza di spesa<b style="color:${e(fc) < 0 ? 'var(--red)' : 'var(--blue)'}">${fmt(e(fc), 0)} €</b>range ${fmt(Math.min(...es), 0)} / ${fmt(Math.max(...es), 0)} €</div></div>${hddChart({ hdd: h })}`;
 }
+function isCurrent(k) { const d0 = new Date(D.d0 + 'T00:00:00'), t = (Date.now() - d0) / 864e5; return t >= D.edges[k] && t < D.edges[k + 1]; }
+function perName(k) { return D.periods[k] + (isCurrent(k) ? ' · settimana in corso' : ''); }
 function back() { return `<button class="chip" data-go="altro" style="margin-bottom:10px">‹ Altro</button>`; }
 function hddChart(C) {
   const h = C.hdd, W = 340, H = 150, l = 36, t = 8, b = 20, n = h.N.length, on = shown(h), mx = Math.max(...on.flatMap(z => h[z]), ...h.N) * 1.05;
@@ -675,14 +677,14 @@ function mapPage() {
       <div class="zbtn"><button data-zoom="1.6">+</button><button data-zoom="0.625">−</button><button data-zoom="0">⟲</button></div>
       <div id="mapTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="play" aria-label="Animazione">${MV.timer ? '❚❚' : '▶'}</button>
-      <div style="flex:1"><b id="perLab">${D.periods[st.p]}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${Math.min(st.p, NP() - 1)}" id="perRange" aria-label="Periodo">
+      <div style="flex:1"><b id="perLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${Math.min(st.p, NP() - 1)}" id="perRange" aria-label="Periodo">
       <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? p.split('–')[0] : ''}</span>`).join('')}</div></div></div>
     ${legendHtml(st.k)}
     <p class="note">Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, C = intermedio, Media = pesata con le probabilità.</p></div>`;
 }
 function setMap(ch) { Object.assign(MV.st, ch); store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(p) {
-  setMap({ p }); const r = $('#perRange'); if (r) r.value = p; $('#perLab') && ($('#perLab').textContent = D.periods[p]);
+  setMap({ p }); const r = $('#perRange'); if (r) r.value = p; $('#perLab') && ($('#perLab').textContent = perName(p));
   const bd = document.querySelector('.badge'); if (bd) bd.innerHTML = badgeHtml(mapWeights(MV.st));
   await drawMap(); if (MV.tip && $('#mapTip').style.display === 'block') { const cv = $('#mapCv'), { b, s0 } = mapGeom(cv, MV.st.r), [px, py] = lonlatToPx(b, MV.tip.lon, MV.tip.lat); mapTap(cv, px * s0 * MV.view.z + MV.view.ox, py * s0 * MV.view.z + MV.view.oy); }
 }
