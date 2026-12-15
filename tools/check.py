@@ -26,6 +26,15 @@ try:
     for d in D['indices']:
         if len(d['A']) != nd or len(d['B']) != nd: err.append('serie indice incompleta: ' + d['n'])
     if D['updated'] >= D['next']: err.append('date di aggiornamento incoerenti')
+    mp = os.path.join(R, 'data/mv.json')
+    if os.path.exists(mp):
+        M = json.load(open(mp))
+        if 'pts' in M:   # MV Model on the grid (beta 0.2)
+            if len(M['t']) != len(M['pts']) or any(len(r) != N for r in M['t']): err.append('MV Model: dimensioni incoerenti')
+            for r in ('it', 'eu'):
+                for k in 'vw':
+                    for i in range(N): need(f'grid/{k}_{r}_{i}.png')
+            if M.get('spag'): need(M['spag']['file'])
 except Exception as e:
     err.append('data.json illeggibile: %s' % e)
 if err:

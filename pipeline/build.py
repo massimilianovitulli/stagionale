@@ -224,12 +224,16 @@ def main():
         'a': dict(lev=[0, 0.2, 0.35, 0.5, 0.65, 0.8, 1.01], col=['#e5f5e0', '#c7e9c0', '#fdd49e', '#fdae6b', '#e6550d', '#a63603'], label='Rischio di ristagno dell\'aria (accumulo di inquinanti): verde basso, marrone alto', land=True)})
     for k, v in {'t': 'Temperatura massima: scostamento dalla media 1991–2020 (°C, media del periodo) · bianco = entro ±0,25 °C', 'n': 'Temperatura minima: scostamento dalla media 1991–2020 (°C, media del periodo) · bianco = entro ±0,25 °C', 'p': 'Precipitazioni: scostamento dalla media 1991–2020 (%) · marrone = più secco, verde = più piovoso', 's': 'Neve fresca cumulata nel periodo (cm)', 'z': 'Geopotenziale a 850 hPa: scostamento dalla media 1991–2020 (m) · A = alta, B = bassa · grigio = rilievi oltre 1.500 m', 'j': 'Vento zonale a 250 hPa: scostamento dalla media 1991–2020 (m/s) · viola = getto più forte da ovest, arancio = più debole · frecce = vento anomalo'}.items():
         if k in meta['scales']: meta['scales'][k]['label'] = v
-    json.dump(meta, open(os.path.join(OUT_GRID, 'meta.json'), 'w'), ensure_ascii=False)
     log('fatto:', len(iv), 'intervalli')
     try:
-        import mv; mv.run(today, D0, labels)
+        import mv
+        sc_mv = mv.run(today, D0, labels, iv=iv, an=an, DENSE=DENSE, CLUS=CLUS, m46=m46, ms5=ms5, D=D, kinds=[k for _, _, k in iv])
+        for k_, src in (('v', 't'), ('w', 'p')): sc_mv[k_]['col'] = meta['scales'][src]['col']
+        meta['scales'].update(sc_mv)
     except Exception as e:
         import traceback; traceback.print_exc(); log('MV Model non aggiornato:', e)
+    json.dump(meta, open(os.path.join(OUT_GRID, 'meta.json'), 'w'), ensure_ascii=False)
+    log('budget API usato in questa esecuzione:', round(F.TOTAL[0]), 'chiamate equivalenti')
 
 if __name__ == '__main__':
     main()

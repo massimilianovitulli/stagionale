@@ -1,140 +1,337 @@
-"""MV Model (beta) – single-scenario, performance-weighted, bias-corrected blend of ECMWF EC46, NOAA GEFS and ECMWF SEAS5
-at reference cities, verified every week against ERA5. Weights and biases are learned from the verification history."""
-import os, json, datetime as dt, numpy as np
-import fetch as F
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-PTS = {'Torino': (7.69, 45.07), 'Milano': (9.19, 45.46), 'Venezia': (12.33, 45.44), 'Bologna': (11.34, 44.49), 'Firenze': (11.25, 43.77), 'Roma': (12.5, 41.9),
-       'Pescara': (14.21, 42.46), 'Napoli': (14.27, 40.85), 'Bari': (16.87, 41.12), 'Potenza': (15.8, 40.64), 'Palermo': (13.36, 38.12), 'Cagliari': (9.11, 39.22)}
-NAMES = list(PTS); XY = [PTS[n] for n in NAMES]
-PRIOR = {'EC46': {'t': 1.2, 'p': 900.0}, 'GEFS': {'t': 1.6, 'p': 1100.0}, 'SEAS5': {'t': 1.9, 'p': 1300.0}}   # prior MSE (°C², %²)
-NWEEKS = 5
-def log(*a): print('[mv]', *a, flush=True)
+"""MV Model (beta 0.2) – single-scenario European model.
 
-def norms():
-    p = os.path.join(HERE, 'static', 'norms_mv.json')
-    if os.path.exists(p): return json.load(open(p))
-    log('norme 1991–2020 da ERA5 (una tantum)')
-    out = {'tmax': [], 'prcp': []}
-    for var, key in (('temperature_2m_max', 'tmax'), ('precipitation_sum', 'prcp')):
-        res = F.era5(XY, '1991-01-01', '2020-12-31', var)
-        for r in res:
+For every period of the app (6 weeks + 3 fortnights) and every point of a European grid (5° in Europe, 1.5° in Italy):
+  1. anomalies of the mean temperature (°C) and of precipitation (%) from ECMWF EC46 (weekly), ECMWF SEAS5 (monthly,
+     weighted on the days of the period) and NOAA GEFS (first 5 weeks, from its members against ERA5 normals);
+  2. bias correction and inverse-error weights per model and lead time, learned from the verification against ERA5;
+  3. a drift driven by large-scale predictors (NAO, AO, polar vortex, QBO, zonal wind, MJO, ENSO, Eurasian snow) whose
+     coefficients start from physical priors and are re-estimated (ridge regression) as verifications accumulate.
+Spaghetti: the real EC46 and SEAS5 members at the cluster points are re-centred on the MV Model and perturbed with
+parameters drawn inside their ranges (bias scaling, spread inflation, predictor coefficients), creating new members.
+"""
+import os, json, math, datetime as dt, numpy as np
+from PIL import Image
+import fetch as F
+import core as C
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+STATE = os.path.join(HERE, 'static', 'mv_state.json'); NORMS = os.path.join(HERE, 'static', 'mv_norms.json')
+OUT = os.path.join(ROOT, 'data', 'mv.json'); GRID = os.path.join(ROOT, 'grid')
+VERSION = 'beta 0.2'
+NORM_YEARS = ('2011-01-01', '2020-12-31')   # ERA5 normals (10 years, close to the hindcast period of the models)
+NORMS_PER_RUN = 40                          # one-off normals are downloaded progressively to respect the free API limits
+NSYN = 50                                   # synthetic members in the spaghetti
+MODELS = ['EC46', 'SEAS5', 'GEFS']
+LCLASS = lambda lead_days: 0 if lead_days < 7 else 1 if lead_days < 14 else 2 if lead_days < 28 else 3 if lead_days < 42 else 4
+LCNAME = ['settimana 1', 'settimana 2', 'settimane 3–4', 'settimane 5–6', 'oltre 6 settimane']
+PRIOR = {'EC46': {'t': [0.9, 1.6, 2.3, 2.6, 2.9], 'p': [900, 1300, 1700, 1800, 1900]},
+         'SEAS5': {'t': [1.4, 2.0, 2.4, 2.6, 2.7], 'p': [1200, 1500, 1750, 1800, 1850]},
+         'GEFS': {'t': [1.0, 1.8, 2.6, 3.0, 9.9], 'p': [1000, 1400, 1900, 2100, 9e9]}}
+PRIOR_N = 30
+# predictors: (key in data.json indices name prefix, label, prior coefficient °C per unit, range, scale used to normalise)
+PRED = [('NAO', 'NAO', 0.25, (0.0, 0.5)), ('AO', 'AO', 0.2, (0.0, 0.4)), ('Vortice', 'Vortice polare (anomalia vento 10 hPa)', 0.03, (0.0, 0.06)),
+        ('QBO', 'QBO (vento a 30 hPa)', 0.01, (-0.005, 0.025)), ('Circolazione', 'Flusso zonale', 0.15, (0.0, 0.3)),
+        ('MJO', 'MJO (ampiezza)', 0.0, (-0.15, 0.15)), ('El Niño', 'El Niño (Niño 3.4)', -0.05, (-0.15, 0.05)), ('Neve', 'Neve in Eurasia', -0.1, (-0.25, 0.0))]
+def log(*a): print('[mv]', *a, flush=True)
+def frange(a, b, s): return [round(a + i * s, 3) for i in range(int(round((b - a) / s)) + 1)]
+
+def grid_points(DENSE):
+    eu = [(x, y) for (x, y) in DENSE if abs((x + 25) / 5 - round((x + 25) / 5)) < 1e-6 and abs((y - 33) / 5 - round((y - 33) / 5)) < 1e-6 and not (5.5 <= x <= 20 and 35.5 <= y <= 47.5)]
+    it = [(x, y) for (x, y) in DENSE if 6 <= x <= 19.5 and 36 <= y <= 47.25 and abs((x - 6) / 1.5 - round((x - 6) / 1.5)) < 1e-6 and abs((y - 36) / 1.5 - round((y - 36) / 1.5)) < 1e-6]
+    def landish(x, y):
+        i, j = C.cell(y, x); return bool(C.LAND[max(0, i - 4):i + 5, max(0, j - 4):j + 5].any())
+    return [p for p in eu + it if landish(*p)]
+
+# ---------------- ERA5 normals ----------------
+def load_norms():
+    return json.load(open(NORMS)) if os.path.exists(NORMS) else {}
+def update_norms(nm, pts):
+    key = lambda p: f'{p[0]:.2f},{p[1]:.2f}'
+    todo = [p for p in pts if key(p) not in nm][:NORMS_PER_RUN]
+    if not todo: return nm
+    log('normali ERA5 2011–2020 per', len(todo), 'punti (', sum(1 for p in pts if key(p) not in nm), 'mancanti )')
+    for var, short in (('temperature_2m_mean', 't'), ('precipitation_sum', 'p')):
+        try: res = F.era5(todo, *NORM_YEARS, var)
+        except Exception as e: log('normali non disponibili:', e); return nm
+        for p, r in zip(todo, res):
             acc = np.zeros(366); n = np.zeros(366)
             for d, x in zip(r['daily']['time'], r['daily'][var]):
                 if x is None: continue
                 k = dt.date.fromisoformat(d).timetuple().tm_yday - 1; acc[k] += x; n[k] += 1
-            m = acc / np.maximum(n, 1); m = np.convolve(np.r_[m[-15:], m, m[:15]], np.ones(31) / 31, 'same')[15:-15]
-            out[key].append([round(float(v), 3) for v in m])
-    json.dump(out, open(p, 'w')); return out
+            m = acc / np.maximum(n, 1); m[365] = m[364] if n[365] == 0 else m[365]
+            m = np.convolve(np.r_[m[-15:], m, m[:15]], np.ones(31) / 31, 'same')[15:-15]
+            nm.setdefault(key(p), {})[short] = [round(float(v), 2) for v in m]
+    nm = {k: v for k, v in nm.items() if 't' in v and 'p' in v}
+    json.dump(nm, open(NORMS, 'w'), separators=(',', ':')); return nm
+def norm_of(nm, p):
+    return nm.get(f'{p[0]:.2f},{p[1]:.2f}')
+def clim(nv, a, b, var):
+    days = [a + dt.timedelta(days=k) for k in range((b - a).days + 1)]
+    v = [nv[var][d.timetuple().tm_yday - 1] for d in days]
+    return float(np.mean(v)) if var == 't' else float(np.sum(v))
 
-def ens_daily(res, var):
-    """mean over members of each daily variable -> list (per point) of dict date->value"""
-    out = []
-    for r in res:
-        d = r['daily']; keys = [k for k in d if k == var or k.startswith(var + '_member')]
-        arr = np.array([[np.nan if v is None else v for v in d[k]] for k in keys], dtype=float)
-        out.append({t: float(np.nanmean(arr[:, i])) for i, t in enumerate(d['time']) if np.isfinite(arr[:, i]).any()})
+# ---------------- model anomalies per point and period ----------------
+def from_products(an_pts, DENSE, pts, iv):
+    """EC46 (weekly product) and SEAS5 (monthly product) anomalies at the MV points: T in °C, P in mm over the period."""
+    idx = {p: DENSE.index(p) for p in pts}
+    out = {m: {'t': np.full((len(pts), len(iv)), np.nan), 'pmm': np.full((len(pts), len(iv)), np.nan)} for m in ('EC46', 'SEAS5')}
+    for j, p in enumerate(pts):
+        pw, pm = an_pts['weekly'][idx[p]], an_pts['monthly'][idx[p]]
+        wt = pw['weekly']['time']; mt = [dt.date.fromisoformat(t) for t in pm['monthly']['time']]
+        for k, (a, b, kind) in enumerate(iv):
+            days = (b - a).days + 1
+            if kind == 'w' and a.isoformat() in wt:
+                i = wt.index(a.isoformat()); t = pw['weekly'].get('temperature_2m_anomaly', [None] * (i + 1))[i]; pr = pw['weekly'].get('precipitation_anomaly', [None] * (i + 1))[i]
+                if t is not None: out['EC46']['t'][j, k] = t
+                if pr is not None: out['EC46']['pmm'][j, k] = pr * days / 7.0 if days != 7 else pr
+            accT = accP = n = 0
+            for d in range(days):
+                day = a + dt.timedelta(days=d); key = day.replace(day=1)
+                if key in mt:
+                    i = mt.index(key); t = pm['monthly'].get('temperature_2m_anomaly', [None] * (i + 1))[i]; pr = pm['monthly'].get('precipitation_anomaly', [None] * (i + 1))[i]
+                    if t is not None and pr is not None: accT += t; accP += pr / 30.5; n += 1
+            if n >= days * 0.6: out['SEAS5']['t'][j, k] = accT / n; out['SEAS5']['pmm'][j, k] = accP / n * days
+    return out
+def from_gefs(res, pts, iv, nm):
+    T = np.full((len(pts), len(iv)), np.nan); Pmm = np.full((len(pts), len(iv)), np.nan)
+    for j, (p, r) in enumerate(zip(pts, res)):
+        nv = norm_of(nm, p)
+        if nv is None: continue
+        d = r['daily']; tt = d['time']
+        def ens(var):
+            keys = [k for k in d if k == var or k.startswith(var + '_member')]
+            arr = np.array([[np.nan if v is None else v for v in d[k]] for k in keys], dtype=float)
+            return dict(zip(tt, np.nanmean(arr, 0)))
+        tm, pr = ens('temperature_2m_mean'), ens('precipitation_sum')
+        for k, (a, b, kind) in enumerate(iv):
+            days = [(a + dt.timedelta(days=i)) for i in range((b - a).days + 1)]
+            have = [d for d in days if d.isoformat() in tm and np.isfinite(tm[d.isoformat()])]
+            if len(have) < 0.7 * len(days): continue
+            T[j, k] = np.mean([tm[d.isoformat()] - nv['t'][d.timetuple().tm_yday - 1] for d in have])
+            Pmm[j, k] = np.mean([pr[d.isoformat()] - nv['p'][d.timetuple().tm_yday - 1] for d in have]) * len(days)
+    return {'t': T, 'pmm': Pmm}
+def pct(pmm, pts, iv, nm):
+    """precipitation anomaly in mm -> % of the normal of the period (ERA5 normals where available, else the 5-km climatology)"""
+    out = np.full_like(pmm, np.nan)
+    for j, p in enumerate(pts):
+        nv = norm_of(nm, p)
+        for k, (a, b, kind) in enumerate(iv):
+            if not np.isfinite(pmm[j, k]): continue
+            if nv: c = clim(nv, a, b, 'p')
+            else: i, jj = C.cell(p[1], p[0]); c = float(C.PJAN_OR[i, jj]) * ((b - a).days + 1) / 30.5
+            out[j, k] = float(np.clip(100 * pmm[j, k] / max(c, 3.0), -95, 250))
     return out
 
-def weekly(series, nm, week0):
-    """weekly anomalies (tmax °C, precip %) for NWEEKS weeks starting at week0, per point"""
-    T = np.full((len(NAMES), NWEEKS), np.nan); P = np.full((len(NAMES), NWEEKS), np.nan)
-    for j in range(len(NAMES)):
-        tx, pr = series['tmax'][j], series['prcp'][j]
-        for w in range(NWEEKS):
-            days = [week0 + dt.timedelta(days=7 * w + k) for k in range(7)]
-            a = [tx[d.isoformat()] - nm['tmax'][j][d.timetuple().tm_yday - 1] for d in days if d.isoformat() in tx]
-            b = [pr[d.isoformat()] for d in days if d.isoformat() in pr]
-            c = sum(nm['prcp'][j][d.timetuple().tm_yday - 1] for d in days)
-            if len(a) >= 5: T[j, w] = np.mean(a)
-            if len(b) >= 5: P[j, w] = 100 * (np.sum(b) * 7 / len(b) - c) / max(c, 1.0)
-    return T, P
+# ---------------- learning from the verification ----------------
+def learn(hist):
+    """bias and MSE per model, variable and lead class, shrunk towards the priors"""
+    S = {}
+    for m in MODELS:
+        S[m] = {}
+        for v in ('t', 'p'):
+            S[m][v] = []
+            for lc in range(5):
+                e = []
+                for h in hist:
+                    if LCLASS(h['lead']) != lc or m not in h['fc']: continue
+                    f, o = np.array(h['fc'][m][v], float), np.array(h['obs'][v], float); ok = np.isfinite(f) & np.isfinite(o)
+                    e += list(f[ok] - o[ok])
+                n = len(e); e = np.array(e) if n else np.zeros(0)
+                bias = float(e.mean()) * n / (n + PRIOR_N * 4) if n else 0.0
+                mse = (PRIOR[m][v][lc] * PRIOR_N * 4 + float(np.sum((e - bias) ** 2))) / (PRIOR_N * 4 + n)
+                S[m][v].append({'bias': round(bias, 3), 'mse': round(mse, 4), 'n': n})
+    return S
+def learn_beta(hist, beta0):
+    """ridge regression of the MV temperature residuals on the predictors (from lead 14 days), prior = physical coefficients"""
+    X, y = [], []
+    for h in hist:
+        if h['lead'] < 14 or 'MV0' not in h['fc'] or 'pred' not in h: continue
+        f, o = np.array(h['fc']['MV0']['t'], float), np.array(h['obs']['t'], float); ok = np.isfinite(f) & np.isfinite(o)
+        if ok.sum() < 5: continue
+        g = np.array(h.get('g', [1.0] * len(f)))[ok]
+        X += [[h['pred'][k] * gi for k in range(len(beta0))] for gi in g]; y += list((o - f)[ok])
+    b0 = np.array(beta0)
+    if len(y) < 200: return b0, len(y)
+    X, y = np.array(X), np.array(y); lam = 400.0
+    b = np.linalg.solve(X.T @ X + lam * np.eye(len(b0)), X.T @ y + lam * b0)
+    lo, hi = np.array([r[3][0] for r in PRED]), np.array([r[3][1] for r in PRED])
+    return np.clip(b, lo - (hi - lo), hi + (hi - lo)), len(y)
 
-def fetch_models(start, end):
-    models = {}
-    for name, fn in (('EC46', lambda: F.om_points(F.ENS, XY, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_max,precipitation_sum', 'forecast_days': 36}, weight=F._w(2, 51, 36))),
-                     ('GEFS', lambda: F.om_points(F.ENS, XY, {'models': 'ncep_gefs05', 'daily': 'temperature_2m_max,precipitation_sum', 'forecast_days': 35}, weight=F._w(2, 31, 35))),
-                     ('SEAS5', lambda: F.om_points(F.SEAS, XY, {'daily': 'temperature_2m_max,precipitation_sum', 'start_date': start.isoformat(), 'end_date': end.isoformat()}, weight=F._w(2, 51, (end - start).days + 1)))):
-        try:
-            res = fn(); models[name] = {'tmax': ens_daily(res, 'temperature_2m_max'), 'prcp': ens_daily(res, 'precipitation_sum')}
-            log('modello', name, 'ok')
-        except Exception as e:
-            log('modello', name, 'non disponibile:', str(e)[:200])
-    return models
+def predictors(D):
+    vals = []
+    for key, *_ in PRED:
+        o = next((x for x in D.get('indices', []) if x['n'].startswith(key)), None)
+        v = float(o['today']) if o and o.get('today') is not None else 0.0
+        if key == 'Vortice' and o: v = v                          # anomaly of the 10 hPa wind (m/s)
+        if key == 'QBO': v = v - 4.0                              # departure from the long-term mean (about +4 m/s)
+        vals.append(v)
+    return vals
+def lat_gain(y): return float(np.clip((y - 35) / 25, 0.3, 1.0))     # predictors weigh more in central-northern Europe
+def lead_gain(lead): return float(np.clip((lead - 10) / 20, 0, 1))   # models keep their own signal in the first two weeks
 
-def run(today, D0, labels):
-    nm = norms()
-    week0 = D0
-    models = fetch_models(week0, week0 + dt.timedelta(days=7 * NWEEKS - 1))
-    p = os.path.join(ROOT, 'data', 'mv.json')
-    old = json.load(open(p)) if os.path.exists(p) else {}
-    hist = old.get('history', []); pend = {x['start']: x for x in old.get('pending', [])}
-    # ---- verify pending weeks with ERA5
-    done = {h['start'] for h in hist}
-    for k, x in sorted(pend.items()):
-        a = dt.date.fromisoformat(k); b = a + dt.timedelta(days=6)
-        if b > today - dt.timedelta(days=5) or k in done: continue
+# ---------------- main ----------------
+def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
+    pts = grid_points(DENSE); NP_ = len(iv); NDAY = (iv[-1][1] - D0).days + 1
+    log('punti della griglia', len(pts))
+    nm = update_norms(load_norms(), [tuple(p) for p in pts] + [tuple(p) for p in CLUS])
+    log('normali disponibili per', sum(1 for p in pts if norm_of(nm, p)), 'punti su', len(pts))
+    prod = from_products(an, DENSE, pts, iv)
+    mods = {m: {'t': prod[m]['t'], 'p': pct(prod[m]['pmm'], pts, iv, nm)} for m in prod}
+    try:
+        res = F.om_points(F.ENS, pts, {'models': 'ncep_gefs05', 'daily': 'temperature_2m_mean,precipitation_sum', 'forecast_days': 35}, weight=F._w(2, 31, 35))
+        g = from_gefs(res, pts, iv, nm); mods['GEFS'] = {'t': g['t'], 'p': pct(g['pmm'], pts, iv, nm)}; log('GEFS ok')
+    except Exception as e: log('GEFS non disponibile:', str(e)[:200])
+    if 'GEFS' in mods:   # GEFS has no model climate of its own here: remove its offset from EC46 in the first week (point by point)
+        for v in ('t', 'p'):
+            off = mods['GEFS'][v][:, 0] - mods['EC46'][v][:, 0]
+            off = np.where(np.isfinite(off), off, np.nanmean(off) if np.isfinite(off).any() else 0.0)
+            mods['GEFS'][v] = mods['GEFS'][v] - off[:, None]
+    st = json.load(open(STATE)) if os.path.exists(STATE) else {}
+    hist, pend, obs_cache = st.get('history', []), st.get('pending', []), st.get('obs', {})
+    if st.get('points') and [tuple(p) for p in st['points']] != [tuple(p) for p in pts]: log('griglia cambiata: storico azzerato'); hist, pend, obs_cache = [], [], {}
+    # ---- verification of the periods that ended at least 5 days ago
+    done = {(h['start'], h['issued']) for h in hist}; keep = []
+    vp = [p for p in pts if norm_of(nm, p)]
+    for x in pend:
+        a, b = dt.date.fromisoformat(x['start']), dt.date.fromisoformat(x['end'])
+        if b > today - dt.timedelta(days=5): keep.append(x); continue
+        if (x['start'], x['issued']) in done: continue
+        ck = x['start'] + '/' + x['end']
+        if ck in obs_cache: x['obs'] = obs_cache[ck]; hist.append(x); continue
         try:
-            obs = {'tmax': [{r: v for r, v in zip(e['daily']['time'], e['daily']['temperature_2m_max']) if v is not None} for e in F.era5(XY, a.isoformat(), b.isoformat(), 'temperature_2m_max')],
-                   'prcp': [{r: v for r, v in zip(e['daily']['time'], e['daily']['precipitation_sum']) if v is not None} for e in F.era5(XY, a.isoformat(), b.isoformat(), 'precipitation_sum')]}
-            oT, oP = weekly(obs, nm, a)
-            h = dict(x, obs_t=[round(float(v), 2) for v in oT[:, 0]], obs_p=[round(float(v), 1) for v in oP[:, 0]])
-            hist.append(h); log('verificata la settimana', k)
+            sel = [i for i, p in enumerate(pts) if norm_of(nm, p)]
+            obsT, obsP = F.era5([pts[i] for i in sel], a.isoformat(), b.isoformat(), 'temperature_2m_mean'), F.era5([pts[i] for i in sel], a.isoformat(), b.isoformat(), 'precipitation_sum')
+            ot = np.full(len(pts), np.nan); op = np.full(len(pts), np.nan)
+            for i, rt, rp in zip(sel, obsT, obsP):
+                nv = norm_of(nm, pts[i]); tv = [v for v in rt['daily']['temperature_2m_mean'] if v is not None]; pv = [v for v in rp['daily']['precipitation_sum'] if v is not None]
+                if len(tv) >= 0.8 * ((b - a).days + 1): ot[i] = np.mean(tv) - clim(nv, a, b, 't')
+                if len(pv) >= 0.8 * ((b - a).days + 1): c = clim(nv, a, b, 'p'); op[i] = float(np.clip(100 * (np.sum(pv) * ((b - a).days + 1) / len(pv) - c) / max(c, 3.0), -95, 250))
+            x['obs'] = {'t': [None if not np.isfinite(v) else round(float(v), 2) for v in ot], 'p': [None if not np.isfinite(v) else round(float(v), 1) for v in op]}
+            obs_cache[ck] = x['obs']; hist.append(x); log('verificato il periodo', x['start'], '–', x['end'], 'emesso il', x['issued'])
         except Exception as e:
-            log('verifica non disponibile per', k, e)
-    hist = hist[-30:]
-    # ---- learn bias and skill (per model, per lead week) from history
-    def stats(model, var, lead):
-        errs = []
-        for h in hist:
-            f = h.get('fc', {}).get(model, {}).get(var); o = h.get('obs_' + var)
-            if f and o and h.get('lead') == lead: errs += [fv - ov for fv, ov in zip(f, o) if fv is not None and ov is not None and np.isfinite(fv) and np.isfinite(ov)]
-        n = len(errs); bias = float(np.mean(errs)) * n / (n + 24) if n else 0.0
-        mse = (PRIOR[model][var] * 24 + float(np.sum(np.square(np.array(errs) - bias)))) / (24 + n)
-        return bias, mse, n
-    fc = {}; W = {}
-    for m, ser in models.items():
-        T, P = weekly(ser, nm, week0); fc[m] = {'t': T, 'p': P}
-    mv_t = np.full((len(NAMES), NWEEKS), np.nan); mv_p = np.full((len(NAMES), NWEEKS), np.nan)
-    for w in range(NWEEKS):
-        for var, out in (('t', mv_t), ('p', mv_p)):
-            num = np.zeros(len(NAMES)); den = np.zeros(len(NAMES))
-            for m in fc:
-                b, mse, n = stats(m, var, w); x = fc[m][var][:, w]
-                ok = np.isfinite(x); wgt = 1.0 / mse
-                num[ok] += wgt * (x[ok] - b); den[ok] += wgt
-                W.setdefault(m, {}).setdefault(var, []).append(round(wgt, 4))
-            out[:, w] = np.where(den > 0, num / np.maximum(den, 1e-9), np.nan)
-    tot = {var: [sum(W[k][var][w] for k in W) for w in range(NWEEKS)] for var in ('t', 'p')}
-    W = {m: {var: [round(W[m][var][w] / tot[var][w], 3) for w in range(NWEEKS)] for var in W[m]} for m in W}
-    # ---- new pending forecasts (one per week start, lead 0..4) – keep latest issued before the week starts
-    for w in range(NWEEKS):
-        st = (week0 + dt.timedelta(days=7 * w)).isoformat()
-        if dt.date.fromisoformat(st) <= today - dt.timedelta(days=3) and st in pend: continue
-        rec = {'start': st, 'lead': w, 'issued': today.isoformat(),
-               'fc': {m: {'t': [None if not np.isfinite(v) else round(float(v), 2) for v in fc[m]['t'][:, w]], 'p': [None if not np.isfinite(v) else round(float(v), 1) for v in fc[m]['p'][:, w]]} for m in fc}}
-        rec['fc']['MV'] = {'t': [None if not np.isfinite(v) else round(float(v), 2) for v in mv_t[:, w]], 'p': [None if not np.isfinite(v) else round(float(v), 1) for v in mv_p[:, w]]}
-        pend[st] = rec
-    done = {h['start'] for h in hist}
-    pend = [x for k, x in sorted(pend.items()) if k not in done and dt.date.fromisoformat(k) > today - dt.timedelta(days=45)]
-    # ---- scores
+            log('verifica non disponibile per', x['start'], e); keep.append(x)
+    pend = keep; hist = hist[-60:]
+    S = learn(hist)
+    beta0 = [r[2] for r in PRED]; beta, nb = learn_beta(hist, beta0)
+    pv = predictors(D)
+    # ---- MV forecast
+    W = {m: {'t': [], 'p': []} for m in mods}
+    MV = {'t': np.full((len(pts), NP_), np.nan), 'p': np.full((len(pts), NP_), np.nan)}; MV0 = {'t': np.full((len(pts), NP_), np.nan)}
+    drift = np.zeros((len(pts), NP_))
+    for k, (a, b, kind) in enumerate(iv):
+        mid = a + dt.timedelta(days=(b - a).days // 2); lead = max(0, (mid - today).days); lc = LCLASS(lead)
+        for v in ('t', 'p'):
+            num = np.zeros(len(pts)); den = np.zeros(len(pts)); wk = {}
+            for m in mods:
+                x = mods[m][v][:, k]; ok = np.isfinite(x)
+                if not ok.any(): continue
+                s_ = S[m][v][lc]; w = 1.0 / s_['mse']; wk[m] = w
+                num[ok] += w * (x[ok] - s_['bias']); den[ok] += w
+            tot = sum(wk.values()) or 1
+            for m in mods: W[m][v].append(round(wk.get(m, 0) / tot, 3))
+            MV[v][:, k] = np.where(den > 0, num / np.maximum(den, 1e-9), np.nan)
+        MV0['t'][:, k] = MV['t'][:, k]
+        for j, p in enumerate(pts): drift[j, k] = lead_gain(lead) * lat_gain(p[1]) * float(np.dot(beta, pv))
+        MV['t'][:, k] = MV['t'][:, k] + drift[:, k]
+    # ---- pending forecasts to verify later
+    for k, (a, b, kind) in enumerate(iv):
+        mid = a + dt.timedelta(days=(b - a).days // 2)
+        rec = {'start': a.isoformat(), 'end': b.isoformat(), 'issued': today.isoformat(), 'lead': max(0, (mid - today).days), 'pred': [round(v, 3) for v in pv],
+               'g': [round(lead_gain(max(0, (mid - today).days)) * lat_gain(p[1]), 3) for p in pts], 'fc': {}}
+        for m in mods: rec['fc'][m] = {v: [None if not np.isfinite(x) else round(float(x), 2) for x in mods[m][v][:, k]] for v in ('t', 'p')}
+        rec['fc']['MV'] = {v: [None if not np.isfinite(x) else round(float(x), 2) for x in MV[v][:, k]] for v in ('t', 'p')}
+        rec['fc']['MV0'] = {'t': [None if not np.isfinite(x) else round(float(x), 2) for x in MV0['t'][:, k]]}
+        pend.append(rec)
+    pend = [x for x in pend if dt.date.fromisoformat(x['end']) > today - dt.timedelta(days=60)][-200:]
+    obs_cache = {k: v for k, v in obs_cache.items() if dt.date.fromisoformat(k.split('/')[1]) > today - dt.timedelta(days=120)}
+    st = {'history': hist, 'pending': pend, 'points': pts, 'obs': obs_cache}
+    json.dump(st, open(STATE, 'w'), separators=(',', ':'))
+    # ---- scores (mean absolute error of the period mean) and history for the app
     score = {}
-    for m in list(PRIOR) + ['MV']:
-        et, ep = [], []
+    for m in MODELS + ['MV']:
+        et, ep, byl = [], [], [[] for _ in range(5)]
         for h in hist:
-            f = h.get('fc', {}).get(m)
+            f = h['fc'].get(m)
             if not f: continue
-            et += [abs(a - b) for a, b in zip(f['t'], h['obs_t']) if a is not None and b is not None and np.isfinite(b)]
-            ep += [abs(a - b) for a, b in zip(f['p'], h['obs_p']) if a is not None and b is not None and np.isfinite(b)]
-        score[m] = {'t': round(float(np.mean(et)), 2) if et else None, 'p': round(float(np.mean(ep)), 1) if ep else None, 'n': len(et) // max(len(NAMES), 1)}
-    wk = [week0 + dt.timedelta(days=7 * w) for w in range(NWEEKS)]
-    MESI = ['', 'gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
-    lab = [f'{d.day} {MESI[d.month]}' for d in wk]
-    out = {'updated': today.isoformat(), 'weeks': lab, 'weekStart': [d.isoformat() for d in wk], 'points': {},
-           'models': {m: {n: {'t': [None if not np.isfinite(v) else round(float(v), 2) for v in fc[m]['t'][j]], 'p': [None if not np.isfinite(v) else round(float(v), 1) for v in fc[m]['p'][j]]} for j, n in enumerate(NAMES)} for m in fc},
-           'weights': W, 'score': score, 'history': hist, 'pending': pend, 'version': 'beta 0.1'}
-    for j, n in enumerate(NAMES):
-        out['points'][n] = {'lon': XY[j][0], 'lat': XY[j][1], 't': [None if not np.isfinite(v) else round(float(v), 2) for v in mv_t[j]], 'p': [None if not np.isfinite(v) else round(float(v), 1) for v in mv_p[j]]}
-    it_t = np.nanmean(mv_t, 0); it_p = np.nanmean(mv_p, 0)
-    out['italy'] = {'t': [round(float(v), 2) for v in it_t], 'p': [round(float(v), 1) for v in it_p]}
-    json.dump(out, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
-    log('MV Model scritto:', len(fc), 'modelli', 'Italia T', out['italy']['t'])
+            for v, acc in (('t', et), ('p', ep)):
+                a_, o_ = np.array(f[v], float), np.array(h['obs'][v], float); ok = np.isfinite(a_) & np.isfinite(o_)
+                acc += list(np.abs(a_[ok] - o_[ok]))
+                if v == 't': byl[LCLASS(h['lead'])] += list(np.abs(a_[ok] - o_[ok]))
+        if et or ep: score[m] = {'t': round(float(np.mean(et)), 2) if et else None, 'p': round(float(np.mean(ep)), 1) if ep else None,
+                                 'n': sum(1 for h in hist if m in h['fc']), 'lead': [round(float(np.mean(x)), 2) if x else None for x in byl]}
+    it = [i for i, p in enumerate(pts) if 6 <= p[0] <= 19.5 and 36 <= p[1] <= 47.5]
+    vh = []
+    for h in hist[-24:]:
+        o = np.array(h['obs']['t'], float)[it]; f = np.array(h['fc'].get('MV', {}).get('t', [np.nan] * len(pts)), float)[it]
+        if np.isfinite(o).any(): vh.append({'start': h['start'], 'end': h['end'], 'lead': h['lead'], 'obs': round(float(np.nanmean(o)), 2), 'mv': round(float(np.nanmean(f)), 2) if np.isfinite(f).any() else None,
+                                            **{m: round(float(np.nanmean(np.array(h['fc'][m]['t'], float)[it])), 2) for m in MODELS if m in h['fc'] and np.isfinite(np.array(h['fc'][m]['t'], float)[it]).any()}})
+    # ---- maps (5-km gradient) of the MV temperature and precipitation
+    for k in range(NP_):
+        for v, key in (('t', 'v'), ('p', 'w')):
+            x = MV[v][:, k]; ok = np.isfinite(x)
+            if ok.sum() < 8: x = np.zeros(len(pts)); ok = np.ones(len(pts), bool)
+            fld = C.interp_points([p[0] for i, p in enumerate(pts) if ok[i]], [p[1] for i, p in enumerate(pts) if ok[i]], x[ok])
+            for r in C.REG:
+                e = C.enc(C.crop(fld, r), 't' if v == 't' else 'p')
+                Image.fromarray(np.dstack([e, e, e]), 'RGB').save(os.path.join(GRID, f'{key}_{r}_{k}.png'))
+    # ---- spaghetti at the cluster points
+    spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv)
+    r2 = lambda a: [None if not np.isfinite(x) else round(float(x), 2) for x in a]
+    out = {'updated': today.isoformat(), 'version': VERSION, 'periods': labels, 'kinds': kinds, 'd0': D0.isoformat(),
+           'pts': [[p[0], p[1]] for p in pts], 't': [r2(MV['t'][j]) for j in range(len(pts))], 'p': [[None if not np.isfinite(x) else round(float(x), 1) for x in MV['p'][j]] for j in range(len(pts))],
+           'models': {m: {v: [r2(mods[m][v][j]) for j in range(len(pts))] for v in ('t', 'p')} for m in mods},
+           'italy': {v: r2(np.nanmean(MV[v][it], 0)) for v in ('t', 'p')},
+           'weights': W, 'lclass': LCNAME, 'stats': S, 'score': score, 'verif': vh, 'pending': len(pend), 'verified': len(hist),
+           'pred': [{'k': r[0], 'n': r[1], 'today': round(pv[i], 2), 'beta': round(float(beta[i]), 4), 'prior': r[2], 'range': list(r[3]), 'effect': round(float(beta[i] * pv[i]), 2)} for i, r in enumerate(PRED)],
+           'predN': nb, 'spag': spag}
+    json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+    log('MV Model scritto:', len(pts), 'punti,', len(mods), 'modelli, Italia T', out['italy']['t'][:6], 'verifiche', len(hist), 'in attesa', len(pend))
+    return {'v': dict(lev=[-5, -4, -3, -2.5, -2, -1.5, -1, -0.5, -0.25, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5], label='MV Model · temperatura media: scostamento dalla media (°C)', land=False),
+            'w': dict(lev=[-70, -60, -50, -40, -30, -20, -15, -10, -5, 5, 10, 15, 20, 30, 40, 50, 60, 70], label='MV Model · precipitazioni: scostamento dalla media (%)', land=False)}
+
+def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv):
+    rng = np.random.default_rng(int(today.strftime('%Y%m%d')))
+    days = [D0 + dt.timedelta(days=i) for i in range(NDAY)]
+    per = np.array([next(k for k, (a, b, _) in enumerate(iv) if a <= d <= b) for d in days])
+    P = np.array(pts, float); rows = []; used = []
+    def members(src, j, var='temperature_2m_mean'):
+        d = src[j]['daily']; keys = sorted(k for k in d if k == var or k.startswith(var + '_member'))
+        if not keys: keys = sorted(k for k in d if k.startswith('temperature_2m_max'))
+        tt = d['time']; arr = np.full((len(keys), NDAY), np.nan)
+        for i, t in enumerate(tt):
+            dd = (dt.date.fromisoformat(t) - D0).days
+            if 0 <= dd < NDAY: arr[:, dd] = [np.nan if d[k][i] is None else d[k][i] for k in keys]
+        return arr
+    lo, hi = np.array([r[3][0] for r in PRED]), np.array([r[3][1] for r in PRED])
+    for j, c in enumerate(CLUS):
+        nv = norm_of(nm, c)
+        if nv is None: continue
+        try: e46, s5 = members(m46, j), members(ms5, j)
+        except Exception: continue
+        n = np.array([nv['t'][d.timetuple().tm_yday - 1] for d in days])
+        raw = np.where(np.isfinite(e46), e46, np.nan)
+        # SEAS5 members continue the EC46 members where EC46 ends (blend over 5 days)
+        last = np.where(np.isfinite(e46).any(0))[0]; cut = int(last.max()) + 1 if len(last) else 0
+        M = min(raw.shape[0], s5.shape[0]); raw = raw[:M]; s5 = s5[:M]
+        for dd in range(max(0, cut - 5), NDAY):
+            if dd >= cut: raw[:, dd] = s5[:, dd]
+            elif np.isfinite(s5[:, dd]).all(): f = (dd - cut + 5) / 6; raw[:, dd] = (1 - f) * raw[:, dd] + f * s5[:, dd]
+        first = np.where(np.isfinite(raw).all(0))[0]
+        if len(first): raw[:, :first[0]] = raw[:, [first[0]]]       # days before the first forecast day (start of the current week)
+        an = raw - n; ok = np.isfinite(an).all(1)
+        if ok.sum() < 10: continue
+        an = an[ok]; mean = an.mean(0)
+        # MV centre at this point (inverse-distance from the 4 nearest grid points), with and without the predictor drift
+        dist = np.hypot((P[:, 0] - c[0]) * math.cos(math.radians(c[1])), P[:, 1] - c[1]); nn = np.argsort(dist)[:4]; w = 1 / np.maximum(dist[nn], 0.3) ** 2; w /= w.sum()
+        cen0 = np.array([np.nansum(w * np.nan_to_num(MV0['t'][nn, per[i]])) for i in range(NDAY)])
+        cen0 = np.convolve(np.r_[cen0[:3][::-1], cen0, cen0[-3:][::-1]], np.ones(7) / 7, 'same')[3:-3]
+        # the period means of the members are smoothed in time; their daily variability is kept
+        mean_s = np.convolve(np.r_[mean[:3][::-1], mean, mean[-3:][::-1]], np.ones(7) / 7, 'same')[3:-3]
+        out = np.zeros((NSYN, NDAY))
+        for s in range(NSYN):
+            m = rng.integers(len(an)); bsc = rng.uniform(0.5, 1.5); inf = rng.uniform(0.85, 1.3); bj = rng.uniform(lo, hi)
+            lead = np.array([(d - today).days for d in days]); g = np.clip((lead - 10) / 20, 0, 1) * lat_gain(c[1])
+            out[s] = mean_s + bsc * (cen0 - mean_s) + inf * (an[m] - mean) + g * float(np.dot(bj, pv))
+        rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
+    if not rows: return None
+    Image.fromarray(np.vstack(rows), 'L').save(os.path.join(GRID, 'mv_spag.png'))
+    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png'}

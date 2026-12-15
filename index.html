@@ -549,23 +549,99 @@ function trendSentence(S) {
   return grp.filter(([a, b]) => a < NP()).map(([a, b, nm], g) => { b = Math.min(b, NP()); const xs = [...Array(b - a).keys()].map(i => per(a + i)), t = xs.reduce((s, x) => s + x.t, 0) / xs.length, p = xs.reduce((s, x) => s + x.p, 0) / xs.length;
     return `<li><b>${g === 0 ? nm : lab(a, b)}</b>: ${tw(t)} (${fmt(t)} °C)${pw(p)}.</li>`; }).join('');
 }
-function mvNear(p) {
-  if (!MVD) return null; let bd = 1e9, best = null;
-  for (const [n, q] of Object.entries(MVD.points)) { const d = (q.lat - p.lat) ** 2 + ((q.lon - p.lon) * Math.cos(p.lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = [n, q]; } }
-  return best && Math.sqrt(bd) * 111 < 400 ? best : null;
-}
-function mvStrip(p) {
-  const nq = mvNear(p); if (!nq) return '<p class="note">Il MV Model per ora copre l\'Italia: per questa località arriverà con l\'estensione all\'Europa.</p>';
-  const [n, q] = nq;
-  return `<div class="mvs">${MVD.weeks.map((w, k) => { const v = q.t[k]; return `<div><span>${w}</span><b style="background:${v == null ? '#eee' : divColor(v, 3)};color:${v != null && Math.abs(v) > 1.6 ? '#fff' : 'var(--ink)'}">${v == null ? '–' : fmt(v) + '°'}</b><small>${q.p[k] == null ? '' : fmt(q.p[k], 0) + '% 💧'}</small></div>`; }).join('')}</div>
-    <p class="note" style="margin:6px 0 0">Temperatura e pioggia rispetto alla media 1991–2020 · punto di riferimento: ${n}</p>`;
-}
 async function fillHome() {
   const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero');
   const S = await pointSeries(p.lat, p.lon), el = $('#hRisk'), tr = $('#hTrend'); if (!el) return;
   if (!S) { el.innerHTML = tr.innerHTML = '<p class="note">Località fuori dall\'area coperta.</p>'; return; }
   const R = placeRisks(S, p.elev, await suscOf(p)), n = Math.min(6, NP());
   el.innerHTML = riskTable(R, n); tr.innerHTML = `<ul class="trend">${trendSentence(S)}</ul>`; decorate($('#main'));
+}
+// ================= MV Model (grid) =================
+function mvAt(p) { // inverse-distance weighting of the 4 nearest grid points
+  if (!MVD || !MVD.pts) return null; const cl = Math.cos(p.lat * Math.PI / 180);
+  const d = MVD.pts.map(([x, y], i) => [Math.hypot((x - p.lon) * cl, y - p.lat), i]).sort((a, b) => a[0] - b[0]).slice(0, 4);
+  if (d[0][0] > 6) return null;
+  const w = d.map(([q]) => 1 / Math.max(q, 0.15) ** 2), ws = w.reduce((a, b) => a + b, 0);
+  const iw = (arr) => arr[0].map((_, k) => { let s = 0, t = 0; d.forEach(([, i], j) => { const v = arr[i][k]; if (v != null) { s += w[j] * v; t += w[j]; } }); return t ? s / t : null; });
+  const o = { t: iw(MVD.t), p: iw(MVD.p), models: {} };
+  for (const m of Object.keys(MVD.models)) o.models[m] = { t: iw(MVD.models[m].t), p: iw(MVD.models[m].p) };
+  return o;
+}
+function mvStrip(p) {
+  if (!MVD || !MVD.pts) return '<p class="note">Il nuovo MV Model europeo arriva con il prossimo aggiornamento automatico.</p>';
+  const q = mvAt(p); if (!q) return '<p class="note">Località fuori dall\'area del MV Model.</p>';
+  return `<div class="mvs">${q.t.slice(0, 5).map((v, k) => `<div><span>${perPart(k)}</span><b style="background:${v == null || Math.abs(v) < 0.25 ? '#eef1f5' : divColor(v, 3)};color:${v != null && Math.abs(v) > 1.6 ? '#fff' : 'var(--ink)'}">${v == null ? '–' : fmt(v) + '°'}</b><small>${q.p[k] == null ? '' : fmt(q.p[k], 0) + '% 💧'}</small></div>`).join('')}</div>
+    <p class="note" style="margin:6px 0 0">Temperatura media e pioggia rispetto alla media, settimana per settimana</p>`;
+}
+function mvBars(vals, lim, u, dec, inv) {
+  const W = 340, rh = 24, t = 18, lab = 84, n = vals.length, H = t + rh * n + 16, x0 = lab, x1 = W - 52, c = (x0 + x1) / 2, X = v => c + Math.max(-1, Math.min(1, v / lim)) * (x1 - c);
+  let s = `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${t - 4}" width="${x1 - x0}" height="${rh * n + 6}" fill="#f6f8fa" rx="6"/>`;
+  s += `<text x="${x0 + 2}" y="11" font-size="9" fill="var(--blue)">◀ ${inv ? 'più secco' : 'più freddo'}</text><text x="${x1 - 2}" y="11" font-size="9" text-anchor="end" fill="var(--red)">${inv ? 'più piovoso' : 'più caldo'} ▶</text>`;
+  vals.forEach((v, k) => { const yy = t + k * rh; s += `<text x="${lab - 6}" y="${yy + rh / 2 + 4}" font-size="9.5" text-anchor="end">${D.periods[k] || ''}</text>`;
+    if (k && MVD.kinds && MVD.kinds[k] === 'f' && MVD.kinds[k - 1] === 'w') s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#d6dbe3" stroke-dasharray="3 3"/>`;
+    if (v == null) return; s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + rh / 2 - 4}" width="${Math.max(2, Math.abs(X(v) - X(0)))}" height="8" rx="4" fill="${divColor(v, lim, inv)}"/><text x="${W - 4}" y="${yy + rh / 2 + 4}" font-size="10.5" font-weight="700" text-anchor="end" fill="${Math.abs(v) / lim < 0.06 ? '#555' : (inv ? -v : v) > 0 ? '#b2182b' : '#2166ac'}">${fmt(v, dec)}${u}</text>`; });
+  return s + `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 4}" y2="${t + rh * n + 2}" stroke="#333"/><text x="${X(0)}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#677284">media</text></svg>`;
+}
+let SPAG = null;
+async function spagData() { if (!SPAG) SPAG = loadImg(MVD.spag.file + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SPAG; }
+async function fillSpag(p) {
+  const el = $('#mvSpag'); if (!el || !MVD.spag) return; const S = MVD.spag, cl = Math.cos(p.lat * Math.PI / 180);
+  let bi = 0, bd = 1e9; S.pts.forEach(([x, y], i) => { const d = Math.hypot((x - p.lon) * cl, y - p.lat); if (d < bd) { bd = d; bi = i; } });
+  const img = await spagData(); if (!el.isConnected) return;
+  const n = S.days, M = [...Array(S.n).keys()].map(m => [...Array(n).keys()].map(dd => (img.d[((bi * S.n + m) * img.w + dd) * 4] - S.zero) * S.scale));
+  const q = (arr, f) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(f * a.length))]; };
+  const col = [...Array(n).keys()].map(dd => M.map(r => r[dd])), med = col.map(c => q(c, 0.5)), p10 = col.map(c => q(c, 0.1)), p90 = col.map(c => q(c, 0.9));
+  const lim = Math.max(4, ...p90.map(Math.abs), ...p10.map(Math.abs)) * 1.15, W = 340, H = 190, l = 30, r = 6, t = 8, b = 20;
+  const X = i => l + i / (n - 1) * (W - l - r), Y = v => t + (lim - v) / (2 * lim) * (H - t - b), L = (a, at) => `<polyline fill="none" points="${a.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}" ${at}/>`;
+  const today = Math.round((Date.now() - new Date(MVD.d0 + 'T00:00:00')) / 864e5);
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  ticks(n).forEach(([d, lb], k) => s += `<line x1="${X(d)}" x2="${X(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k ? 'middle' : 'start'}" fill="#677284">${lb}</text>`);
+  niceTicks(-lim, lim).forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#333'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−')}</text>`);
+  s += `<polygon points="${p90.map((v, i) => X(i) + ',' + Y(v)).concat(p10.map((v, i) => [i, v]).reverse().map(([i, v]) => X(i) + ',' + Y(v))).join(' ')}" fill="#f3c623" opacity=".22"/>`;
+  M.forEach(rw => s += L(rw, `stroke="${'#8a95a5'}" stroke-width=".55" opacity=".55"`));
+  s += `<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#444"/>` + L(med, 'stroke="#b8860b" stroke-width="2.4"');
+  if (today >= 0 && today < n) s += `<line x1="${X(today)}" x2="${X(today)}" y1="${t}" y2="${H - b}" stroke="#1b2f4e" stroke-dasharray="2 2"/><text x="${X(today) + 3}" y="${t + 9}" font-size="9" fill="#1b2f4e">oggi</text>`;
+  el.innerHTML = s + `</svg><div class="legend"><span><i style="border-color:#8a95a5;border-top-style:solid"></i>${S.n} membri MV</span><span><i style="border-color:#b8860b;border-top-style:solid;border-top-width:3px"></i>mediana</span><span>area gialla = 80% dei membri</span></div>
+    <p class="note">Temperatura media giornaliera rispetto alla media (°C) nel punto di riferimento più vicino (${S.pts[bi][1].toFixed(0)}°N ${S.pts[bi][0].toFixed(0)}°E).</p>`;
+}
+function mvPlaces() { const g = getPlace(); return [g, ...favs().filter(f => !(Math.abs(f.lat - g.lat) < 1e-4 && Math.abs(f.lon - g.lon) < 1e-4))]; }
+function mvPage() {
+  const head = `<div class="card mvhead"><div class="row" style="justify-content:space-between"><h2 style="margin:0">MV Model</h2><span class="crown">♛ Premium · beta gratuita</span></div>
+    <p class="sub" style="margin-top:6px">Il nostro modello stagionale per l'Europa: <b>un solo scenario</b>, che combina ECMWF EC46, ECMWF SEAS5 e NOAA GEFS in base a quanto ciascuno ha indovinato, corregge i loro errori sistematici e aggiunge l'effetto di NAO, AO, vortice polare, QBO, flusso zonale, MJO, El Niño e neve in Eurasia.</p></div>`;
+  if (!MVD || !MVD.pts) return head + `<div class="card"><p>Il MV Model europeo è in preparazione: il primo calcolo arriva con il prossimo aggiornamento automatico (${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}).</p></div>`;
+  const places = mvPlaces();
+  const ix = Math.min(store.get('mvPl', 0), places.length - 1), pl = places[ix], q = mvAt(pl);
+  const chips = `<div class="chips">${places.map((f, i) => `<button class="chip ${i === ix ? 'on' : ''}" data-mvpl="${i}">${i ? '★ ' : ''}${f.name}</button>`).join('')}</div>`;
+  if (!q) return head + `<div class="card">${chips}<p class="note">Località fuori dall'area del MV Model.</p></div>`;
+  const mods = Object.keys(q.models);
+  const tbl = (v, dec, u) => `<div style="overflow-x:auto"><table class="tbl"><tr><th>Periodo</th>${mods.map(m => `<th>${m}</th>`).join('')}<th>MV</th></tr>${MVD.periods.map((w, k) => `<tr><td>${w}</td>${mods.map(m => `<td>${q.models[m][v][k] == null ? '—' : fmt(q.models[m][v][k], dec) + u}</td>`).join('')}<td><b>${q[v][k] == null ? '—' : fmt(q[v][k], dec) + u}</b></td></tr>`).join('')}</table></div>`;
+  const sc = MVD.score || {}, ver = MVD.verified || 0;
+  const perf = ver ? `<table class="tbl"><tr><th>Modello</th><th>Errore T media</th><th>Errore pioggia</th><th>Periodi</th></tr>${['MV', ...mods].filter(m => sc[m]).map(m => `<tr><td>${m === 'MV' ? '<b>MV Model</b>' : m}</td><td>${sc[m].t == null ? '—' : '± ' + String(sc[m].t).replace('.', ',') + ' °C'}</td><td>${sc[m].p == null ? '—' : '± ' + Math.round(sc[m].p) + '%'}</td><td>${sc[m].n}</td></tr>`).join('')}</table>
+      <p class="note">Errore medio assoluto sulla temperatura media e sulle precipitazioni di ogni periodo, rispetto ai dati osservati ERA5 su tutti i punti della griglia.</p>${mvVerifChart()}`
+    : `<p class="note">Le prestazioni compaiono quando i primi periodi previsti sono conclusi da 5 giorni e verificati con i dati osservati ERA5 (previsioni in attesa di verifica: ${MVD.pending}).</p>`;
+  const wt = v => `<div style="overflow-x:auto"><table class="tbl"><tr><th>Periodo</th>${Object.keys(MVD.weights).map(m => `<th>${m}</th>`).join('')}</tr>${MVD.periods.map((w, k) => `<tr><td>${w}</td>${Object.values(MVD.weights).map(x => `<td>${Math.round((x[v][k] || 0) * 100)}%</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const pr = `<table class="tbl"><tr><th>Parametro</th><th>Oggi</th><th>Effetto</th></tr>${MVD.pred.map(x => `<tr><td>${x.n}<br><small class="note">coefficiente ${String(x.beta).replace('.', ',')} · intervallo ${x.range.map(v => String(v).replace('.', ',')).join(' … ')}</small></td><td>${fmt(x.today, 1)}</td><td style="color:${x.effect > 0.05 ? 'var(--red)' : x.effect < -0.05 ? 'var(--blue)' : 'inherit'}">${fmt(x.effect, 2)} °C</td></tr>`).join('')}</table>
+    <p class="note">Effetto massimo sulla temperatura dopo la seconda settimana, più forte nell'Europa centro-settentrionale. I coefficienti partono da valori fisici e vengono ricalcolati con le verifiche (${MVD.predN} confronti finora).</p>`;
+  return head + `<div class="card">${chips}<p class="note" style="margin:0">${placeLabel(pl)} · scegli la città dalla pagina Città o salva i preferiti con ☆</p></div>`
+    + fam('Previsione MV a ' + pl.name, [`<div class="card"><h2>Temperatura media</h2><p class="sub">Scostamento dalla media, periodo per periodo</p>${mvBars(q.t, 3, '°', 1)}</div>`,
+      `<div class="card"><h2>Precipitazioni</h2><p class="sub">% rispetto alla media del periodo</p>${mvBars(q.p, 80, '%', 0, true)}</div>`,
+      `<div class="card"><h2>Spaghetti del MV Model</h2><p class="sub">I membri reali di EC46 e SEAS5, ricentrati sul MV e perturbati con i parametri del modello</p><div id="mvSpag"><p class="note">Caricamento…</p></div></div>`])
+    + `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappa del MV Model</h2><button class="chip" data-mvmap="v">Apri ›</button></div><p class="sub">Temperatura e precipitazioni su tutta l'Europa, con sfumature continue e animazione dei periodi</p>
+      <div class="row" style="gap:6px"><button class="chip" data-mvmap="v">♛ Temperatura</button><button class="chip" data-mvmap="w">♛ Pioggia</button></div></div>
+    <div class="card"><h2>MV contro gli altri modelli</h2><p class="sub">Temperatura media (°C rispetto alla media)</p>${tbl('t', 1, '°')}<p class="sub" style="margin-top:10px">Precipitazioni (% rispetto alla media)</p>${tbl('p', 0, '%')}</div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>Prestazioni dei modelli</h2><span class="crown">♛ Premium</span></div>${perf}</div>
+    <div class="card"><h2>Quanto pesa ogni modello</h2><p class="sub">Temperatura · pesi ricalcolati a ogni aggiornamento in base agli errori recenti</p>${wt('t')}</div>
+    <div class="card"><h2>Parametri del modello</h2>${pr}</div>
+    <div class="card"><h2>Come funziona</h2><p class="note">1) A ogni aggiornamento (ogni 42 ore) prendiamo le anomalie di EC46, SEAS5 e GEFS su una griglia europea (5° in Europa, 1,5° in Italia). 2) Quando un periodo si conclude, confrontiamo ciò che ogni modello aveva previsto con i dati osservati (ERA5). 3) Il MV Model corregge l'errore medio di ciascun modello e dà più peso a chi ha sbagliato meno a quella distanza di tempo. 4) Aggiunge l'effetto degli indici atmosferici, con coefficienti che si affinano a ogni verifica. 5) Gli spaghetti nascono dai membri reali dei modelli, ricentrati sul MV e perturbati entro gli intervalli dei parametri. Versione ${MVD.version} · aggiornato il ${new Date(MVD.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
+}
+function mvVerifChart() {
+  const V = (MVD.verif || []).slice(-12); if (V.length < 2) return '';
+  const W = 340, H = 150, l = 30, r = 8, t = 10, b = 26, n = V.length, all = V.flatMap(v => [v.obs, v.mv, v.EC46, v.SEAS5].filter(x => x != null)), lim = Math.max(2, ...all.map(Math.abs)) * 1.15;
+  const X = i => l + (i + 0.5) / n * (W - l - r), Y = v => t + (lim - v) / (2 * lim) * (H - t - b);
+  let s = `<svg viewBox="0 0 ${W} ${H}"><line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#444"/>`;
+  V.forEach((v, i) => { s += `<rect x="${X(i) - 5}" y="${Math.min(Y(0), Y(v.obs))}" width="10" height="${Math.abs(Y(v.obs) - Y(0))}" rx="3" fill="#c9d2de"/>`;
+    if (v.mv != null) s += `<circle cx="${X(i)}" cy="${Y(v.mv)}" r="3.6" fill="#b8860b"/>`; if (i % 2 === 0) s += `<text x="${X(i)}" y="${H - 8}" font-size="8.5" text-anchor="middle" fill="#677284">${v.start.slice(8)}/${v.start.slice(5, 7)}</text>`; });
+  return s + `</svg><div class="legend"><span><span class="sq" style="background:#c9d2de"></span>osservato (Italia)</span><span><span class="dot" style="background:#b8860b;width:9px;height:9px"></span> previsto dal MV</span></div>`;
 }
 const PAGES = {
   home() {
@@ -575,7 +651,7 @@ const PAGES = {
     <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><p class="note">Caricamento…</p></div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${pl.name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Prossime settimane · media pesata degli scenari</p><div id="hRisk"><p class="note">Caricamento…</p></div></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Tendenza in breve</h2><button class="chip" data-go="citta">Grafici ›</button></div><div id="hTrend"><p class="note">Caricamento…</p></div></div>
-    <div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>Tendenza MV Model</h2><span class="crown">♛ Premium</span></div><p class="sub">Il nostro modello a scenario unico, settimana per settimana</p>${MVD ? mvStrip(pl) : '<p class="note">In preparazione.</p>'}<button class="chip" data-go="mv" style="margin-top:8px">Apri MV Model ›</button></div>
+    <div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>Tendenza MV Model</h2><span class="crown">♛ Premium</span></div><p class="sub">Il nostro modello a scenario unico, settimana per settimana</p>${mvStrip(pl)}<button class="chip" data-go="mv" style="margin-top:8px">Apri MV Model ›</button></div>
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
   },
   citta() {
@@ -629,30 +705,7 @@ const PAGES = {
       <button class="btn" id="shareApp">Condividi il link</button><button class="chip" id="copyLink">Copia link</button>
       <p class="note" style="text-align:left;margin-top:12px">Chi apre il link vede subito le istruzioni per installarla: Chrome su Android, Safari su iPhone.</p></div>`;
   },
-  mv() {
-    const head = `<div class="card mvhead"><div class="row" style="justify-content:space-between"><h2 style="margin:0">MV Model</h2><span class="crown">♛ Premium · beta gratuita</span></div>
-      <p class="sub" style="margin-top:6px">Il nostro modello stagionale: <b>un solo scenario</b>, costruito combinando ECMWF EC46, NOAA GEFS ed ECMWF SEAS5 in base a quanto ciascuno ha indovinato nelle settimane precedenti, con la correzione dei loro errori sistematici.</p></div>`;
-    if (!MVD) return head + `<div class="card"><p>Il modello è in preparazione: il primo calcolo arriva con il prossimo aggiornamento automatico (${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}).</p></div>`;
-    const names = Object.keys(MVD.points), pl = getPlace();
-    let c0 = store.get('mvCity', null); if (!names.includes(c0)) { let bd = 1e9; names.forEach(n => { const q = MVD.points[n], d = (q.lat - pl.lat) ** 2 + (q.lon - pl.lon) ** 2; if (d < bd) { bd = d; c0 = n; } }); }
-    const P = MVD.points[c0], mods = Object.keys(MVD.models);
-    const bars = (vals, lim, u, dec, inv) => { const W = 340, rh = 30, t = 18, lab = 70, H = t + rh * vals.length + 16, x0 = lab, x1 = W - 52, c = (x0 + x1) / 2, X = v => c + Math.max(-1, Math.min(1, v / lim)) * (x1 - c);
-      let s = `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${t - 4}" width="${x1 - x0}" height="${rh * vals.length + 6}" fill="#f6f8fa" rx="6"/>`;
-      vals.forEach((v, k) => { const yy = t + k * rh; s += `<text x="${lab - 6}" y="${yy + rh / 2 + 4}" font-size="10" text-anchor="end">${MVD.weeks[k]}</text>`;
-        if (v == null) return; s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + rh / 2 - 4}" width="${Math.max(2, Math.abs(X(v) - X(0)))}" height="8" rx="4" fill="${divColor(v, lim, inv)}"/><text x="${W - 4}" y="${yy + rh / 2 + 4}" font-size="10.5" font-weight="700" text-anchor="end" fill="${(inv ? -v : v) > 0 ? '#b2182b' : '#2166ac'}">${fmt(v, dec)}${u}</text>`; });
-      return s + `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 4}" y2="${t + rh * vals.length + 2}" stroke="#333"/><text x="${X(0)}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#677284">norma</text></svg>`; };
-    const tbl = (v, dec, u) => `<div style="overflow-x:auto"><table class="tbl"><tr><th>Settimana</th>${mods.concat('MV').map(m => `<th>${m}</th>`).join('')}</tr>${MVD.weeks.map((w, k) => `<tr><td>${w}</td>${mods.map(m => `<td>${MVD.models[m][c0][v][k] == null ? '—' : fmt(MVD.models[m][c0][v][k], dec) + u}</td>`).join('')}<td><b>${P[v][k] == null ? '—' : fmt(P[v][k], dec) + u}</b></td></tr>`).join('')}</table></div>`;
-    const sc = MVD.score || {}, verified = Math.max(0, ...Object.values(sc).map(x => x.n || 0));
-    const perf = verified ? `<table class="tbl"><tr><th>Modello</th><th>Errore T media</th><th>Errore pioggia</th></tr>${Object.entries(sc).map(([m, x]) => `<tr><td>${m === 'MV' ? '<b>MV Model</b>' : m}</td><td>${x.t == null ? '—' : '± ' + String(x.t).replace('.', ',') + ' °C'}</td><td>${x.p == null ? '—' : '± ' + Math.round(x.p) + '%'}</td></tr>`).join('')}</table><p class="note">Errore medio assoluto su ${verified} settimane verificate con i dati osservati ERA5, 12 città italiane.</p>`
-      : `<p class="note">Le prestazioni compaiono quando la prima settimana prevista è conclusa da 5 giorni e verificata con i dati osservati ERA5.</p>`;
-    const wt = v => `<div style="overflow-x:auto"><table class="tbl"><tr><th>Peso</th>${MVD.weeks.map(w => `<th>${w}</th>`).join('')}</tr>${Object.entries(MVD.weights || {}).map(([m, x]) => `<tr><td>${m}</td>${(x[v] || []).map(p => `<td>${Math.round(p * 100)}%</td>`).join('')}</tr>`).join('')}</table></div>`;
-    return head + `<div class="card"><div class="chips">${names.map(n => `<button class="chip ${n === c0 ? 'on' : ''}" data-mvc="${n}">${n}</button>`).join('')}</div></div>`
-      + fam(c0, [`<div class="card"><h2>Temperatura media prevista</h2><p class="sub">Scostamento della temperatura massima dalla norma 1991–2020, settimana per settimana</p>${bars(P.t, 3, '°', 1)}</div>`,
-        `<div class="card"><h2>Pioggia prevista</h2><p class="sub">Precipitazioni rispetto alla norma della settimana</p>${bars(P.p, 100, '%', 0, true)}</div>`,
-        `<div class="card"><h2>MV contro gli altri modelli</h2><p class="sub">Temperatura (°C rispetto alla norma)</p>${tbl('t', 1, '°')}<p class="sub" style="margin-top:10px">Pioggia (% rispetto alla norma)</p>${tbl('p', 0, '%')}</div>`])
-      + `<div class="card"><div class="row" style="justify-content:space-between"><h2>Prestazioni dei modelli</h2><span class="crown">♛ Premium</span></div>${perf}<p class="sub" style="margin-top:10px">Quanto pesa ogni modello nel MV (temperatura)</p>${wt('t')}</div>
-      <div class="card"><h2>Come funziona</h2><p class="note">1) Ogni giorno di aggiornamento scarichiamo le previsioni dei modelli per 12 città italiane. 2) Ogni settimana confrontiamo ciò che ciascun modello aveva previsto con quanto è successo davvero (dati ERA5). 3) Il MV Model dà più peso ai modelli che hanno sbagliato meno di recente e corregge il loro errore medio. Con l'arrivo delle verifiche settimanali il modello diventa più preciso. Versione ${MVD.version} · aggiornato il ${new Date(MVD.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
-  },
+  mv() { return mvPage(); },
   impostazioni() {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto</label>
@@ -1039,19 +1092,23 @@ async function suggest(input) {
 }
 
 // ================= interactive map =================
-const MAPK = { t: 'T massima', n: 'T minima', p: 'Precipitazioni', s: 'Neve', q: 'Quota neve', f: 'Nebbia', a: 'Ristagno aria', z: 'Pressione', j: 'Getto', u: 'Incertezza' };
+const MAPK0 = { t: 'T massima', n: 'T minima', p: 'Precipitazioni', s: 'Neve', q: 'Quota neve', f: 'Nebbia', a: 'Ristagno aria', z: 'Pressione', j: 'Getto', u: 'Incertezza' };
+const isMVk = k => k === 'v' || k === 'w';
+const mvReady = () => !!(MVD && MVD.pts && GM.scales.v);
+const MAPKS = () => Object.assign({}, MAPK0, mvReady() ? { v: '♛ MV temperatura', w: '♛ MV pioggia' } : {});
 const MV = { st: null, imgs: {}, field: null, view: { z: 1, ox: 0, oy: 0 }, timer: null, tip: null };
-function mapState() { const s0 = Object.assign({ k: 't', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); s0.p = Math.min(s0.p, NP() - 1); if (s0.m === 'C' && !D.hasC) s0.m = 'W'; return s0; }
+function mapState() { const s0 = Object.assign({ k: 't', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); if (!MAPKS()[s0.k]) s0.k = 't'; s0.p = Math.min(s0.p, NP() - 1); if (s0.m === 'C' && !D.hasC) s0.m = 'W'; return s0; }
 function colorOf(sc, v) { const L = sc.lev; if (v < L[0]) return sc.col[0]; for (let i = 1; i < L.length; i++) if (v < L[i]) return sc.col[i - 1]; return sc.col[sc.col.length - 1]; }
 const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 function mapWeights(st) { if (st.m === 'A') return { A: 1, B: 0, C: 0 }; if (st.m === 'B') return { A: 0, B: 1, C: 0 }; if (st.m === 'C') return { A: 0, B: 0, C: 1 }; return pPer(st.p); }
 function valueAt(st, g, c) {
+  if (isMVk(st.k)) return dec(st.k === 'v' ? 't' : 'p', g.d[c]);
   const w = mapWeights(st);
   if (st.k === 'u') { const v = SC3.map((z, j) => dec('t', g.d[c + j])), m = SC3.reduce((t, z, j) => t + w[z] * v[j], 0);
     return Math.sqrt(SC3.reduce((t, z, j) => t + w[z] * (v[j] - m) ** 2, 0) + ((GM.slead || [])[st.p] || 1) ** 2); }
   return SC3.reduce((t, z, j) => t + w[z] * dec(st.k, g.d[c + j]), 0);
 }
-function badgeHtml(w) { return SC3.filter(z => w[z] > 0.001).map(z => `<i style="width:${w[z] * 100}%;background:${SCOL[z]}">${w[z] >= 0.2 ? z + ' ' + Math.round(w[z] * 100) + '%' : ''}</i>`).join(''); }
+function badgeHtml(w, k) { if (isMVk(k)) return '<i style="width:100%;background:#b8860b">♛ MV Model</i>'; return SC3.filter(z => w[z] > 0.001).map(z => `<i style="width:${w[z] * 100}%;background:${SCOL[z]}">${w[z] >= 0.2 ? z + ' ' + Math.round(w[z] * 100) + '%' : ''}</i>`).join(''); }
 async function buildField(st) {
   const k = st.k === 'u' ? 't' : st.k, g = await grid(k, st.r, st.p), stat = await grid('static', st.r, 'x');
   const sc = GM.scales[st.k], b = GM.regions[st.r], cv = document.createElement('canvas'); cv.width = b.nx; cv.height = b.ny;
@@ -1114,27 +1171,27 @@ async function mapTap(cv, mx, my) {
   await ensureComuni();
   const com = st.r === 'it' || regionOf(lat, lon) === 'it' ? nearestComune(lat, lon) : null;
   const place = com || { name: `${lat.toFixed(2).replace('.', ',')}°N ${lon.toFixed(2).replace('.', ',')}°E`, lat: +lat.toFixed(3), lon: +lon.toFixed(3), elev: stat.d[c + 1] * 16 };
-  const u = { t: '°C', n: '°C', p: '%', s: ' cm', z: ' m', j: ' m/s', u: ' °C' }[st.k], d = st.k === 's' || st.k === 'p' || st.k === 'z' ? 0 : 1;
+  const u = { t: '°C', n: '°C', p: '%', s: ' cm', z: ' m', j: ' m/s', u: ' °C', v: '°C', w: '%' }[st.k], d = st.k === 's' || st.k === 'p' || st.k === 'z' || st.k === 'w' ? 0 : 1;
   const w = valueAt(st, g, c), vs = {}; SC3.forEach(z => vs[z] = valueAt(Object.assign({}, st, { m: z }), g, c));
   const F = v => st.k === 's' ? Math.round(v) + ' cm' : st.k === 'u' ? '±' + v.toFixed(1).replace('.', ',') + ' °C' : st.k === 'q' ? (v < 50 ? 'fino in pianura' : 'da ' + Math.round(v / 50) * 50 + ' m') :
     st.k === 'f' ? v.toFixed(1).replace('.', ',') + ' giorni' : st.k === 'a' ? (v < 0.35 ? 'basso' : v < 0.6 ? 'moderato' : 'alto') + ` (${Math.round(v * 100)}%)` : fmt(v, d) + u;
   MV.tip = place;
   $('#mapTip').innerHTML = `<div class="row" style="justify-content:space-between"><b>${placeLabel(place)}</b><button class="x0" data-close-tip>✕</button></div>
     <div class="note">${com ? 'quota ' + com.elev + ' m · ' : ''}cella di 5 km${st.r === 'eu' ? ' (15 km in vista Europa)' : ''} a ${stat.d[c + 1] * 16} m</div>
-    <div class="tipv"><span>${st.m === 'W' ? 'Media pesata' : 'Scenario ' + st.m}</span><b>${F(w)}</b></div>
-    ${st.k !== 'u' ? `<div class="tipab">${SC3.filter(z => z !== 'C' || D.hasC).map(z => `<span style="color:${SCOL[z]}">${z} ${F(vs[z])}</span>`).join('')}</div>` : ''}
+    <div class="tipv"><span>${isMVk(st.k) ? 'MV Model' : st.m === 'W' ? 'Media pesata' : 'Scenario ' + st.m}</span><b>${F(w)}</b></div>
+    ${st.k !== 'u' && !isMVk(st.k) ? `<div class="tipab">${SC3.filter(z => z !== 'C' || D.hasC).map(z => `<span style="color:${SCOL[z]}">${z} ${F(vs[z])}</span>`).join('')}</div>` : ''}
     <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-fav='${JSON.stringify(place).replace(/'/g, '&#39;')}'>${isFav(place) ? '★ Salvato' : '☆ Salva'}</button><button class="chip" data-openplace='${JSON.stringify(place).replace(/'/g, '&#39;')}'>Apri grafici</button></div>`;
   $('#mapTip').style.display = 'block'; drawMap();
 }
 function mapPage() {
   const st = MV.st = mapState(); MV.field = null;
-  const kc = Object.entries(MAPK).map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('');
+  const kc = Object.entries(MAPKS()).map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('');
   const w = mapWeights(st);
   return `<div class="card"><div class="chips">${kc}</div>
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-mr="${k}">${n}</button>`).join('')}</div>
-    <div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(D.hasC ? [['C', 'C']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div></div>
+    ${isMVk(st.k) ? '<span class="crown">♛ Premium · scenario unico</span>' : `<div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(D.hasC ? [['C', 'C']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div>`}</div>
     <div class="mapbox"><canvas id="mapCv" aria-label="Mappa interattiva"></canvas>
-      <div class="badge">${badgeHtml(w)}</div>
+      <div class="badge">${badgeHtml(w, st.k)}</div>
       <div class="zbtn"><button data-zoom="1.6">+</button><button data-zoom="0.625">−</button><button data-zoom="0">⟲</button></div>
       <div id="mapTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="play" aria-label="Animazione">${MV.timer ? '❚❚' : '▶'}</button>
@@ -1146,7 +1203,7 @@ function mapPage() {
 function setMap(ch) { Object.assign(MV.st, ch); store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(p) {
   setMap({ p }); const r = $('#perRange'); if (r) r.value = p; $('#perLab') && ($('#perLab').textContent = perName(p));
-  const bd = document.querySelector('.badge'); if (bd) bd.innerHTML = badgeHtml(mapWeights(MV.st));
+  const bd = document.querySelector('.badge'); if (bd) bd.innerHTML = badgeHtml(mapWeights(MV.st), MV.st.k);
   await drawMap(); if (MV.tip && $('#mapTip').style.display === 'block') { const cv = $('#mapCv'), { b, s0 } = mapGeom(cv, MV.st.r), [px, py] = lonlatToPx(b, MV.tip.lon, MV.tip.lat); mapTap(cv, px * s0 * MV.view.z + MV.view.ox, py * s0 * MV.view.z + MV.view.oy); }
 }
 
@@ -1305,6 +1362,7 @@ function render() {
   if (page === 'home') fillHome();
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
+  if (page === 'mv' && MVD && MVD.pts) { const pls = mvPlaces(); fillSpag(pls[Math.min(store.get('mvPl', 0), pls.length - 1)]); }
   if (page === 'preferiti') { favMap(); const f = favs(), c = store.get('cmp', [0, 1]); if (f.length >= 2 && f[c[0]] && f[c[1]]) compareHist(f[c[0]], f[c[1]]).then(h => { const el = $('#cmpBox'); if (el) el.innerHTML = h; }); }
 }
 const J = el => JSON.parse(el.getAttribute(el.dataset.pick !== undefined ? 'data-pick' : el.dataset.fav !== undefined ? 'data-fav' : 'data-openplace'));
@@ -1327,7 +1385,8 @@ document.addEventListener('click', e => {
   const sh = T.closest('[data-share]'); if (sh) { shareCard(sh.closest('.card')); return; }
   const hit = T.closest('.rows .hit'); if (hit) { const w = hit.closest('.chart'); let tip = w.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; w.appendChild(tip); }
     tip.innerHTML = hit.getAttribute('data-tip'); const rc = w.getBoundingClientRect(), hr = hit.getBoundingClientRect(); tip.style.left = (rc.width - 160) + 'px'; tip.style.top = Math.max(0, hr.top - rc.top - 6) + 'px'; tip.style.display = 'block'; return; }
-  const mvc = T.closest('[data-mvc]'); if (mvc) { store.set('mvCity', mvc.dataset.mvc); render(); return; }
+  const mvc = T.closest('[data-mvpl]'); if (mvc) { store.set('mvPl', +mvc.dataset.mvpl); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const mvm = T.closest('[data-mvmap]'); if (mvm) { const st = Object.assign(mapState(), { k: mvm.dataset.mvmap, r: 'eu', p: 0 }); store.set('map2', st); page = 'mappe'; history.replaceState(null, '', '#mappe'); render(); window.scrollTo(0, 0); return; }
   const zb2 = T.closest('[data-zone]'); if (zb2) { store.set('zone', zb2.dataset.zone); render(); return; }
   const fa = T.closest('[data-fa]'); if (fa) { store.set('fontiArea', fa.dataset.fa); render(); return; }
   if (T.id === 'fontiSheet') openSheet(`<h3>Fonti</h3><div class="list"><button data-fv="peso"><span>Pesatura modelli<small>peso di ogni fonte per quindicina e affidabilità</small></span></button><button data-fv="anom"><span>Anomalia T modelli<small>cosa dicono gli altri outlook, per area</small></span></button></div>`);

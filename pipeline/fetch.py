@@ -21,13 +21,16 @@ def cached(name, fn):
     p = os.path.join(RAW, name)
     if os.path.exists(p): return json.load(open(p))
     d = fn(); json.dump(d, open(p, 'w')); return d
-_BUDGET = []   # (time, weight) of recent requests, to respect the free limit of 600 calls per minute
-def _pace(w, per_min=420):
+_BUDGET = []   # (time, weight) of recent requests: free limits are 600 calls/minute, 5000/hour, 10000/day
+TOTAL = [0.0]
+def _pace(w, per_min=420, per_hour=4600):
     while True:
-        now = time.time(); recent = [(t, x) for t, x in _BUDGET if now - t < 61]; _BUDGET[:] = recent
-        if sum(x for t, x in recent) + w <= per_min or not recent: break
-        time.sleep(5)
-    _BUDGET.append((time.time(), w))
+        now = time.time(); _BUDGET[:] = [(t, x) for t, x in _BUDGET if now - t < 3700]
+        m = sum(x for t, x in _BUDGET if now - t < 61); h = sum(x for t, x in _BUDGET)
+        if (m + w <= per_min and h + w <= per_hour) or not _BUDGET: break
+        if h + w > per_hour and m + w <= per_min: print(f'  [pace] limite orario: attendo ({h:.0f} chiamate nell\'ultima ora)', flush=True); time.sleep(60)
+        else: time.sleep(5)
+    _BUDGET.append((time.time(), w)); TOTAL[0] += w
 def om_points(base, pts, params, batch=150, pause=1, weight=1.0):
     """Query an Open-Meteo endpoint for many points; returns list of JSON objects (one per point).
     weight = estimated API calls per location (Open-Meteo counts many variables/members/days as several calls)."""
