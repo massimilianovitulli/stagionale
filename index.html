@@ -777,7 +777,7 @@ function riskPage() {
       <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? perPart(k) : ''}</span>`).join('')}</div></div></div>
     <div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><span class="sq" style="background:${LVC[i]}"></span>${n}</span>`).join('')}</div>
     <div class="legend" id="rkCount" style="margin-top:4px"></div>
-    <p class="note">${RISK_NOTE[st.k]}</p></div>
+    <p class="note">${RISK_NOTE[st.k]}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>
     <div class="card"><h2>Vento forte e mareggiate</h2><table class="grid"><thead><tr><th></th>${D.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.wind).map(([r, v]) => `<tr><th>${r}</th>${v.lv.map(l => `<td><span class="cell w${l}"></span></td>`).join('')}</tr>`).join('')}</tbody></table>
       <p class="note">${Object.entries(D.wind).map(([r, v]) => `${r}: A ${v.dirA}, B ${v.dirB}`).join(' · ')}</p></div>`;
 }
@@ -1524,7 +1524,7 @@ document.addEventListener('click', e => {
   const mk = T.closest('[data-mk]'), mr = T.closest('[data-mr]'), mm = T.closest('[data-mm]');
   if (mk || mr || mm) { if (mk) setMap({ k: mk.dataset.mk }); if (mr) setMap({ r: mr.dataset.mr }); if (mm) setMap({ m: mm.dataset.mm }); render(); return; }
   const zb = T.closest('[data-zoom]'); if (zb) { const cv = $('#mapCv'), f = +zb.dataset.zoom; if (!f) { MV.view = { z: 1, ox: 0, oy: 0 }; drawMap(); } else zoomAt(cv, f, cv.clientWidth / 2, cv.clientHeight / 2); return; }
-  const rk = T.closest('[data-rk]'); if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const n = T.closest('.card').querySelector('p.note:last-child'); if (n) n.textContent = RISK_NOTE[RK.st.k]; drawRisk(); return; }
+  const rk = T.closest('[data-rk]'); if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k]; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
   if (T.closest('[data-rktipx]')) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
   if (T.id === 'rkPlay') { if (RK.timer) { clearInterval(RK.timer); RK.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; RK.timer = setInterval(() => rkStep((RK.st.p + 1) % NP()), 1300); } return; }
