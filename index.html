@@ -1256,7 +1256,10 @@ Object.assign(EN, {
  "Temperatura minima: scostamento dalla media 1991–2020 (°C, media del periodo) · bianco = entro ±0,25 °C": "Minimum temperature: departure from the 1991–2020 mean (°C, period mean) · white = within ±0.25 °C",
  "Vento zonale a 250 hPa: scostamento dalla media 1991–2020 (m/s) · viola = getto più forte da ovest, arancio = più debole · frecce = vento anomalo": "250 hPa zonal wind: departure from the 1991–2020 mean (m/s) · purple = stronger westerly jet, orange = weaker · arrows = anomalous wind",
  " ore al giorno": " hours per day",
- "alto": "high"
+ "alto": "high",
+ "più caldo": "warmer",
+ "ECMWF EC46 e SEAS5": "ECMWF EC46 and SEAS5",
+ "Scorri il grafico con il dito · tocca un punto per leggere il valore · gira il telefono per vederlo più largo": "Scroll the chart with your finger · tap a point to read the value · turn the phone for a wider view"
 });
 // dynamic texts (numbers, names): [regex, replacement]
 const ENW = s => EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)] ? (EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)].toLowerCase()) : s;
@@ -1299,7 +1302,7 @@ EN_RX.push(
 EN_RX.push(
  [/^pioggia ([\d.,]+) mm$/, 'rain $1 mm'],
  [/^evapotraspirazione ([\d.,]+) mm$/, 'evapotranspiration $1 mm'],
- [/(?<!,)(^|\s)circa (?=[\d−+-])/g, '$1about '],
+ [/(?<![,:])(^|\s)circa (?=[\d−+-])/g, '$1about '],
 );
 EN_RX.push(
  [/^Inverno (\S+)$/, 'Winter $1'],
@@ -1318,6 +1321,8 @@ EN_RX.push(
  [/(^|\s)da ([\d.,]+) m$/, '$1from $2 m'],
  [/^da ([NSEW]{1,3})$/, 'from $1'],
 );
+EN_RX.push([/ · rischio (.+)$/, (m, a) => ' · risk: ' + a.split(', ').map(x => ({ 'caldo afoso': 'muggy heat', 'freddo intenso': 'severe cold', neve: 'snow', 'piogge abbondanti': 'heavy rain', idrogeologico: 'landslides and floods', nebbia: 'fog', 'ristagno aria': 'air stagnation' })[x] || x).join(', ')]);
+EN_RX.push([/(^|· )(Italia|Europa)(?= ·|$)/g, (m, a, b) => a + (b === 'Italia' ? 'Italy' : 'Europe')]);
 // ---- end EN extension ----
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHR = Object.keys(EN).filter(k => /[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8).sort((a, b) => b.length - a.length);
@@ -2685,12 +2690,15 @@ function reportSheet() {
     <input id="repNote" maxlength="80" placeholder="Nota facoltativa (es. 10 cm in 1 ora)" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);box-sizing:border-box">
     <p class="note" id="repMsg"></p>`);
 }
-async function reportSend(kind) {
-  const msg = $('#repMsg'); msg.textContent = 'Cerco la tua posizione…';
-  const pos = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => ok(null), { timeout: 8000, maximumAge: 3e5 }) : ok(null));
-  const p = pos || [getPlace().lat, getPlace().lon], r2 = v => Math.round(v * 50) / 50;
+async function reportSend(kind, useCity) {
+  const msg = $('#repMsg'); let pos = null;
+  if (!useCity) { msg.textContent = 'Cerco la tua posizione…';
+    pos = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude, p.coords.accuracy]), () => ok(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 6e4 }) : ok(null));
+    if (!pos || pos[2] > 15000) { const c = getPlace();
+      msg.innerHTML = `${pos ? 'La posizione del telefono è troppo imprecisa' : 'Non riesco a leggere la posizione del telefono'}: controlla che la localizzazione sia attiva e consentita per questa app nel browser.<br><button class="btn" style="margin-top:8px" data-repcity="${kind}">Invia comunque su ${c.name}</button>`; return; } }
+  const p = pos || [getPlace().lat, getPlace().lon], r2 = v => Math.round(v * 50) / 50, nc = nearestComune(p[0], p[1], 30);
   try { await supa('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ kind, lat: r2(p[0]), lon: r2(p[1]), note: ($('#repNote').value || '').slice(0, 80) || null }) });
-    store.set('repLast', Date.now()); msg.textContent = `Grazie! Segnalazione inviata${pos ? '' : ' (posizione: ' + getPlace().name + ')'}.`; REP.d = null; setTimeout(() => { closeSheet(); if (page === 'home') fillReports(); }, 1200);
+    store.set('repLast', Date.now()); msg.textContent = `Grazie! Segnalazione inviata${nc ? ' vicino a ' + nc.name : ''}.`; REP.d = null; setTimeout(() => { closeSheet(); if (page === 'home') fillReports(); }, 1800);
   } catch (e) { msg.textContent = 'Invio non riuscito: riprova tra poco.'; }
 }
 const REP = { d: null };
@@ -2701,7 +2709,7 @@ async function fillReports() {
   const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 60 ? `${m} min fa` : `${Math.round(m / 60)} h fa`; };
   el.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Segnalazioni dal territorio</h2><button class="chip" data-repopen>📍 Segnala</button></div>
     <p class="sub">Ultime 6 ore · ${R.length} segnalazioni in Italia</p><div class="mapbox"><canvas id="repCv" style="display:block;width:100%"></canvas></div>
-    ${near.length ? near.slice(0, 5).map(({ r, km }) => `<p class="arow" style="margin:4px 0">${REPK[r.kind][0]} <b>${REPK[r.kind][1]}</b> · ${km < 3 ? 'vicino a te' : Math.round(km) + ' km'} · ${ago(r.created_at)}${r.note ? ` · <i>${String(r.note).replace(/[<>&]/g, '')}</i>` : ''}</p>`).join('') : '<p class="note">Ancora nessuna segnalazione: sii il primo!</p>'}</div>`;
+    ${near.length ? near.slice(0, 5).map(({ r, km }) => `<p class="arow" style="margin:4px 0">${REPK[r.kind][0]} <b>${REPK[r.kind][1]}</b>${(c => c ? ' a ' + c.name : '')(nearestComune(+r.lat, +r.lon, 30))} · ${km < 3 ? 'vicino a ' + p.name : Math.round(km) + ' km da ' + p.name} · ${ago(r.created_at)}${r.note ? ` · <i>${String(r.note).replace(/[<>&]/g, '')}</i>` : ''}</p>`).join('') : '<p class="note">Ancora nessuna segnalazione: sii il primo!</p>'}</div>`;
   const cv = $('#repCv'), [base] = await mapImgs('it'); if (!cv.isConnected) return; const b = GM.regions.it, cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(base, 0, 0, cw, ch);
   x.font = '15px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -3683,6 +3691,7 @@ document.addEventListener('click', e => {
   const wgt = T.closest('[data-wgt]'); if (wgt) { store.set('wg', Object.assign(store.get('wg', {}), { theme: wgt.dataset.wgt })); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (T.id === 'wgCopy') { const ta = $('#wgCode'); ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).catch(() => document.execCommand('copy')).finally(() => { T.textContent = 'Copiato ✓'; setTimeout(() => T.textContent = 'Copia il codice', 1800); }); return; }
   const rp = T.closest('[data-rep]'); if (rp) { reportSend(rp.dataset.rep); return; }
+  const rc = T.closest('[data-repcity]'); if (rc) { reportSend(rc.dataset.repcity, true); return; }
   if (T.closest('[data-repopen]')) { reportSheet(); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
