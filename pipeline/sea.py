@@ -128,7 +128,7 @@ def frames(hr, key, how):
     return out
 
 def run(today):
-    out = {'updated': today.isoformat(), 'layers': {}, 'arrows': [], 'credits': []}
+    out = {'updated': today.isoformat(), 'ver': dt.datetime.utcnow().strftime('%Y%m%d%H%M'), 'layers': {}, 'arrows': [], 'credits': []}
     HV = 'wave_height,wave_direction,wave_period,sea_surface_temperature'
     try:
         pts = sea_points(); log('punti mare', len(pts))
