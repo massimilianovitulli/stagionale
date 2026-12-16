@@ -1,0 +1,19 @@
+comuni IdroGEO 7899 già scaricati 0
+campi ['ar_fr_aa', 'ar_fr_p1', 'ar_fr_p2', 'ar_fr_p3', 'ar_fr_p3p4', 'ar_fr_p4', 'ar_fraa_p', 'ar_frp1_p', 'ar_frp2_p', 'ar_frp3_p', 'ar_frp3p4p', 'ar_frp4_p', 'ar_id_p1', 'ar_id_p2', 'ar_id_p3', 'ar_kmq', 'aridp1_p', 'aridp2_p', 'aridp3_p', 'bbcc_fr_aa', 'bbcc_fr_p1', 'bbcc_fr_p2', 'bbcc_fr_p3', 'bbcc_fr_p4', 'bbcc_id_p1', 'bbcc_id_p2', 'bbcc_id_p3', 'bbccfraa_p', 'bbccfrp1_p', 'bbccfrp2_p', 'bbccfrp34p', 'bbccfrp3_p', 'bbccfrp3p4', 'bbccfrp4_p', 'bbccidp1_p', 'bbccidp2_p', 'bbccidp3_p', 'breadcrumb', 'cod_prov', 'cod_reg', 'cod_rip', 'ed_fr_aa', 'ed_fr_p1', 'ed_fr_p2', 'ed_fr_p3', 'ed_fr_p3p4', 'ed_fr_p4', 'ed_idr_p1', 'ed_idr_p2', 'ed_idr_p3', 'ed_tot', 'ed_tot011', 'edfraa_p', 'edfrp1_p', 'edfrp2_p', 'edfrp3_p', 'edfrp3p4p', 'edfrp4_p', 'edidp1_p', 'edidp2_p', 'edidp3_p', 'extent', 'fam_fr_aa', 'fam_fr_p1', 'fam_fr_p2', 'fam_fr_p3', 'fam_fr_p4', 'fam_idr_p1', 'fam_idr_p2', 'fam_idr_p3', 'fam_tot', 'fam_tot011', 'famfr_p3p4', 'famfraa_p', 'famfrp1_p', 'famfrp2_p', 'famfrp3_p', 'famfrp3p4p', 'famfrp4_p', 'famidp1_p', 'famidp2_p', 'famidp3_p', 'im_fr_aa', 'im_fr_p1', 'im_fr_p2', 'im_fr_p3', 'im_fr_p4', 'im_idr_p1', 'im_idr_p2', 'im_idr_p3', 'im_tot', 'im_tot011', 'imfr_p3p4', 'imfraa_p', 'imfrp1_p', 'imfrp2_p', 'imfrp3_p', 'imfrp3p4p', 'imfrp4_p', 'imidp1_p', 'imidp2_p', 'imidp3_p', 'n_vir', 'n_vir019', 'nome', 'osmid', 'pop_adu', 'pop_adu_p', 'pop_anz', 'pop_anz_p', 'pop_fr_aa', 'pop_fr_p1', 'pop_fr_p2', 'pop_fr_p3', 'pop_fr_p4', 'pop_gio', 'pop_gio_p', 'pop_idr_p1', 'pop_idr_p2', 'pop_idr_p3', 'pop_res011', 'pop_res021', 'popfr_p3p4', 'popfraa_p', 'popfrp1_p', 'popfrp2_p', 'popfrp3_p', 'popfrp3p4p', 'popfrp4_p', 'popidp1_p', 'popidp2_p', 'popidp3_p', 'pro_com', 'uid']
+0 1s
+500 48s
+1000 95s
+1500 142s
+2000 190s
+2500 237s
+3000 284s
+3500 331s
+4000 378s
+4500 425s
+5000 472s
+5500 519s
+6000 566s
+6500 614s
+7000 661s
+7500 708s
+scaricati 7899 errori 0
