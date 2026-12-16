@@ -32,8 +32,8 @@ def field(xs, ys, v):
     if ok.sum() < 10: return None
     xy = np.c_[np.array(xs)[ok] * np.cos(np.radians(45)), np.array(ys)[ok]]; val = np.array(v, float)[ok]
     sub = (slice(None, None, 3), slice(None, None, 3)); q = np.c_[C.LO[sub].ravel() * np.cos(np.radians(45)), C.LA[sub].ravel()]
-    g = griddata(xy, val, q, method='linear'); nn = griddata(xy, val, q, method='nearest'); g = np.where(np.isfinite(g), g, nn).reshape(C.LO[sub].shape)
-    g = ndimage.gaussian_filter(g, 1.0)
+    shp = C.LO[sub].shape; g = griddata(xy, val, q, method='linear').reshape(shp); nn = ndimage.gaussian_filter(griddata(xy, val, q, method='nearest').reshape(shp), 8)
+    g = ndimage.gaussian_filter(np.where(np.isfinite(g), g, nn), 1.0)   # beyond the outer points: nearest value, strongly smoothed (no blocks)
     f = ndimage.zoom(g, (C.NY / g.shape[0], C.NX / g.shape[1]), order=1)[:C.NY, :C.NX].astype(np.float32)
     f = np.maximum(f, 0) if np.nanmin(val) >= 0 else f
     f[C.LAND] = np.nan; return f
