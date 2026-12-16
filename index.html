@@ -145,6 +145,13 @@ ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.
 #fs .fsh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px calc(8px) ;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #eceff3}
 #fs .fsh b{font-size:16px}#fs .fsb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;padding:8px}
 #fs .fsi{flex:none;position:relative}#fs .fsi svg{width:100%;height:auto;display:block}#fs .fsl{padding:6px 14px max(12px,env(safe-area-inset-bottom))}
+html.dark{--bg:#0d131b;--card:#17202c;--ink:#e3e9f1;--mute:#9aa7b8;--line:#2a3544}
+html.dark .card svg:not(.sw){filter:invert(.9) hue-rotate(180deg)}html.dark .disc{background:#2a2414;color:#f1e3bd}
+html.dark .chip,html.dark .seg button,html.dark select,html.dark input{background:#202b39;color:var(--ink);border-color:#334155}html.dark .seg button.on,html.dark .chip.on{background:#e3e9f1;color:#0d131b}
+html.dark .famh{color:var(--ink)}html.dark nav button.on{color:#fff}html.dark .card h2,html.dark .card h3{color:var(--ink)}
+html.dark .ctip,html.dark .maptip{background:#1f2937;color:#e3e9f1}html.dark nav{background:#111a27;border-color:#223}
+body.bgimg{background-size:cover;background-attachment:fixed;background-position:center}body.bgimg .card{background:rgba(255,255,255,.9);backdrop-filter:blur(4px)}
+main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -159,6 +166,7 @@ setTimeout(hideSplash, 7000);</script>
 <header>
   <h1 id="title">Season Weatherz<small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Caricamento…</span></h1>
   <button class="iconbtn" id="scenBtn" aria-label="Scegli gli scenari">Scenari</button>
+  <button class="iconbtn gear" id="gearBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main id="main"></main>
 <nav id="nav"></nav>
@@ -933,6 +941,20 @@ function setupSea() {
     tip.style.display = 'block'; });
 }
 function seaStep(i) { SEA.st.i = i; store.set('sea1', SEA.st); const r = $('#seaRange'); if (r) r.value = i; const L = SEA.d.layers[SEA.st.l], l = $('#seaLab'); if (l) l.textContent = new Date(L.labels[i] + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); drawSea(); }
+// ---------- theme and text size ----------
+const THEME = () => Object.assign({ mode: 'light', accent: '#1b2f4e', bg: '#f5f6f8', img: null }, store.get('theme', {}));
+function applyTheme() {
+  const t = THEME(), r = document.documentElement, b = document.body; r.classList.toggle('dark', t.mode === 'dark');
+  r.style.setProperty('--navy', t.mode === 'custom' ? t.accent : t.mode === 'dark' ? '#111a27' : '#1b2f4e');
+  if (t.mode === 'custom') { r.style.setProperty('--bg', t.bg); } else r.style.removeProperty('--bg');
+  b.style.backgroundImage = t.mode === 'custom' && t.img ? `url(${t.img})` : ''; b.classList.toggle('bgimg', !!(t.mode === 'custom' && t.img));
+  r.style.setProperty('--z', { s: 0.9, m: 1, l: 1.14 }[store.get('fsize', 'm')]);
+  const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = getComputedStyle(r).getPropertyValue('--navy').trim();
+}
+function setTheme(o) { store.set('theme', Object.assign(THEME(), o)); applyTheme(); }
+async function loadBgImage(file) { const im = await createImageBitmap(file), k = Math.min(1, 1080 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  try { setTheme({ img: c.toDataURL('image/jpeg', 0.72) }); } catch (e) { alert('Immagine troppo grande per essere salvata.'); } }
+applyTheme();
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -977,7 +999,7 @@ const PAGES = {
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['neve', 'Neve e nebbie', 'quota neve, nebbie e inversioni'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['impostazioni', 'Impostazioni', 'notifiche, lingua e scenari'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -1007,8 +1029,13 @@ const PAGES = {
   mv() { return mvPage(); },
   impostazioni() {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
-    return back() + `<div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto</label>
+    return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
+      <div class="card"><h2>Tema</h2><div class="seg big">${[['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personalizzato']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
+        ${THEME().mode === 'custom' ? `<div class="form" style="margin-top:10px"><label>Colore della barra in alto<input type="color" id="thAccent" value="${THEME().accent}"></label><label>Colore dello sfondo<input type="color" id="thBg" value="${THEME().bg}"></label>
+          <label>Immagine di sfondo<input type="file" id="thImg" accept="image/*"></label>${THEME().img ? '<button class="chip" id="thImgX">Rimuovi immagine</button>' : ''}</div>
+          <p class="note">Carica un'immagine dal telefono: resta solo su questo dispositivo.</p>` : ''}</div>
+      <div class="card"><h2>Dimensione del testo</h2><div class="seg big">${[['s', 'Piccola'], ['m', 'Media'], ['l', 'Grande']].map(([k, n]) => `<button class="${k === store.get('fsize', 'm') ? 'on' : ''}" data-fsize="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Lingua</h2><div class="seg">${[['it', 'Italiano'], ['en', 'English']].map(([k, n]) => `<button class="${k === LANG ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;
   },
@@ -1631,6 +1658,7 @@ function scenSheet() { openSheet(`<h3>Probabilità degli scenari</h3>${scenChart
   ${SC3.map(z => `<label class="opt" ${z === 'C' && !D.hasC ? 'style="opacity:.5"' : ''}><input type="checkbox" id="s${z}" ${sel[z] && (z !== 'C' || D.hasC) ? 'checked' : ''} ${z === 'C' && !D.hasC ? 'disabled' : ''}> <span class="dot" style="background:${SCOL[z]}"></span> ${z} · ${D.scenarios[z].name}${z === 'C' && !D.hasC ? ' · non presente questa settimana' : ''}<br><small class="note">${D.scenarios[z].desc}</small></label>`).join('')}
   <p class="note">Gli scenari nascono dai 50 membri del modello ECMWF raggruppati in famiglie simili: la probabilità è la quota di membri di ogni famiglia. Con un solo scenario la media coincide con quello scenario.</p>`); }
 $('#scenBtn').onclick = scenSheet;
+$('#gearBtn').onclick = () => { location.hash = 'impostazioni'; };
 $('#sheetBody').addEventListener('change', e => {
   if (['sAuto', 'sA', 'sB', 'sC'].includes(e.target.id)) {
     sel = { auto: $('#sAuto').checked, A: $('#sA').checked, B: $('#sB').checked, C: $('#sC') ? $('#sC').checked : true };
@@ -1708,6 +1736,10 @@ document.addEventListener('click', e => {
   if (T.id === 'copyLink') navigator.clipboard && navigator.clipboard.writeText(CFG.url).then(() => T.textContent = 'Copiato ✓');
   if (T.id === 'doInstall' && deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; closeSheet(); }); }
   if (T.id === 'openScen') { scenSheet(); return; }
+  if (T.closest('[data-back]')) { if (history.length > 1) history.back(); else location.hash = 'home'; return; }
+  const th = T.closest('[data-theme]'); if (th) { setTheme({ mode: th.dataset.theme }); render(); return; }
+  const fsz = T.closest('[data-fsize]'); if (fsz) { store.set('fsize', fsz.dataset.fsize); applyTheme(); render(); return; }
+  if (T.id === 'thImgX') { setTheme({ img: null }); render(); return; }
   const lg = T.closest('[data-lang]'); if (lg) { closeSheet(); if (lg.dataset.lang !== LANG || !store.get('lang', null)) setLang(lg.dataset.lang); return; }
   const tu = T.closest('[data-tut]'); if (tu) { if (tu.dataset.tut === 'end') { store.set('tutorialDone', 1); closeSheet(); setTimeout(maybeInstall, 400); } else tutorial(+tu.dataset.tut); return; }
   if (T.id === 'installLater') { store.set('installDismissed', Date.now()); closeSheet(); }
@@ -1717,6 +1749,9 @@ document.addEventListener('pointermove', e => { const c = e.target.closest('.cha
 document.addEventListener('input', e => {
   if (e.target.id === 'perRange') { stepMap(+e.target.value); return; }
   if (e.target.id === 'rkRange') { rkStep(+e.target.value); return; }
+  if (e.target.id === 'thAccent') { setTheme({ accent: e.target.value }); return; }
+  if (e.target.id === 'thBg') { setTheme({ bg: e.target.value }); return; }
+  if (e.target.id === 'thImg' && e.target.files[0]) { loadBgImage(e.target.files[0]).then(render); return; }
   if (e.target.id === 'seaRange') { seaStep(+e.target.value); return; }
   if (e.target.id === 'indFam') { store.set('indFam', e.target.value); render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'q') suggest(e.target);
