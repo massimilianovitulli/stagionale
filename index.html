@@ -1868,7 +1868,7 @@ const PAGES = {
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['bollettino', 'Bollettino mensile (PDF)', 'la stagione in 5 pagine, da scaricare o condividere'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -1913,6 +1913,11 @@ const PAGES = {
   agricoltura() { return agriPage(); },
   chiedi() { return askPage(); },
   widget() { return widgetPage(); },
+  bollettino() {
+    setTimeout(async () => { const el = $('#bolList'); if (!el) return; const L = await fetch('report/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
+      el.innerHTML = L.length ? L.map((r, i) => `<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px${i ? ';background:var(--card);color:var(--ink);border:1px solid var(--line)' : ''}" href="report/${r.file}" target="_blank" rel="noopener">📄 Bollettino di ${r.month}</a>`).join('') : '<p class="note">Il primo bollettino arriva a breve.</p>'; }, 0);
+    return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>📄 Bollettino mensile</h2><p class="sub">La stagione in 5 pagine: sintesi e scenari, mappe di temperatura e pioggia, indici, rischi per area e quota neve, verifica delle previsioni passate. Esce il 2 di ogni mese.</p><div id="bolList"><p class="note">Caricamento…</p></div></div>`;
+  },
   sci() {
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>⛷ Neve sulle piste</h2><span class="crown">♛ Premium</span></div><p class="sub">Classifica degli impianti italiani per neve prevista</p>
       <div class="seg">${[[0, 4, 'Prossime 4 settimane'], [0, 8, 'Fino a febbraio'], [4, NP(), 'Da gennaio a fine stagione']].map(([a, b, n]) => `<button class="${SK.k0 === a && SK.k1 === b ? 'on' : ''}" data-ski="${a},${b}">${n}</button>`).join('')}</div><div id="skiOut" style="margin-top:8px"><p class="note">Calcolo in corso…</p></div></div>`;
