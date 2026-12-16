@@ -87,14 +87,17 @@ def lombardia():
         if k: sens[str(r['idsensore'])] = (k, r.get('nomestazione', ''), float(r['lat']), float(r['lng']), float(r['quota']) if r.get('quota') else None, r.get('idstazione'))
     log('Lombardia sensori', len(sens))
     if not sens: return
-    cat = get('https://api.us.socrata.com/api/catalog/v1?' + urllib.parse.urlencode({'domains': dom, 'q': 'dati sensori meteo', 'only': 'datasets', 'limit': 30}))
+    q = urllib.parse.urlencode({'q': 'dati sensori meteo', 'only': 'datasets', 'limit': 30})
+    cat = get(f'https://{dom}/api/catalog/v1?{q}', tries=1) or get(f'https://api.eu.socrata.com/api/catalog/v1?domains={dom}&{q}', tries=1)
     ids = []
     if cat:
         res = [x['resource'] for x in json.loads(cat).get('results', [])]
+        log('Lombardia catalogo', [(r['id'], r['name']) for r in res][:8])
         res = [r for r in res if 'sensori meteo' in r['name'].lower() and 'idsensore' in [c.lower() for c in r.get('columns_field_name', [])]]
         res.sort(key=lambda r: r.get('data_updated_at') or r.get('updatedAt') or '', reverse=True)
         for r in res[:4]: log('Lombardia dataset', r['id'], r['name'], r.get('data_updated_at'))
         ids = [r['id'] for r in res[:3]]
+    ids += [i for i in ('647i-nhxk',) if i not in ids]
     loc = NOW.astimezone(dt.timezone(dt.timedelta(hours=1))) - dt.timedelta(hours=3)   # dates are local (CET; in summer the window is just 1 h longer)
     rows = []
     for rid in ids:
