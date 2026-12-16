@@ -392,7 +392,16 @@ def analogues(H, CLUS, nm, D0, NDAY, target, k=10):
     if not sel: return None
     out = np.full((len(sel), len(CLUS), NDAY), np.nan)
     for a, d in enumerate(sel): out[a][idx] = A[:, d:d + NDAY]
+    # summary for the app: the analogue winters and how they went on in Italy and in Europe, week by week
+    it = [i for i in idx if 6 <= CLUS[i][0] <= 19 and 36 <= CLUS[i][1] <= 47.5] or idx
+    ANA_INFO.clear()
+    for (dist, d) in cands[:k]:
+        st = HIST_START + dt.timedelta(days=d); nw = NDAY // 7
+        wk = lambda rows: [None if not np.isfinite(v) else round(float(v), 1) for v in [np.nanmean(rows[:, 7 * w:7 * w + 7]) for w in range(nw)]]
+        ANA_INFO.append({'start': st.isoformat(), 'winter': f'{st.year if st.month >= 7 else st.year - 1}/{str((st.year if st.month >= 7 else st.year - 1) + 1)[2:]}', 'dist': round(dist, 2),
+                         'it': wk(A[[idx.index(i) for i in it], d:d + NDAY]), 'eu': wk(A[:, d:d + NDAY])})
     return out
+ANA_INFO = []
 
 def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None, gem=None, c3s=None):
     rng = np.random.default_rng(int(today.strftime('%Y%m%d')))
@@ -521,6 +530,6 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
         rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
     if not rows: return None
     Image.fromarray(np.vstack(rows), 'L').save(os.path.join(GRID, 'mv_spag.png'))
-    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)),
+    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)), 'ana': list(ANA_INFO) if ANA is not None else [],
             'sources': ['EC46 (51)'] + (['GEM (21)'] if gem is not None else []) + ['SEAS5 (51)'] + [f'{k} ({v[0].shape[1]})' for k, v in ((c3s or {}).get('members') or {}).items()],
             'params': [{'k': k_, 'range': list(r_) if isinstance(r_, tuple) else r_, 'd': d_} for k_, r_, d_ in PERT]}

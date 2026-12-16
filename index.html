@@ -158,6 +158,13 @@ main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .shorts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.shorts button{background:var(--card);border:0;border-radius:12px;padding:10px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,30,50,.06);cursor:pointer}.shorts span{font-size:20px}
 .globe{background:radial-gradient(circle at 50% 30%,#1c3a63,#0a1626 75%);color:#fff}.globe .chip{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}.globe .chip.on{background:#fff;color:#0a1626}
 .hero.mini{padding:12px 14px;cursor:pointer}.hero.mini .hname{font-size:17px}.todaybox .today .mx{color:var(--red)}.todaybox .today .mn{color:var(--blue)}.todaybox .tdesc{color:var(--mute)}.todaybox .tom{background:#f1f5fa}
+.tl{position:relative;margin-left:6px;border-left:2px solid #dde3ea;padding-left:14px}.tli{position:relative;display:flex;gap:8px;align-items:center;padding:6px 0}.tli>i{position:absolute;left:-21px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}.tlic{width:28px;display:flex;justify-content:center}.tlb{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;color:#fff}.tlsep{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 2px}
+.profs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.profs button{border:1px solid #dde3ea;background:var(--card);border-radius:12px;padding:8px 2px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.profs button span{font-size:24px}.profs button.on{border-color:var(--accent,#1f4e79);background:#e8f0f9;box-shadow:inset 0 0 0 1px var(--accent,#1f4e79)}
+.pcard{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eef1f5}.pcard:first-of-type{border-top:0}.pic{font-size:26px;width:34px;text-align:center}
+.alert{display:flex;gap:8px;align-items:center;background:#fff4e5;border:1px solid #f3c98b;border-radius:12px;padding:8px 10px;margin:0 0 10px;color:#3a2a10}.alert .note{color:#6b5530}.aic{font-size:24px}.alset{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.skr{display:flex;gap:10px;padding:7px 0;border-top:1px solid #eef1f5}.skn{width:24px;font-weight:700;color:var(--mute)}.skbar{height:6px;background:#eef1f5;border-radius:3px;margin:4px 0;overflow:hidden}.skbar i{display:block;height:100%}
+.ana{padding:6px 0;border-top:1px solid #eef1f5}.anasp{width:100%;height:46px;display:block}
+html.dark .tl{border-color:#3a4658}html.dark .profs button{border-color:#3a4658}html.dark .profs button.on{background:#1e3350}html.dark .pcard,html.dark .skr,html.dark .ana{border-color:#2c3644}html.dark .skbar{background:#2c3644}
 </style>
 </head>
 <body>
@@ -628,7 +635,7 @@ async function fcst(p) { // Open-Meteo short-range forecast, cached for one hour
   const key = 'fc:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2), c = store.get(key, null);
   if (c && Date.now() - c.t < 36e5) return c.d;
   try { Object.keys(localStorage).filter(k => k.startsWith('fc:')).forEach(k => { const v = store.get(k, null); if (!v || Date.now() - v.t > 864e5) localStorage.removeItem(k); }); } catch (e) {}
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,sunrise,sunset&current=temperature_2m,weather_code&timezone=auto&forecast_days=16`;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,wind_gusts_10m_max,sunrise,sunset&current=temperature_2m,weather_code&timezone=auto&forecast_days=16`;
   const d = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   store.set(key, { t: Date.now(), d }); return d;
 }
@@ -714,7 +721,7 @@ function trendSentence(S) {
     return `<li><b>${g === 0 ? nm : lab(a, b)}</b>: ${tw(t)} (${fmt(t)} °C)${pw(p)}.</li>`; }).join('');
 }
 async function fillHome() {
-  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts();
+  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); alertBanner(); fillProf(p);
   const S = await pointSeries(p.lat, p.lon), tr = $('#hTrend'); if (!tr) return;
   tr.innerHTML = S ? `<ul class="trend">${trendSentence(S)}</ul>` : '<p class="note">Località fuori dall\'area coperta.</p>'; decorate($('#main'));
 }
@@ -787,7 +794,7 @@ function mvPage() {
     + fam('Previsione MV a ' + pl.name, [`<div class="card"><h2>Temperatura media</h2><p class="sub">Scostamento dalla media, periodo per periodo</p>${mvBars(q.t, 3, '°', 1)}</div>`,
       `<div class="card"><h2>Precipitazioni</h2><p class="sub">% rispetto alla media del periodo</p>${mvBars(q.p, 80, '%', 0, true)}</div>`,
       `<div class="card"><h2>Spaghetti del MV Model</h2><p class="sub">I membri reali di EC46 e SEAS5, ricentrati sul MV e perturbati con i parametri del modello</p><div id="mvSpag"><p class="note">Caricamento…</p></div></div>`])
-    + wiCard(pl) + `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappa del MV Model</h2><button class="chip" data-mvmap="v">Apri ›</button></div><p class="sub">Temperatura e precipitazioni su tutta l'Europa, con sfumature continue e animazione dei periodi</p>
+    + wiCard(pl) + anaCard() + `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappa del MV Model</h2><button class="chip" data-mvmap="v">Apri ›</button></div><p class="sub">Temperatura e precipitazioni su tutta l'Europa, con sfumature continue e animazione dei periodi</p>
       <div class="row" style="gap:6px"><button class="chip" data-mvmap="v">♛ Temperatura</button><button class="chip" data-mvmap="w">♛ Pioggia</button></div></div>
     <div class="card"><h2>MV contro gli altri modelli</h2><p class="sub">Temperatura media (°C rispetto alla media)</p>${tbl('t', 1, '°')}<p class="sub" style="margin-top:10px">Precipitazioni (% rispetto alla media)</p>${tbl('p', 0, '%')}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Prestazioni dei modelli</h2><span class="crown">♛ Premium</span></div>${perf}</div>
@@ -1204,7 +1211,7 @@ function globeCard() {
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
-const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['✔', 'Verifica'], preferiti: ['★', 'Preferiti'] };
+const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['✔', 'Verifica'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'] };
 function countUse(k) { const u = store.get('use', {}); u[k] = (u[k] || 0) + 1; store.set('use', u); }
 function homeShortcuts() { const el = $('#hShort'); if (!el) return; const u = store.get('use', {}), ks = Object.keys(SHORT).sort((a, b) => (u[b] || 0) - (u[a] || 0)).slice(0, 6);
   el.innerHTML = `<div class="shorts">${ks.map(k => `<button data-short="${k}"><span>${SHORT[k][0]}</span>${SHORT[k][1]}</button>`).join('')}</div>`; }
@@ -1241,11 +1248,120 @@ async function wiMap() {
     const g = x.createRadialGradient(px, py, 0, px, py, rad), c = hexOrRgb(divColor(v, 3)); g.addColorStop(0, `rgba(${c.join(',')},.85)`); g.addColorStop(1, `rgba(${c.join(',')},0)`); x.fillStyle = g; x.beginPath(); x.arc(px, py, rad, 0, 7); x.fill(); });
 }
 const WIPRE = { ssw: { Vortice: -30, 'NAM – modo anulare a 100': -2.5, AO: -2.5, NAO: -1.5 }, naoneg: { NAO: -2.5, AO: -1.5 }, zonal: { NAO: 2, AO: 2, Vortice: 15, Circolazione: 1.5 } };
+// ================= Vertical timeline for the city =================
+async function fillTimeline(p) {
+  const el = $('#tLine'); if (!el) return; const it = [];
+  try { const d = (await fcst(p)).daily, n = Math.min(14, d.time.length), ts = d.temperature_2m_max.slice(0, n), mean = ts.reduce((a, b) => a + b, 0) / n;
+    it.push({ d: d.time[0], ic: wIcon(d.weather_code[0], 26), t: 'Oggi', x: `${WMO(d.weather_code[0])[0]}, massima ${deg(d.temperature_2m_max[0])}, minima ${deg(d.temperature_2m_min[0])}`, c: '#3b78c3' });
+    let hot = 1, cold = 1; ts.forEach((v, i) => { if (i && v > ts[hot]) hot = i; if (i && v < ts[cold]) cold = i; });
+    for (let i = 1; i < n; i++) { const sn = d.snowfall_sum[i] || 0, pr = d.precipitation_sum[i] || 0, mn = d.temperature_2m_min[i], ev = [];
+      if (sn >= 1) ev.push([`neve, circa ${Math.round(sn)} cm`, '#7aa7e6']); else if (pr >= 15) ev.push([`pioggia forte, ${Math.round(pr)} mm`, '#1f5fa8']); else if (pr >= 5 && (d.precipitation_probability_max || [])[i] >= 60) ev.push([`pioggia, ${Math.round(pr)} mm`, '#3b78c3']);
+      if (mn <= -3) ev.push([`gelata, minima ${deg(mn)}`, '#5b4b8a']);
+      if (i === hot && ts[hot] - mean > 2.5) ev.push([`giorno più mite, ${deg(ts[hot])}`, '#d4572f']); if (i === cold && mean - ts[cold] > 2.5) ev.push([`giorno più freddo, ${deg(ts[cold])}`, '#2a6db0']);
+      if (ev.length) it.push({ d: d.time[i], ic: wIcon(d.weather_code[i], 22), t: `${dayName(d.time[i])} ${+d.time[i].slice(8)}`, x: ev.map(e => e[0]).join(' · '), c: ev[0][1] }); }
+  } catch (e) {}
+  const S = await pointSeries(p.lat, p.lon); if (!el.isConnected) return;
+  if (S) { const t0 = Date.now() + 14 * 864e5; S.lat = p.lat; S.lon = p.lon; const R = placeRisks(S, p.elev, await suscOf(p), await heatData());
+    for (let k = 0; k < NP(); k++) { const start = new Date(D.d0 + 'T12:00:00').getTime() + D.edges[k] * 864e5; if (start < t0) continue;
+      const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = q => on.reduce((t, z) => t + w[z] * q[z][k], 0) / tw;
+      const ta = (m(S.tmax) + m(S.tmin)) / 2, pa = m(S.prec), rk = RISKS.filter(([q]) => R[k][q] >= 2).map(([, nm]) => nm.toLowerCase());
+      const tx = Math.abs(ta) < 0.6 ? 'temperature nella norma' : ta > 0 ? `più mite del normale (${fmt(ta)} °C)` : `più freddo del normale (${fmt(ta)} °C)`;
+      it.push({ k, t: D.periods[k], ic: `<span class="tlb" style="background:${divColor(ta, 3)}">${ta > 0.6 ? '▲' : ta < -0.6 ? '▼' : '•'}</span>`, x: tx + (pa > 15 ? ', più piovoso' : pa < -15 ? ', più secco' : '') + (rk.length ? ` · rischio ${rk.join(', ')}` : ''), c: divColor(ta, 3), far: true }); } }
+  el.innerHTML = it.length ? `<div class="tl">${it.map((e, i) => `${e.far && !(it[i - 1] || {}).far ? '<div class="tlsep">Più avanti · tendenza stagionale</div>' : ''}<div class="tli"><i style="background:${e.c}"></i><div class="tlic">${e.ic}</div><div><b>${e.t}</b><div class="note" style="margin:0">${e.x}</div></div></div>`).join('')}</div>
+    <p class="note">Nei prossimi 14 giorni compaiono solo i giorni con qualcosa di notevole; poi la tendenza settimana per settimana.</p>` : '<p class="note">Non disponibile al momento.</p>';
+}
+// ================= Weather profiles =================
+const PROF = { sci: ['⛷', 'Sciatore'], surf: ['🏄', 'Surfista'], pesca: ['🎣', 'Pescatore'], agri: ['🚜', 'Agricoltore'], pend: ['🚗', 'Pendolare'], alle: ['🤧', 'Allergico'] };
+const myProf = () => store.get('profiles', []);
+function profCard() {
+  const P = myProf();
+  if (!P.length) return store.get('profAsk', true) ? `<div class="card"><h2>Che tipo di utente sei?</h2><p class="sub">Scegli uno o più profili: la Home ti mostrerà le informazioni che ti servono</p><div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button data-prof="${k}"><span>${i}</span>${n}</button>`).join('')}</div><button class="chip" data-profno style="margin-top:8px">Non ora</button></div>` : '';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Per te</h2><button class="chip" data-go="impostazioni">Profili ›</button></div>${P.map(k => `<div class="pcard" id="pc_${k}"><span class="pic">${PROF[k][0]}</span><div><b>${PROF[k][1]}</b><div class="note" style="margin:0">…</div></div></div>`).join('')}</div>`;
+}
+function nearestCoast(C, p) { let b = null, bd = 1e9; C.comuni.forEach(c => { const d = Math.hypot((c[2] - p.lon) * Math.cos(p.lat * Math.PI / 180), c[3] - p.lat); if (d < bd) { bd = d; b = c; } }); return [b, bd * 111]; }
+async function fillProf(p) {
+  const P = myProf(); if (!P.length) return; const set = (k, h) => { const e = $('#pc_' + k + ' .note'); if (e) e.innerHTML = h; };
+  let d = null; try { d = (await fcst(p)).daily; } catch (e) {}
+  if (P.includes('surf') || P.includes('pesca')) { const C = await beachData(); if (C) { const [c, km] = nearestCoast(C, p), tl = i => `${dayName(C.times[i].slice(0, 10))} ${C.times[i].slice(11, 13)}h`;
+    const H = c[4], best = H.indexOf(Math.max(...H)), calm = H.map((h, i) => h < 0.5 ? i : -1).filter(i => i >= 0 && i > 0);
+    set('surf', `${c[0]}${km > 25 ? ` (${Math.round(km)} km)` : ''}: onda massima <b>${H[best].toFixed(1).replace(".", ",")} m</b> ${tl(best)}, periodo ${c[6][best]} s${H[best] >= 1 ? ' · <b style="color:var(--green)">giornata buona</b>' : ' · mare poco formato'} <button class="chip" data-short="mare">Onde ›</button>`);
+    set('pesca', `${c[0]}: ${calm.length ? `mare calmo (sotto mezzo metro) ${[...new Set(calm.map(i => dayName(C.times[i].slice(0, 10))))].join(', ')}` : 'mare mosso nei prossimi tre giorni'} · ora ${H[0].toFixed(1).replace(".", ",")} m`); } }
+  if (d) { const n = 14, fr = d.temperature_2m_min.slice(1, n).filter(v => v <= 0).length, pr = d.precipitation_sum.slice(0, n).reduce((a, b) => a + (b || 0), 0);
+    set('agri', `Prossime 2 settimane: ${fr ? `<b>${fr} notti di gelo</b>` : 'nessuna gelata'} · pioggia totale ${Math.round(pr)} mm${pr < 10 ? ' (secco)' : ''}`);
+    const tm = d.temperature_2m_min[1], sn = d.snowfall_sum[1] || 0, pp = d.precipitation_sum[1] || 0, wx = d.weather_code[1], w = [];
+    if (sn > 0.3) w.push('<b>neve sulle strade</b>'); else if (tm <= 1 && pp > 0.2) w.push('<b>rischio ghiaccio</b>'); else if (tm <= 0) w.push('possibili brinate e ghiaccio al mattino');
+    if (wx === 45 || wx === 48) w.push('<b>nebbia</b> al mattino'); if (pp >= 10) w.push('pioggia forte'); if ((d.wind_gusts_10m_max || [])[1] >= 60) w.push('raffiche forti');
+    set('pend', `Domani mattina: ${w.length ? w.join(', ') : 'nessun problema previsto per strade'} · minima ${deg(tm)}`);
+    set('sci', 'Classifica degli impianti con più e meno neve nelle prossime settimane <button class="chip" data-go="sci">Apri ›</button>'); }
+  if (P.includes('alle')) try { const a = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=3&timezone=auto`).then(r => r.json());
+    const NM = { alder: 'ontano', birch: 'betulla', grass: 'graminacee', mugwort: 'artemisia', olive: 'olivo', ragweed: 'ambrosia' }, out = Object.keys(NM).map(k => [NM[k], Math.max(0, ...(a.hourly[k + '_pollen'] || []).slice(0, 24).filter(v => v != null))]).filter(x => x[1] >= 1).sort((x, y) => y[1] - x[1]);
+    set('alle', out.length ? `Pollini oggi: ${out.map(([n, v]) => `${n} <b>${v >= 50 ? 'alto' : v >= 10 ? 'medio' : 'basso'}</b>`).join(' · ')}` : 'Pollini oggi: assenti o molto bassi (stagione invernale)');
+  } catch (e) { set('alle', 'Dati sui pollini non disponibili al momento.'); }
+}
+// ================= Custom alerts with a learned threshold =================
+const ALD = { gelo: ['🥶', 'Gelo', 'minima sotto', '°C', -2, -1, d => d.temperature_2m_min, (v, th) => v <= th], neve: ['❄', 'Neve', 'neve oltre', 'cm', 2, 2, d => d.snowfall_sum, (v, th) => v >= th],
+  pioggia: ['🌧', 'Pioggia forte', 'pioggia oltre', 'mm', 20, 5, d => d.precipitation_sum, (v, th) => v >= th], vento: ['💨', 'Vento', 'raffiche oltre', 'km/h', 60, 10, d => d.wind_gusts_10m_max, (v, th) => v >= th],
+  caldo: ['🥵', 'Caldo', 'massima oltre', '°C', 33, 1, d => d.temperature_2m_max, (v, th) => v >= th] };
+const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(([k, a]) => [k, { on: k !== 'caldo', th: a[4], up: 0, down: 0 }])));
+async function alertBanner() {
+  const el = $('#hAlert'); if (!el) return; const A = AL(), pls = [getPlace(), ...favs().slice(0, 3)], hits = [], seen = store.get('alSeen', {});
+  for (const p of pls) { let d; try { d = (await fcst(p)).daily; } catch (e) { continue; }
+    Object.entries(ALD).forEach(([k, a]) => { if (!A[k].on) return; const v = a[6](d) || []; for (let i = 0; i < 3; i++) if (v[i] != null && a[7](v[i], A[k].th)) { hits.push({ k, p: p.name, i, v: v[i], day: d.time[i] }); break; } }); }
+  if (!el.isConnected) return;
+  const sh = hits.filter(h => !seen[h.k + h.p + h.day]).slice(0, 3);
+  el.innerHTML = sh.map(h => { const a = ALD[h.k]; return `<div class="alert"><span class="aic">${a[0]}</span><div style="flex:1"><b>${a[1]} a ${h.p}</b><div class="note" style="margin:0">${h.i === 0 ? 'oggi' : h.i === 1 ? 'domani' : dayName(h.day)}: ${a[2]} ${a[4] < 0 ? '' : ''}${Math.round(h.v)} ${a[3]} (tua soglia ${A[h.k].th} ${a[3]})</div></div><button class="chip" data-alfb="up|${h.k}|${h.k + h.p + h.day}" title="Utile">👍</button><button class="chip" data-alfb="down|${h.k}|${h.k + h.p + h.day}" title="Non mi serve">👎</button></div>`; }).join('');
+  if (sh.length && store.get('notify', false) && 'Notification' in window && Notification.permission === 'granted') { const nt = store.get('alNotified', {});
+    sh.filter(h => !nt[h.k + h.p + h.day]).forEach(h => { nt[h.k + h.p + h.day] = 1; navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification(`${ALD[h.k][1]} a ${h.p}`, { body: `${ALD[h.k][2]} ${Math.round(h.v)} ${ALD[h.k][3]}`, icon: 'icon-192.png' })).catch(() => {}); }); store.set('alNotified', nt); }
+}
+function alertFeedback(kind, k, id) { // 👎 makes the threshold stricter; repeated 👍 relax it a little
+  const A = AL(), a = ALD[k], s = a[4] < 0 || k === 'gelo' ? -1 : 1, seen = store.get('alSeen', {});
+  if (kind === 'down') { A[k].th = +(A[k].th + s * a[5]).toFixed(1); A[k].down++; } else { A[k].up++; if (A[k].up % 3 === 0) A[k].th = +(A[k].th - s * a[5] / 2).toFixed(1); }
+  seen[id] = 1; store.set('alSeen', seen); store.set('alerts', A); alertBanner();
+}
+function alertSettings() { const A = AL();
+  return `<div class="card"><h2>Avvisi su misura</h2><p class="sub">Per la tua città e i primi preferiti, nei prossimi 3 giorni. Con 👍/👎 sugli avvisi la soglia si adatta da sola.</p>${Object.entries(ALD).map(([k, a]) => `<label class="opt alset"><input type="checkbox" data-alon="${k}" ${A[k].on ? 'checked' : ''}> ${a[0]} ${a[1]} <span class="note" style="margin:0 0 0 auto">${a[2]} <input type="number" step="${a[5] / 2}" value="${A[k].th}" data-alth="${k}" style="width:64px"> ${a[3]}</span></label>`).join('')}</div>`; }
+function profSettings() { const P = myProf();
+  return `<div class="card"><h2>Il tuo profilo meteo</h2><p class="sub">La Home mostra una scheda per ogni profilo scelto</p><div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-prof="${k}"><span>${i}</span>${n}</button>`).join('')}</div></div>`; }
+// ================= Premium: ski resorts ranking =================
+const SKI = [['Cervinia', 'AO', 7.63, 45.93, 2050, 3480], ['Courmayeur', 'AO', 6.97, 45.79, 1224, 2755], ['La Thuile', 'AO', 6.95, 45.71, 1441, 2641], ['Pila', 'AO', 7.31, 45.73, 1790, 2750], ['Champoluc', 'AO', 7.73, 45.83, 1568, 3275], ['Gressoney', 'AO', 7.82, 45.78, 1637, 2971],
+  ['Sestriere', 'TO', 6.88, 44.96, 2035, 2823], ['Bardonecchia', 'TO', 6.70, 45.08, 1312, 2694], ['Limone Piemonte', 'CN', 7.58, 44.20, 1010, 2050], ['Prato Nevoso', 'CN', 7.78, 44.25, 1500, 1950], ['Macugnaga', 'VB', 7.97, 45.97, 1327, 2868],
+  ['Madesimo', 'SO', 9.36, 46.44, 1550, 2884], ['Livigno', 'SO', 10.14, 46.54, 1816, 2798], ['Bormio', 'SO', 10.37, 46.47, 1225, 3012], ['Santa Caterina Valfurva', 'SO', 10.49, 46.41, 1738, 2725], ['Aprica', 'SO', 10.15, 46.15, 1181, 2300], ['Chiesa in Valmalenco', 'SO', 9.85, 46.27, 1600, 2336], ['Foppolo', 'BG', 9.76, 46.04, 1515, 2200],
+  ['Ponte di Legno-Tonale', 'BS', 10.51, 46.26, 1121, 3016], ['Madonna di Campiglio', 'TN', 10.83, 46.23, 1550, 2504], ['Folgarida-Marilleva', 'TN', 10.87, 46.30, 1300, 2180], ['Pinzolo', 'TN', 10.76, 46.16, 800, 2100], ['Andalo-Paganella', 'TN', 11.00, 46.17, 1040, 2125], ['Folgaria', 'TN', 11.17, 45.92, 1168, 2007], ['Monte Bondone', 'TN', 11.05, 46.03, 1300, 2090],
+  ['Canazei-Val di Fassa', 'TN', 11.77, 46.48, 1450, 2950], ['San Martino di Castrozza', 'TN', 11.80, 46.26, 1404, 2357], ['Obereggen', 'BZ', 11.53, 46.38, 1550, 2500], ['Val Gardena', 'BZ', 11.73, 46.56, 1236, 2518], ['Alta Badia', 'BZ', 11.88, 46.57, 1324, 2778], ['Plan de Corones', 'BZ', 11.96, 46.74, 935, 2275],
+  ['Val Senales', 'BZ', 10.86, 46.68, 2011, 3212], ['Solda', 'BZ', 10.59, 46.51, 1906, 3250], ['Merano 2000', 'BZ', 11.24, 46.68, 1660, 2300], ['Arabba-Marmolada', 'BL', 11.87, 46.50, 1602, 3265], ['Cortina d\'Ampezzo', 'BL', 12.14, 46.54, 1224, 2930], ['Asiago', 'VI', 11.51, 45.87, 1000, 1400],
+  ['Sappada', 'UD', 12.69, 46.57, 1250, 2000], ['Zoncolan', 'UD', 12.92, 46.50, 1100, 1750], ['Tarvisio', 'UD', 13.58, 46.50, 750, 1750], ['Sella Nevea', 'UD', 13.48, 46.38, 1140, 2000], ['Piancavallo', 'PN', 12.52, 46.10, 1267, 1830],
+  ['Abetone', 'PT', 10.66, 44.14, 1388, 1940], ['Cimone', 'MO', 10.70, 44.19, 1350, 2165], ['Corno alle Scale', 'BO', 10.84, 44.12, 1350, 1945], ['Cerreto Laghi', 'RE', 10.24, 44.28, 1340, 1859], ['Monte Amiata', 'GR', 11.62, 42.89, 1300, 1738],
+  ['Terminillo', 'RI', 12.99, 42.47, 1500, 2108], ['Campo Imperatore', 'AQ', 13.56, 42.44, 1125, 2140], ['Ovindoli', 'AQ', 13.53, 42.13, 1440, 2220], ['Roccaraso', 'AQ', 14.08, 41.84, 1350, 2140], ['Campitello Matese', 'CB', 14.40, 41.46, 1450, 1850],
+  ['Lorica', 'CS', 16.52, 39.25, 1300, 1880], ['Camigliatello', 'CS', 16.43, 39.35, 1300, 1700], ['Etna Sud', 'CT', 15.00, 37.70, 1900, 2500]];
+const SK = { k0: 0, k1: 8, r: null };
+async function skiRank() {
+  const out = []; for (const [nm, pv, lo, la, base, top] of SKI) { const S = await pointSeries(la, lo); if (!S) continue; let sn = 0, cl = 0, cov = 0, n = 0;
+    for (let k = SK.k0; k < Math.min(SK.k1, NP()); k++) { const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = q => on.reduce((t, z) => t + w[z] * q[z][k], 0) / tw;
+      sn += m(S.snow); cl += S.snowClim[k]; const sl = m(S.snowlevel); cov += Math.max(0, Math.min(1, (top - sl) / (top - base))); n++; }
+    const rel = cl > 1 ? sn / cl : sn > 1 ? 1.5 : 1, score = 0.6 * Math.min(2, rel) + 0.8 * cov / n;
+    out.push({ nm, pv, base, top, sn, cl, rel, cov: cov / n, score }); }
+  return out.sort((a, b) => b.score - a.score);
+}
+async function fillSki() {
+  const el = $('#skiOut'); if (!el) return; const R = await skiRank(); if (!el.isConnected) return;
+  const row = (r, i) => `<div class="skr"><span class="skn">${i + 1}</span><div style="flex:1"><b>${r.nm}</b> <span class="note">${r.pv} · ${r.base}–${r.top} m</span><div class="skbar"><i style="width:${Math.min(100, r.rel * 50)}%;background:${r.rel >= 1.1 ? '#3b78c3' : r.rel >= 0.85 ? '#8fb3dc' : '#d9a441'}"></i></div>
+    <div class="note" style="margin:0">neve fresca ${Math.round(r.sn)} cm (media ${Math.round(r.cl)} cm, ${r.rel >= 1 ? '+' : ''}${Math.round((r.rel - 1) * 100)}%) · piste sopra la quota neve ${Math.round(r.cov * 100)}%</div></div></div>`;
+  el.innerHTML = `<h3>❄ Chi avrà più neve</h3>${R.slice(0, 10).map(row).join('')}<h3 style="margin-top:14px">🟫 Chi soffrirà la carenza di neve</h3>${R.slice(-10).reverse().map((r, i) => row(r, R.length - 1 - i)).join('')}
+    <p class="note">Punteggio: neve fresca prevista rispetto alla media 1991–2020 nella cella dell'impianto e quota neve rispetto a partenza e arrivo degli impianti. Non considera l'innevamento programmato.</p>`;
+}
+// ================= Analogue winters =================
+function anaCard() {
+  const A = MVD && MVD.spag && MVD.spag.ana; if (!A || !A.length) return `<div class="card"><h2>Inverni simili del passato</h2><p class="note">Gli inverni analoghi compaiono quando l'archivio storico 1995–2025 è completo (si scarica un po' a ogni aggiornamento).</p></div>`;
+  const W = 300, H = 46, sp = v => { const n = v.length, y = x => H / 2 - Math.max(-3, Math.min(3, x || 0)) / 3 * (H / 2 - 4); return `<svg viewBox="0 0 ${W} ${H}" class="anasp"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#ccd4de"/>${v.map((x, i) => x == null ? '' : `<rect x="${i * W / n + 1}" y="${Math.min(y(x), H / 2)}" width="${W / n - 2}" height="${Math.abs(y(x) - H / 2)}" fill="${divColor(x, 3)}"/>`).join('')}</svg>`; };
+  return `<div class="card"><h2>Inverni simili del passato</h2><p class="sub">Gli inverni 1995–2025 che sono partiti come la previsione di oggi, e come sono andati avanti in Italia</p>
+    ${A.slice(0, 6).map(a => `<div class="ana"><div class="row" style="justify-content:space-between"><b>Inverno ${a.winter}</b><span class="note">dal ${new Date(a.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })} · somiglianza ${Math.round(100 / (1 + a.dist))}%</span></div>${sp(a.it)}</div>`).join('')}
+    <p class="note">Barre: temperatura settimana per settimana rispetto alla media (rosso più mite, blu più freddo). Gli analoghi entrano anche negli spaghetti del MV Model.</p></div>`;
+}
 const PAGES = {
   home() {
     const pl = getPlace();
     return globeCard() + `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
-    <div id="hShort"></div>
+    <div id="hAlert"></div><div id="hShort"></div>${profCard()}
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Tendenza in breve</h2><button class="chip" data-go="citta">Grafici ›</button></div><div id="hTrend"><p class="note">Caricamento…</p></div></div>
     <div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>Tendenza MV Model</h2><span class="crown">♛ Premium</span></div><p class="sub">Il nostro modello a scenario unico, settimana per settimana</p>${mvStrip(pl)}<button class="chip" data-go="mv" style="margin-top:8px">Apri MV Model ›</button></div>
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
@@ -1261,6 +1377,7 @@ const PAGES = {
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       <div class="card"><h2>Oggi e domani</h2><div id="hToday" class="todaybox"><p class="note">Caricamento…</p></div></div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><p class="note">Caricamento…</p></div></div>
+      <div class="card"><h2>Linea del tempo</h2><div id="tLine"><p class="note">Caricamento…</p></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Prossime settimane · media pesata degli scenari</p><div id="hRisk"><p class="note">Caricamento…</p></div></div>
       <div id="placeFull"><div class="card"><p class="note">Caricamento…</p></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div><p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div></div>`;
@@ -1318,6 +1435,7 @@ const PAGES = {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
+      ${profSettings()}${alertSettings()}
       <div class="card"><h2>Tema</h2><div class="seg big">${[['auto', '✨ Automatico'], ['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personale']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
         ${THEME().mode === 'custom' ? `<div class="form" style="margin-top:10px"><label>Colore della barra in alto<input type="color" id="thAccent" value="${THEME().accent}"></label><label>Colore dello sfondo<input type="color" id="thBg" value="${THEME().bg}"></label>
           <label>Immagine di sfondo<input type="file" id="thImg" accept="image/*"></label>${THEME().img ? '<button class="chip" id="thImgX">Rimuovi immagine</button>' : ''}</div>
@@ -1325,6 +1443,10 @@ const PAGES = {
       <div class="card"><h2>Dimensione del testo</h2><div class="seg big">${[['s', 'Piccola'], ['m', 'Media'], ['l', 'Grande']].map(([k, n]) => `<button class="${k === store.get('fsize', 'm') ? 'on' : ''}" data-fsize="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Lingua</h2><div class="seg">${[['it', 'Italiano'], ['en', 'English']].map(([k, n]) => `<button class="${k === LANG ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;
+  },
+  sci() {
+    return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>⛷ Neve sulle piste</h2><span class="crown">♛ Premium</span></div><p class="sub">Classifica degli impianti italiani per neve prevista</p>
+      <div class="seg">${[[0, 4, 'Prossime 4 settimane'], [0, 8, 'Fino a febbraio'], [4, NP(), 'Da gennaio a fine stagione']].map(([a, b, n]) => `<button class="${SK.k0 === a && SK.k1 === b ? 'on' : ''}" data-ski="${a},${b}">${n}</button>`).join('')}</div><div id="skiOut" style="margin-top:8px"><p class="note">Calcolo in corso…</p></div></div>`;
   },
   segnala() {
     return back() + `<div class="card"><h2>Segnala un problema</h2><p>Hai trovato un errore o hai un'idea? Scrivici: si apre un modulo dove puoi descrivere il problema, anche con uno screenshot.</p>
@@ -1977,8 +2099,9 @@ function render() {
   if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'prem') drawPrem(); else if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') setupBeach(); else setupSea(); } else setupMap(); }
   if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }
   if (page === 'home') fillHome();
+  if (page === 'sci') fillSki();
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
-  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); }
+  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
   if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
@@ -1999,6 +2122,10 @@ document.addEventListener('click', e => {
   if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k] || CONT[RK.st.k].note; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
   const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
+  const prb = T.closest('[data-prof]'); if (prb) { const P = myProf(), k = prb.dataset.prof; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (T.closest('[data-profno]')) { store.set('profAsk', false); T.closest('.card').remove(); return; }
+  const afb = T.closest('[data-alfb]'); if (afb) { const [kd, k, id] = afb.dataset.alfb.split('|'); alertFeedback(kd, k, id); return; }
+  const skb = T.closest('[data-ski]'); if (skb) { [SK.k0, SK.k1] = skb.dataset.ski.split(',').map(Number); render(); return; }
   if (T.closest('[data-wireset]')) { WI.v = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const wip = T.closest('[data-wipreset]'); if (wip) { WI.v = Object.fromEntries(MVD.pred.map(p => [p.k, p.today])); Object.entries(WIPRE[wip.dataset.wipreset]).forEach(([k, v]) => { if (k in WI.v) WI.v[k] = v; }); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const glb = T.closest('[data-gl]'); if (glb) { GL.layers[glb.dataset.gl] = !GL.layers[glb.dataset.gl]; glb.classList.toggle('on'); return; }
@@ -2055,6 +2182,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'thBg') { setTheme({ bg: e.target.value }); return; }
   if (e.target.id === 'thImg' && e.target.files[0]) { loadBgImage(e.target.files[0]).then(render); return; }
   if (e.target.id === 'seaRange') { seaStep(+e.target.value); return; }
+  const alo = e.target.dataset && (e.target.dataset.alon || e.target.dataset.alth); if (alo) { const A = AL(); if (e.target.dataset.alon) A[alo].on = e.target.checked; else A[alo].th = +e.target.value; store.set('alerts', A); return; }
   const wi = e.target.dataset && e.target.dataset.wi; if (wi) { WI.v[wi] = +e.target.value; const b = $('#wiv_' + wi.replace(/\W/g, '')); if (b) b.textContent = fmt(+e.target.value, 1); clearTimeout(WI.t); WI.t = setTimeout(() => { const pls = mvPlaces(); wiFill(pls[Math.min(store.get('mvPl', 0), pls.length - 1)]); }, 120); return; }
   if (e.target.id === 'pmRange') { premStep(+e.target.value); return; }
   if (e.target.id === 'beachRange') { beachStep(+e.target.value); return; }
