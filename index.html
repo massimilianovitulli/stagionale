@@ -2413,10 +2413,10 @@ async function fillProf(p) {
   if (P.includes('meteo')) { const I = n => D.indices.find(o => o.n.startsWith(n)), f = (o, d = 1) => o && o.today != null ? fmt(o.today, d) : '–', nao = I('NAO'), vp = I('Vortice'), ni = I('El Niño');
     set('meteo', `NAO ${f(nao)} · vortice polare ${f(vp, 0)} m/s · Niño 3.4 ${f(ni)} °C <button class="chip" data-go="indici">Indici ›</button> <button class="chip" data-go="adesso">Adesso ›</button>`); }
   let d = null; try { d = (await fcst(p)).daily; } catch (e) {}
-  if (P.includes('surf') || P.includes('pesca')) { const C = await beachData(); if (C) { const [c, km] = nearestCoast(C, p), tl = i => `${dayName(C.times[i].slice(0, 10))} ${C.times[i].slice(11, 13)}h`;
-    const H = c[4], best = H.indexOf(Math.max(...H)), calm = H.map((h, i) => h < 0.5 ? i : -1).filter(i => i >= 0 && i > 0);
+  if (P.includes('surf') || P.includes('pesca')) try { const C = await beachData(); if (C) { const [c, km] = nearestCoast(C, p), tl = i => `${dayName(C.times[i].slice(0, 10))} ${C.times[i].slice(11, 13)}h`;
+    const H = c[4].map(v => v == null ? -1 : v), best = H.indexOf(Math.max(...H)), calm = H.map((h, i) => h >= 0 && h < 0.5 ? i : -1).filter(i => i >= 0 && i > 0);
     set('surf', `${c[0]}${km > 25 ? ` (${Math.round(km)} km)` : ''}: onda massima <b>${H[best].toFixed(1).replace(".", ",")} m</b> ${tl(best)}, periodo ${c[6][best]} s${H[best] >= 1 ? ' · <b style="color:var(--green)">giornata buona</b>' : ' · mare poco formato'} <button class="chip" data-short="mare">Onde ›</button>`);
-    set('pesca', `${c[0]}: ${calm.length ? `mare calmo (sotto mezzo metro) ${[...new Set(calm.map(i => dayName(C.times[i].slice(0, 10))))].join(', ')}` : 'mare mosso nei prossimi tre giorni'} · ora ${H[0].toFixed(1).replace(".", ",")} m`); } }
+    set('pesca', `${c[0]}: ${calm.length ? `mare calmo (sotto mezzo metro) ${[...new Set(calm.map(i => dayName(C.times[i].slice(0, 10))))].join(', ')}` : 'mare mosso nei prossimi tre giorni'} · ora ${H[0] >= 0 ? H[0].toFixed(1).replace(".", ",") + " m" : "—"}`); } } catch (e) {}
   if (d) { const n = 14, fr = d.temperature_2m_min.slice(1, n).filter(v => v <= 0).length, pr = d.precipitation_sum.slice(0, n).reduce((a, b) => a + (b || 0), 0);
     set('agri', `Prossime 2 settimane: ${fr ? `<b>${fr} notti di gelo</b>` : 'nessuna gelata'} · pioggia totale ${Math.round(pr)} mm${pr < 10 ? ' (secco)' : ''} <button class="chip" data-go="agricoltura">Agricoltura ›</button>`);
     const tm = d.temperature_2m_min[1], sn = d.snowfall_sum[1] || 0, pp = d.precipitation_sum[1] || 0, wx = d.weather_code[1], w = [];
