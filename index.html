@@ -176,6 +176,16 @@ let D = null;
 let LANG = store.get('lang', null) || 'it';
 let LOC = LANG === 'en' ? 'en-GB' : 'it-IT';
 const EN = {
+ "Meteo": "Weather",
+ "⚠ Rischi": "⚠ Risks",
+ "🌊 Mare": "🌊 Sea",
+ "Temperatura del mare": "Sea temperature",
+ "Anomalia del mare": "Sea anomaly",
+ "Altezza onde": "Wave height",
+ "Periodo onde": "Wave period",
+ "Settimane e quindicine · rischio per tratto di costa": "Weeks and fortnights · risk by stretch of coast",
+ "Tocca il mare per leggere il valore.": "Tap the sea to read the value.",
+ "Dato del": "Data of",
  "Famiglia di indici": "Index family",
  "Oscillazioni atmosferiche": "Atmospheric oscillations",
  "Stratosfera e vortice polare": "Stratosphere and polar vortex",
@@ -815,9 +825,7 @@ function riskPage() {
       <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? perPart(k) : ''}</span>`).join('')}</div></div></div>
     <div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><span class="sq" style="background:${LVC[i]}"></span>${n}</span>`).join('')}</div>
     <div class="legend" id="rkCount" style="margin-top:4px"></div>
-    <p class="note">${RISK_NOTE[st.k]}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>
-    <div class="card"><h2>Vento forte e mareggiate</h2><table class="grid"><thead><tr><th></th>${D.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.wind).map(([r, v]) => `<tr><th>${r}</th>${v.lv.map(l => `<td><span class="cell w${l}"></span></td>`).join('')}</tr>`).join('')}</tbody></table>
-      <p class="note">${Object.entries(D.wind).map(([r, v]) => `${r}: A ${v.dirA}, B ${v.dirB}`).join(' · ')}</p></div>`;
+    <p class="note">${RISK_NOTE[st.k]}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>`;
 }
 const RISK_NOTE = { freddo: 'Freddo intenso: minime molto sotto la media o gelate forti.', neve: 'Neve: centimetri di neve fresca attesi a settimana alla quota del comune.', pioggia: 'Piogge abbondanti: precipitazioni molto sopra la media del periodo.',
   idro: 'Idrogeologico: piogge sopra la media combinate con la pericolosità per frane e alluvioni del territorio comunale (indicatori ISPRA IdroGEO, CC BY 4.0). Non sostituisce le allerte ufficiali della Protezione Civile.',
@@ -856,6 +864,58 @@ function circCards() {
     return `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ S: { A: D.nh.A, B: D.nh.B }, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 })}${legend()}</div>` +
       Object.entries(D.jet).map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
   }
+// ================= sea maps =================
+const SEA = { d: null, st: null, img: {}, timer: null };
+const SEAL = { sst: ['Temperatura del mare', '°C', [[8, '#2b3a8c'], [12, '#2f6fb5'], [15, '#3fa7c9'], [18, '#7fd0b0'], [21, '#e6e27a'], [24, '#f2a541'], [27, '#e0552b'], [30, '#a3122a']], 'Temperatura superficiale del mare osservata (NOAA OISST, ultimo giorno disponibile)'],
+  ssta: ['Anomalia del mare', '°C', [[-3, '#2166ac'], [-1.5, '#67a9cf'], [-0.5, '#d1e5f0'], [0, '#f7f7f7'], [0.5, '#fddbc7'], [1.5, '#ef8a62'], [3, '#b2182b']], 'Scostamento della temperatura del mare dalla media 1991–2020 (°C)'],
+  wave: ['Altezza onde', ' m', [[0, '#e8f6f9'], [0.5, '#a8dfe8'], [1.25, '#55b9c9'], [2, '#2f8fb0'], [3, '#f0c05a'], [4, '#e8762e'], [6, '#c0262d'], [8, '#6e1767']], 'Altezza massima delle onde nel giorno (onda significativa, m) · frecce = direzione di provenienza'],
+  wper: ['Periodo onde', ' s', [[3, '#f1eef6'], [5, '#bdc9e1'], [7, '#74a9cf'], [9, '#2b8cbe'], [11, '#045a8d'], [14, '#2d004b']], 'Periodo massimo delle onde (s): onde lunghe = mare lungo da mareggiata lontana'] };
+function seaCol(st, v) { const S = SEAL[st][2]; if (v <= S[0][0]) return S[0][1]; for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return `rgb(${a.map((c, j) => Math.round(c + f * (b[j] - c))).join(',')})`; } return S[S.length - 1][1]; }
+function hexRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+async function seaData() { if (!SEA.d) SEA.d = await fetch('data/sea.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return SEA.d; }
+async function seaGrid(l, r, i) { const k = `${l}_${r}_${i}`; if (!SEA.img[k]) SEA.img[k] = loadImg(`grid/sea_${k}.png?v=${SEA.d.updated}`).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SEA.img[k]; }
+const seaVal = (L, px) => px ? L.lo + (px - 1) / 253 * (L.hi - L.lo) : null;
+function seaState() { return Object.assign({ l: 'wave', r: 'it', i: 0 }, store.get('sea1', {})); }
+function seaPage() {
+  if (!SEA.d) { seaData().then(d => { if (page === 'mappe' && store.get('mapMode') === 'mare') render(); }); return '<div class="card"><p class="note">Caricamento…</p></div>'; }
+  const d = SEA.d; if (!d || !Object.keys(d.layers).length) return '<div class="card"><p>Le mappe del mare arrivano con il prossimo aggiornamento automatico.</p></div>';
+  const st = SEA.st = seaState(); if (!d.layers[st.l]) st.l = Object.keys(d.layers)[0]; const L = d.layers[st.l]; st.i = Math.min(st.i, L.n - 1);
+  const lab = i => { const t = new Date(L.labels[i] + 'T12:00:00'); return t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); };
+  const S = SEAL[st.l][2], grad = `linear-gradient(90deg,${S.map(([v, c], i) => `${c} ${i / (S.length - 1) * 100}%`).join(',')})`;
+  return `<div class="card"><div class="chips">${Object.keys(SEAL).filter(k => d.layers[k]).map(k => `<button class="chip ${k === st.l ? 'on' : ''}" data-sl="${k}">${SEAL[k][0]}</button>`).join('')}</div>
+    <div class="row" style="margin:8px 0"><div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-sr="${k}">${n}</button>`).join('')}</div></div>
+    <div class="mapbox"><canvas id="seaCv" style="display:block;width:100%"></canvas><div id="seaTip" class="maptip"></div></div>
+    ${L.n > 1 ? `<div class="row" style="margin-top:10px;gap:10px"><button class="play" id="seaPlay" aria-label="Animazione">${SEA.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="seaLab">${lab(st.i)}</b><input type="range" min="0" max="${L.n - 1}" value="${st.i}" id="seaRange" aria-label="Giorno"><div class="plabels">${L.labels.map((_, i) => `<span>${i % 2 === 0 ? lab(i).split(' ')[0] : ''}</span>`).join('')}</div></div></div>` : `<p class="note" style="margin-top:8px">Dato del ${lab(0)}</p>`}
+    <div style="height:10px;border-radius:5px;background:${grad};margin-top:10px"></div><div class="gscale"><span>${S[0][0]}${SEAL[st.l][1]}</span><span>${S[Math.floor(S.length / 2)][0]}${SEAL[st.l][1]}</span><span>${S[S.length - 1][0]}${SEAL[st.l][1]}</span></div>
+    <p class="note">${SEAL[st.l][3]}. Tocca il mare per leggere il valore.</p><p class="note" style="font-size:10.5px">${(d.credits || []).join(' · ')}</p></div>
+    <div class="card"><h2>Vento forte e mareggiate</h2><p class="sub">Settimane e quindicine · rischio per tratto di costa</p><table class="grid"><thead><tr><th></th>${D.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.wind).map(([r, v]) => `<tr><th>${r}</th>${v.lv.map(l => `<td><span class="cell w${l}"></span></td>`).join('')}</tr>`).join('')}</tbody></table>
+      <p class="note">${Object.entries(D.wind).map(([r, v]) => `${r}: A ${v.dirA}, B ${v.dirB}`).join(' · ')}</p></div>`;
+}
+async function drawSea() {
+  const cv = $('#seaCv'); if (!cv || !SEA.d) return; const st = SEA.st, L = SEA.d.layers[st.l], [base, lines] = await mapImgs(st.r), g = await seaGrid(st.l, st.r, st.i); if (!cv.isConnected) return;
+  const b = GM.regions[st.r], cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1;
+  cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.drawImage(base, 0, 0, cw, ch);
+  const off = document.createElement('canvas'); off.width = g.w; off.height = g.h; const ox = off.getContext('2d'), im = ox.createImageData(g.w, g.h);
+  const cache = {};
+  for (let p = 0; p < g.w * g.h; p++) { const v = g.d[p * 4]; if (!v) continue; const c = cache[v] || (cache[v] = hexOrRgb(seaCol(st.l, seaVal(L, v)))); im.data.set([c[0], c[1], c[2], 235], p * 4); }
+  ox.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(off, 0, 0, cw, ch); x.drawImage(lines, 0, 0, cw, ch);
+  if (st.l === 'wave' && SEA.d.arrows) { x.strokeStyle = 'rgba(20,30,45,.75)'; x.fillStyle = 'rgba(20,30,45,.75)'; x.lineWidth = 1.2; const step = st.r === 'it' ? 1 : 2.5;
+    SEA.d.arrows.forEach(([lo, la, dir, h]) => { const dd = dir[st.i]; if (dd == null || h[st.i] == null) return; if (st.r === 'it' ? (lo < 6 || lo > 19.5 || la < 36 || la > 47.5 || Math.abs(lo - Math.round(lo)) > 0.01) : Math.abs(lo / 2.5 - Math.round(lo / 2.5)) > 0.01) return;
+      const [px, py] = lonlatToPx(b, lo, la).map(v => v * s0), a = (dd + 180) * Math.PI / 180, len = 7 + Math.min(10, h[st.i] * 2.2), dx = Math.sin(a) * len, dy = -Math.cos(a) * len;
+      x.beginPath(); x.moveTo(px - dx / 2, py - dy / 2); x.lineTo(px + dx / 2, py + dy / 2); x.stroke();
+      const hx = px + dx / 2, hy = py + dy / 2, ang = Math.atan2(dy, dx); x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx - 4.5 * Math.cos(ang - 0.45), hy - 4.5 * Math.sin(ang - 0.45)); x.lineTo(hx - 4.5 * Math.cos(ang + 0.45), hy - 4.5 * Math.sin(ang + 0.45)); x.closePath(); x.fill(); }); }
+}
+function hexOrRgb(c) { if (c[0] === '#') return hexRgb(c); return c.match(/\d+/g).map(Number); }
+function setupSea() {
+  const cv = $('#seaCv'); if (!cv) return; drawSea();
+  cv.addEventListener('click', async e => { const st = SEA.st, L = SEA.d.layers[st.l], g = await seaGrid(st.l, st.r, st.i), b = GM.regions[st.r], s0 = cv.clientWidth / b.w;
+    const gx = Math.floor(e.offsetX / s0), gy = Math.floor(e.offsetY / s0), v = seaVal(L, g.d[(gy * g.w + gx) * 4]), tip = $('#seaTip'), [lo, la] = pxToLonlat(b, gx + 0.5, gy + 0.5);
+    if (v == null) { tip.style.display = 'none'; return; }
+    tip.innerHTML = `<div class="row" style="justify-content:space-between"><b>${SEAL[st.l][0]}</b><button class="x0" data-seax>✕</button></div><div style="font-size:20px;font-weight:700">${fmt(v, st.l === 'ssta' ? 1 : st.l === 'wper' ? 0 : 1).replace(/^\+/, st.l === 'ssta' ? '+' : '')}${SEAL[st.l][1]}</div><div class="note">${la.toFixed(1)}°N ${lo.toFixed(1)}°E</div>`;
+    tip.style.display = 'block'; });
+}
+function seaStep(i) { SEA.st.i = i; store.set('sea1', SEA.st); const r = $('#seaRange'); if (r) r.value = i; const L = SEA.d.layers[SEA.st.l], l = $('#seaLab'); if (l) l.textContent = new Date(L.labels[i] + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); drawSea(); }
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -895,8 +955,8 @@ const PAGES = {
   },
   mappe() {
     const m = store.get('mapMode', 'meteo');
-    const seg = `<div class="card famcard" style="padding:8px"><div class="seg big">${[['meteo', 'Meteo e anomalie'], ['rischi', '⚠ Rischi per comune']].map(([k, n]) => `<button class="${k === m ? 'on' : ''}" data-mapmode="${k}">${n}</button>`).join('')}</div></div>`;
-    return seg + (m === 'rischi' ? riskPage().replace(back(), '') : mapPage());
+    const seg = `<div class="card famcard" style="padding:8px"><div class="seg big">${[['meteo', 'Meteo'], ['rischi', '⚠ Rischi'], ['mare', '🌊 Mare']].map(([k, n]) => `<button class="${k === m ? 'on' : ''}" data-mapmode="${k}">${n}</button>`).join('')}</div></div>`;
+    return seg + (m === 'rischi' ? riskPage().replace(back(), '') : m === 'mare' ? seaPage() : mapPage());
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['neve', 'Neve e nebbie', 'quota neve, nebbie e inversioni'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
@@ -1580,7 +1640,8 @@ function render() {
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').innerHTML = PAGES[page]();
   navHtml(); decorate($('#main'));
-  if (page === 'mappe') { if (store.get('mapMode', 'meteo') === 'rischi') setupRisk(); else setupMap(); }
+  if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') setupSea(); else setupMap(); }
+  if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }
   if (page === 'home') fillHome();
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
@@ -1601,6 +1662,10 @@ document.addEventListener('click', e => {
   const rk = T.closest('[data-rk]'); if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k]; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); render(); return; }
+  const sl = T.closest('[data-sl]'); if (sl) { SEA.st.l = sl.dataset.sl; SEA.st.i = 0; store.set('sea1', SEA.st); render(); return; }
+  const sr = T.closest('[data-sr]'); if (sr) { SEA.st.r = sr.dataset.sr; store.set('sea1', SEA.st); render(); return; }
+  if (T.closest('[data-seax]')) { $('#seaTip').style.display = 'none'; return; }
+  if (T.id === 'seaPlay') { if (SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; SEA.timer = setInterval(() => seaStep((SEA.st.i + 1) % SEA.d.layers[SEA.st.l].n), 1200); } return; }
   if (T.closest('[data-rktipx]')) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
   if (T.id === 'rkPlay') { if (RK.timer) { clearInterval(RK.timer); RK.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; RK.timer = setInterval(() => rkStep((RK.st.p + 1) % NP()), 1300); } return; }
   if (T.id === 'play') { if (MV.timer) { clearInterval(MV.timer); MV.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; MV.timer = setInterval(() => stepMap((MV.st.p + 1) % NP()), 1100); } return; }
@@ -1635,6 +1700,7 @@ document.addEventListener('pointermove', e => { const c = e.target.closest('.cha
 document.addEventListener('input', e => {
   if (e.target.id === 'perRange') { stepMap(+e.target.value); return; }
   if (e.target.id === 'rkRange') { rkStep(+e.target.value); return; }
+  if (e.target.id === 'seaRange') { seaStep(+e.target.value); return; }
   if (e.target.id === 'indFam') { store.set('indFam', e.target.value); render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'q') suggest(e.target);
 });
@@ -1685,7 +1751,7 @@ Promise.all([
   if (CFG.goatcounter) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${CFG.goatcounter}.goatcounter.com/count`; document.body.appendChild(sc); }
 }).catch(() => { hideSplash(); $('#main').innerHTML = '<div class="card">Dati non disponibili. Controlla la connessione e riprova.</div>'; });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== page && D) { page = h; render(); window.scrollTo(0, 0); } });
-window.addEventListener('resize', () => { if (page === 'mappe') { if (store.get('mapMode', 'meteo') === 'rischi') drawRisk(); else drawMap(); } if (page === 'preferiti' || page === 'citta') favMap(); });
+window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'rischi') drawRisk(); else if (mm0 === 'mare') drawSea(); else drawMap(); } if (page === 'preferiti' || page === 'citta') favMap(); });
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 </script>
 </body>
