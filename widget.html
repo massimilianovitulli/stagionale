@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Season Weatherz · widget</title>
+<style>
+:root{--bg:#fff;--ink:#1c2430;--mute:#677284;--line:#e3e7ee;--acc:#1b2f4e}
+.dark{--bg:#16202c;--ink:#e3e9f1;--mute:#9aa7b8;--line:#2a3544}
+html,body{margin:0;background:transparent;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+.w{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;max-width:520px}
+.hd{background:var(--acc);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline}
+.hd b{font-size:16px}.hd span{font-size:11px;opacity:.85}
+.sec{padding:10px 14px;border-top:1px solid var(--line)}.sec:first-of-type{border-top:0}
+h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.days{display:flex;gap:4px;overflow-x:auto}.d{flex:1;min-width:40px;text-align:center;font-size:11px}.d b{display:block;font-size:13px}.mx{color:#c2383a}.mn{color:#2f6db0}
+.ft{padding:7px 14px;font-size:10.5px;color:var(--mute);display:flex;justify-content:space-between;border-top:1px solid var(--line)}.ft a{color:var(--mute)}
+.note{font-size:11px;color:var(--mute);margin:4px 0 0}
+</style></head>
+<body><div class="w" id="w"><div class="hd"><b id="nm">…</b><span id="sub"></span></div><div id="body"><div class="sec"><p class="note">Caricamento…</p></div></div>
+<div class="ft"><span>Previsioni e tendenze: <a href="https://massimilianovitulli.github.io/stagionale/" target="_blank" rel="noopener">Season Weatherz</a></span><span id="upd"></span></div></div>
+<script>
+// Embeddable widget: ?lat=..&lon=..&name=..&elev=..&days=1&trend=1&sea=1&theme=light|dark
+const Q = new URLSearchParams(location.search), lat = +Q.get('lat'), lon = +Q.get('lon'), elev = Q.get('elev'), name = Q.get('name') || 'Località';
+const on = k => Q.get(k) !== '0', $ = s => document.querySelector(s), esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+if (Q.get('theme') === 'dark') document.documentElement.classList.add('dark');
+if (Q.get('color') && /^#[0-9a-f]{6}$/i.test(Q.get('color'))) document.documentElement.style.setProperty('--acc', Q.get('color'));
+$('#nm').textContent = name; if (elev) $('#sub').textContent = elev + ' m';
+const ICON = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌦️' : c <= 86 ? '🌨️' : '⛈️';
+const day = (iso, i) => i === 0 ? 'Oggi' : new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '');
+function loadImg(src) { return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; }); }
+async function grid(k, r, p) { const im = await loadImg(`grid/${k}_${r}_${p}.png`), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; }
+(async () => {
+  const B = $('#body'); let html = '';
+  if (!isFinite(lat) || !isFinite(lon)) { B.innerHTML = '<div class="sec"><p class="note">Località non indicata.</p></div>'; return; }
+  if (on('days')) try {
+    const d = (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}${elev ? '&elevation=' + elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&timezone=auto&forecast_days=7`).then(r => r.json())).daily;
+    html += `<div class="sec"><h4>Prossimi 7 giorni</h4><div class="days">${d.time.map((t, i) => `<div class="d">${day(t, i)}<span style="font-size:20px;display:block">${ICON(d.weather_code[i])}</span><b class="mx">${Math.round(d.temperature_2m_max[i])}°</b><span class="mn">${Math.round(d.temperature_2m_min[i])}°</span>${d.snowfall_sum[i] >= 0.5 ? `<div>❄ ${Math.round(d.snowfall_sum[i])}cm</div>` : d.precipitation_sum[i] >= 1 ? `<div>${Math.round(d.precipitation_sum[i])}mm</div>` : '<div>&nbsp;</div>'}</div>`).join('')}</div></div>`;
+  } catch (e) {}
+  if (on('trend')) try {
+    const [D, GM] = await Promise.all(['data/data.json', 'grid/meta.json'].map(u => fetch(u).then(r => r.json())));
+    const b = GM.regions.it, inIt = lon >= b.lon0 && lon <= b.lon0 + b.nx * b.dlon && lat <= b.lat0 && lat >= b.lat0 - b.ny * b.dlat, r = inIt ? 'it' : 'eu', R = GM.regions[r];
+    const i = Math.floor((R.lat0 - lat) / R.dlat), j = Math.floor((lon - R.lon0) / R.dlon), c = (i * R.nx + j) * 4, dec = (k, v) => { const [lo, hi] = GM.enc[k]; return lo + v / 254 * (hi - lo); };
+    const n = Math.min(6, D.periods.length), T = [], P = [];
+    for (let k = 0; k < n; k++) {
+      const mid = Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2), wA = D.pDaily.A[mid], wB = D.pDaily.B[mid], tw = wA + wB || 1;
+      const [t, nn, p] = await Promise.all(['t', 'n', 'p'].map(g => grid(g, r, k)));
+      T.push((wA * (dec('t', t[c]) + dec('n', nn[c])) + wB * (dec('t', t[c + 1]) + dec('n', nn[c + 1]))) / 2 / tw);
+      P.push((wA * dec('p', p[c]) + wB * dec('p', p[c + 1])) / tw);
+    }
+    const mx = Math.max(2, ...T.map(Math.abs)), W = 300, H = 104, bw = W / n, Z = 54, Y = v => Z - v / mx * 34;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><line x1="0" x2="${W}" y1="${Z}" y2="${Z}" stroke="currentColor" stroke-opacity=".25"/>`;
+    T.forEach((v, k) => { const x = k * bw + bw * 0.18, w = bw * 0.64; svg += `<rect x="${x}" y="${Math.min(Z, Y(v))}" width="${w}" height="${Math.max(1, Math.abs(Y(v) - Z))}" rx="3" fill="${v >= 0 ? '#e98b6e' : '#75b2d4'}"/><text x="${x + w / 2}" y="${v >= 0 ? Y(v) - 3 : Y(v) + 11}" font-size="10" text-anchor="middle" fill="currentColor">${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}°</text><text x="${x + w / 2}" y="${H - 2}" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".6">${esc(D.periods[k].split('–')[0])}</text><text x="${x + w / 2}" y="${v >= 0 ? Z + 14 : Z - 6}" font-size="10" text-anchor="middle">${P[k] > 15 ? '💧' : P[k] < -15 ? '☀' : ''}</text>`; });
+    html += `<div class="sec"><h4>Tendenza delle prossime settimane</h4>${svg}</svg><p class="note">Temperatura rispetto alla media 1991–2020 · 💧 più piovoso, ☀ più secco del normale</p></div>`;
+    $('#upd').textContent = 'agg. ' + new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  } catch (e) {}
+  if (on('sea') && Q.get('sea') === '1') try {
+    const C = await fetch('data/coast.json').then(r => r.json()); let best = null, bd = 1e9;
+    C.comuni.forEach(cc => { const dd = Math.hypot((cc[2] - lon) * Math.cos(lat * Math.PI / 180), cc[3] - lat); if (dd < bd) { bd = dd; best = cc; } });
+    if (best && bd < 0.3) { const days = [...new Set(C.times.map(t => t.slice(0, 10)))];
+      html += `<div class="sec"><h4>Onde sotto costa · ${esc(best[0])}</h4><div class="days">${days.map((dd, i) => { const v = best[4].filter((h, k) => C.times[k].startsWith(dd) && h != null); return `<div class="d">${day(dd, i)}<b>${v.length ? Math.max(...v).toFixed(1).replace('.', ',') + ' m' : '—'}</b></div>`; }).join('')}</div></div>`; }
+  } catch (e) {}
+  B.innerHTML = html || '<div class="sec"><p class="note">Dati non disponibili al momento.</p></div>';
+  parent.postMessage({ swHeight: document.body.scrollHeight }, '*');
+})();
+</script></body></html>

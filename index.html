@@ -1745,6 +1745,27 @@ async function fillAsk() {
   if (!a) a = card('Risposta non disponibile', '<p class="note">Dati non disponibili al momento: riprova più tardi.</p>');
   el.innerHTML = a; decorate(el);
 }
+// ================= Widget generator for websites (rifugi, stabilimenti, B&B…) =================
+const SITE = 'https://massimilianovitulli.github.io/stagionale/';
+function wgState() { const p = getPlace(); return Object.assign({ days: 1, trend: 1, sea: 0, theme: 'light', color: '#1b2f4e' }, store.get('wg', {}), { lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4), name: p.name, elev: p.elev != null ? Math.round(p.elev) : '' }); }
+function wgUrl(o) { const q = new URLSearchParams({ lat: o.lat, lon: o.lon, name: o.name, days: o.days ? 1 : 0, trend: o.trend ? 1 : 0, sea: o.sea ? 1 : 0, theme: o.theme, color: o.color }); if (o.elev !== '') q.set('elev', o.elev); return SITE + 'widget.html?' + q; }
+function wgCode(o) { return `<iframe src="${wgUrl(o)}" title="Meteo ${o.name.replace(/"/g, '')} · Season Weatherz" style="width:100%;max-width:520px;height:${(o.days ? 130 : 0) + (o.trend ? 150 : 0) + (o.sea ? 90 : 0) + 80}px;border:0" loading="lazy"></iframe>`; }
+function widgetPage() {
+  const o = wgState(), local = wgUrl(o).replace(SITE, '');
+  return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>🧩 Widget per il tuo sito</h2>
+    <p class="sub">Per rifugi, stabilimenti, B&B, scuole di sci e surf: il meteo dei prossimi giorni e la tendenza delle settimane sul tuo sito, gratis.</p>
+    <p class="note" style="margin:0">Località: <b>${o.name}</b> · <button class="chip" data-go="citta">Cambia ›</button> (scegli la città o salva un impianto o rifugio dalla sezione Montagna e aprilo)</p>
+    <div class="form" style="margin-top:10px">
+      <label class="opt"><input type="checkbox" data-wg="days" ${o.days ? 'checked' : ''}> Prossimi 7 giorni</label>
+      <label class="opt"><input type="checkbox" data-wg="trend" ${o.trend ? 'checked' : ''}> Tendenza delle prossime settimane</label>
+      <label class="opt"><input type="checkbox" data-wg="sea" ${o.sea ? 'checked' : ''}> Onde sotto costa (solo comuni costieri)</label>
+      <div class="row" style="gap:10px;margin-top:6px"><div class="seg">${[['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, n]) => `<button class="${o.theme === k ? 'on' : ''}" data-wgt="${k}">${n}</button>`).join('')}</div><label class="note" style="margin:0">Colore <input type="color" data-wg="color" value="${o.color}"></label></div></div></div>
+    <div class="card"><h3>Anteprima</h3><iframe id="wgPrev" src="${local}" style="width:100%;height:${(o.days ? 130 : 0) + (o.trend ? 150 : 0) + (o.sea ? 90 : 0) + 80}px;border:0;border-radius:14px"></iframe></div>
+    <div class="card"><h3>Codice da incollare</h3><p class="note">Copia e incolla questo codice nella pagina del tuo sito (WordPress: blocco "HTML personalizzato").</p>
+      <textarea id="wgCode" readonly style="width:100%;height:110px;font-family:ui-monospace,monospace;font-size:11.5px;border-radius:10px;border:1px solid var(--line);padding:8px;box-sizing:border-box">${wgCode(o).replace(/</g, '&lt;')}</textarea>
+      <button class="btn" id="wgCopy" style="margin-top:8px;width:100%">Copia il codice</button>
+      <p class="note">Il widget si aggiorna da solo a ogni aggiornamento dell'app. Gratuito durante la fase di lancio.</p></div>`;
+}
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -1797,7 +1818,7 @@ const PAGES = {
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -1841,6 +1862,7 @@ const PAGES = {
   montagna() { return mntPage(); },
   agricoltura() { return agriPage(); },
   chiedi() { return askPage(); },
+  widget() { return widgetPage(); },
   sci() {
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>⛷ Neve sulle piste</h2><span class="crown">♛ Premium</span></div><p class="sub">Classifica degli impianti italiani per neve prevista</p>
       <div class="seg">${[[0, 4, 'Prossime 4 settimane'], [0, 8, 'Fino a febbraio'], [4, NP(), 'Da gennaio a fine stagione']].map(([a, b, n]) => `<button class="${SK.k0 === a && SK.k1 === b ? 'on' : ''}" data-ski="${a},${b}">${n}</button>`).join('')}</div><div id="skiOut" style="margin-top:8px"><p class="note">Calcolo in corso…</p></div></div>`;
@@ -2699,6 +2721,8 @@ document.addEventListener('click', e => {
   const fsz = T.closest('[data-fsize]'); if (fsz) { store.set('fsize', fsz.dataset.fsize); applyTheme(); render(); return; }
   if (T.id === 'thImgX') { setTheme({ img: null }); render(); return; }
   const lg = T.closest('[data-lang]'); if (lg) { closeSheet(); if (lg.dataset.lang !== LANG || !store.get('lang', null)) setLang(lg.dataset.lang); return; }
+  const wgt = T.closest('[data-wgt]'); if (wgt) { store.set('wg', Object.assign(store.get('wg', {}), { theme: wgt.dataset.wgt })); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (T.id === 'wgCopy') { const ta = $('#wgCode'); ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).catch(() => document.execCommand('copy')).finally(() => { T.textContent = 'Copiato ✓'; setTimeout(() => T.textContent = 'Copia il codice', 1800); }); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
@@ -2716,6 +2740,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'seaRange') { seaStep(+e.target.value); return; }
   if (e.target.dataset && 'glw' in e.target.dataset) { GL.layers.w = e.target.checked; store.set('glW', GL.layers.w); if (GL.layers.w && GL.d && !GL.d.tw) $('#globeNote').textContent = 'Le anomalie sugli altri continenti arrivano con il prossimo aggiornamento del globo.'; return; }
   const alo = e.target.dataset && (e.target.dataset.alon || e.target.dataset.alth); if (alo) { const A = AL(); if (e.target.dataset.alon) A[alo].on = e.target.checked; else A[alo].th = +e.target.value; store.set('alerts', A); return; }
+  const wgk = e.target.dataset && e.target.dataset.wg; if (wgk) { const o = store.get('wg', {}); o[wgk] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value; store.set('wg', o); clearTimeout(MNT.wt); MNT.wt = setTimeout(() => { const y = window.scrollY; render(); window.scrollTo(0, y); }, e.target.type === 'color' ? 400 : 0); return; }
   if (e.target.id === 'askDate') { store.set('askDate', e.target.value); fillAsk(); return; }
   if (e.target.id === 'seaZ') { SEA.st.z = e.target.value || null; store.set('sea1', SEA.st); drawSea(); return; }
   if (e.target.id === 'mntQ') { MNT.q = e.target.value; MNT.n = 30; clearTimeout(MNT.t); MNT.t = setTimeout(fillMnt, 200); return; }
