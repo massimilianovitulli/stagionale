@@ -1355,7 +1355,7 @@ async function alertBanner() {
   const sh = hits.filter(h => !seen[h.k + h.p + h.day]).slice(0, 3);
   el.innerHTML = sh.map(h => { const a = ALD[h.k]; return `<div class="alert"><span class="aic">${a[0]}</span><div style="flex:1"><b>${a[1]} a ${h.p}</b><div class="note" style="margin:0">${h.i === 0 ? 'oggi' : h.i === 1 ? 'domani' : dayName(h.day)}: ${a[2]} ${a[4] < 0 ? '' : ''}${Math.round(h.v)} ${a[3]} (tua soglia ${A[h.k].th} ${a[3]})</div></div><button class="chip" data-alfb="up|${h.k}|${h.k + h.p + h.day}" title="Utile">👍</button><button class="chip" data-alfb="down|${h.k}|${h.k + h.p + h.day}" title="Non mi serve">👎</button></div>`; }).join('');
   if (sh.length && store.get('notify', false) && 'Notification' in window && Notification.permission === 'granted') { const nt = store.get('alNotified', {});
-    sh.filter(h => !nt[h.k + h.p + h.day]).forEach(h => { nt[h.k + h.p + h.day] = 1; navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification(`${ALD[h.k][1]} a ${h.p}`, { body: `${ALD[h.k][2]} ${Math.round(h.v)} ${ALD[h.k][3]}`, icon: 'icon-192.png' })).catch(() => {}); }); store.set('alNotified', nt); }
+    sh.filter(h => !nt[h.k + h.p + h.day]).forEach(h => { nt[h.k + h.p + h.day] = 1; navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification(`${ALD[h.k][1]} a ${h.p}`, { body: `${ALD[h.k][2]} ${Math.round(h.v)} ${ALD[h.k][3]}`, icon: 'icons/icon-192.png' })).catch(() => {}); }); store.set('alNotified', nt); }
 }
 function alertFeedback(kind, k, id) { // 👎 makes the threshold stricter; repeated 👍 relax it a little
   const A = AL(), a = ALD[k], s = a[4] < 0 || k === 'gelo' ? -1 : 1, seen = store.get('alSeen', {});
@@ -2286,7 +2286,11 @@ Promise.all([
 }).catch(() => { hideSplash(); $('#main').innerHTML = '<div class="card">Dati non disponibili. Controlla la connessione e riprova.</div>'; });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== page && D) { page = h; render(); window.scrollTo(0, 0); } });
 window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'prem') drawPrem(); else if (mm0 === 'rischi') drawRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') drawBeach(); else drawSea(); } else drawMap(); } if (page === 'preferiti' || page === 'citta') favMap(); });
-if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+if ('serviceWorker' in navigator) { try {
+  const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } }); // a new version took over: show it at once
+} catch (e) {} }
 </script>
 </body>
 </html>
