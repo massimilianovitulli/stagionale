@@ -1244,7 +1244,7 @@ async function drawPrem() {
 }
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
 // ================= 3-D globe (orthographic projection on canvas) =================
-const GL = { wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, layers: { t: true, j: true, v: true, w: store.get('glW', false) }, drag: null, last: 0 };
+const GL = { wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, layers: { r: store.get('glR', false), t: true, j: true, v: true, w: store.get('glW', false) }, drag: null, last: 0 };
 async function globeData() { if (!GL.d) [GL.d, GL.land] = await Promise.all(['data/globe.json', 'data/geo/land110.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))); return GL.d; }
 function gProj(lon, lat, R, cx, cy) { const l = (lon - GL.lon0) * Math.PI / 180, p = lat * Math.PI / 180, p0 = GL.lat0 * Math.PI / 180;
   const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l); if (cosc < 0) return null;
@@ -1278,8 +1278,25 @@ function gPaint(x, A, clip, w, h, R, cx, cy, key) {
   ox.putImageData(img, 0, 0); x.save(); if (clip) x.clip(clip); x.imageSmoothingEnabled = true; x.filter = 'blur(2px)'; x.drawImage(o, 0, 0, ow * sc, oh * sc); x.filter = 'none'; x.restore();
 }
 // ---- equirectangular texture of the globe surface (2048 x 1024), rebuilt only when data, detail or layers change
+// ---- temperatures right now (Open-Meteo current conditions), asked from the device, cached 30 minutes
+const RT_STOPS = [[-30, '#3b1c6e'], [-20, '#3d4fb0'], [-10, '#3f8fd2'], [-3, '#8ccbe8'], [0, '#e8f4fa'], [5, '#bfe3b4'], [10, '#7cc47a'], [15, '#d9e36a'], [20, '#f6c344'], [25, '#f08c2e'], [30, '#d9472b'], [38, '#8c1530']];
+function rtCol(v) { const S = RT_STOPS; if (v <= S[0][0]) return hexRgb(S[0][1]); for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return a.map((c, j) => c + f * (b[j] - c)); } return hexRgb(S[S.length - 1][1]); }
+async function rtLoad() {
+  if (GL.rtReq) return; GL.rtReq = 1; const c = store.get('rtNow', null);
+  if (c && Date.now() - c.t < 18e5) { GL.rtP = c.p; GL.rtTime = c.time; } else {
+    const pts = []; for (let la = 35; la <= 71; la += 3) for (let lo = -12; lo <= 40; lo += 3) pts.push([lo, la]);          // Europe
+    for (let la = -45; la <= 75; la += 15) for (let lo = -180; lo < 180; lo += 15) if (!(lo >= -12 && lo <= 40 && la >= 35 && la <= 70)) pts.push([lo, la]);   // rest of the world
+    const out = []; let time = null;
+    for (let i = 0; i < pts.length; i += 150) { const ch = pts.slice(i, i + 150);
+      try { let r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(p => p[1]).join(',')}&longitude=${ch.map(p => p[0]).join(',')}&current=temperature_2m&timezone=UTC`).then(r => r.json()); if (!Array.isArray(r)) r = [r];
+        r.forEach((o, k) => { if (o.current && o.current.temperature_2m != null) { out.push([ch[k][0], ch[k][1], o.current.temperature_2m]); time = o.current.time; } }); } catch (e) {} }
+    if (out.length < 50) { GL.rtReq = 0; return; } GL.rtP = out; GL.rtTime = time; store.set('rtNow', { t: Date.now(), p: out, time });
+  }
+  GL.rtF = gField(GL.rtP, -180, 180, -60, 80, 2, 5, 16, true); GL.tex = null;
+  const n = $('#rtNote'); if (n && GL.rtTime) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(GL.rtTime + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, modelli Open-Meteo)`;
+}
 function gTexture(LAND) {
-  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d].join();
+  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.rtF].join();
   if (GL.tex && GL.tex.key === key) return GL.tex;
   const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
@@ -1297,6 +1314,7 @@ function gTexture(LAND) {
         if (v != null && Math.abs(v) >= 0.25) { const cc = hexOrRgb(divColor(v, 3)), al = 0.8 * Math.min(1, Math.abs(v) / 1.5); r = r + (cc[0] - r) * al; g = g + (cc[1] - g) * al; b = b + (cc[2] - b) * al; } }
       else { const dpt = 0.5 + 0.5 * Math.cos(la * Math.PI / 180); r = 22 + 12 * dpt; g = 62 + 40 * dpt; b = 110 + 55 * dpt; }
       if (vz) { const al = Math.max(0, Math.min(0.55, (zt - zrow[i]) / (zt - GL.zr[0] + 1) * 0.6)) * Math.min(1, (la - 45) / 8); if (al > 0.02) { r += (125 - r) * al; g += (45 - g) * al; b += (175 - b) * al; } }
+      if (GL.layers.r && GL.rtF) { const tv = gSample(GL.rtF, lo, la); if (tv != null) { const cc = rtCol(tv), al = land ? 0.82 : 0.6; r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; } }
       T[k * 3] = r; T[k * 3 + 1] = g; T[k * 3 + 2] = b; } }
   GL.tex = { key, T, W, H }; GL.geo = null; return GL.tex;
 }
@@ -1352,7 +1370,7 @@ function drawGlobe(t) {
   GL.raf = requestAnimationFrame(drawGlobe);
 }
 async function setupGlobe() {
-  const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return;
+  const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return; if (GL.layers.r) rtLoad();
   if (!GL.d) $('#globeNote').textContent = 'Il getto e il vortice compaiono con il prossimo aggiornamento.';
   const zoomTo = z => { GL.z = Math.max(1, Math.min(8, z)); const b = $('#glZ'); if (b) b.textContent = GL.z < 1.05 ? '' : '×' + GL.z.toFixed(1).replace('.', ','); };
   const pinch = () => { const [a, b] = [...GL.ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -1373,7 +1391,8 @@ function globeCard() {
   return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare · due dita o +/− per ingrandire</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
     <div style="position:relative"><canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
     <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button>${mshareBtn('globe')}</div><span id="glZ" class="glzl"></span></div>
-    <div class="chips glchips">${[['t', '🌡 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
+    <div class="chips glchips">${[['r', '🌡 Temperatura ora'], ['t', '📈 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
+    <div id="rtLeg" style="display:${GL.layers.r ? 'block' : 'none'};margin-top:6px"><div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${RT_STOPS.map(([v, c], i) => `${c} ${i / (RT_STOPS.length - 1) * 100}%`).join(',')})"></div><div class="gscale" style="color:#c8d6e6"><span>−30 °C</span><span>0</span><span>+38 °C</span></div><p class="note" id="rtNote" style="color:#c8d6e6;margin:2px 0 0">Temperatura dell'aria a 2 m adesso</p></div>
     <label class="glw"><input type="checkbox" data-glw ${GL.layers.w ? 'checked' : ''}> <div>🌍 Anomalie di temperatura anche sugli altri continenti <span>(prossimi 7 giorni)</span></div></label>
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
 }
@@ -2565,7 +2584,8 @@ document.addEventListener('click', e => {
   const skb = T.closest('[data-ski]'); if (skb) { [SK.k0, SK.k1] = skb.dataset.ski.split(',').map(Number); render(); return; }
   if (T.closest('[data-wireset]')) { WI.v = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const wip = T.closest('[data-wipreset]'); if (wip) { WI.v = Object.fromEntries(MVD.pred.map(p => [p.k, p.today])); Object.entries(WIPRE[wip.dataset.wipreset]).forEach(([k, v]) => { if (k in WI.v) WI.v[k] = v; }); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const glb = T.closest('[data-gl]'); if (glb) { GL.layers[glb.dataset.gl] = !GL.layers[glb.dataset.gl]; glb.classList.toggle('on'); return; }
+  const glb = T.closest('[data-gl]'); if (glb) { const k = glb.dataset.gl; GL.layers[k] = !GL.layers[k]; glb.classList.toggle('on');
+    if (k === 'r') { store.set('glR', GL.layers.r); if (GL.layers.r) rtLoad(); const lg = $('#rtLeg'); if (lg) lg.style.display = GL.layers.r ? 'block' : 'none'; } return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); render(); return; }
   const sl = T.closest('[data-sl]'); if (sl) { if (BEACH.timer) { clearInterval(BEACH.timer); BEACH.timer = null; } SEA.st.l = sl.dataset.sl; SEA.st.i = 0; store.set('sea1', SEA.st); render(); return; }
   const sr = T.closest('[data-sr]'); if (sr) { SEA.st.r = sr.dataset.sr; store.set('sea1', SEA.st); render(); return; }
