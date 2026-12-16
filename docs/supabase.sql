@@ -15,6 +15,8 @@ alter table public.reports enable row level security;
 create policy "insert reports" on public.reports for insert to anon with check (true);
 -- chiunque può leggere solo quelle delle ultime 24 ore
 create policy "read recent reports" on public.reports for select to anon using (created_at > now() - interval '24 hours');
+grant insert (kind, lat, lon, note) on public.reports to anon;
+grant select (kind, lat, lon, note, created_at) on public.reports to anon;
 create index if not exists reports_time on public.reports (created_at desc);
 
 -- 2) Iscrizioni agli avvisi push (una per telefono). Nessun dato personale: solo l'indirizzo tecnico della notifica.
@@ -37,4 +39,10 @@ create or replace function public.subscribe(ep text, s jsonb, la numeric, lo num
 grant execute on function public.subscribe(text, jsonb, numeric, numeric, text, jsonb) to anon;
 -- per cancellarsi: funzione che elimina solo l'iscrizione con quell'indirizzo
 create or replace function public.unsubscribe(ep text) returns void language sql security definer set search_path = public as $$ delete from push_subs where endpoint = ep $$;
+revoke all on public.push_subs from anon, authenticated;
+grant all on public.push_subs to service_role;
+grant all on public.reports to service_role;
 grant execute on function public.unsubscribe(text) to anon;
+-- le funzioni sono eseguibili solo dall'app (anon) e dal controllo automatico
+revoke execute on function public.subscribe(text, jsonb, numeric, numeric, text, jsonb) from public;
+grant execute on function public.subscribe(text, jsonb, numeric, numeric, text, jsonb) to anon;
