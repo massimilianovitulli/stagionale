@@ -186,6 +186,9 @@ html.dark .card,html.dark .card p,html.dark .card li,html.dark .card td,html.dar
 html.dark .card .note,html.dark .card .sub,html.dark .card small{color:var(--mute)}
 html.dark .card .chart .note{color:#4a5566}
 html.dark svg.dchart{background:#eef2f6;border-radius:10px;padding:2px}
+.mrow{border-top:1px solid #eef1f5}.mrow:first-child{border-top:0}.mhead{display:flex;width:100%;gap:10px;align-items:center;background:none;border:0;padding:9px 2px;color:var(--ink);font:inherit;cursor:pointer}.mic{font-size:20px}.mrow.on{background:#f6f9fc;border-radius:10px}.mdet{padding:2px 8px 12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:8px}.mgrid>div{background:#f1f5fa;border-radius:10px;padding:8px}.mtab{width:100%;font-size:12px}.mtab td,.mtab th{text-align:center;padding:3px 2px}.mtab td:first-child{text-align:left;color:var(--mute);white-space:nowrap}
+html.dark .mrow{border-color:#2c3644}html.dark .mrow.on{background:#1b2532}html.dark .mgrid>div{background:#202b39}
 </style>
 </head>
 <body>
@@ -1334,7 +1337,7 @@ function globeCard() {
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
-const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['✔', 'Verifica'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'] };
+const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['✔', 'Verifica'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'] };
 function countUse(k) { const u = store.get('use', {}); u[k] = (u[k] || 0) + 1; store.set('use', u); }
 function homeShortcuts() { const el = $('#hShort'); if (!el) return; const u = store.get('use', {}), ks = Object.keys(SHORT).sort((a, b) => (u[b] || 0) - (u[a] || 0)).slice(0, 6);
   el.innerHTML = `<div class="shorts">${ks.map(k => `<button data-short="${k}"><span>${SHORT[k][0]}</span>${SHORT[k][1]}</button>`).join('')}</div>`; }
@@ -1415,7 +1418,7 @@ async function fillProf(p) {
     if (sn > 0.3) w.push('<b>neve sulle strade</b>'); else if (tm <= 1 && pp > 0.2) w.push('<b>rischio ghiaccio</b>'); else if (tm <= 0) w.push('possibili brinate e ghiaccio al mattino');
     if (wx === 45 || wx === 48) w.push('<b>nebbia</b> al mattino'); if (pp >= 10) w.push('pioggia forte'); if ((d.wind_gusts_10m_max || [])[1] >= 60) w.push('raffiche forti');
     set('pend', `Domani mattina: ${w.length ? w.join(', ') : 'nessun problema previsto per strade'} · minima ${deg(tm)}`);
-    set('sci', 'Classifica degli impianti con più e meno neve nelle prossime settimane <button class="chip" data-go="sci">Apri ›</button>'); }
+    set('sci', 'Neve e zero termico a impianti e rifugi, classifica della neve <button class="chip" data-go="montagna">Montagna ›</button> <button class="chip" data-go="sci">Classifica ›</button>'); }
   if (P.includes('alle')) try { const a = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=3&timezone=auto`).then(r => r.json());
     const NM = { alder: 'ontano', birch: 'betulla', grass: 'graminacee', mugwort: 'artemisia', olive: 'olivo', ragweed: 'ambrosia' }, out = Object.keys(NM).map(k => [NM[k], Math.max(0, ...(a.hourly[k + '_pollen'] || []).slice(0, 24).filter(v => v != null))]).filter(x => x[1] >= 1).sort((x, y) => y[1] - x[1]);
     set('alle', out.length ? `Pollini oggi: ${out.map(([n, v]) => `${n} <b>${v >= 50 ? 'alto' : v >= 10 ? 'medio' : 'basso'}</b>`).join(' · ')}` : 'Pollini oggi: assenti o molto bassi (stagione invernale)');
@@ -1507,6 +1510,58 @@ function fogDur(lat, k) { const mid = new Date(D.d0 + 'T12:00:00'); mid.setDate(
   const doy = Math.round((mid - new Date(mid.getFullYear(), 0, 0)) / 864e5), dec = 23.44 * Math.sin(2 * Math.PI * (284 + doy) / 365) * Math.PI / 180, la = lat * Math.PI / 180;
   const night = 24 - 2 * Math.acos(Math.max(-1, Math.min(1, -Math.tan(la) * Math.tan(dec)))) * 12 / Math.PI; return Math.max(3, Math.min(10, 0.5 * night + 1)); }
 const fogHours = (fDays, k, lat = 42) => Math.min(1, fDays / Math.max(1, D.edges[k + 1] - D.edges[k])) * fogDur(lat, k);
+// ================= Montagna: ski areas and mountain huts (OpenStreetMap) =================
+const MNT = { d: null, tab: 'impianti', q: '', n: 30, open: null };
+async function mntData() { if (!MNT.d) MNT.d = await fetch('data/geo/montagna.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return MNT.d; }
+const kmTo = (a, b, c, d) => { const R = 6371, x = (d - b) * Math.PI / 180 * Math.cos((a + c) / 2 * Math.PI / 180), y = (c - a) * Math.PI / 180; return R * Math.hypot(x, y); };
+async function mntFc(lat, lon, elev) { // forecast at a given height: daily weather + freezing level and snow depth
+  const key = `mf:${lat},${lon},${elev}`, c = store.get(key, null); if (c && Date.now() - c.t < 36e5) return c.d;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${elev}&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,wind_gusts_10m_max&hourly=freezing_level_height,snow_depth&timezone=auto&forecast_days=10`;
+  const d = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); store.set(key, { t: Date.now(), d }); return d;
+}
+function mntPage() {
+  return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>⛰ Montagna</h2><button class="chip" data-go="sci">♛ Classifica neve ›</button></div>
+    <p class="sub">Impianti sciistici e rifugi d'Italia: previsione alla loro quota, neve, zero termico e tendenza delle prossime settimane</p>
+    <div class="seg">${[['impianti', '🎿 Impianti'], ['rifugi', '🏠 Rifugi']].map(([k, n]) => `<button class="${MNT.tab === k ? 'on' : ''}" data-mtab="${k}">${n}</button>`).join('')}</div>
+    <div class="search" style="margin-top:8px"><input id="mntQ" placeholder="Cerca per nome…" value="${MNT.q.replace(/"/g, '&quot;')}" autocomplete="off"></div>
+    <div id="mntList" style="margin-top:6px"><p class="note">Caricamento…</p></div>
+    <p class="note" style="font-size:10.5px">Impianti e rifugi: © OpenStreetMap contributors (ODbL). Previsioni Open-Meteo alla quota del luogo.</p></div>`;
+}
+async function fillMnt() {
+  const el = $('#mntList'); if (!el) return; const D_ = await mntData(); if (!el.isConnected) return;
+  if (!D_) { el.innerHTML = '<p class="note">Elenco di impianti e rifugi in preparazione: sarà disponibile a breve.</p>'; return; }
+  const p = getPlace(), q = MNT.q.trim().toLowerCase(), L = (D_[MNT.tab] || []).map(r => ({ r, km: kmTo(p.lat, p.lon, r[1], r[2]) }))
+    .filter(o => !q || o.r[0].toLowerCase().includes(q)).sort((a, b) => a.km - b.km);
+  const row = ({ r, km }) => { const imp = MNT.tab === 'impianti', id = r[0] + '|' + r[1];
+    return `<div class="mrow${MNT.open === id ? ' on' : ''}"><button class="mhead" data-mopen="${encodeURIComponent(id)}"><span class="mic">${imp ? '🎿' : '🏠'}</span><span style="flex:1;text-align:left"><b>${r[0]}</b><span class="note" style="display:block;margin:0">${imp ? `${r[3]}–${r[4]} m` : `${r[3]} m`} · ${Math.round(km)} km da ${p.name}</span></span><span>${MNT.open === id ? '▾' : '›'}</span></button>${MNT.open === id ? '<div class="mdet" id="mDet"><p class="note">Caricamento…</p></div>' : ''}</div>`; };
+  el.innerHTML = (L.length ? L.slice(0, MNT.n).map(row).join('') : '<p class="note">Nessun risultato.</p>') + (L.length > MNT.n ? `<button class="chip" data-mmore style="margin-top:8px">Mostra altri (${L.length - MNT.n})</button>` : '');
+  if (MNT.open) fillMntDet(L.map(o => o.r).find(r => r[0] + '|' + r[1] === MNT.open));
+}
+async function fillMntDet(r) {
+  const el = $('#mDet'); if (!el || !r) return; const imp = MNT.tab === 'impianti', hs = imp ? [r[3], r[4]] : [r[3]];
+  const place = { name: r[0], lat: r[1], lon: r[2], elev: imp ? r[4] : r[3] };
+  let fc = []; try { fc = await Promise.all(hs.map(h => mntFc(r[1], r[2], h))); } catch (e) {}
+  const S = await pointSeries(r[1], r[2]); if (!el.isConnected) return;
+  let h = '';
+  if (fc.length) { const d0 = fc[fc.length - 1].daily, n = Math.min(7, d0.time.length), hz = fc[0].hourly, fl = d0.time.slice(0, n).map((t, i) => { const v = hz.freezing_level_height.slice(i * 24, i * 24 + 24).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length / 50) * 50 : null; });
+    const sd = fc.map(f => { const v = f.hourly.snow_depth; const i = Math.min(v.length - 1, new Date().getHours()); return v[i] != null ? Math.round(v[i] * 100) : null; });
+    h += `<div class="mgrid">${hs.map((q, k) => `<div><span class="note">${imp ? (k ? 'In cima' : 'Alla base') : 'Al rifugio'} · ${q} m</span><div class="row" style="gap:6px;align-items:center">${wIcon(fc[k].daily.weather_code[0], 30)}<b class="mx">${deg(fc[k].daily.temperature_2m_max[0])}</b><b class="mn">${deg(fc[k].daily.temperature_2m_min[0])}</b></div><span class="note">neve al suolo ${sd[k] != null ? sd[k] + ' cm' : '—'}</span></div>`).join('')}</div>
+      <table class="tbl mtab"><tr><th></th>${d0.time.slice(0, n).map((t, i) => `<th>${i ? dayName(t) : 'Oggi'}</th>`).join('')}</tr>
+      <tr><td>Tempo</td>${d0.time.slice(0, n).map((t, i) => `<td>${wIcon(d0.weather_code[i], 22)}</td>`).join('')}</tr>
+      <tr><td>Neve fresca</td>${d0.snowfall_sum.slice(0, n).map(v => `<td>${v >= 0.5 ? `<b style="color:#2f6db0">${Math.round(v)} cm</b>` : '–'}</td>`).join('')}</tr>
+      <tr><td>Zero term. (m)</td>${fl.map(v => `<td>${v != null ? v : '–'}</td>`).join('')}</tr>
+      <tr><td>Raffiche</td>${d0.wind_gusts_10m_max.slice(0, n).map(v => `<td style="${v >= 60 ? 'color:var(--red);font-weight:700' : ''}">${Math.round(v)}</td>`).join('')}</tr></table>
+      <p class="note" style="margin-top:2px">Valori ${imp ? 'in cima' : 'al rifugio'}; raffiche in km/h${fl.some(v => v != null && v < (imp ? r[4] : r[3])) ? ' · zero termico sotto la quota: neve possibile' : ''}.</p>`; }
+  else h += '<p class="note">Previsione dei prossimi giorni non disponibile al momento.</p>';
+  if (S) { const top = imp ? r[4] : r[3], base = imp ? r[3] : r[3] - 300, rows = [];
+    for (let k = 0; k < Math.min(NP(), 8); k++) { const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = q => on.reduce((t, z) => t + w[z] * q[z][k], 0) / tw;
+      const sn = m(S.snow), cl = S.snowClim[k], sl = m(S.snowlevel), rel = cl > 1 ? sn / cl : null;
+      rows.push(`<tr><td>${perPart(k)}</td><td>${Math.round(sn)} cm${rel != null ? ` <span style="color:${rel >= 1.1 ? '#2f6db0' : rel < 0.85 ? '#b07a1f' : 'inherit'}">(${rel >= 1 ? '+' : ''}${Math.round((rel - 1) * 100)}%)</span>` : ''}</td><td>${Math.round(sl / 50) * 50} m ${sl < base ? '✓' : sl < top ? '◐' : '✗'}</td></tr>`); }
+    h += `<h3 style="margin-top:10px">Prossime settimane</h3><table class="tbl mtab"><tr><th>Periodo</th><th>Neve fresca (vs media)</th><th>Quota neve</th></tr>${rows.join('')}</table>
+      <p class="note">✓ neve fino alla base · ◐ solo in quota · ✗ quota neve sopra ${imp ? 'gli impianti' : 'il rifugio'}. Media pesata degli scenari.</p>`; }
+  h += `<div class="row" style="gap:6px;margin-top:8px"><button class="chip" data-fav='${JSON.stringify(place).replace(/'/g, '&#39;')}'>${isFav(place) ? '★ Salvato' : '☆ Salva'}</button><button class="chip" data-openplace='${JSON.stringify(place).replace(/'/g, '&#39;')}'>Apri tutti i grafici</button></div>`;
+  el.innerHTML = h; decorate(el);
+}
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -1597,6 +1652,7 @@ const PAGES = {
       <div class="card"><h2>Lingua</h2><div class="seg">${[['it', 'Italiano'], ['en', 'English']].map(([k, n]) => `<button class="${k === LANG ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;
   },
+  montagna() { return mntPage(); },
   sci() {
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>⛷ Neve sulle piste</h2><span class="crown">♛ Premium</span></div><p class="sub">Classifica degli impianti italiani per neve prevista</p>
       <div class="seg">${[[0, 4, 'Prossime 4 settimane'], [0, 8, 'Fino a febbraio'], [4, NP(), 'Da gennaio a fine stagione']].map(([a, b, n]) => `<button class="${SK.k0 === a && SK.k1 === b ? 'on' : ''}" data-ski="${a},${b}">${n}</button>`).join('')}</div><div id="skiOut" style="margin-top:8px"><p class="note">Calcolo in corso…</p></div></div>`;
@@ -2366,6 +2422,7 @@ function render() {
   if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }
   if (page === 'home') fillHome();
   if (page === 'sci') fillSki();
+  if (page === 'montagna') fillMnt();
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
@@ -2388,6 +2445,9 @@ document.addEventListener('click', e => {
   if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k] || CONT[RK.st.k].note; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
   const mgd = T.closest('[data-mgd]'); if (mgd) { const st = riskState(); st.d = +mgd.dataset.mgd; store.set('risk2', st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const mt = T.closest('[data-mtab]'); if (mt) { MNT.tab = mt.dataset.mtab; MNT.open = null; MNT.n = 30; render(); return; }
+  const mo = T.closest('[data-mopen]'); if (mo) { const id = decodeURIComponent(mo.dataset.mopen); MNT.open = MNT.open === id ? null : id; fillMnt(); return; }
+  if (T.closest('[data-mmore]')) { MNT.n += 30; fillMnt(); return; }
   const isp = T.closest('[data-indspan]'); if (isp) { store.set('indSpan', +isp.dataset.indspan); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
   const prb = T.closest('[data-prof]'); if (prb) { const P = myProf(), k = prb.dataset.prof; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
@@ -2453,6 +2513,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'seaRange') { seaStep(+e.target.value); return; }
   if (e.target.dataset && 'glw' in e.target.dataset) { GL.layers.w = e.target.checked; store.set('glW', GL.layers.w); if (GL.layers.w && GL.d && !GL.d.tw) $('#globeNote').textContent = 'Le anomalie sugli altri continenti arrivano con il prossimo aggiornamento del globo.'; return; }
   const alo = e.target.dataset && (e.target.dataset.alon || e.target.dataset.alth); if (alo) { const A = AL(); if (e.target.dataset.alon) A[alo].on = e.target.checked; else A[alo].th = +e.target.value; store.set('alerts', A); return; }
+  if (e.target.id === 'mntQ') { MNT.q = e.target.value; MNT.n = 30; clearTimeout(MNT.t); MNT.t = setTimeout(fillMnt, 200); return; }
   const wi = e.target.dataset && e.target.dataset.wi; if (wi) { WI.v[wi] = +e.target.value; const b = $('#wiv_' + wi.replace(/\W/g, '')); if (b) b.textContent = fmt(+e.target.value, 1); clearTimeout(WI.t); WI.t = setTimeout(() => { const pls = mvPlaces(); wiFill(pls[Math.min(store.get('mvPl', 0), pls.length - 1)]); }, 120); return; }
   if (e.target.id === 'pmRange') { premStep(+e.target.value); return; }
   if (e.target.id === 'beachRange') { beachStep(+e.target.value); return; }

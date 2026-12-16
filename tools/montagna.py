@@ -3,10 +3,10 @@ impianti: [name, lat, lon, base_m, top_m]   (landuse=winter_sports areas; base/t
 rifugi:   [name, lat, lon, ele_m]           (tourism=alpine_hut)"""
 import os, json, time, urllib.request, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'data', 'geo', 'montagna.json')
-OVP = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+OVP = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
 def log(*a): print('[montagna]', *a, flush=True)
 def overpass(q):
-    for u in OVP:
+    for u in OVP * 2:
         try:
             rq = urllib.request.Request(u, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'})
             return json.loads(urllib.request.urlopen(rq, timeout=600).read())['elements']
@@ -23,9 +23,17 @@ def elevations(pts):
         else: out += [None] * len(ch)
         time.sleep(0.4)
     return out
-A = 'area["ISO3166-1"="IT"][admin_level=2]->.it;'
-ski = overpass(f'[out:json][timeout:500];{A}(way["landuse"="winter_sports"]["name"](area.it);relation["landuse"="winter_sports"]["name"](area.it););out center bb;')
-hut = overpass(f'[out:json][timeout:500];{A}(node["tourism"="alpine_hut"]["name"](area.it);way["tourism"="alpine_hut"]["name"](area.it););out center;')
+# Italy in tiles (lighter queries); the tiles also catch the ski areas just across the Alpine border
+TILES = [(43.5, 6.5, 47.2, 10.5), (43.5, 10.5, 47.2, 14.0), (40.5, 11.0, 43.5, 16.5), (37.5, 14.5, 41.5, 18.6), (38.8, 8.0, 41.4, 10.0), (36.5, 12.3, 38.4, 15.8)]
+ski, hut = [], []
+for (s_, w_, n_, e_) in TILES:
+    bb = f'({s_},{w_},{n_},{e_})'
+    ski += overpass(f'[out:json][timeout:300];(way["landuse"="winter_sports"]["name"]{bb};relation["landuse"="winter_sports"]["name"]{bb};);out center bb;')
+    hut += overpass(f'[out:json][timeout:300];(node["tourism"="alpine_hut"]["name"]{bb};way["tourism"="alpine_hut"]["name"]{bb};);out center;')
+    time.sleep(5)
+uniq = {}
+for e in hut: uniq[(e['type'], e['id'])] = e
+hut = list(uniq.values())
 log('aree sciistiche', len(ski), 'rifugi', len(hut))
 # ski areas: merge duplicates by name, sample a 4x4 grid of the bounding box for base and top
 seen = {}
