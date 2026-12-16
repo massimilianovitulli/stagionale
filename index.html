@@ -1952,12 +1952,11 @@ async function drawSea() {
     const hx = px + dx / 2, hy = py + dy / 2, ang = Math.atan2(dy, dx); x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx - 4.5 * Math.cos(ang - 0.45), hy - 4.5 * Math.sin(ang - 0.45)); x.lineTo(hx - 4.5 * Math.cos(ang + 0.45), hy - 4.5 * Math.sin(ang + 0.45)); x.fill(); };
   x.lineWidth = zoom ? 1.6 : 1.2;
   const inV = (px, py) => px > -10 && py > -10 && px < cw + 10 && py < ch + 10;
+  const drawn = [], room = (px, py, d) => { if (drawn.some(([a, b2]) => (a - px) ** 2 + (b2 - py) ** 2 < d * d)) return false; drawn.push([px, py]); return true; };
   if (st.l === 'wave' && SEA.d.arrows) SEA.d.arrows.forEach(([lo, la, dir, h]) => { const dd = dir[st.i]; if (dd == null || h[st.i] == null) return;
-    if (!zoom && (st.r === 'it' ? (lo < 6 || lo > 19.5 || la < 36 || la > 47.5 || Math.abs(lo - Math.round(lo)) > 0.01) : Math.abs(lo / 2.5 - Math.round(lo / 2.5)) > 0.01)) return;
-    const [px, py] = P(lo, la); if (inV(px, py)) arrow(px, py, dd + 180, (zoom ? 12 : 7) + Math.min(10, h[st.i] * 2.2), 'rgba(20,30,45,.75)'); });
+    const [px, py] = P(lo, la); if (!inV(px, py) || !room(px, py, zoom ? 30 : 24)) return; arrow(px, py, dd + 180, (zoom ? 12 : 6) + Math.min(zoom ? 10 : 7, h[st.i] * 2), 'rgba(20,30,45,.75)'); });
   if (st.l === 'wind' && SEA.d.warrows) SEA.d.warrows.forEach(([lo, la, dir, w, gs]) => { const dd = dir[st.i]; if (dd == null || w[st.i] == null) return;
-    if (!zoom && (Math.abs(lo - Math.round(lo)) > 0.01 || Math.abs(la - Math.round(la)) > 0.01)) return;
-    const [px, py] = P(lo, la); if (!inV(px, py)) return; arrow(px, py, dd + 180, (zoom ? 12 : 8) + Math.min(12, w[st.i] / 6), 'rgba(20,30,45,.8)');
+    const [px, py] = P(lo, la); if (!inV(px, py) || !room(px, py, zoom ? 34 : 24)) return; arrow(px, py, dd + 180, (zoom ? 12 : 6) + Math.min(zoom ? 12 : 8, w[st.i] / 6), 'rgba(20,30,45,.8)');
     if (zoom) { x.font = '600 10px system-ui'; x.fillStyle = '#1c2430'; x.textAlign = 'center'; x.fillText(Math.round(w[st.i]) + (gs[st.i] >= w[st.i] + 15 ? '/' + gs[st.i] : ''), px, py + 17); } });
   if (zoom && (st.l === 'wave' || st.l === 'wind')) { const C_ = await beachData(); if (C_ && cv.isConnected) { const ti = C_.times.indexOf(L.labels[st.i]), k = ti >= 0 ? ti : st.i;   // wave height at the coast of each comune
     const boxes = [], pts = C_.comuni.map(c => [P(c[2], c[3]), c]).filter(([[px, py], c]) => inV(px, py) && c[4][k] != null).sort((a, b) => b[1][4][k] - a[1][4][k]);   // biggest waves first

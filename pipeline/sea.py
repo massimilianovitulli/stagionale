@@ -24,9 +24,18 @@ def sea_points():
     return sorted(set(pts))
 
 def field(xs, ys, v):
+    """sea fields: linear interpolation between the sea points, nearest point beyond them, light smoothing.
+    (The thin-plate spline used for the weather anomalies overshoots near sharp coastal gradients: negative wave heights, empty patches.)"""
+    from scipy.interpolate import griddata
+    from scipy import ndimage
     ok = np.isfinite(v)
     if ok.sum() < 10: return None
-    f = C.interp_points(list(np.array(xs)[ok]), list(np.array(ys)[ok]), np.array(v)[ok])
+    xy = np.c_[np.array(xs)[ok] * np.cos(np.radians(45)), np.array(ys)[ok]]; val = np.array(v, float)[ok]
+    sub = (slice(None, None, 3), slice(None, None, 3)); q = np.c_[C.LO[sub].ravel() * np.cos(np.radians(45)), C.LA[sub].ravel()]
+    g = griddata(xy, val, q, method='linear'); nn = griddata(xy, val, q, method='nearest'); g = np.where(np.isfinite(g), g, nn).reshape(C.LO[sub].shape)
+    g = ndimage.gaussian_filter(g, 1.0)
+    f = ndimage.zoom(g, (C.NY / g.shape[0], C.NX / g.shape[1]), order=1)[:C.NY, :C.NX].astype(np.float32)
+    f = np.maximum(f, 0) if np.nanmin(val) >= 0 else f
     f[C.LAND] = np.nan; return f
 def save(f, layer, idx):
     lo, hi = LAY[layer]
