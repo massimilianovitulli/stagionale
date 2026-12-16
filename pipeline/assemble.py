@@ -273,6 +273,19 @@ def indices(today, D0, NDAY, cpc, prev):
             c = tv * np.exp(-t / 240); o.update(A=r2(c + 0.1 + 0.3 * t / NDAY), B=r2(c - 0.1 - 0.3 * t / NDAY), ab=False)
         elif n.startswith('Circolazione di Brewer') or n.startswith('Neve'):
             c = tv * np.exp(-t / 60); o.update(A=r2(c + 0.15 * lim * (0.3 + t / NDAY)), B=r2(c - 0.15 * lim * (0.3 + t / NDAY)), ab=False)
+    # Northern Annular Mode at 10 and 100 hPa (GFS 16 days, then persistence with growing uncertainty)
+    NM = cpc.get('nam')
+    if NM:
+        for lev, nm_, w_ in ((10, 'NAM – modo anulare a 10 hPa', 'stratosfera alta: anticipa di 2–4 settimane'), (100, 'NAM – modo anulare a 100 hPa', 'bassa stratosfera: il segnale che scende verso il suolo')):
+            try:
+                row = NM['nam'][NM['levels'].index(lev)]; i0 = NM['today']; fc = [v for v in row[i0:] if v is not None]
+                off = (dt.date.fromisoformat(NM['days'][i0]) - D0).days; t = np.arange(NDAY)
+                base = np.interp(t, [off + i for i in range(len(fc))] + [off + len(fc) + 45], fc + [0.0])
+                sp = 0.25 + np.clip((t - off - len(fc)) / 30, 0, 1) * 1.2
+                o = next((x for x in out if x['n'] == nm_), None) or dict(n=nm_, u='dev. std', lim=3, ab=False, pos='vortice forte: correnti occidentali miti', neg='vortice debole: rischio di freddo nelle settimane successive', w=w_)
+                o.update(A=r2(base + sp), B=r2(base - sp), today=round(fc[0], 2), auto=True)
+                if o not in out: out.append(o)
+            except Exception as e: print('NAM non elaborato', e)
     # polar vortex from GFS 10 hPa
     vx = cpc.get('vortex'); print('vortice GFS: giorni', len(vx or {}))
     if vx:

@@ -879,7 +879,7 @@ function setupRisk() {
 function rkStep(p) { RK.st.p = p; store.set('risk2', RK.st); const r = $('#rkRange'); if (r) r.value = p; const l = $('#rkLab'); if (l) l.textContent = perName(p); drawRisk(); }
 function rkClamp(cv) { const V = RK.view, cw = cv.clientWidth, ch = cv.clientHeight; V.z = Math.max(1, Math.min(12, V.z)); V.ox = Math.min(0, Math.max(cw - cw * V.z, V.ox)); V.oy = Math.min(0, Math.max(ch - ch * V.z, V.oy)); }
 const IFAM = [['osc', 'Oscillazioni atmosferiche', ['NAO', 'AO', 'PNA', 'EA', 'SCAND'], 'Le grandi altalene di pressione che decidono se arrivano correnti miti atlantiche o aria fredda da nord e da est.'],
-  ['strat', 'Stratosfera e vortice polare', ['Vortice', 'QBO', 'Circolazione di Brewer'], 'Quello che succede a 30 km di quota: un vortice polare debole o un riscaldamento improvviso anticipano di 1–3 settimane le ondate di freddo.'],
+  ['strat', 'Stratosfera e vortice polare', ['NAM', 'Vortice', 'QBO', 'Circolazione di Brewer'], 'Quello che succede a 30 km di quota: un vortice polare debole o un riscaldamento improvviso anticipano di 1–3 settimane le ondate di freddo.'],
   ['zonal', 'Flusso zonale e corrente a getto', ['Flusso zonale'], 'La forza e la posizione delle correnti occidentali: un getto forte porta perturbazioni veloci e miti, uno debole o deviato favorisce blocchi.'],
   ['trop', 'Tropici, mari e neve', ['El Niño', 'MJO', 'PDO', 'Atlantico', 'Neve'], 'I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.']];
 function stratCards() {
@@ -1027,6 +1027,27 @@ function setupBeach() {
   cv.addEventListener('click', e => { const p = (BEACH.pts || []).map(q => [Math.hypot(q.X - e.offsetX, q.Y - e.offsetY), q]).sort((a, b) => a[0] - b[0])[0]; if (p && p[0] < 22) beachTip(p[1].c); });
 }
 function beachStep(i) { BEACH.st.i = i; store.set('beach1', BEACH.st); const r = $('#beachRange'); if (r) r.value = i; const l = $('#beachLab'); if (l) l.textContent = frameLab(BEACH.d.times[i]); drawBeach(); }
+// ---------- NAM time-height chart (Baldwin–Dunkerton style) ----------
+async function fillNam() {
+  const el = $('#namBox'); if (!el) return;
+  const N = await fetch('data/nam.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); if (!el.isConnected) return;
+  if (!N) { el.innerHTML = '<p class="note">Il grafico del NAM compare con il prossimo aggiornamento automatico.</p>'; return; }
+  const W = 340, H = 220, l = 40, r = 8, t = 10, b = 24, nd = N.days.length, L = N.levels, lp = L.map(v => Math.log(v)), y0 = Math.log(1000), y1 = Math.log(10);
+  const X = i => l + i / nd * (W - l - r), Y = v => t + (Math.log(v) - y1) / (y0 - y1) * (H - t - b);
+  const col = v => { const st = [[-3, '#08306b'], [-2, '#2171b5'], [-1, '#6baed6'], [-0.3, '#deebf7'], [0.3, '#fee0d2'], [1, '#fc9272'], [2, '#de2d26'], [3, '#67000d']];
+    if (v <= st[0][0]) return st[0][1]; for (let i = 1; i < st.length; i++) if (v <= st[i][0]) { const f = (v - st[i - 1][0]) / (st[i][0] - st[i - 1][0]), a = hexRgb(st[i - 1][1]), c = hexRgb(st[i][1]); return `rgb(${a.map((q, j) => Math.round(q + f * (c[j] - q))).join(',')})`; } return st[st.length - 1][1]; };
+  let s = `<svg viewBox="0 0 ${W} ${H}">`;
+  L.forEach((lv, k) => { const ya = k ? (Y(lv) + Y(L[k - 1])) / 2 : H - b, yb = k < L.length - 1 ? (Y(lv) + Y(L[k + 1])) / 2 : t;
+    N.nam[k].forEach((v, i) => { if (v != null) s += `<rect x="${X(i)}" y="${yb}" width="${(W - l - r) / nd + 0.4}" height="${ya - yb + 0.4}" fill="${col(v)}"/>`; }); });
+  [1000, 500, 200, 100, 50, 30, 10].forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v}</text>`);
+  s += `<text x="4" y="${t + 6}" font-size="8.5" fill="#677284">hPa</text>`;
+  N.days.forEach((d, i) => { if (+d.slice(8) === 1 || +d.slice(8) === 15) s += `<text x="${X(i)}" y="${H - 8}" font-size="9" text-anchor="middle" fill="#677284">${+d.slice(8)} ${new Date(d + 'T12:00:00').toLocaleDateString(LOC, { month: 'short' })}</text>`; });
+  s += `<line x1="${X(N.today)}" x2="${X(N.today)}" y1="${t}" y2="${H - b}" stroke="#111" stroke-dasharray="3 2"/><text x="${X(N.today) + 3}" y="${t + 9}" font-size="9" font-weight="700">oggi → previsione GFS</text>`;
+  s += `<line x1="${l}" x2="${W - r}" y1="${Y(100)}" y2="${Y(100)}" stroke="rgba(0,0,0,.25)" stroke-dasharray="2 3"/><line x1="${l}" x2="${W - r}" y1="${Y(300)}" y2="${Y(300)}" stroke="rgba(0,0,0,.18)"/>`;
+  const v10 = N.nam[L.indexOf(10)][N.today], v100 = N.nam[L.indexOf(100)][N.today], v1000 = N.nam[0][N.today];
+  el.innerHTML = s + `</svg><div style="height:9px;border-radius:5px;background:linear-gradient(90deg,#08306b,#6baed6,#f7f7f7,#fc9272,#67000d);margin-top:6px"></div><div class="gscale"><span>−3 vortice debole</span><span>0</span><span>+3 vortice forte</span></div>
+    <p class="note">Oggi: 10 hPa <b>${fmt(v10, 1)}</b> · 100 hPa <b>${fmt(v100, 1)}</b> · suolo <b>${fmt(v1000, 1)}</b>. Le anomalie blu che "gocciolano" dalla stratosfera verso il basso anticipano di 2–4 settimane le fasi fredde (AO e NAO negative); quelle rosse le fasi miti e atlantiche. ${N.credits}.</p>`;
+}
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -1061,7 +1082,7 @@ const PAGES = {
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
         ${tchart({ S: { A: d.A, B: d.B }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02 })}${legend(!d.ab)}</div>`; }).join('');
-    const extra = fam[0] === 'strat' ? stratCards() : fam[0] === 'zonal' ? circCards() : '';
+    const extra = fam[0] === 'strat' ? `<div class="card"><h2>NAM – modo anulare dal suolo alla stratosfera</h2><p class="sub">Ultimi 30 giorni e previsione a 16 giorni, dal suolo (1000 hPa) a 30 km (10 hPa)</p><div id="namBox"><p class="note">Caricamento…</p></div></div>` + stratCards() : fam[0] === 'zonal' ? circCards() : '';
     return sel + extra + cards + '<p class="note" style="margin:0 4px 12px">● = indice aggiornato automaticamente a ogni aggiornamento. Barra: valore di oggi; grafico: proiezione con il range colorato tra gli scenari.</p>';
   },
   mappe() {
@@ -1763,6 +1784,7 @@ function render() {
   if (page === 'home') fillHome();
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
+  if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
   if (page === 'mv' && MVD && MVD.pts) { const pls = mvPlaces(); fillSpag(pls[Math.min(store.get('mvPl', 0), pls.length - 1)]); }
   if (page === 'preferiti') { favMap(); const f = favs(), c = store.get('cmp', [0, 1]); if (f.length >= 2 && f[c[0]] && f[c[1]]) compareHist(f[c[0]], f[c[1]]).then(h => { const el = $('#cmpBox'); if (el) el.innerHTML = h; }); }

@@ -36,7 +36,7 @@ PRIOR_N = 30
 # predictors: (key in data.json indices name prefix, label, prior coefficient °C per unit, range, scale used to normalise)
 PRED = [('NAO', 'NAO', 0.25, (0.0, 0.5)), ('AO', 'AO', 0.2, (0.0, 0.4)), ('Vortice', 'Vortice polare (anomalia vento 10 hPa)', 0.03, (0.0, 0.06)),
         ('QBO', 'QBO (vento a 30 hPa)', 0.01, (-0.005, 0.025)), ('Circolazione', 'Flusso zonale', 0.15, (0.0, 0.3)),
-        ('MJO', 'MJO (ampiezza)', 0.0, (-0.15, 0.15)), ('El Niño', 'El Niño (Niño 3.4)', -0.05, (-0.15, 0.05)), ('Neve', 'Neve in Eurasia', -0.1, (-0.25, 0.0))]
+        ('MJO', 'MJO (ampiezza)', 0.0, (-0.15, 0.15)), ('NAM – modo anulare a 100', 'NAM a 100 hPa', 0.25, (0.05, 0.45)), ('El Niño', 'El Niño (Niño 3.4)', -0.05, (-0.15, 0.05)), ('Neve', 'Neve in Eurasia', -0.1, (-0.25, 0.0))]
 def log(*a): print('[mv]', *a, flush=True)
 def frange(a, b, s): return [round(a + i * s, 3) for i in range(int(round((b - a) / s)) + 1)]
 
@@ -150,7 +150,7 @@ def learn_beta(hist, beta0):
     """ridge regression of the MV temperature residuals on the predictors (from lead 14 days), prior = physical coefficients"""
     X, y = [], []
     for h in hist:
-        if h['lead'] < 14 or 'MV0' not in h['fc'] or 'pred' not in h: continue
+        if h['lead'] < 14 or 'MV0' not in h['fc'] or 'pred' not in h or len(h['pred']) != len(beta0): continue
         f, o = np.array(h['fc']['MV0']['t'], float), np.array(h['obs']['t'], float); ok = np.isfinite(f) & np.isfinite(o)
         if ok.sum() < 5: continue
         g = np.array(h.get('g', [1.0] * len(f)))[ok]

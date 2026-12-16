@@ -234,6 +234,10 @@ def main():
         cpc['proj'] = proj; log('indici dai campi di pressione:', {k_: proj[k_]['A'][:3] for k_ in proj})
     except Exception as e:
         import traceback; traceback.print_exc(); log('indici dai modelli non calcolati:', e)
+    try:
+        import nam; cpc['nam'] = nam.run(today)
+    except Exception as e:
+        import traceback; traceback.print_exc(); log('NAM non calcolato:', e)
     D = assemble.make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, prev, CFG2)
     D['coffDaily'] = [round(C.clim_offset((D0 + dt.timedelta(days=k)).timetuple().tm_yday), 2) for k in range(NDAY)]
     if prev: shutil.copy(os.path.join(OUT_DATA, 'data.json'), os.path.join(OUT_DATA, 'prev.json'))
