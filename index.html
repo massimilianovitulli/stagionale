@@ -615,7 +615,7 @@ async function suscOf(p) { if (!SUSC) SUSC = await fetch('data/geo/susc.json').t
 const LVN = ['basso', 'moderato', 'elevato', 'alto'];
 function riskTable(R, n) {
   return `<table class="rk"><thead><tr><th></th>${D.periods.slice(0, n).map((p, k) => `<th>${perPart(k)}</th>`).join('')}</tr></thead><tbody>${RISKS.map(([k, nm]) => `<tr><th>${nm}</th>${R.slice(0, n).map(r => `<td><i class="lv${r[k]}" title="${LVN[r[k]]}"></i></td>`).join('')}</tr>`).join('')}</tbody></table>
-    <div class="legend" style="margin-top:6px">${LVN.map((x, i) => `<span><i class="sq lv${i}"></i>${x}</span>`).join('')}</div>`;
+    <div class="legend" style="margin-top:6px">${LVN.map((x, i) => `<span><span class="sq lv${i}"></span>${x}</span>`).join('')}</div>`;
 }
 function trendSentence(S) {
   const per = k => { const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1; return { t: on.reduce((t, z) => t + w[z] * (S.tmax[z][k] + S.tmin[z][k]) / 2, 0) / tw, p: on.reduce((t, z) => t + w[z] * S.prec[z][k], 0) / tw, pB: w.B }; };
@@ -765,7 +765,7 @@ async function drawRisk() {
   x.lineWidth = 1.1 / (s0 * V.z); x.strokeStyle = '#4a5568'; RK.reg.forEach(f => x.stroke(f.path));
   if (RK.tip) { x.lineWidth = 2.2 / (s0 * V.z); x.strokeStyle = '#111'; x.stroke(RK.tip.path); }
   x.restore();
-  const cnt = [0, 0, 0, 0]; L.forEach(l => l && cnt[l[st.k]]++); const el = $('#rkCount'); if (el) el.innerHTML = [3, 2, 1].map(i => `<span><i class="sq" style="background:${LVC[i]}"></i>${LVN[i]}: <b>${cnt[i]}</b> comuni</span>`).join('');
+  const cnt = [0, 0, 0, 0]; L.forEach(l => l && cnt[l[st.k]]++); const el = $('#rkCount'); if (el) el.innerHTML = [3, 2, 1].map(i => `<span><span class="sq" style="background:${LVC[i]}"></span>${LVN[i]}: <b>${cnt[i]}</b> comuni</span>`).join('');
 }
 function riskPage() {
   const st = RK.st = riskState();
@@ -775,7 +775,7 @@ function riskPage() {
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="rkPlay" aria-label="Animazione">${RK.timer ? '❚❚' : '▶'}</button>
       <div style="flex:1"><b id="rkLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${st.p}" id="rkRange" aria-label="Periodo">
       <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? perPart(k) : ''}</span>`).join('')}</div></div></div>
-    <div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><i class="sq" style="background:${LVC[i]}"></i>${n}</span>`).join('')}</div>
+    <div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><span class="sq" style="background:${LVC[i]}"></span>${n}</span>`).join('')}</div>
     <div class="legend" id="rkCount" style="margin-top:4px"></div>
     <p class="note">${RISK_NOTE[st.k]}</p></div>
     <div class="card"><h2>Vento forte e mareggiate</h2><table class="grid"><thead><tr><th></th>${D.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.wind).map(([r, v]) => `<tr><th>${r}</th>${v.lv.map(l => `<td><span class="cell w${l}"></span></td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -795,7 +795,7 @@ function setupRisk() {
     const i = RK.geo.findIndex(f => x.isPointInPath(f.path, px, py)); if (i < 0) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
     const f = RK.geo[i], L = (await riskLevelsAll(RK.st.p))[i]; RK.tip = f;
     $('#rkTip').innerHTML = `<div class="row" style="justify-content:space-between"><b>${f.name} (${f.prov})</b><button class="x0" data-rktipx>✕</button></div>
-      <div class="rkt">${RISKS.map(([k, n]) => `<span><i class="sq" style="background:${LVC[L[k]]}"></i>${n}: ${LVN[L[k]]}</span>`).join('')}</div>
+      <div class="rkt">${RISKS.map(([k, n]) => `<span><span class="sq" style="background:${LVC[L[k]]}"></span>${n}: ${LVN[L[k]]}</span>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-openplace='${JSON.stringify({ name: f.name, prov: f.prov, lat: +f.lat.toFixed(4), lon: +f.lon.toFixed(4), elev: null }).replace(/'/g, '&#39;')}'>Apri grafici</button></div>`;
     $('#rkTip').style.display = 'block'; drawRisk(); });
 }
