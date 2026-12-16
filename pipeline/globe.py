@@ -42,7 +42,7 @@ def world_anom():
         v = [x for x in r['daily']['temperature_2m_mean'] if x is not None]
         if len(v) < 5: continue
         i = int(np.argmin(abs(lat - la))); j = int(np.argmin(abs(((lon - lo + 180) % 360) - 180)))
-        cl = (1 - f) * T[m0, i, j] + f * T[m1, i, j] + 0.0065 * (Zc[i, j] - (r.get('elevation') or Zc[i, j]))   # lapse-rate correction for the grid heights
+        cl = (1 - f) * T[m0, i, j] + f * T[m1, i, j] + (0.0065 * (Zc[i, j] - (r.get('elevation') or Zc[i, j])) if np.isfinite(Zc[i, j]) else 0)   # lapse-rate correction for the grid heights
         out.append([lo, la, round(float(np.mean(v) - cl), 1)])
     log('anomalie mondo', len(out), 'punti, media', round(float(np.mean([o[2] for o in out])), 1) if out else '-')
     return {'tw': out, 'tweek': [d0.isoformat(), (d0 + dt.timedelta(days=6)).isoformat()]}
