@@ -117,21 +117,24 @@ def main():
         if P is not None: ok &= ~np.isnan(P).any(1)
         T = T[ok]; P = P[ok] if P is not None else None
         dT = T - T.mean(0); dP = (P - P.mean(0)) if P is not None else np.zeros_like(dT)
-        X = np.c_[dT / (dT.std() + 1e-6), 0.7 * dP / (dP.std() + 1e-6)]
-        w_it = np.zeros(dT.shape[1]); w_it[IT_CL] = 1
-        l2 = kmeans(X, 2); l3 = kmeans(X, 3)
-        s2, s3 = silhouette(X, l2), silhouette(X, l3)
-        use3 = CFG.get('maxScenarios', 3) >= 3 and min(np.bincount(l3, minlength=3)) >= 0.15 * len(X) and s3 >= s2 and s3 > 0.08
-        labs = l3 if use3 else l2; k = 3 if use3 else 2
-        itT = np.array([dT[labs == j][:, IT_CL].mean() for j in range(k)])
-        order = list(np.argsort(-itT))   # warmest first
-        names = ['A', 'B'] if k == 2 else ['A', 'C', 'B']
-        res = {'n': len(X), 'k': k, 'sil': [round(s2, 3), round(s3, 3)]}
-        for nm, j in zip(names, order):
-            res[nm] = dict(p=float((labs == j).mean()), dT=dT[labs == j].mean(0), dP=dP[labs == j].mean(0))
+        # A/B: the members split by temperature (A warmer, B colder); C/D: the same members split by pressure
+        # (C higher pressure over Italy = anticyclonic, D lower = perturbed). Each pair adds up to 100%.
+        it_w = np.where(np.isin(np.arange(dT.shape[1]), IT_CL), 2.0, 1.0)
+        XT = dT * it_w / (dT.std() + 1e-6); lT = kmeans(XT, 2)
+        if min(np.bincount(lT, minlength=2)) < 2: lT = (dT[:, IT_CL].mean(1) < np.median(dT[:, IT_CL].mean(1))).astype(int)   # degenerate split: halves around the median
+        itT = np.array([dT[lT == j][:, IT_CL].mean() for j in range(2)]); oT = list(np.argsort(-itT))
+        res = {'n': len(dT), 'k': 2, 'sil': [round(silhouette(XT, lT), 3)]}
+        for nm, j in zip(('A', 'B'), oT): res[nm] = dict(p=float((lT == j).mean()), dT=dT[lT == j].mean(0), dP=dP[lT == j].mean(0))
+        if P is not None and dP.std() > 1e-3:
+            XP = dP * it_w / (dP.std() + 1e-6); lP = kmeans(XP, 2)
+            itP = np.array([dP[lP == j][:, IT_CL].mean() if (lP == j).any() else 0 for j in range(2)]); oP = list(np.argsort(-itP))
+            if min(np.bincount(lP, minlength=2)) >= 2:
+                for nm, j in zip(('C', 'D'), oP): res[nm] = dict(p=float((lP == j).mean()), dT=dT[lP == j].mean(0), dP=dP[lP == j].mean(0))
+                res['sil'].append(round(silhouette(XP, lP), 3))
+        names = [n for n in ('A', 'B', 'C', 'D') if n in res]
         itm = dT[:, IT_CL].mean(1); res['itdev'] = itm
         SC.append(res)
-        log(lab(a, b), 'membri', len(X), 'scenari', k, {nm: round(res[nm]['p'], 2) for nm in names}, 'silhouette', res['sil'])
+        log(lab(a, b), 'membri', len(dT), 'scenari', {nm: round(res[nm]['p'], 2) for nm in names}, 'silhouette', res['sil'])
     # optional manual override from config (probabilities per interval)
     ov = CFG.get('scenarioOverride')
     if ov:
@@ -167,7 +170,7 @@ def main():
         if kind == 'f': Pm = Pm * days / 30.5     # monthly anomaly (mm/month) -> period total
         clim_mm = C.PJAN_OR * days / 30.5
         Ppct = np.clip(100 * Pm / np.maximum(clim_mm, 5), -95, 250)
-        names = [n for n in ('A', 'B', 'C') if n in sc]
+        names = [n for n in ('A', 'B', 'C', 'D') if n in sc]
         F_ = {}
         for nm in names:
             dT = C.interp_points(cx, cy, sc[nm]['dT']); dP = C.interp_points(cx, cy, sc[nm]['dP'])
@@ -175,16 +178,19 @@ def main():
             p_ls = np.clip(Ppct - 6.0 * dP, -95, 250)
             z = 8.0 * msl + 2.5 * t_ls
             F_[nm] = C.downscale(t_ls, p_ls, z, days, coff, slead[-1], nm)
-        if 'C' not in F_: F_['C'] = F_['B']
+        for n in ('C', 'D'):
+            if n not in F_: F_[n] = F_['A' if n == 'C' else 'B']
         for k_, key in C.KEYS.items():
             for r in C.REG:
                 im = np.dstack([C.enc(C.crop(F_[n][key], r), k_) for n in ('A', 'B', 'C')])
                 Image.fromarray(im, 'RGB').save(os.path.join(OUT_GRID, f'{k_}_{r}_{i}.png'), optimize=True)
+                d4 = C.enc(C.crop(F_['D'][key], r), k_)                  # scenario D in a second image (red channel)
+                Image.fromarray(np.dstack([d4, d4, d4]), 'RGB').save(os.path.join(OUT_GRID, f'{k_}_{r}_{i}d.png'), optimize=True)
         for r in C.REG:
             sc_ = C.enc(C.crop(F_['A']['sclim'], r), 's')
             Image.fromarray(np.dstack([sc_, sc_, sc_]), 'RGB').save(os.path.join(OUT_GRID, f'sc_{r}_{i}.png'), optimize=True)
-        P_ = {n: sc[n]['p'] for n in names}
-        rec = {'probs': {n: P_[n] / sum(P_.values()) for n in P_}, 'days': days, 'coff': coff}
+        P_ = {n: sc[n]['p'] for n in ('A', 'B')}; P2 = {n: sc[n]['p'] for n in ('C', 'D') if n in sc}
+        rec = {'probs': {n: P_[n] / sum(P_.values()) for n in P_}, 'probs2': {n: P2[n] / sum(P2.values()) for n in P2} if P2 else {}, 'days': days, 'coff': coff}
         for n in names:
             f = F_[n]
             rec[n] = dict(areas={k_: float(f['tmax'][m].mean()) for k_, m in MASK.items()},

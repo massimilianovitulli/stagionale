@@ -2,7 +2,7 @@
 import re
 import datetime as dt, numpy as np, io, csv
 from scipy.stats import norm
-SCN = ('A', 'B', 'C')
+SCN = ('A', 'B', 'C', 'D')     # A/B: split by temperature · C/D: split by pressure (each pair sums to 1)
 MM = {'Torino': ([3, 2, 4, 8.5], 2617), 'Milano': ([3.5, 2.5, 4.5, 9], 2404), 'Bolzano': ([1.5, 0.5, 3, 8], 2791), 'Bologna': ([3.5, 2.5, 4.5, 9], 2259),
       'Firenze': ([6.5, 6, 7.5, 10.5], 1821), "L'Aquila": ([3.5, 2.5, 3.5, 6.5], 2514), 'Roma': ([9, 8, 8.5, 11.5], 1415), 'Campobasso': ([4.5, 3.5, 4, 7], 2346),
       'Potenza': ([4, 3, 3.5, 6], 2472), 'Napoli': ([10.5, 9.5, 10, 12.5], 1034), 'Bari': ([10, 9, 9.5, 12], 1185), 'Palermo': ([13, 12, 12, 13.5], 751),
@@ -19,18 +19,21 @@ def make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, pre
     prob = {s: [float(SC[i][s]['p']) if s in SC[i] else 0.0 for i in range(N)] for s in SCN}
     daily = lambda vals: np.interp(T, mids, vals)
     pD = {s: daily(prob[s]) for s in SCN}
-    tot = sum(pD.values()); pD = {s: pD[s] / tot for s in SCN}
-    def scen(i, s): return s if s in stats['iv'][i] else 'B'
+    for pair in (('A', 'B'), ('C', 'D')):
+        tot = sum(pD[s] for s in pair); tot = np.where(tot > 0, tot, 1)
+        for s in pair: pD[s] = pD[s] / tot
+    def scen(i, s): return s if s in stats['iv'][i] else {'C': 'A', 'D': 'B'}.get(s, 'B')
     def series(fn):  # per scenario daily curve from per-interval values
         return {s: r2(daily([fn(i, scen(i, s)) for i in range(N)])) for s in SCN}
     wd = today.weekday()   # 0 = Monday, 3 = Thursday
     nxt = today + dt.timedelta(days={0: 1, 1: 2, 2: 1, 3: 2, 4: 1, 5: 2, 6: 1}[wd])   # runs every 42 h: Mon, Tue (late), Thu, Sat
     D = {'updated': today.isoformat(), 'next': nxt.isoformat(), 'run': 'weekly' if wd == 0 else 'midweek', 'd0': D0.isoformat(), 'ndays': NDAY,
          'periods': labels, 'kinds': [k for a, b, k in iv], 'edges': edges, 'probs': {s: r2(prob[s], 3) for s in SCN},
-         'pDaily': {s: r2(pD[s], 3) for s in SCN}, 'hasC': any(prob['C'][i] > 0 for i in range(N)),
+         'pDaily': {s: r2(pD[s], 3) for s in SCN}, 'hasC': any(prob['C'][i] > 0 for i in range(N)), 'pairs': [['A', 'B'], ['C', 'D']],
          'scenarios': {'A': {'name': 'Mite', 'desc': 'Il gruppo di membri più caldo: correnti atlantiche o anticiclone dal sud-ovest'},
                        'B': {'name': 'Freddo', 'desc': 'Il gruppo di membri più freddo: blocco al nord e aria fredda verso l\'Italia'},
-                       'C': {'name': 'Intermedio', 'desc': 'Gruppo intermedio, spesso anticiclone sull\'Europa centrale con inversioni e nebbie'}},
+                       'C': {'name': 'Anticiclonico', 'desc': 'I membri con pressione più alta sull\'Italia: tempo stabile, inversioni, nebbie e gelate notturne'},
+                       'D': {'name': 'Perturbato', 'desc': 'I membri con pressione più bassa sull\'Italia: perturbazioni, piogge, neve in montagna e venti'}},
          'slead': slead}
     # phases
     D['phases'] = {'CN': series(lambda i, s: stats['iv'][i][s]['areas']['CN']), 'CS': series(lambda i, s: stats['iv'][i][s]['areas']['CS'])}
