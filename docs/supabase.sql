@@ -29,9 +29,12 @@ create table if not exists public.push_subs (
   updated_at timestamptz not null default now()
 );
 alter table public.push_subs enable row level security;
--- il telefono può iscriversi o aggiornare la propria iscrizione, ma nessuno può leggere le iscrizioni dall'app
-create policy "insert subs" on public.push_subs for insert to anon with check (true);
-create policy "update subs" on public.push_subs for update to anon using (true) with check (true);
+-- nessuno può leggere o scrivere le iscrizioni direttamente dall'app: si passa solo dalle due funzioni qui sotto
+-- per iscriversi o aggiornare le proprie soglie
+create or replace function public.subscribe(ep text, s jsonb, la numeric, lo numeric, pl text, al jsonb) returns void language sql security definer set search_path = public as $$
+  insert into push_subs (endpoint, sub, lat, lon, place, alerts, updated_at) values (ep, s, round(la, 2), round(lo, 2), left(pl, 60), coalesce(al, '{}'::jsonb), now())
+  on conflict (endpoint) do update set sub = excluded.sub, lat = excluded.lat, lon = excluded.lon, place = excluded.place, alerts = excluded.alerts, updated_at = now() $$;
+grant execute on function public.subscribe(text, jsonb, numeric, numeric, text, jsonb) to anon;
 -- per cancellarsi: funzione che elimina solo l'iscrizione con quell'indirizzo
 create or replace function public.unsubscribe(ep text) returns void language sql security definer set search_path = public as $$ delete from push_subs where endpoint = ep $$;
 grant execute on function public.unsubscribe(text) to anon;

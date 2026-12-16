@@ -1812,7 +1812,7 @@ async function pushToggle(on) {
     if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') { if (msg) msg.textContent = 'Permesso per le notifiche negato.'; return; }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.vapidPublic) });
     const p = getPlace(), r2 = v => Math.round(v * 50) / 50;
-    await supa('push_subs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ endpoint: sub.endpoint, sub: sub.toJSON(), lat: r2(p.lat), lon: r2(p.lon), place: p.name, alerts: AL(), updated_at: new Date().toISOString() }) });
+    await supa('rpc/subscribe', { method: 'POST', body: JSON.stringify({ ep: sub.endpoint, s: sub.toJSON(), la: r2(p.lat), lo: r2(p.lon), pl: p.name || '', al: AL() }) });
     store.set('push', true); if (msg) msg.textContent = `Attivi per ${p.name}: riceverai gli avvisi anche con l'app chiusa.`;
   } catch (e) { if (msg) msg.textContent = 'Attivazione non riuscita su questo dispositivo.'; const c = $('#pushOn'); if (c) c.checked = false; }
 }
