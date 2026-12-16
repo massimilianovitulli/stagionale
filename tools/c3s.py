@@ -18,7 +18,7 @@ def systems(centre, y, m):
         rq = urllib.request.Request(f'{URL}/retrieve/v1/processes/{DS}/constraints', data=body, headers={'PRIVATE-TOKEN': KEY, 'Content-Type': 'application/json'})
         with urllib.request.urlopen(rq, timeout=60) as r: c = json.loads(r.read())
         s = sorted(c.get('system', []), key=lambda x: int(x) if str(x).isdigit() else 0, reverse=True)
-        if s: return [str(x) for x in s]
+        if s: log(centre, 'sistemi disponibili', s); return [str(x) for x in s]
     except Exception as e: log('vincoli non disponibili per', centre, str(e)[:120])
     return CENTRES[centre]
 
@@ -49,7 +49,11 @@ def main():
             try:
                 c.retrieve(DS, {'originating_centre': centre, 'system': sysno, 'variable': VARS, 'product_type': ['monthly_mean'], 'year': [str(y)], 'month': [f'{m:02d}'],
                                 'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}, tgt)
-            except Exception as e: log(centre, 'sistema', sysno, 'non disponibile:', str(e)[:160]); continue
+            except Exception as e:
+                det = ''
+                try: det = e.response.text[:400]
+                except Exception: pass
+                log(centre, 'sistema', sysno, 'non disponibile:', str(e)[:300], det); continue
             try:
                 import cfgrib
                 arrs = {}
@@ -61,7 +65,12 @@ def main():
                 lat, lon = T.latitude.values, T.longitude.values; lon = np.where(lon > 180, lon - 360, lon)
                 ii = [int(np.abs(lat - py).argmin()) for px, py in pts]; jj = [int(np.abs(lon - px).argmin()) for px, py in pts]
                 def take(A):
-                    a = A.transpose('number', 'forecastMonth', 'latitude', 'longitude').values     # members x months x lat x lon
+                    lead = 'forecastMonth' if 'forecastMonth' in A.dims else 'step'              # cfgrib names the lead month 'step' for monthly means
+                    if 'time' in A.dims:                                                      # lagged starts (UKMO): every start date adds members
+                        A = A.stack(mem=('time', 'number')) if A.sizes['time'] > 1 else A.isel(time=0)
+                    mem = 'mem' if 'mem' in A.dims else 'number'
+                    if mem not in A.dims: A = A.expand_dims(number=[0]); mem = 'number'
+                    a = A.transpose(mem, lead, 'latitude', 'longitude').values                # members x months x lat x lon
                     return np.stack([a[:, :, i, j] for i, j in zip(ii, jj)], 0)                      # pts x members x months
                 t = take(T).astype(np.float32); p = (take(P) * 86400 * 1000).astype(np.float32)     # K ; mm/day
                 store[f'{centre}_t'] = t; store[f'{centre}_p'] = p
