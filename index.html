@@ -1070,23 +1070,24 @@ async function fillBill() {
 }
 function isCurrent(k) { const d0 = new Date(D.d0 + 'T00:00:00'), t = (Date.now() - d0) / 864e5; return t >= D.edges[k] && t < D.edges[k + 1]; }
 function perName(k) { return D.periods[k] + (isCurrent(k) ? ' · settimana in corso' : ''); }
+let FOTO = null;
 async function cityPhoto(p, id = 'placeHead') {
   const head = $('#' + id); if (!head) return;
-  let wiki = p.wiki;
-  if (!wiki && !p.prov?.match(/^[A-Z]{2}$/)) return;
-  if (!wiki) { await ensureComuni(); const c = COMUNI.find(r => r[0] === p.name && r[6]); if (c) wiki = 'it:' + c[0]; }
-  if (!wiki) return;
-  const key = 'photo:' + wiki; let ph = store.get(key, null);
+  const it = /^[A-Z]{2}$/.test(p.prov || ''), key = 'photo2:' + (it ? p.name + '|' + p.prov : p.wiki || p.name); let ph = store.get(key, null);
   if (!ph) {
     try {
-      const [lg, title] = [wiki.slice(0, 2), wiki.slice(3)];
-      const sm = await fetch(`https://${lg}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`).then(r => r.json());
-      const src = (sm.originalimage || sm.thumbnail || {}).source; if (!src) return;
-      const file = decodeURIComponent(src.split('/').pop()).replace(/^\d+px-/, '');
+      let file = null;
+      if (it) { if (!FOTO) FOTO = fetch('data/geo/foto.json').then(r => r.ok ? r.json() : {}).catch(() => ({})); file = (await FOTO)[p.name + '|' + p.prov] || null; }
+      if (!file && p.wiki) {
+        const [lg, title] = [p.wiki.slice(0, 2), p.wiki.slice(3)];
+        const sm = await fetch(`https://${lg}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`).then(r => r.json());
+        const src = (sm.originalimage || sm.thumbnail || {}).source; if (src) file = decodeURIComponent(src.split('/').pop()).replace(/^\d+px-/, '');
+      }
+      if (!file) { store.set(key, { url: null }); return; }
       const ii = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&titles=File:${encodeURIComponent(file)}&prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=900&format=json&origin=*`).then(r => r.json());
       const pg = Object.values(ii.query.pages)[0], inf = (pg.imageinfo || [])[0] || {}, md = inf.extmetadata || {};
       const strip = h => (h || '').replace(/<[^>]*>/g, '').trim();
-      ph = { url: inf.thumburl || (sm.thumbnail || {}).source, author: strip(md.Artist && md.Artist.value).slice(0, 60) || 'Wikimedia Commons', lic: strip(md.LicenseShortName && md.LicenseShortName.value) || '', page: inf.descriptionurl || '' };
+      ph = { url: inf.thumburl || inf.url, author: strip(md.Artist && md.Artist.value).slice(0, 60) || 'Wikimedia Commons', lic: strip(md.LicenseShortName && md.LicenseShortName.value) || '', page: inf.descriptionurl || '' };
       store.set(key, ph);
     } catch (e) { return; }
   }
