@@ -5,7 +5,7 @@
 create table if not exists public.reports (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
-  kind text not null check (kind in ('neve','pioggia','grandine','nebbia','ghiaccio','vento','mareggiata','sole','temporale')),
+  kind text not null check (kind in ('neve','pioggia','grandine','nebbia','foschia','gelicidio','ghiaccio','vento','mareggiata','sole','temporale')),
   lat numeric(5,2) not null check (lat between 35 and 48),
   lon numeric(5,2) not null check (lon between 6 and 19),
   note text check (note is null or char_length(note) <= 80)
@@ -46,3 +46,7 @@ grant execute on function public.unsubscribe(text) to anon;
 -- le funzioni sono eseguibili solo dall'app (anon) e dal controllo automatico
 revoke execute on function public.subscribe(text, jsonb, numeric, numeric, text, jsonb) from public;
 grant execute on function public.subscribe(text, jsonb, numeric, numeric, text, jsonb) to anon;
+
+-- Aggiornamento (16/12/2026): nuovi tipi "foschia" e "gelicidio". Su un archivio già creato basta eseguire queste due righe.
+-- alter table public.reports drop constraint if exists reports_kind_check;
+-- alter table public.reports add constraint reports_kind_check check (kind in ('neve','pioggia','grandine','nebbia','foschia','gelicidio','ghiaccio','vento','mareggiata','sole','temporale'));

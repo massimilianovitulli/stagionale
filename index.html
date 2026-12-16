@@ -963,7 +963,7 @@ Object.assign(EN, {
  "Risposta non disponibile": "Answer not available",
  "Prossimi 7 giorni": "Next 7 days",
  "Media": "Average",
- "Ghiaccio sulle strade": "Ice on the roads",
+ "Ghiaccio sulle strade": "Ice on the roads", "Foschia": "Haze / mist", "Gelicidio": "Freezing rain", "foschia": "haze / mist", "gelicidio": "freezing rain",
  "Mareggiata": "Storm surge",
  "Nebbia fitta": "Thick fog",
  "Nevica": "Snowing",
@@ -2684,7 +2684,7 @@ function widgetPage() {
 }
 // ================= Reports from the territory + push alerts (Supabase, enabled by data/config.json) =================
 const SUPA = () => CFG.supaUrl && CFG.supaAnon ? { url: CFG.supaUrl.replace(/\/$/, ''), key: CFG.supaAnon } : null;
-const REPK = { neve: ['❄', 'Nevica'], pioggia: ['🌧', 'Pioggia forte'], temporale: ['⛈', 'Temporale'], grandine: ['🧊', 'Grandine'], nebbia: ['🌫', 'Nebbia fitta'], ghiaccio: ['🧊', 'Ghiaccio sulle strade'], vento: ['💨', 'Vento forte'], mareggiata: ['🌊', 'Mareggiata'], sole: ['☀', 'Sole, tempo bello'] };
+const REPK = { neve: ['❄', 'Nevica'], pioggia: ['🌧', 'Pioggia forte'], temporale: ['⛈', 'Temporale'], grandine: ['🧊', 'Grandine'], nebbia: ['🌫', 'Nebbia fitta'], foschia: ['🌁', 'Foschia'], gelicidio: ['🥶', 'Gelicidio'], ghiaccio: ['🧊', 'Ghiaccio sulle strade'], vento: ['💨', 'Vento forte'], mareggiata: ['🌊', 'Mareggiata'], sole: ['☀', 'Sole, tempo bello'] };
 async function supa(path, opt = {}) { const S = SUPA(); if (!S) throw new Error('off');
   const r = await fetch(`${S.url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: S.key, 'Content-Type': 'application/json' }, /^eyJ/.test(S.key) ? { Authorization: 'Bearer ' + S.key } : {}, opt.headers || {}) }));
   if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json().catch(() => null); }
