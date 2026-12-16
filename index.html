@@ -1133,13 +1133,14 @@ async function drawBeach() {
     const lab = `${c[0]} ${h == null ? '' : fmt(h, 1).replace('+', '') + ' m'}`; x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.92)'; x.strokeText(lab, X + 10, Y); x.fillStyle = '#13202f'; x.fillText(lab, X + 10, Y); });
 }
 function tideSvg(v, t0) { // sea level at the coast (tide + storm surge), hourly, 3 days
-  if (!v || v.filter(x => x != null).length < 24) return ''; const ok = v.map((x, i) => [i, x]).filter(p => p[1] != null), lo = Math.min(...ok.map(p => p[1])), hi = Math.max(...ok.map(p => p[1])), W = 300, H = 70, l = 26, r = 4, t = 6, b = 14;
+  if (!v || v.filter(x => x != null).length < 24) return ''; const vv = v.filter(x => x != null), mu = Math.round(vv.reduce((a, b) => a + b, 0) / vv.length); v = v.map(x => x == null ? null : x - mu);   // relative to the 3-day mean (the model datum is not the local tide gauge zero)
+  const ok = v.map((x, i) => [i, x]).filter(p => p[1] != null), lo = Math.min(...ok.map(p => p[1])), hi = Math.max(...ok.map(p => p[1])), W = 300, H = 70, l = 26, r = 4, t = 6, b = 14;
   const X = i => l + i / 71 * (W - l - r), Y = y => t + (hi - y) / Math.max(5, hi - lo) * (H - t - b), d0 = new Date(t0);
   let s_ = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">`;
   [0, 24, 48].forEach((h, k) => { const d = new Date(d0.getTime() + h * 36e5); s_ += `<line x1="${X(h)}" x2="${X(h)}" y1="${t}" y2="${H - b}" stroke="#e3e7ed"/><text x="${X(h) + 2}" y="${H - 3}" font-size="8.5" fill="#677284">${k ? dayName(d.toISOString().slice(0, 10)) : 'Oggi'}</text>`; });
-  s_ += `<text x="${l - 3}" y="${Y(hi) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${hi}</text><text x="${l - 3}" y="${Y(lo) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${lo}</text>`;
+  s_ += `<text x="${l - 3}" y="${Y(hi) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${hi > 0 ? '+' : ''}${hi}</text><text x="${l - 3}" y="${Y(lo) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${lo}</text>`;
   s_ += `<polyline fill="none" stroke="#2f6db0" stroke-width="1.8" points="${ok.map(([i, y]) => `${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join(' ')}"/></svg>`;
-  return `<p class="note" style="margin:8px 0 2px"><b>Livello del mare</b> (marea e sovralzo da vento e pressione, cm) · escursione ${hi - lo} cm</p>${s_}`;
+  return `<p class="note" style="margin:8px 0 2px"><b>Livello del mare</b> (marea e sovralzo da vento e pressione, cm rispetto alla media dei 3 giorni) · escursione ${hi - lo} cm</p>${s_}`;
 }
 function beachTip(c) {
   const B = BEACH.d, tip = $('#beachTip'); if (!tip) return;
