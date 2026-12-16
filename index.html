@@ -176,6 +176,7 @@ let D = null;
 let LANG = store.get('lang', null) || 'it';
 let LOC = LANG === 'en' ? 'en-GB' : 'it-IT';
 const EN = {
+ "Caldo afoso": "Muggy heat",
  "Meteo": "Weather",
  "⚠ Rischi": "⚠ Risks",
  "🌊 Mare": "🌊 Sea",
@@ -649,20 +650,33 @@ async function favRow() {
     b.innerHTML = `<span class="fn">${f.name}</span><span class="row" style="gap:4px">${wIcon(d.weather_code[0], 24)}<b class="mx">${deg(d.temperature_2m_max[0])}</b><b class="mn">${deg(d.temperature_2m_min[0])}</b></span><span class="note">domani ${deg(d.temperature_2m_max[1])} / ${deg(d.temperature_2m_min[1])}</span>`; } catch (e) {} });
 }
 // ---- risks for one place, per period, from the grids ----
-const RISKS = [['freddo', 'Freddo intenso'], ['neve', 'Neve'], ['pioggia', 'Piogge abbondanti'], ['idro', 'Idrogeologico'], ['nebbia', 'Nebbia'], ['smog', 'Ristagno aria']];
+const RISKS = [['calore', 'Caldo afoso'], ['freddo', 'Freddo intenso'], ['neve', 'Neve'], ['pioggia', 'Piogge abbondanti'], ['idro', 'Idrogeologico'], ['nebbia', 'Nebbia'], ['smog', 'Ristagno aria']];
 function lvl(v, a, b, c) { return v >= c ? 3 : v >= b ? 2 : v >= a ? 1 : 0; }
 function riskLevels(vals, susc) { // vals: {tmin, tminAbs, snow, prec, fog, stag} for one period (weighted)
   const freddo = Math.max(lvl(-vals.tmin, 1.5, 2.5, 3.5), lvl(-vals.tminAbs, 4, 8, 12));
   const neve = lvl(vals.snow * 7 / vals.days, 2, 8, 20), pioggia = lvl(vals.prec, 30, 60, 100);
   const idro = pioggia === 0 ? 0 : Math.max(0, Math.min(3, pioggia + (susc ?? 1) - 1));
-  return { freddo, neve, pioggia, idro, nebbia: lvl(vals.fog / vals.days * 7, 1.5, 3, 5), smog: lvl(vals.stag, 0.5, 0.65, 0.8) };
+  return { calore: lvl(vals.hi ?? -99, 27, 32, 41), freddo, neve, pioggia, idro, nebbia: lvl(vals.fog / vals.days, 0.15, 0.3, 0.5), smog: lvl(vals.stag, 0.5, 0.65, 0.8) };
 }
-function placeRisks(S, elev, susc) {
+// ---- heat index: NOAA formula; forecast (temperature + humidity) for the first 16 days, then estimated from the expected maximum
+let HEAT = null;
+async function heatData() { if (!HEAT) HEAT = fetch('data/heat.json').then(r => r.ok ? r.json() : null).catch(() => null); return HEAT; }
+function heatIndex(t, rh) { const f = t * 9 / 5 + 32; if (t < 26.7) return t; let hi = -42.379 + 2.04901523 * f + 10.14333127 * rh - 0.22475541 * f * rh - 6.83783e-3 * f * f - 5.481717e-2 * rh * rh + 1.22874e-3 * f * f * rh + 8.5282e-4 * f * rh * rh - 1.99e-6 * f * f * rh * rh;
+  const simple = 0.5 * (f + 61 + (f - 68) * 1.2 + rh * 0.094); if ((simple + f) / 2 < 80) hi = simple; return (hi - 32) * 5 / 9; }
+function periodDates(k) { const out = [], d0 = new Date(D.d0 + 'T12:00:00'); for (let d = D.edges[k]; d < D.edges[k + 1]; d++) out.push(new Date(d0.getTime() + d * 864e5).toISOString().slice(0, 10)); return out; }
+function heatAt(H, lat, lon, k, tmaxAbs) {
+  const ds = periodDates(k), idx = H ? ds.map(d => H.days.indexOf(d)).filter(i => i >= 0) : [];
+  if (H && idx.length >= Math.ceil(ds.length / 2)) { const cl = Math.cos(lat * Math.PI / 180), nn = H.pts.map(([x, y], i) => [Math.hypot((x - lon) * cl, y - lat), i]).sort((a, b) => a[0] - b[0]).slice(0, 4);
+    if (nn[0][0] < 1.2) { const w = nn.map(([d]) => 1 / Math.max(d, 0.1) ** 2), ws = w.reduce((a, b) => a + b, 0); let best = -99;
+      idx.forEach(i => { let v = 0, t = 0; nn.forEach(([, j], q) => { const x = H.hi[j][i]; if (x != null) { v += w[q] * x; t += w[q]; } }); if (t) best = Math.max(best, v / t); }); return best; } }
+  return heatIndex(tmaxAbs + 1.5, 50);   // beyond the forecast: typical hot day of the period with average humidity
+}
+function placeRisks(S, elev, susc, H) {
   const out = []; const t0 = S.tjan - 0.0055 * (elev || 0);
   for (let k = 0; k < NP(); k++) {
     const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = q => on.reduce((t, z) => t + w[z] * q[z][k], 0) / tw;
     const mid = Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2), cm = t0 + (D.coffDaily ? D.coffDaily[Math.min(mid, D.coffDaily.length - 1)] : 0);
-    out.push(riskLevels({ tmin: m(S.tmin), tminAbs: cm - 4 + m(S.tmin), snow: m(S.snow), prec: m(S.prec), fog: m(S.fog), stag: S.stag ? m(S.stag) : 0, days: D.edges[k + 1] - D.edges[k] }, susc));
+    out.push(riskLevels({ hi: S.lat != null ? heatAt(H, S.lat, S.lon, k, cm + 4.5 + m(S.tmax)) : null, tmin: m(S.tmin), tminAbs: cm - 4 + m(S.tmin), snow: m(S.snow), prec: m(S.prec), fog: m(S.fog), stag: S.stag ? m(S.stag) : 0, days: D.edges[k + 1] - D.edges[k] }, susc));
   }
   return out;
 }
@@ -686,7 +700,7 @@ async function fillHome() {
   const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero');
   const S = await pointSeries(p.lat, p.lon), el = $('#hRisk'), tr = $('#hTrend'); if (!el) return;
   if (!S) { el.innerHTML = tr.innerHTML = '<p class="note">Località fuori dall\'area coperta.</p>'; return; }
-  const R = placeRisks(S, p.elev, await suscOf(p)), n = Math.min(6, NP());
+  S.lat = p.lat; S.lon = p.lon; const R = placeRisks(S, p.elev, await suscOf(p), await heatData()), n = Math.min(6, NP());
   el.innerHTML = riskTable(R, n); tr.innerHTML = `<ul class="trend">${trendSentence(S)}</ul>`; decorate($('#main'));
 }
 // ================= MV Model (grid) =================
@@ -788,14 +802,14 @@ async function riskGeo() {
 }
 async function riskLevelsAll(k) { // level per comune for period k, all risk types
   if (RK.lv[k]) return RK.lv[k];
-  const r = 'it', grids = {}; for (const g of ['n', 's', 'p', 'f', 'a']) grids[g] = await grid(g, r, k);
+  const r = 'it', grids = {}, H = await heatData(); for (const g of ['t', 'n', 's', 'p', 'f', 'a']) grids[g] = await grid(g, r, k);
   const cl = await grid('clim', r, 'x'), stat = await grid('static', r, 'x'); if (!SUSC) await suscOf({});
   const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, days = D.edges[k + 1] - D.edges[k];
   const mid = Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2), cof = D.coffDaily ? D.coffDaily[Math.min(mid, D.coffDaily.length - 1)] : 0;
   RK.lv[k] = RK.geo.map(f => { const c = cellOf(r, f.lat, f.lon); if (c < 0) return null;
     const m = g => on.reduce((t, z) => t + w[z] * dec(g, grids[g].d[c + SC3.indexOf(z)]), 0) / tw, elev = stat.d[c + 1] * 16, t0 = dec('c', cl.d[c]) - 0.0055 * elev;
     const sus = SUSC[f.istat] ?? SUSC[f.name + '|' + f.prov] ?? 1;
-    return riskLevels({ tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), fog: m('f'), stag: m('a'), days }, sus); });
+    return riskLevels({ hi: heatAt(H, f.lat, f.lon, k, t0 + cof + 4.5 + m('t')), tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), fog: m('f'), stag: m('a'), days }, sus); });
   return RK.lv[k];
 }
 const LVC = ['#e9f2e6', '#f6dc6e', '#f0953f', '#c9302c'];
@@ -827,9 +841,9 @@ function riskPage() {
     <div class="legend" id="rkCount" style="margin-top:4px"></div>
     <p class="note">${RISK_NOTE[st.k]}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>`;
 }
-const RISK_NOTE = { freddo: 'Freddo intenso: minime molto sotto la media o gelate forti.', neve: 'Neve: centimetri di neve fresca attesi a settimana alla quota del comune.', pioggia: 'Piogge abbondanti: precipitazioni molto sopra la media del periodo.',
+const RISK_NOTE = { calore: 'Caldo afoso: indice di calore (temperatura percepita con l\'umidità, formula NOAA). Prossimi 16 giorni da temperatura e umidità previste, poi stima dalle massime attese. Attenzione da 27 °C, forte disagio da 32 °C, pericolo da 41 °C.', freddo: 'Freddo intenso: minime molto sotto la media o gelate forti.', neve: 'Neve: centimetri di neve fresca attesi a settimana alla quota del comune.', pioggia: 'Piogge abbondanti: precipitazioni molto sopra la media del periodo.',
   idro: 'Idrogeologico: piogge sopra la media combinate con la pericolosità per frane e alluvioni del territorio comunale (indicatori ISPRA IdroGEO, CC BY 4.0). Non sostituisce le allerte ufficiali della Protezione Civile.',
-  nebbia: 'Nebbia: giorni con nebbia o forte inversione termica.', smog: 'Ristagno dell\'aria: condizioni favorevoli all\'accumulo degli inquinanti.' };
+  nebbia: 'Nebbia: quota di giorni con nebbia o forte inversione termica (pianure, conche e valli interne), più alta con l\'alta pressione. Moderato da circa 1 giorno su 7, alto oltre 1 giorno su 2.', smog: 'Ristagno dell\'aria: condizioni favorevoli all\'accumulo degli inquinanti.' };
 function setupRisk() {
   const cv = $('#rkCv'); if (!cv) return; drawRisk(); for (let p = 0; p < NP(); p++) { grid('n', 'it', p); }
   let st0 = null, moved = false;

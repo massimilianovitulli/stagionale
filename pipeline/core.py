@@ -6,6 +6,10 @@ from scipy.stats import norm
 HERE = os.path.dirname(os.path.abspath(__file__))
 G = np.load(os.path.join(HERE, 'static', 'grid5km.npz'))
 LAND, ELEV, BASIN, lat, lon = G['land'], G['elev'].astype(np.float32), G['basin'].astype(np.float32), G['lat'], G['lon']
+# fog susceptibility: large basins (Po valley) plus inland valleys lower than the surrounding terrain (Valle del Sacco, Valdarno, Umbria...)
+_REL = ndimage.gaussian_filter(ELEV, 4) - ELEV
+_INL = np.clip((ndimage.gaussian_filter(LAND.astype(np.float32), 4) - 0.8) / 0.17, 0, 1)   # away from the coast
+FOGS = np.clip(np.maximum(BASIN, 0.75 * np.clip(_REL / 140, 0, 1) * (ELEV < 700) * _INL), 0, 1).astype(np.float32) * LAND
 LO, LA = np.meshgrid(lon, lat)
 NY, NX = LO.shape
 DY_M = (lat[0] - lat[1]) * 111.2e3
@@ -76,8 +80,10 @@ def downscale(t_ls, p_ls, z, days, clim_off, slead, scen='A'):
     tday0 = TSL - 0.0055 * ELEV + clim_off
     sclim = PJAN_OR * days / 30.5 * norm.cdf((0.8 - tday0) / 3.5)
     # fog / inversion days and snow level
-    fogp = np.clip(BASIN * 1.4 + 0.25 * LAND * (ELEV < 300), 0, 1.2) * (1 / (1 + np.exp(-(z - 8) / 9))) * (1 - 0.004 * np.clip(panom, 0, 100)) * (ELEV < 1200)
-    fog = np.clip(days * 0.75 * fogp, 0, days)
+    # climatological share of foggy days (about 40% in the Po valley in Dec–Jan), modulated by the pressure anomaly and the rain
+    season = np.clip(1 - clim_off / 8.0, 0.15, 1.0)
+    fogc = (0.42 * FOGS + 0.05 * LAND * (ELEV < 300)) * season
+    fog = np.clip(days * fogc * np.clip(np.exp(z / 30), 0.35, 2.0) * (1 - 0.004 * np.clip(panom, 0, 100)), 0, 0.95 * days) * (ELEV < 1200)
     snowlevel = np.clip((TSL + clim_off + tmean - 0.8) / 0.0055 - 500, 0, 3500)
     stag = np.clip(0.55 * (1 / (1 + np.exp(-(z - 5) / 10))) + 0.45 * BASIN - 0.004 * np.clip(panom, 0, 100), 0, 1) * LAND
     return dict(tmax=tmax, tmin=tmin, tmean=tmean, panom=panom, snow=snow, sclim=sclim, z=z, uj=2.5 * uj, vj=2.5 * vj, u=u, v=v,

@@ -1,4 +1,4 @@
-name: Mappe del mare (ogni giorno)
+name: Mare e indice di calore (ogni giorno)
 on:
   schedule:
     - cron: '41 4 * * *'     # ogni mattina alle 05:41 ora italiana
@@ -18,10 +18,13 @@ jobs:
       - name: Temperatura del mare e moto ondoso
         working-directory: pipeline
         run: python -c "import datetime as dt, sea; sea.run(dt.date.today())"
+      - name: Indice di calore (temperatura e umidità, prossimi 16 giorni)
+        working-directory: pipeline
+        run: python heat.py || echo "indice di calore non aggiornato"
       - name: Pubblica
         run: |
           sed -i "s/const VERSION = '[^']*'/const VERSION = 'v$(date +%Y%m%d%H%M)'/" sw.js
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add grid/sea_* data/sea.json sw.js
-          git commit -m "Mappe del mare $(date +%Y-%m-%d)" || echo "nessuna modifica"
+          git add grid/sea_* data/sea.json sw.js; git add data/heat.json 2>/dev/null || true
+          git commit -m "Mare e calore $(date +%Y-%m-%d)" || echo "nessuna modifica"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done
