@@ -74,6 +74,14 @@ log('rifugi', len(rif), 'da', src)
 miss = [k for k, r in enumerate(rif) if r[3] is None or r[3] < 200 or r[3] > 4810]
 for k, z in zip(miss, elevations([(rif[k][1], rif[k][2]) for k in miss])): rif[k][3] = int(z) if z is not None else None
 rif = [r for r in rif if r[3] and r[3] >= 500]
+# keep only places in Italy: nearest comune centroid within 7 km (drops the huts just across the Alps); add the province
+import math
+COM = json.load(open(os.path.join(ROOT, 'data', 'comuni.json')))
+def prov(lat, lon):
+    best = min(COM, key=lambda c: (c[2] - lat) ** 2 + ((c[3] - lon) * math.cos(math.radians(lat))) ** 2)
+    return best[1] if math.hypot(best[2] - lat, (best[3] - lon) * math.cos(math.radians(lat))) * 111 < 7 else None
+imp = [r + [prov(r[1], r[2])] for r in imp]; imp = [r for r in imp if r[-1]]
+rif = [r + [prov(r[1], r[2])] for r in rif]; rif = [r for r in rif if r[-1]]
 imp.sort(key=lambda r: r[0].lower()); rif.sort(key=lambda r: r[0].lower())
 json.dump({'impianti': imp, 'rifugi': rif, 'fonte': 'Impianti: OpenSkiMap, © OpenStreetMap contributors (ODbL) · rifugi: ' + ('© OpenStreetMap contributors (ODbL)' if src == 'OpenStreetMap' else 'Wikidata (CC0)')}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritti', len(imp), 'impianti e', len(rif), 'rifugi')
