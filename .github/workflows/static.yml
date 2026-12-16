@@ -6,6 +6,10 @@ on:
         description: 'Scarica anche gli indicatori IdroGEO'
         type: boolean
         default: true
+      foto:
+        description: 'Aggiorna le foto dei comuni (Wikidata)'
+        type: boolean
+        default: true
 permissions:
   contents: write
 concurrency: weekly-update
@@ -30,6 +34,11 @@ jobs:
         run: |
           git config user.name "season-weatherz-bot"; git config user.email "actions@users.noreply.github.com"
           git add data/geo && (git commit -m "Confini comunali semplificati" && git pull --rebase -q && git push) || echo "confini invariati"
+      - name: Foto dei comuni (Wikidata / Wikimedia Commons)
+        if: ${{ inputs.foto }}
+        run: |
+          python tools/foto.py
+          git add data/geo/foto.json && (git commit -m "Foto dei comuni da Wikimedia Commons" && git pull --rebase -q && git push) || echo "foto invariate"
       - name: Indicatori IdroGEO (ISPRA, CC BY 4.0)
         if: ${{ inputs.idrogeo }}
         run: python tools/idrogeo.py 2>&1 | tee pipeline/static/idrogeo.log
