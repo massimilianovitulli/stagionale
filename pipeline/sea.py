@@ -1,6 +1,6 @@
 """Sea maps: sea-surface temperature and its anomaly (NOAA OISST v2.1, via ERDDAP) and wave forecast for the next
 7 days (Open-Meteo Marine API: ECMWF WAM and other wave models). Writes grid/sea_<layer>_<region>_<i>.png and data/sea.json."""
-import os, json, csv, io, datetime as dt, urllib.parse, numpy as np
+import os, json, csv, io, math, datetime as dt, urllib.parse, numpy as np
 from PIL import Image
 import fetch as F
 import core as C
@@ -61,36 +61,100 @@ def oisst():
         if np.isfinite(a_) and abs(a_) < 9: xs.append(x); ys.append(y); an.append(a_)
     log('OISST', t, len(xs), 'punti'); return t, xs, ys, np.array(an)
 
+# ---------------- coastal comuni: offshore point, exposure to each direction (fetch) ----------------
+COAST = os.path.join(ROOT, 'data', 'geo', 'coast_pts.json')
+def is_sea(x, y):
+    i, j = C.cell(y, x)
+    return 0 <= i < C.LAND.shape[0] and 0 <= j < C.LAND.shape[1] and not C.LAND[i, j]
+def fetch_len(x, y, deg, maxkm=400):
+    """distance over the sea (km) from the coastal point towards the direction the waves come from"""
+    a = math.radians(deg); dx, dy = math.sin(a) / (111 * math.cos(math.radians(y))), math.cos(a) / 111; started = False
+    for k in range(1, maxkm // 2 + 1):
+        xx, yy = x + dx * 2 * k, y + dy * 2 * k
+        if is_sea(xx, yy): started = True
+        elif started: return 2 * k
+        elif k > 6: return 2 * k        # still on land after 12 km: sheltered from this side
+    return maxkm
+def near_sea(x, y):
+    i, j = C.cell(y, x)
+    return bool((~C.LAND[max(0, i - 1):i + 2, max(0, j - 1):j + 2]).any())
+def coast_points():
+    """coastal comuni: boundary arcs used by one comune only (coast or national border) that lie next to the sea"""
+    if os.path.exists(COAST): return json.load(open(COAST))
+    T = json.load(open(os.path.join(ROOT, 'data', 'geo', 'comuni.topo.json'))); tr = T['transform']
+    arcs = []
+    for a in T['arcs']:
+        x = y = 0; pts = []
+        for dx, dy in a: x += dx; y += dy; pts.append((x * tr['scale'][0] + tr['translate'][0], y * tr['scale'][1] + tr['translate'][1]))
+        arcs.append(pts)
+    obj = next(iter(T['objects'].values())); use = {}
+    def arcids(g):
+        if 'arcs' not in g: return []
+        return [i if i >= 0 else ~i for r in (g['arcs'] if g['type'] == 'Polygon' else [r for poly in g['arcs'] for r in poly]) for i in r]
+    for g in obj['geometries']:
+        for i in arcids(g): use[i] = use.get(i, 0) + 1
+    out = []
+    for g in obj['geometries']:
+        if g['type'] not in ('Polygon', 'MultiPolygon'): continue
+        cv = [p for i in arcids(g) if use[i] == 1 for p in arcs[i] if near_sea(*p)]
+        if len(cv) < 2: continue
+        # coastal point: the coast vertex closest to the open sea (most sea cells around it)
+        def seaness(p):
+            i, j = C.cell(p[1], p[0]); return float((~C.LAND[max(0, i - 2):i + 3, max(0, j - 2):j + 3]).mean())
+        px, py = max(cv[::max(1, len(cv) // 40)], key=seaness)
+        fet = [fetch_len(px, py, d) for d in np.arange(0, 360, 22.5)]                 # 16 directions
+        out.append([g['properties']['name'], g['properties']['prov_acr'], round(px, 4), round(py, 4), fet])
+    json.dump(out, open(COAST, 'w'), ensure_ascii=False, separators=(',', ':')); log('comuni costieri', len(out)); return out
+def shelter(fet, deg):
+    """reduction of the offshore wave height for a short fetch in the direction the waves come from (gulfs, headlands)"""
+    k = int(round((deg % 360) / 22.5)) % 16; f = (fet[k] + 0.5 * fet[(k - 1) % 16] + 0.5 * fet[(k + 1) % 16]) / 2
+    return float(np.clip((f / 180.0) ** 0.35, 0.25, 1.0))
+
+def frames(hr, key, how):
+    """12 frames of 6 hours (3 days) from hourly values"""
+    v = [np.nan if x is None else x for x in (hr.get(key) or [])][:72]; out = []
+    for f in range(12):
+        seg = np.array(v[f * 6:(f + 1) * 6], float)
+        out.append(np.nan if not np.isfinite(seg).any() else float(np.nanmax(seg) if how == 'max' else seg[np.isfinite(seg)][len(seg[np.isfinite(seg)]) // 2]))
+    return out
+
 def run(today):
     out = {'updated': today.isoformat(), 'layers': {}, 'arrows': [], 'credits': []}
+    HV = 'wave_height,wave_direction,wave_period,sea_surface_temperature'
     try:
         pts = sea_points(); log('punti mare', len(pts))
-        res = F.om_points(MARINE, pts, {'daily': 'wave_height_max,wave_direction_dominant,wave_period_max', 'hourly': 'sea_surface_temperature', 'forecast_days': 7, 'timezone': 'Europe/Rome'}, weight=1.0)
-        days = res[0]['daily']['time'][:7]; n = len(days)
+        res = F.om_points(MARINE, pts, {'hourly': HV, 'forecast_days': 3, 'timezone': 'Europe/Rome'}, weight=1.0)
+        times = res[0]['hourly']['time'][:72:6]; n = len(times)
         H, Dd, Pp, T = (np.full((len(pts), n), np.nan) for _ in range(4))
         for i, r in enumerate(res):
-            d = r.get('daily', {}); hr = r.get('hourly', {})
-            for k in range(min(n, len(d.get('time', [])))):
-                for A, key in ((H, 'wave_height_max'), (Dd, 'wave_direction_dominant'), (Pp, 'wave_period_max')):
-                    v = d.get(key, [None] * n)[k]
-                    if v is not None: A[i, k] = v
-            sv = hr.get('sea_surface_temperature') or []
-            for k in range(n):
-                v = [x for x in sv[k * 24:(k + 1) * 24] if x is not None]
-                if v: T[i, k] = float(np.mean(v))
+            hr = r.get('hourly', {})
+            H[i] = frames(hr, 'wave_height', 'max')[:n]; Dd[i] = frames(hr, 'wave_direction', 'mid')[:n]; Pp[i] = frames(hr, 'wave_period', 'max')[:n]; T[i] = frames(hr, 'sea_surface_temperature', 'mid')[:n]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         for k in range(n):
             save(field(xs, ys, H[:, k]), 'wave', k); save(field(xs, ys, Pp[:, k]), 'wper', k)
-        out['layers']['wave'] = {'n': n, 'labels': days, 'lo': LAY['wave'][0], 'hi': LAY['wave'][1]}
-        out['layers']['wper'] = {'n': n, 'labels': days, 'lo': LAY['wper'][0], 'hi': LAY['wper'][1]}
+        out['layers']['wave'] = {'n': n, 'labels': times, 'lo': LAY['wave'][0], 'hi': LAY['wave'][1]}
+        out['layers']['wper'] = {'n': n, 'labels': times, 'lo': LAY['wper'][0], 'hi': LAY['wper'][1]}
         if np.isfinite(T).sum() > 50:
             for k in range(n): save(field(xs, ys, T[:, k]), 'sst', k)
-            out['layers']['sst'] = {'n': n, 'labels': days, 'lo': LAY['sst'][0], 'hi': LAY['sst'][1]}
+            out['layers']['sst'] = {'n': n, 'labels': times, 'lo': LAY['sst'][0], 'hi': LAY['sst'][1]}
         out['arrows'] = [[p[0], p[1], [None if not np.isfinite(Dd[i, k]) else int(Dd[i, k]) for k in range(n)], [None if not np.isfinite(H[i, k]) else round(float(H[i, k]), 1) for k in range(n)]]
                          for i, p in enumerate(pts) if (abs(p[0] - round(p[0])) < 1e-6 and abs(p[1] - round(p[1])) < 1e-6) or abs(p[0] / 2.5 - round(p[0] / 2.5)) < 1e-6]
-        out['credits'].append('Onde e temperatura del mare prevista: Open-Meteo Marine API (ECMWF WAM, Météo-France MFWAM, DWD EWAM; CC BY 4.0)')
-        log('onde e temperatura ok', days[0], '…', days[-1], '· punti con temperatura', int(np.isfinite(T[:, 0]).sum()))
+        out['credits'].append('Onde e temperatura del mare: Open-Meteo Marine API (ECMWF WAM, Météo-France MFWAM, DWD EWAM; CC BY 4.0)')
+        log('mare ok', times[0], '…', times[-1])
     except Exception as e: log('onde non disponibili:', str(e)[:200])
+    # ---- beaches: wave height at the coast of every coastal comune, with the shelter of gulfs and headlands
+    try:
+        cp = coast_points()
+        res = F.om_points(MARINE, [(c[2], c[3]) for c in cp], {'hourly': 'wave_height,wave_direction,wave_period', 'forecast_days': 3, 'timezone': 'Europe/Rome', 'cell_selection': 'sea'}, weight=1.0)
+        times = res[0]['hourly']['time'][:72:6]; rows = []
+        for c, r in zip(cp, res):
+            hr = r.get('hourly', {}); h, d, pp = frames(hr, 'wave_height', 'max'), frames(hr, 'wave_direction', 'mid'), frames(hr, 'wave_period', 'max')
+            hs = [None if not np.isfinite(h[k]) else round(h[k] * (shelter(c[4], d[k]) if np.isfinite(d[k]) else 1.0), 1) for k in range(len(times))]
+            rows.append([c[0], c[1], c[2], c[3], hs, [None if not np.isfinite(x) else int(x) for x in d[:len(times)]], [None if not np.isfinite(x) else round(x) for x in pp[:len(times)]],
+                         [None if not np.isfinite(x) else round(x, 1) for x in h[:len(times)]]])
+        json.dump({'updated': today.isoformat(), 'times': times, 'comuni': rows}, open(os.path.join(ROOT, 'data', 'coast.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+        log('spiagge ok:', len(rows), 'comuni costieri')
+    except Exception as e: log('spiagge non disponibili:', str(e)[:200])
     try:
         t, xs, ys, an = oisst(); save(field(xs, ys, an), 'ssta', 0)
         out['layers']['ssta'] = {'n': 1, 'labels': [t], 'lo': LAY['ssta'][0], 'hi': LAY['ssta'][1]}

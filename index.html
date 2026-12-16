@@ -129,7 +129,8 @@ ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.
 .seg.big{display:flex;width:100%}.seg.big button{flex:1;padding:10px 6px;font-size:14px;font-weight:650}
 .card>.gauge:first-of-type{margin-top:30px}
 .famsel{display:flex;flex-direction:column;gap:4px}.famsel select{font:inherit;font-size:16px;font-weight:650;padding:10px 36px 10px 12px;border:1px solid #d6dbe3;border-radius:12px;background:#f6f8fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231b2f4e' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;-webkit-appearance:none;color:var(--ink)}
-.rkt{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px;margin-top:6px}.mvs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:11px;margin-top:4px}.mvs span{color:var(--mute)}.mvs b{display:block;border-radius:10px;padding:9px 0;font-size:14px;margin:3px 0}.mvs small{color:#3b78c3}
+.rkt{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px;margin-top:6px}.wv{display:inline-block;min-width:50px;text-align:center;border-radius:8px;padding:3px 6px;font-weight:700;font-size:12px}.wd{display:inline-block;font-style:normal;margin-left:4px;color:#13202f}table.beach td{white-space:nowrap}#beachTip{max-height:60%;overflow:auto}
+.mvs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:11px;margin-top:4px}.mvs span{color:var(--mute)}.mvs b{display:block;border-radius:10px;padding:9px 0;font-size:14px;margin:3px 0}.mvs small{color:#3b78c3}
 #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(225deg,#9b2f45 0%,#c98a97 28%,#e9edf2 50%,#7d9cc4 72%,#1b3d74 100%);transition:opacity .6s ease,transform .6s ease}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
 #splash .sw{width:min(78vw,420px);overflow:visible;filter:drop-shadow(0 3px 10px rgba(20,30,60,.25))}
@@ -813,16 +814,20 @@ async function riskGeo() {
 }
 async function riskLevelsAll(k) { // level per comune for period k, all risk types
   if (RK.lv[k]) return RK.lv[k];
-  const r = 'it', grids = {}, H = await heatData(); for (const g of ['t', 'n', 's', 'p', 'f', 'a']) grids[g] = await grid(g, r, k);
+  const r = 'it', grids = {}, H = await heatData(); for (const g of ['t', 'n', 's', 'p', 'f', 'a', 'q']) grids[g] = await grid(g, r, k);
   const cl = await grid('clim', r, 'x'), stat = await grid('static', r, 'x'); if (!SUSC) await suscOf({});
   const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, days = D.edges[k + 1] - D.edges[k];
   const mid = Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2), cof = D.coffDaily ? D.coffDaily[Math.min(mid, D.coffDaily.length - 1)] : 0;
   RK.lv[k] = RK.geo.map(f => { const c = cellOf(r, f.lat, f.lon); if (c < 0) return null;
     const m = g => on.reduce((t, z) => t + w[z] * dec(g, grids[g].d[c + SC3.indexOf(z)]), 0) / tw, elev = stat.d[c + 1] * 16, t0 = dec('c', cl.d[c]) - 0.0055 * elev;
     const sus = SUSC[f.istat] ?? SUSC[f.name + '|' + f.prov] ?? 1;
-    return riskLevels({ hi: heatAt(H, f.lat, f.lon, k, t0 + cof + 4.5 + m('t')), tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), fog: m('f'), stag: m('a'), days }, sus); });
+    return Object.assign(riskLevels({ hi: heatAt(H, f.lat, f.lon, k, t0 + cof + 4.5 + m('t')), tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), fog: m('f'), stag: m('a'), days }, sus), { qneve: m('q'), gnebbia: m('f'), elev }); });
   return RK.lv[k];
 }
+const CONT = {
+  qneve: { n: 'Quota neve', u: ' m', note: 'Quota media alla quale la precipitazione cade come neve nel periodo, ricavata dalle temperature giornaliere previste e dal profilo verticale tipico (m). Il comune è colorato di bianco-azzurro se la sua quota è sopra la quota neve.', stops: [[0, '#3b4cc0'], [400, '#6f91e8'], [800, '#9fc3f6'], [1200, '#d6e7f5'], [1600, '#f2e3c6'], [2000, '#e8b27a'], [2600, '#c8693e']] },
+  gnebbia: { n: 'Giorni di nebbia', u: ' giorni', note: 'Giorni con nebbia o forte inversione termica previsti nel periodo (pianure, conche e valli interne; più frequenti con l\'alta pressione).', stops: [[0, '#f4f6f8'], [0.5, '#dfe4ea'], [1.5, '#b9c3ce'], [3, '#8c99a8'], [5, '#5f6d7e'], [8, '#36414f']] } };
+function contCol(k, v) { const S = CONT[k].stops; if (v <= S[0][0]) return S[0][1]; for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return `rgb(${a.map((c, j) => Math.round(c + f * (b[j] - c))).join(',')})`; } return S[S.length - 1][1]; }
 const LVC = ['#e9f2e6', '#f6dc6e', '#f0953f', '#c9302c'];
 function riskState() { const s0 = Object.assign({ k: 'pioggia', p: 0 }, store.get('risk2', {})); s0.p = Math.min(s0.p, NP() - 1); return s0; }
 async function drawRisk() {
@@ -833,24 +838,25 @@ async function drawRisk() {
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.fillStyle = '#dfe8ef'; x.fillRect(0, 0, cw, ch); x.save(); x.translate(V.ox, V.oy); x.scale(s0 * V.z, s0 * V.z);
   x.globalAlpha = 0.55; x.drawImage(base, 0, 0, b.w, b.h); x.globalAlpha = 1;
-  geo.forEach((f, i) => { const l = L[i]; if (!l) return; x.fillStyle = LVC[l[st.k]]; x.fill(f.path); });
+  const isC = !!CONT[st.k]; geo.forEach((f, i) => { const l = L[i]; if (!l) return; x.fillStyle = isC ? (st.k === 'qneve' && l.elev >= l.qneve ? '#ffffff' : contCol(st.k, l[st.k])) : LVC[l[st.k]]; x.fill(f.path); });
   if (V.z > 2.2) { x.lineWidth = 0.25 / V.z * 3; x.strokeStyle = 'rgba(255,255,255,.7)'; geo.forEach(f => x.stroke(f.path)); }
   x.lineWidth = 1.1 / (s0 * V.z); x.strokeStyle = '#4a5568'; RK.reg.forEach(f => x.stroke(f.path));
   if (RK.tip) { x.lineWidth = 2.2 / (s0 * V.z); x.strokeStyle = '#111'; x.stroke(RK.tip.path); }
   x.restore();
+  if (isC) { const el = $('#rkCount'); if (el) { const S = CONT[st.k].stops; el.innerHTML = `<div style="width:100%"><div style="height:10px;border-radius:5px;background:linear-gradient(90deg,${S.map(([v, c], i) => `${c} ${i / (S.length - 1) * 100}%`).join(',')})"></div><div class="gscale"><span>${S[0][0]}${CONT[st.k].u}</span><span>${S[S.length - 1][0]}${CONT[st.k].u}</span></div>${st.k === 'qneve' ? '<span><span class="sq" style="background:#fff;border:1px solid #ccc"></span>comune sopra la quota neve</span>' : ''}</div>`; } return; }
   const cnt = [0, 0, 0, 0]; L.forEach(l => l && cnt[l[st.k]]++); const el = $('#rkCount'); if (el) el.innerHTML = [3, 2, 1].map(i => `<span><span class="sq" style="background:${LVC[i]}"></span>${LVN[i]}: <b>${cnt[i]}</b> comuni</span>`).join('');
 }
 function riskPage() {
   const st = RK.st = riskState();
   return back() + `<div class="card"><h2>Rischi per comune</h2><p class="sub">Livello di rischio previsto in ogni comune · media pesata degli scenari</p>
-    <div class="chips">${RISKS.map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}</div>
+    <div class="chips">${RISKS.map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}${Object.entries(CONT).map(([k, c]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${c.n}</button>`).join('')}</div>
     <div class="mapbox"><canvas id="rkCv" style="display:block;width:100%;touch-action:none"></canvas><div class="zbtn"><button data-rz="1.7">+</button><button data-rz="0.6">−</button><button data-rz="0">⟲</button></div><div id="rkTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="rkPlay" aria-label="Animazione">${RK.timer ? '❚❚' : '▶'}</button>
       <div style="flex:1"><b id="rkLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${st.p}" id="rkRange" aria-label="Periodo">
       <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? perPart(k) : ''}</span>`).join('')}</div></div></div>
-    <div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><span class="sq" style="background:${LVC[i]}"></span>${n}</span>`).join('')}</div>
+    ${CONT[st.k] ? '' : `<div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><span class="sq" style="background:${LVC[i]}"></span>${n}</span>`).join('')}</div>`}
     <div class="legend" id="rkCount" style="margin-top:4px"></div>
-    <p class="note">${RISK_NOTE[st.k]}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>`;
+    <p class="note">${RISK_NOTE[st.k] || CONT[st.k].note}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>`;
 }
 const RISK_NOTE = { calore: 'Caldo afoso: indice di calore (temperatura percepita con l\'umidità, formula NOAA). Prossimi 16 giorni da temperatura e umidità previste, poi stima dalle massime attese. Attenzione da 27 °C, forte disagio da 32 °C, pericolo da 41 °C.', freddo: 'Freddo intenso: minime molto sotto la media o gelate forti.', neve: 'Neve: centimetri di neve fresca attesi a settimana alla quota del comune.', pioggia: 'Piogge abbondanti: precipitazioni molto sopra la media del periodo.',
   idro: 'Idrogeologico: piogge sopra la media combinate con la pericolosità per frane e alluvioni del territorio comunale (indicatori ISPRA IdroGEO, CC BY 4.0). Non sostituisce le allerte ufficiali della Protezione Civile.',
@@ -866,7 +872,7 @@ function setupRisk() {
     const i = RK.geo.findIndex(f => x.isPointInPath(f.path, px, py)); if (i < 0) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
     const f = RK.geo[i], L = (await riskLevelsAll(RK.st.p))[i]; RK.tip = f;
     $('#rkTip').innerHTML = `<div class="row" style="justify-content:space-between"><b>${f.name} (${f.prov})</b><button class="x0" data-rktipx>✕</button></div>
-      <div class="rkt">${RISKS.map(([k, n]) => `<span><span class="sq" style="background:${LVC[L[k]]}"></span>${n}: ${LVN[L[k]]}</span>`).join('')}</div>
+      <div class="rkt">${RISKS.map(([k, n]) => `<span><span class="sq" style="background:${LVC[L[k]]}"></span>${n}: ${LVN[L[k]]}</span>`).join('')}</div><p class="note" style="margin:4px 0 0">Quota neve circa ${Math.round(L.qneve / 50) * 50} m (comune a ${Math.round(L.elev)} m) · nebbia ${fmt(L.gnebbia, 1).replace('+', '')} giorni nel periodo</p>
       <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-openplace='${JSON.stringify({ name: f.name, prov: f.prov, lat: +f.lat.toFixed(4), lon: +f.lon.toFixed(4), elev: null }).replace(/'/g, '&#39;')}'>Apri grafici</button></div>`;
     $('#rkTip').style.display = 'block'; drawRisk(); });
 }
@@ -900,17 +906,19 @@ function hexRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 async function seaData() { if (!SEA.d) SEA.d = await fetch('data/sea.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return SEA.d; }
 async function seaGrid(l, r, i) { const k = `${l}_${r}_${i}`; if (!SEA.img[k]) SEA.img[k] = loadImg(`grid/sea_${k}.png?v=${SEA.d.updated}`).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SEA.img[k]; }
 const seaVal = (L, px) => px ? L.lo + (px - 1) / 253 * (L.hi - L.lo) : null;
-function seaState() { return Object.assign({ l: 'wave', r: 'it', i: 0 }, store.get('sea1', {})); }
+function seaState() { return Object.assign({ l: 'beach', r: 'it', i: 0 }, store.get('sea1', {})); }
 function seaPage() {
   if (!SEA.d) { seaData().then(d => { if (page === 'mappe' && store.get('mapMode') === 'mare') render(); }); return '<div class="card"><p class="note">Caricamento…</p></div>'; }
   const d = SEA.d; if (!d || !Object.keys(d.layers).length) return '<div class="card"><p>Le mappe del mare arrivano con il prossimo aggiornamento automatico.</p></div>';
-  const st = SEA.st = seaState(); if (!d.layers[st.l]) st.l = Object.keys(d.layers)[0]; const L = d.layers[st.l]; st.i = Math.min(st.i, L.n - 1);
-  const lab = i => { const t = new Date(L.labels[i] + 'T12:00:00'); return t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); };
-  const S = SEAL[st.l][2], grad = `linear-gradient(90deg,${S.map(([v, c], i) => `${c} ${i / (S.length - 1) * 100}%`).join(',')})`;
-  return `<div class="card"><div class="chips">${Object.keys(SEAL).filter(k => d.layers[k]).map(k => `<button class="chip ${k === st.l ? 'on' : ''}" data-sl="${k}">${SEAL[k][0]}</button>`).join('')}</div>
+  const st = SEA.st = seaState(); if (st.l !== 'beach' && !d.layers[st.l]) st.l = Object.keys(d.layers)[0]; const L = d.layers[st.l] || d.layers.wave || Object.values(d.layers)[0]; st.i = Math.min(st.i, L.n - 1);
+  const lab = i => frameLab(L.labels[i]);
+  const S = (SEAL[st.l] || SEAL.wave)[2], grad = `linear-gradient(90deg,${S.map(([v, c], i) => `${c} ${i / (S.length - 1) * 100}%`).join(',')})`;
+  const chipsHtml = `<div class="chips"><button class="chip ${st.l === 'beach' ? 'on' : ''}" data-sl="beach">🏖 Spiagge</button>${Object.keys(SEAL).filter(k => d.layers[k]).map(k => `<button class="chip ${k === st.l ? 'on' : ''}" data-sl="${k}">${SEAL[k][0]}</button>`).join('')}</div>`;
+  if (st.l === 'beach') return `<div class="card">${chipsHtml}${beachPage()}</div>`;
+  return `<div class="card">${chipsHtml}
     <div class="row" style="margin:8px 0"><div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-sr="${k}">${n}</button>`).join('')}</div></div>
     <div class="mapbox"><canvas id="seaCv" style="display:block;width:100%"></canvas><div id="seaTip" class="maptip"></div></div>
-    ${L.n > 1 ? `<div class="row" style="margin-top:10px;gap:10px"><button class="play" id="seaPlay" aria-label="Animazione">${SEA.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="seaLab">${lab(st.i)}</b><input type="range" min="0" max="${L.n - 1}" value="${st.i}" id="seaRange" aria-label="Giorno"><div class="plabels">${L.labels.map((_, i) => `<span>${i % 2 === 0 ? lab(i).split(' ')[0] : ''}</span>`).join('')}</div></div></div>` : `<p class="note" style="margin-top:8px">Dato del ${lab(0)}</p>`}
+    ${L.n > 1 ? `<div class="row" style="margin-top:10px;gap:10px"><button class="play" id="seaPlay" aria-label="Animazione">${SEA.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="seaLab">${lab(st.i)}</b><input type="range" min="0" max="${L.n - 1}" value="${st.i}" id="seaRange" aria-label="Giorno"><div class="plabels">${L.labels.map((t, i) => `<span>${i % 4 === 0 ? frameLab(t.slice(0, 10), true) : ''}</span>`).join('')}</div></div></div>` : `<p class="note" style="margin-top:8px">Dato del ${lab(0)}</p>`}
     <div style="height:10px;border-radius:5px;background:${grad};margin-top:10px"></div><div class="gscale"><span>${S[0][0]}${SEAL[st.l][1]}</span><span>${S[Math.floor(S.length / 2)][0]}${SEAL[st.l][1]}</span><span>${S[S.length - 1][0]}${SEAL[st.l][1]}</span></div>
     <p class="note">${SEAL[st.l][3]}. Tocca il mare per leggere il valore.</p><p class="note" style="font-size:10.5px">${(d.credits || []).join(' · ')}</p></div>
     <div class="card"><h2>Vento forte e mareggiate</h2><p class="sub">Settimane e quindicine · rischio per tratto di costa</p><table class="grid"><thead><tr><th></th>${D.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead><tbody>${Object.entries(D.wind).map(([r, v]) => `<tr><th>${r}</th>${v.lv.map(l => `<td><span class="cell w${l}"></span></td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -940,7 +948,7 @@ function setupSea() {
     tip.innerHTML = `<div class="row" style="justify-content:space-between"><b>${SEAL[st.l][0]}</b><button class="x0" data-seax>✕</button></div><div style="font-size:20px;font-weight:700">${fmt(v, st.l === 'ssta' ? 1 : st.l === 'wper' ? 0 : 1).replace(/^\+/, st.l === 'ssta' ? '+' : '')}${SEAL[st.l][1]}</div><div class="note">${la.toFixed(1)}°N ${lo.toFixed(1)}°E</div>`;
     tip.style.display = 'block'; });
 }
-function seaStep(i) { SEA.st.i = i; store.set('sea1', SEA.st); const r = $('#seaRange'); if (r) r.value = i; const L = SEA.d.layers[SEA.st.l], l = $('#seaLab'); if (l) l.textContent = new Date(L.labels[i] + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); drawSea(); }
+function seaStep(i) { SEA.st.i = i; store.set('sea1', SEA.st); const r = $('#seaRange'); if (r) r.value = i; const L = SEA.d.layers[SEA.st.l], l = $('#seaLab'); if (l) l.textContent = frameLab(L.labels[i]); drawSea(); }
 // ---------- theme and text size ----------
 const THEME = () => Object.assign({ mode: 'light', accent: '#1b2f4e', bg: '#f5f6f8', img: null }, store.get('theme', {}));
 function applyTheme() {
@@ -955,6 +963,70 @@ function setTheme(o) { store.set('theme', Object.assign(THEME(), o)); applyTheme
 async function loadBgImage(file) { const im = await createImageBitmap(file), k = Math.min(1, 1080 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   try { setTheme({ img: c.toDataURL('image/jpeg', 0.72) }); } catch (e) { alert('Immagine troppo grande per essere salvata.'); } }
 applyTheme();
+// ================= beaches: wave height at the coast, comune by comune =================
+const PROVN = { IM: 'Imperia', SV: 'Savona', GE: 'Genova', SP: 'La Spezia', MS: 'Massa-Carrara', LU: 'Lucca', PI: 'Pisa', LI: 'Livorno', GR: 'Grosseto', VT: 'Viterbo', RM: 'Roma', LT: 'Latina', CE: 'Caserta', NA: 'Napoli', SA: 'Salerno',
+  CS: 'Cosenza', VV: 'Vibo Valentia', RC: 'Reggio Calabria', CZ: 'Catanzaro', KR: 'Crotone', MT: 'Matera', PZ: 'Potenza', TA: 'Taranto', LE: 'Lecce', BR: 'Brindisi', BA: 'Bari', BT: 'Barletta-Andria-Trani', FG: 'Foggia', CB: 'Campobasso',
+  CH: 'Chieti', PE: 'Pescara', TE: 'Teramo', AP: 'Ascoli Piceno', FM: 'Fermo', MC: 'Macerata', AN: 'Ancona', PU: 'Pesaro e Urbino', RN: 'Rimini', FC: 'Forlì-Cesena', RA: 'Ravenna', FE: 'Ferrara', RO: 'Rovigo', VE: 'Venezia',
+  UD: 'Udine', GO: 'Gorizia', TS: 'Trieste', ME: 'Messina', PA: 'Palermo', TP: 'Trapani', AG: 'Agrigento', CL: 'Caltanissetta', RG: 'Ragusa', SR: 'Siracusa', CT: 'Catania', SS: 'Sassari', NU: 'Nuoro', OR: 'Oristano', SU: 'Sud Sardegna', CA: 'Cagliari', OT: 'Gallura', OG: 'Ogliastra', VS: 'Medio Campidano', CI: 'Carbonia-Iglesias' };
+const BEACH = { d: null, st: null };
+async function beachData() { if (!BEACH.d) BEACH.d = await fetch('data/coast.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return BEACH.d; }
+const DIRN = d => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+const MARE = h => h == null ? '—' : h < 0.1 ? 'calmo' : h < 0.5 ? 'quasi calmo' : h < 1.25 ? 'poco mosso' : h < 2.5 ? 'mosso' : h < 4 ? 'molto mosso' : h < 6 ? 'agitato' : 'molto agitato';
+function frameLab(t, short) { const d = new Date(t.length === 10 ? t + 'T12:00:00' : t), h = t.length > 10 ? +t.slice(11, 13) : null;
+  return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', ...(short ? {} : { month: 'short' }) }) + (h == null ? '' : ` · ${String(h).padStart(2, '0')}–${String(h + 6).padStart(2, '0')}`); }
+function beachState() { return Object.assign({ prov: null, i: 0 }, store.get('beach1', {})); }
+function beachPage() {
+  const B = BEACH.d; if (!B) { beachData().then(() => { if (page === 'mappe') render(); }); return '<p class="note">Caricamento…</p>'; }
+  const provs = [...new Set(B.comuni.map(c => c[1]))].sort((a, b) => (PROVN[a] || a).localeCompare(PROVN[b] || b));
+  const st = BEACH.st = beachState(); if (!st.prov || !provs.includes(st.prov)) st.prov = provs.includes(getPlace().prov) ? getPlace().prov : 'NA'; if (!provs.includes(st.prov)) st.prov = provs[0];
+  const list = B.comuni.filter(c => c[1] === st.prov), days = [...new Set(B.times.map(t => t.slice(0, 10)))].slice(0, 3);
+  const dayMax = (c, d) => { const v = B.times.map((t, k) => t.startsWith(d) ? c[4][k] : null).filter(x => x != null); return v.length ? Math.max(...v) : null; };
+  const dayDir = (c, d) => { let best = -1, dir = null; B.times.forEach((t, k) => { if (t.startsWith(d) && c[4][k] != null && c[4][k] > best) { best = c[4][k]; dir = c[5][k]; } }); return dir; };
+  const cell = (h, dir) => `<td><span class="wv" style="background:${h == null ? '#eee' : seaCol('wave', h)};color:${h != null && h >= 2 ? '#fff' : '#12202f'}">${h == null ? '—' : fmt(h, 1).replace('+', '') + ' m'}</span>${dir != null ? `<i class="wd" style="transform:rotate(${dir + 180}deg)">↑</i>` : ''}</td>`;
+  return `<label class="famsel"><span class="note">Provincia</span><select id="beachProv">${provs.map(p => `<option value="${p}" ${p === st.prov ? 'selected' : ''}>${PROVN[p] || p}</option>`).join('')}</select></label>
+    <div class="mapbox" style="margin-top:10px"><canvas id="beachCv" style="display:block;width:100%"></canvas><div id="beachTip" class="maptip"></div></div>
+    <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="beachPlay" aria-label="Animazione">${BEACH.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="beachLab">${frameLab(B.times[st.i])}</b><input type="range" min="0" max="${B.times.length - 1}" value="${st.i}" id="beachRange" aria-label="Ora"><div class="plabels">${days.map(d => `<span>${frameLab(d, true)}</span>`).join('')}</div></div></div>
+    <div style="height:10px;border-radius:5px;background:linear-gradient(90deg,${SEAL.wave[2].map(([v, c], i) => `${c} ${i / (SEAL.wave[2].length - 1) * 100}%`).join(',')});margin-top:10px"></div><div class="gscale"><span>0 m</span><span>calmo → mosso → agitato</span><span>8 m</span></div>
+    <div style="overflow-x:auto;margin-top:12px"><table class="tbl beach"><tr><th>Comune</th>${days.map((d, k) => `<th>${k === 0 ? 'Oggi' : k === 1 ? 'Domani' : frameLab(d, true)}</th>`).join('')}</tr>
+    ${list.sort((a, b) => a[0].localeCompare(b[0])).map((c, i) => `<tr data-bc="${B.comuni.indexOf(c)}"><td><b>${c[0]}</b><br><small class="note">${MARE(dayMax(c, days[0]))}</small></td>${days.map(d => cell(dayMax(c, d), dayDir(c, d))).join('')}</tr>`).join('')}</table></div>
+    <p class="note">Altezza massima delle onde sotto costa nel giorno (m) · freccia = direzione verso cui vanno le onde · tocca un comune per i dettagli ogni 6 ore. Il valore tiene conto del riparo di golfi e promontori: se le onde arrivano da un lato chiuso da terra l'altezza viene ridotta in base alla distanza di mare libero (fetch) in quella direzione.</p>`;
+}
+async function drawBeach() {
+  const cv = $('#beachCv'), B = BEACH.d; if (!cv || !B) return; const st = BEACH.st, list = B.comuni.filter(c => c[1] === st.prov); if (!list.length) return;
+  const [base] = await mapImgs('it'), g = SEA.d && SEA.d.layers.wave ? await seaGrid('wave', 'it', Math.min(st.i, SEA.d.layers.wave.n - 1)) : null; if (!cv.isConnected) return;
+  const b = GM.regions.it; let x0 = Math.min(...list.map(c => c[2])), x1 = Math.max(...list.map(c => c[2])), y0 = Math.min(...list.map(c => c[3])), y1 = Math.max(...list.map(c => c[3]));
+  const pad = Math.max(0.25, (x1 - x0) * 0.25, (y1 - y0) * 0.25); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  const cw = cv.clientWidth, asp = (y1 - y0) / ((x1 - x0) * Math.cos((y0 + y1) / 2 * Math.PI / 180)), ch = Math.min(520, Math.max(240, cw * asp)), dpr = window.devicePixelRatio || 1;
+  cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const [px0, py1] = lonlatToPx(b, x0, y0), [px1, py0] = lonlatToPx(b, x1, y1), sx = cw / (px1 - px0), sy = ch / (py1 - py0);
+  const P = (lo, la) => { const [px, py] = lonlatToPx(b, lo, la); return [(px - px0) * sx, (py - py0) * sy]; };
+  x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch); x.imageSmoothingEnabled = true;
+  if (g) { const off = document.createElement('canvas'); off.width = g.w; off.height = g.h; const ox = off.getContext('2d'), im = ox.createImageData(g.w, g.h), L = SEA.d.layers.wave, cache = {};
+    for (let p = 0; p < g.w * g.h; p++) { const v = g.d[p * 4]; if (!v) continue; const c = cache[v] || (cache[v] = hexOrRgb(seaCol('wave', seaVal(L, v)))); im.data.set([c[0], c[1], c[2], 200], p * 4); }
+    ox.putImageData(im, 0, 0); x.drawImage(off, px0, py0, px1 - px0, py1 - py0, 0, 0, cw, ch); }
+  const geo = await riskGeo(); if (!cv.isConnected) return;
+  if (geo) { x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.fillStyle = '#efeadf'; x.strokeStyle = 'rgba(120,110,95,.35)'; x.lineWidth = 0.6 / sx;
+    geo.forEach(f => { x.fill(f.path); }); geo.forEach(f => x.stroke(f.path)); x.lineWidth = 1.4 / sx; x.strokeStyle = '#7b8794'; (RK.reg || []).forEach(f => x.stroke(f.path)); x.restore(); }
+  else x.drawImage(base, px0, py0, px1 - px0, py1 - py0, 0, 0, cw, ch);
+  BEACH.pts = list.map(c => { const [X, Y] = P(c[2], c[3]), h = c[4][st.i]; return { c, X, Y, h }; });
+  BEACH.pts.forEach(({ c, X, Y, h }) => { x.beginPath(); x.arc(X, Y, 7, 0, 7); x.fillStyle = h == null ? '#bbb' : seaCol('wave', h); x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#13202f'; x.stroke();
+    const d = c[5][st.i]; if (d != null && h) { const a = (d + 180) * Math.PI / 180, L2 = 9 + Math.min(12, h * 3); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.sin(a) * L2, Y - Math.cos(a) * L2); x.strokeStyle = 'rgba(19,32,47,.8)'; x.stroke(); } });
+  x.font = '600 10.5px system-ui'; x.textBaseline = 'middle'; const placed = [];
+  BEACH.pts.forEach(({ c, X, Y, h }) => { const w = x.measureText(c[0]).width + 34; if (placed.some(([a, b2, w2]) => Math.abs(a - X) < (w + w2) / 2 && Math.abs(b2 - Y) < 13)) return; placed.push([X, Y, w]);
+    const lab = `${c[0]} ${h == null ? '' : fmt(h, 1).replace('+', '') + ' m'}`; x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.92)'; x.strokeText(lab, X + 10, Y); x.fillStyle = '#13202f'; x.fillText(lab, X + 10, Y); });
+}
+function beachTip(c) {
+  const B = BEACH.d, tip = $('#beachTip'); if (!tip) return;
+  tip.innerHTML = `<div class="row" style="justify-content:space-between"><b>${c[0]} (${c[1]})</b><button class="x0" data-beachx>✕</button></div>
+    <table class="tbl" style="font-size:11.5px">${B.times.map((t, k) => `<tr><td>${frameLab(t, true)}</td><td><span class="wv" style="background:${c[4][k] == null ? '#eee' : seaCol('wave', c[4][k])}">${c[4][k] == null ? '—' : fmt(c[4][k], 1).replace('+', '') + ' m'}</span></td><td>${c[5][k] == null ? '' : 'da ' + DIRN(c[5][k])}</td><td>${c[6][k] == null ? '' : c[6][k] + ' s'}</td></tr>`).join('')}</table>
+    <p class="note" style="margin:4px 0 0">Al largo: fino a ${fmt(Math.max(...c[7].filter(v => v != null)), 1).replace('+', '')} m</p>`;
+  tip.style.display = 'block'; tip.scrollTop = 0;
+}
+function setupBeach() {
+  const cv = $('#beachCv'); if (!cv) return; drawBeach();
+  cv.addEventListener('click', e => { const p = (BEACH.pts || []).map(q => [Math.hypot(q.X - e.offsetX, q.Y - e.offsetY), q]).sort((a, b) => a[0] - b[0])[0]; if (p && p[0] < 22) beachTip(p[1].c); });
+}
+function beachStep(i) { BEACH.st.i = i; store.set('beach1', BEACH.st); const r = $('#beachRange'); if (r) r.value = i; const l = $('#beachLab'); if (l) l.textContent = frameLab(BEACH.d.times[i]); drawBeach(); }
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -998,7 +1070,7 @@ const PAGES = {
     return seg + (m === 'rischi' ? riskPage().replace(back(), '') : m === 'mare' ? seaPage() : mapPage());
   },
   altro() {
-    const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['neve', 'Neve e nebbie', 'quota neve, nebbie e inversioni'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
+    const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
       ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
@@ -1047,7 +1119,8 @@ const PAGES = {
   strat() { store.set('indFam', 'strat'); page = 'indici'; return PAGES.indici(); },
   circ() { store.set('indFam', 'zonal'); page = 'indici'; return PAGES.indici(); },
   rischi() { store.set('mapMode', 'rischi'); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
-  neve() {
+  neve() { store.set('mapMode', 'rischi'); store.set('risk2', Object.assign(riskState(), { k: 'qneve' })); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
+  neve_old() {
     const W = 340, H = 200, l = 40, t = 10, b = 30, bw = (W - l) / 6, Y = v => t + (1 - v / 2200) * (H - t - b);
     const cols = ['#5b4b8a', '#2a9d8f', '#e9a23b', '#c0504d'];
     let s = `<svg viewBox="0 0 ${W} ${H}">`;
@@ -1685,7 +1758,7 @@ function render() {
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').innerHTML = PAGES[page]();
   navHtml(); decorate($('#main'));
-  if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') setupSea(); else setupMap(); }
+  if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') setupBeach(); else setupSea(); } else setupMap(); }
   if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }
   if (page === 'home') fillHome();
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); }
@@ -1704,13 +1777,17 @@ document.addEventListener('click', e => {
   const mk = T.closest('[data-mk]'), mr = T.closest('[data-mr]'), mm = T.closest('[data-mm]');
   if (mk || mr || mm) { if (mk) setMap({ k: mk.dataset.mk }); if (mr) setMap({ r: mr.dataset.mr }); if (mm) setMap({ m: mm.dataset.mm }); render(); return; }
   const zb = T.closest('[data-zoom]'); if (zb) { const cv = $('#mapCv'), f = +zb.dataset.zoom; if (!f) { MV.view = { z: 1, ox: 0, oy: 0 }; drawMap(); } else zoomAt(cv, f, cv.clientWidth / 2, cv.clientHeight / 2); return; }
-  const rk = T.closest('[data-rk]'); if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k]; drawRisk(); return; }
+  const rk = T.closest('[data-rk]'); if (rk && (CONT[rk.dataset.rk] || CONT[RK.st.k])) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k] || CONT[RK.st.k].note; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); render(); return; }
-  const sl = T.closest('[data-sl]'); if (sl) { SEA.st.l = sl.dataset.sl; SEA.st.i = 0; store.set('sea1', SEA.st); render(); return; }
+  const sl = T.closest('[data-sl]'); if (sl) { if (BEACH.timer) { clearInterval(BEACH.timer); BEACH.timer = null; } SEA.st.l = sl.dataset.sl; SEA.st.i = 0; store.set('sea1', SEA.st); render(); return; }
   const sr = T.closest('[data-sr]'); if (sr) { SEA.st.r = sr.dataset.sr; store.set('sea1', SEA.st); render(); return; }
+  if (T.closest('[data-beachx]')) { $('#beachTip').style.display = 'none'; return; }
+  const bc = T.closest('[data-bc]'); if (bc) { beachTip(BEACH.d.comuni[+bc.dataset.bc]); $('#beachCv').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (T.id === 'beachPlay') { if (BEACH.timer) { clearInterval(BEACH.timer); BEACH.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; BEACH.timer = setInterval(() => beachStep((BEACH.st.i + 1) % BEACH.d.times.length), 900); } return; }
   if (T.closest('[data-seax]')) { $('#seaTip').style.display = 'none'; return; }
-  if (T.id === 'seaPlay') { if (SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; SEA.timer = setInterval(() => seaStep((SEA.st.i + 1) % SEA.d.layers[SEA.st.l].n), 1200); } return; }
+  if (T.id === 'seaPlay') { if (SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; SEA.timer = setInterval(() => seaStep((SEA.st.i + 1) % SEA.d.layers[SEA.st.l].n), 900); } return; }
   if (T.closest('[data-rktipx]')) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
   if (T.id === 'rkPlay') { if (RK.timer) { clearInterval(RK.timer); RK.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; RK.timer = setInterval(() => rkStep((RK.st.p + 1) % NP()), 1300); } return; }
   if (T.id === 'play') { if (MV.timer) { clearInterval(MV.timer); MV.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; MV.timer = setInterval(() => stepMap((MV.st.p + 1) % NP()), 1100); } return; }
@@ -1753,6 +1830,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'thBg') { setTheme({ bg: e.target.value }); return; }
   if (e.target.id === 'thImg' && e.target.files[0]) { loadBgImage(e.target.files[0]).then(render); return; }
   if (e.target.id === 'seaRange') { seaStep(+e.target.value); return; }
+  if (e.target.id === 'beachRange') { beachStep(+e.target.value); return; }
+  if (e.target.id === 'beachProv') { BEACH.st.prov = e.target.value; store.set('beach1', BEACH.st); render(); return; }
   if (e.target.id === 'indFam') { store.set('indFam', e.target.value); render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'q') suggest(e.target);
 });
@@ -1803,7 +1882,7 @@ Promise.all([
   if (CFG.goatcounter) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${CFG.goatcounter}.goatcounter.com/count`; document.body.appendChild(sc); }
 }).catch(() => { hideSplash(); $('#main').innerHTML = '<div class="card">Dati non disponibili. Controlla la connessione e riprova.</div>'; });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== page && D) { page = h; render(); window.scrollTo(0, 0); } });
-window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'rischi') drawRisk(); else if (mm0 === 'mare') drawSea(); else drawMap(); } if (page === 'preferiti' || page === 'citta') favMap(); });
+window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'rischi') drawRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') drawBeach(); else drawSea(); } else drawMap(); } if (page === 'preferiti' || page === 'citta') favMap(); });
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 </script>
 </body>
