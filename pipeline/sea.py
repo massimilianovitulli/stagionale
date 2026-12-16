@@ -35,16 +35,24 @@ def save(f, layer, idx):
         e = (1 + np.round((np.clip(a, lo, hi) - lo) / (hi - lo) * 253)).astype(np.uint8); e[m < 0.5] = 0
         Image.fromarray(e, 'L').save(os.path.join(GRID, f'sea_{layer}_{r}_{idx}.png'))
 
+ERDB = 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/'
+def _rows(ds, lon0, lon1):
+    q = '{v}[(last)][(0.0)][(30.0):2:(72.0)][(%s):2:(%s)]' % (lon0, lon1)
+    txt = F.get(ERDB + ds + '.csv?' + ','.join(q.format(v=v) for v in ('sst', 'anom')), tries=2, timeout=180).decode()
+    return list(csv.reader(io.StringIO(txt)))[2:]
 def oisst():
-    q = '{v}[(last)][(0.0)][(30.0):2:(72.0)][(-25.0):2:(45.0)]'
-    url = ERDDAP + '?' + ','.join(q.format(v=v) for v in ('sst', 'anom'))
-    txt = F.get(url, timeout=180).decode()
-    rows = list(csv.reader(io.StringIO(txt)))[2:]
+    rows = None
+    for ds, parts in (('ncdcOisst21NrtAgg_LonPM180', [(-25.0, 45.0)]), ('ncdcOisst21NrtAgg', [(335.0, 359.875), (0.125, 45.0)]), ('ncdcOisst21Agg', [(335.0, 359.875), (0.125, 45.0)])):
+        try: rows = [r for a, b in parts for r in _rows(ds, a, b)]; log('OISST da', ds); break
+        except Exception as e: log('OISST', ds, 'non disponibile:', str(e)[:120])
+    if not rows: raise RuntimeError('nessun dataset OISST raggiungibile')
     t = rows[0][0][:10]; xs, ys, sst, an = [], [], [], []
     for r in rows:
-        try: y, x, s, a = float(r[2]), float(r[3]), float(r[4]) if r[4] not in ('', 'NaN') else np.nan, float(r[5]) if r[5] not in ('', 'NaN') else np.nan
+        try:
+            y, x = float(r[2]), float(r[3]); x = x - 360 if x > 180 else x
+            s_ = float(r[4]) if r[4] not in ('', 'NaN') else np.nan; a_ = float(r[5]) if r[5] not in ('', 'NaN') else np.nan
         except Exception: continue
-        if np.isfinite(s): xs.append(x); ys.append(y); sst.append(s); an.append(a)
+        if np.isfinite(s_): xs.append(x); ys.append(y); sst.append(s_); an.append(a_)
     log('OISST', t, len(xs), 'punti'); return t, xs, ys, np.array(sst), np.array(an)
 
 def run(today):
