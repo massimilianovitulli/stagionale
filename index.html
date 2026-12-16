@@ -979,7 +979,7 @@ Object.assign(EN, {
  "Cerco la tua posizione…": "Finding your position…",
  "Grazie! Segnalazione inviata": "Thank you! Report sent",
  "Invio non riuscito: riprova tra poco.": "Sending failed: try again shortly.",
- "Segnalazioni dal territorio": "Local reports", "Segnalazioni dal territorio: nessuna nelle ultime 6 ore": "Local reports: none in the last 6 hours", "Segnala": "Report",
+ "Segnalazioni dal territorio": "Local reports", "Adesso": "Now", "🌡 Adesso": "🌡 Now", "🌡 Temperatura": "🌡 Temperature", "💨 Raffiche": "💨 Gusts", "stazioni": "stations", "Stazioni in Italia": "Stations in Italy", "🔥 Più caldo ora": "🔥 Warmest now", "🧊 Più freddo ora": "🧊 Coldest now", "💨 Raffiche più forti": "💨 Strongest gusts", "🌡 Mappa per comune e stazioni ›": "🌡 Map by town and stations ›", "Nessun dato in questo punto.": "No data at this point.", "🌡 Adesso: temperature e raffiche in tempo reale": "🌡 Now: real-time temperatures and gusts", "stazioni misurate e mappa per comune": "measured stations and map by town", "Segnalazioni dal territorio: nessuna nelle ultime 6 ore": "Local reports: none in the last 6 hours", "Segnala": "Report",
  "📍 Segnala": "📍 Report",
  "Ancora nessuna segnalazione: sii il primo!": "No reports yet: be the first!",
  "vicino a te": "near you",
@@ -2312,7 +2312,7 @@ function globeCard() {
     <div style="position:relative"><canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
     <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button>${mshareBtn('globe')}</div><span id="glZ" class="glzl"></span></div>
     <div class="chips glchips">${[['r', '🌡 Temperatura ora'], ['t', '📈 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
-    <div id="rtLeg" style="display:${GL.layers.r ? 'block' : 'none'};margin-top:6px"><div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${RT_STOPS.map(([v, c], i) => `${c} ${i / (RT_STOPS.length - 1) * 100}%`).join(',')})"></div><div class="gscale" style="color:#c8d6e6"><span>−30 °C</span><span>0</span><span>+38 °C</span></div><p class="note" id="rtNote" style="color:#c8d6e6;margin:2px 0 0">Temperatura dell'aria a 2 m adesso</p></div>
+    <div id="rtLeg" style="display:${GL.layers.r ? 'block' : 'none'};margin-top:6px"><div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${RT_STOPS.map(([v, c], i) => `${c} ${i / (RT_STOPS.length - 1) * 100}%`).join(',')})"></div><div class="gscale" style="color:#c8d6e6"><span>−30 °C</span><span>0</span><span>+38 °C</span></div><p class="note" id="rtNote" style="color:#c8d6e6;margin:2px 0 0">Temperatura dell'aria a 2 m adesso</p><button class="chip" data-go="adesso" style="margin-top:6px">🌡 Mappa per comune e stazioni ›</button></div>
     <label class="glw"><input type="checkbox" data-glw ${GL.layers.w ? 'checked' : ''}> <div>🌍 Anomalie di temperatura anche sugli altri continenti <span>(prossimi 7 giorni)</span></div></label>
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
 }
@@ -2880,7 +2880,7 @@ const PAGES = {
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['bollettino', 'Bollettino mensile (PDF)', 'la stagione in 5 pagine, da scaricare o condividere'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['adesso', '🌡 Adesso: temperature e raffiche in tempo reale', 'stazioni misurate e mappa per comune'], ['bollettino', 'Bollettino mensile (PDF)', 'la stagione in 5 pagine, da scaricare o condividere'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
