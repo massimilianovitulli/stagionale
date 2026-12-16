@@ -147,12 +147,16 @@ ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.
 #fs .fsh b{font-size:16px}#fs .fsb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;padding:8px}
 #fs .fsi{flex:none;position:relative}#fs .fsi svg{width:100%;height:auto;display:block}#fs .fsl{padding:6px 14px max(12px,env(safe-area-inset-bottom))}
 html.dark{--bg:#0d131b;--card:#17202c;--ink:#e3e9f1;--mute:#9aa7b8;--line:#2a3544}
-html.dark .card svg:not(.sw){filter:invert(.9) hue-rotate(180deg)}html.dark .disc{background:#2a2414;color:#f1e3bd}
+html.dark .card .chart,html.dark .card>svg,html.dark .hs .card svg,html.dark #namBox,html.dark .mvs{background:#eef2f6;border-radius:10px;padding:4px;color:#1c2430}html.dark .card .chart text{fill-opacity:1}
+body.bgimg .card .chart{background:#fff;border-radius:10px}html.dark .disc{background:#2a2414;color:#f1e3bd}
 html.dark .chip,html.dark .seg button,html.dark select,html.dark input{background:#202b39;color:var(--ink);border-color:#334155}html.dark .seg button.on,html.dark .chip.on{background:#e3e9f1;color:#0d131b}
 html.dark .famh{color:var(--ink)}html.dark nav button.on{color:#fff}html.dark .card h2,html.dark .card h3{color:var(--ink)}
 html.dark .ctip,html.dark .maptip{background:#1f2937;color:#e3e9f1}html.dark nav{background:#111a27;border-color:#223}
 body.bgimg{background-size:cover;background-attachment:fixed;background-position:center}body.bgimg .card{background:rgba(255,255,255,.9);backdrop-filter:blur(4px)}
 main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
+.shorts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.shorts button{background:var(--card);border:0;border-radius:12px;padding:10px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,30,50,.06);cursor:pointer}.shorts span{font-size:20px}
+.globe{background:radial-gradient(circle at 50% 30%,#1c3a63,#0a1626 75%);color:#fff}.globe .chip{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}.globe .chip.on{background:#fff;color:#0a1626}
+.hero.mini{padding:12px 14px;cursor:pointer}.hero.mini .hname{font-size:17px}.todaybox .today .mx{color:var(--red)}.todaybox .today .mn{color:var(--blue)}.todaybox .tdesc{color:var(--mute)}.todaybox .tom{background:#f1f5fa}
 </style>
 </head>
 <body>
@@ -623,7 +627,7 @@ async function fcst(p) { // Open-Meteo short-range forecast, cached for one hour
   const key = 'fc:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2), c = store.get(key, null);
   if (c && Date.now() - c.t < 36e5) return c.d;
   try { Object.keys(localStorage).filter(k => k.startsWith('fc:')).forEach(k => { const v = store.get(k, null); if (!v || Date.now() - v.t > 864e5) localStorage.removeItem(k); }); } catch (e) {}
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum&current=temperature_2m,weather_code&timezone=auto&forecast_days=16`;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,sunrise,sunset&current=temperature_2m,weather_code&timezone=auto&forecast_days=16`;
   const d = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   store.set(key, { t: Date.now(), d }); return d;
 }
@@ -636,7 +640,10 @@ async function fillToday(p) {
   const el = $('#hToday'); if (!el) return;
   try {
     const f = await fcst(p); if (!el.isConnected) return; const d = f.daily;
-    const [txt] = WMO(d.weather_code[0]);
+    const [txt] = WMO(d.weather_code[0]); store.set('todayWx', WMO(d.weather_code[0])[1]);
+    if (d.sunrise && d.sunset) { const hh = x => { const t = new Date(x); return t.getHours() + t.getMinutes() / 60; }; store.set('sunTimes', [hh(d.sunrise[0]), hh(d.sunset[0])]); }
+    if (THEME().mode === 'auto') applyTheme();
+    if (el.closest('.mini')) { el.innerHTML = `<div class="row" style="gap:6px;align-items:center">${wIcon(d.weather_code[0], 38)}<div><b class="mx" style="font-size:22px">${deg(d.temperature_2m_max[0])}</b> <b class="mn" style="font-size:16px;opacity:.85">${deg(d.temperature_2m_min[0])}</b><div class="note" style="color:#dfe8f2">domani ${deg(d.temperature_2m_max[1])} / ${deg(d.temperature_2m_min[1])}</div></div></div>`; fill14(d); return; }
     el.innerHTML = `<div class="today"><div>${wIcon(d.weather_code[0], 58)}</div><div><div class="tmx"><b class="mx">${deg(d.temperature_2m_max[0])}</b><b class="mn">${deg(d.temperature_2m_min[0])}</b></div><div class="tdesc">Oggi · ${txt}${f.current ? ' · ora ' + deg(f.current.temperature_2m) : ''}</div></div>
       <div class="tom"><span>Domani</span>${wIcon(d.weather_code[1], 26)}<span><b class="mx">${deg(d.temperature_2m_max[1])}</b> <b class="mn">${deg(d.temperature_2m_min[1])}</b></span></div></div>`;
     fill14(d);
@@ -706,11 +713,16 @@ function trendSentence(S) {
     return `<li><b>${g === 0 ? nm : lab(a, b)}</b>: ${tw(t)} (${fmt(t)} °C)${pw(p)}.</li>`; }).join('');
 }
 async function fillHome() {
-  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero');
-  const S = await pointSeries(p.lat, p.lon), el = $('#hRisk'), tr = $('#hTrend'); if (!el) return;
-  if (!S) { el.innerHTML = tr.innerHTML = '<p class="note">Località fuori dall\'area coperta.</p>'; return; }
-  S.lat = p.lat; S.lon = p.lon; const R = placeRisks(S, p.elev, await suscOf(p), await heatData()), n = Math.min(6, NP());
-  el.innerHTML = riskTable(R, n); tr.innerHTML = `<ul class="trend">${trendSentence(S)}</ul>`; decorate($('#main'));
+  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts();
+  const S = await pointSeries(p.lat, p.lon), tr = $('#hTrend'); if (!tr) return;
+  tr.innerHTML = S ? `<ul class="trend">${trendSentence(S)}</ul>` : '<p class="note">Località fuori dall\'area coperta.</p>'; decorate($('#main'));
+}
+// city page top: today, next 14 days, risks (moved here from the Home)
+async function fillCityTop(p) {
+  const el = $('#hRisk'); fillToday(p);
+  const S = await pointSeries(p.lat, p.lon); if (!el || !el.isConnected) return;
+  if (!S) { el.innerHTML = '<p class="note">Località fuori dall\'area coperta.</p>'; return; }
+  S.lat = p.lat; S.lon = p.lon; el.innerHTML = riskTable(placeRisks(S, p.elev, await suscOf(p), await heatData()), Math.min(6, NP())); decorate($('#main'));
 }
 // ================= MV Model (grid) =================
 function mvAt(p) { // inverse-distance weighting of the 4 nearest grid points
@@ -950,15 +962,25 @@ function setupSea() {
 }
 function seaStep(i) { SEA.st.i = i; store.set('sea1', SEA.st); const r = $('#seaRange'); if (r) r.value = i; const L = SEA.d.layers[SEA.st.l], l = $('#seaLab'); if (l) l.textContent = frameLab(L.labels[i]); drawSea(); }
 // ---------- theme and text size ----------
-const THEME = () => Object.assign({ mode: 'light', accent: '#1b2f4e', bg: '#f5f6f8', img: null }, store.get('theme', {}));
+const THEME = () => Object.assign({ mode: 'auto', accent: '#1b2f4e', bg: '#f5f6f8', img: null }, store.get('theme', {}));
+const SEASON_COL = m => m === 11 || m <= 1 ? '#1f3f6e' : m <= 4 ? '#2e6e55' : m <= 7 ? '#b06a12' : '#9a4a26';
+const WX_COL = { sun: '#2b78b8', part: '#2f6a9e', cloud: '#4a5868', fog: '#6b7480', rain: '#34495f', snow: '#56789f', storm: '#3a3150' };
+function autoLook() { // dark in the evening and at night; otherwise the colour of the season, tinted by today's weather
+  const now = new Date(), h = now.getHours() + now.getMinutes() / 60, sr = store.get('sunTimes', null);
+  const dark = sr ? (h < sr[0] || h >= sr[1]) : (h < 7 || h >= 17.5);
+  const wx = store.get('todayWx', null), acc = wx && WX_COL[wx] ? WX_COL[wx] : SEASON_COL(now.getMonth());
+  return { dark, acc };
+}
 function applyTheme() {
-  const t = THEME(), r = document.documentElement, b = document.body; r.classList.toggle('dark', t.mode === 'dark');
-  r.style.setProperty('--navy', t.mode === 'custom' ? t.accent : t.mode === 'dark' ? '#111a27' : '#1b2f4e');
-  if (t.mode === 'custom') { r.style.setProperty('--bg', t.bg); } else r.style.removeProperty('--bg');
+  const t = THEME(), r = document.documentElement, b = document.body, au = t.mode === 'auto' ? autoLook() : null, dark = t.mode === 'dark' || (au && au.dark);
+  r.classList.toggle('dark', !!dark);
+  r.style.setProperty('--navy', t.mode === 'custom' ? t.accent : dark ? '#111a27' : au ? au.acc : '#1b2f4e');
+  if (t.mode === 'custom') { r.style.setProperty('--bg', t.bg); } else if (au && !dark) { r.style.setProperty('--bg', `color-mix(in srgb, ${au.acc} 9%, #f5f6f8)`); } else r.style.removeProperty('--bg');
   b.style.backgroundImage = t.mode === 'custom' && t.img ? `url(${t.img})` : ''; b.classList.toggle('bgimg', !!(t.mode === 'custom' && t.img));
   r.style.setProperty('--z', { s: 0.9, m: 1, l: 1.14 }[store.get('fsize', 'm')]);
   const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = getComputedStyle(r).getPropertyValue('--navy').trim();
 }
+setInterval(() => { if (THEME().mode === 'auto') applyTheme(); }, 5 * 60 * 1000);
 function setTheme(o) { store.set('theme', Object.assign(THEME(), o)); applyTheme(); }
 async function loadBgImage(file) { const im = await createImageBitmap(file), k = Math.min(1, 1080 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   try { setTheme({ img: c.toDataURL('image/jpeg', 0.72) }); } catch (e) { alert('Immagine troppo grande per essere salvata.'); } }
@@ -1116,13 +1138,80 @@ async function drawPrem() {
   const tb = $('#pmTbl'); if (tb) tb.innerHTML = (st.m === 'ase' || st.m === 'nwsnow') ? `<div style="overflow-x:auto"><table class="tbl" style="font-size:12px"><tr><th>Città</th><th>Zero termico</th><th>Neve asciutta</th><th>Nevischio</th><th>Neve 3 h</th></tr>${M.towns.map(([n, lo, la, T]) => { const fl = T.fl[i]; return `<tr><td><b>${n}</b></td><td>${fl == null ? '—' : fl + ' m'}</td><td>${fl == null ? '—' : '❄ sotto ' + Math.max(0, fl - 450) + ' m'}</td><td>${fl == null ? '—' : Math.max(0, fl - 450) + '–' + Math.max(0, fl - 150) + ' m'}</td><td>${T.sn[i] > 0.05 ? fmt(T.sn[i], 1).replace('+', '') + ' cm' : '—'}</td></tr>`; }).join('')}</table></div>` : '';
 }
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
+// ================= 3-D globe (orthographic projection on canvas) =================
+const GL = { d: null, land: null, lon0: 10, lat0: 38, raf: null, parts: null, layers: { t: true, j: true, v: true }, drag: null, last: 0 };
+async function globeData() { if (!GL.d) [GL.d, GL.land] = await Promise.all(['data/globe.json', 'data/geo/land110.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))); return GL.d; }
+function gProj(lon, lat, R, cx, cy) { const l = (lon - GL.lon0) * Math.PI / 180, p = lat * Math.PI / 180, p0 = GL.lat0 * Math.PI / 180;
+  const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l); if (cosc < 0) return null;
+  return [cx + R * Math.cos(p) * Math.sin(l), cy - R * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l))]; }
+function gWind(lon, lat) { const d = GL.d; if (!d || lat < d.lats[0] || lat > d.lats[d.lats.length - 1]) return [0, 0];
+  const nx = d.lons.length, fi = (lat - d.lats[0]) / (d.lats[1] - d.lats[0]), i = Math.min(d.lats.length - 2, Math.floor(fi)), fy = fi - i;
+  const fj = ((lon + 180) % 360 + 360) % 360 / (d.lons[1] - d.lons[0]), j = Math.floor(fj) % nx, j2 = (j + 1) % nx, fx = fj - Math.floor(fj);
+  const g = (A, a, b) => A[a * nx + b], bil = A => (g(A, i, j) * (1 - fx) + g(A, i, j2) * fx) * (1 - fy) + (g(A, i + 1, j) * (1 - fx) + g(A, i + 1, j2) * fx) * fy;
+  return [bil(d.u), bil(d.v)]; }
+function gZ(lon, lat) { const d = GL.d, nx = d.lons.length; if (lat < d.lats[0]) return null; const fi = Math.min(d.lats.length - 1.001, (lat - d.lats[0]) / (d.lats[1] - d.lats[0])), i = Math.floor(fi), fy = fi - i;
+  const fj = ((lon + 180) % 360 + 360) % 360 / (d.lons[1] - d.lons[0]), j = Math.floor(fj) % nx, j2 = (j + 1) % nx, fx = fj - Math.floor(fj), g = (a, b) => d.z10[a * nx + b];
+  return (g(i, j) * (1 - fx) + g(i, j2) * fx) * (1 - fy) + (g(Math.min(i + 1, d.lats.length - 1), j) * (1 - fx) + g(Math.min(i + 1, d.lats.length - 1), j2) * fx) * fy; }
+function drawGlobe(t) {
+  const cv = $('#globeCv'); if (!cv) { cancelAnimationFrame(GL.raf); GL.raf = null; return; }
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = w * 0.86; if (cv.width !== Math.round(w * dpr)) { cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const R = h * 0.46, cx = w / 2, cy = h / 2;
+  if (!GL.drag && t) GL.lon0 += (t - (GL.last || t)) * 0.004; GL.last = t;
+  x.clearRect(0, 0, w, h);
+  const g = x.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R); g.addColorStop(0, '#2d6fa8'); g.addColorStop(1, '#0b2442');
+  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 0.7;
+  for (let la = -60; la <= 80; la += 20) { x.beginPath(); let pen = false; for (let lo = -180; lo <= 180; lo += 4) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); }
+  for (let lo = -180; lo < 180; lo += 30) { x.beginPath(); let pen = false; for (let la = -80; la <= 85; la += 4) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); }
+  // land
+  if (GL.land) { x.fillStyle = '#c9c2a8'; x.strokeStyle = 'rgba(40,40,30,.35)'; x.lineWidth = 0.6;
+    GL.land.forEach(r => { x.beginPath(); let pen = false; for (const [lo, la] of r) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } if (pen) x.lineTo(p[0], p[1]); else { x.moveTo(p[0], p[1]); pen = true; } } x.fill(); x.stroke(); }); }
+  // MV temperature anomaly over Europe (first week)
+  if (GL.layers.t && MVD && MVD.pts) MVD.pts.forEach(([lo, la], k) => { const v = MVD.t[k][0], p = gProj(lo, la, R, cx, cy); if (v == null || !p || Math.abs(v) < 0.4) return;
+    const rad = R * (la > 41 && la < 47 && lo > 6 && lo < 19 ? 0.045 : 0.085), gr = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], rad), c = v > 0 ? '220,60,40' : '50,110,220', a = Math.min(0.75, Math.abs(v) / 4 + 0.15);
+    gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.beginPath(); x.arc(p[0], p[1], rad, 0, 7); x.fill(); });
+  // polar vortex at 10 hPa: the lower the height, the deeper the purple
+  if (GL.layers.v && GL.d) { if (GL.zr == null) { const zs = GL.d.z10.filter(v => v > 0); GL.zr = [Math.min(...zs), Math.max(...zs)]; } const zt = GL.zr[0] + 0.4 * (GL.zr[1] - GL.zr[0]);
+    for (let la = 50; la <= 88; la += 3) for (let lo = -180; lo < 180; lo += 6) { const z = gZ(lo, la), p = gProj(lo, la, R, cx, cy); if (z == null || !p) continue;
+      const a = Math.max(0, Math.min(0.5, (zt - z) / (zt - GL.zr[0] + 1) * 0.5)); if (a < 0.04) continue; x.fillStyle = `rgba(120,40,170,${a})`; x.beginPath(); x.arc(p[0], p[1], R * 0.05, 0, 7); x.fill(); } }
+  // jet stream particles at 250 hPa
+  if (GL.layers.j && GL.d) {
+    if (!GL.parts) GL.parts = Array.from({ length: 900 }, () => ({ lo: Math.random() * 360 - 180, la: 22 + Math.random() * 58, age: Math.random() * 80 }));
+    x.lineWidth = 1.2;
+    GL.parts.forEach(q => { const [u, v] = gWind(q.lo, q.la), sp = Math.hypot(u, v);
+      if (sp < 22 || q.age > 90) { q.lo = Math.random() * 360 - 180; q.la = 22 + Math.random() * 58; q.age = 0; return; }
+      const lo2 = q.lo + u * 0.012 / Math.cos(q.la * Math.PI / 180), la2 = q.la + v * 0.012, p1 = gProj(q.lo, q.la, R, cx, cy), p2 = gProj(lo2, la2, R, cx, cy);
+      if (p1 && p2) { x.strokeStyle = sp > 60 ? 'rgba(255,240,120,.9)' : sp > 40 ? 'rgba(255,255,255,.8)' : 'rgba(200,230,255,.55)'; x.beginPath(); x.moveTo(p1[0], p1[1]); x.lineTo(p2[0], p2[1]); x.stroke(); }
+      q.lo = lo2; q.la = la2; q.age++; });
+  }
+  // atmosphere glow
+  const glow = x.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08); glow.addColorStop(0, 'rgba(120,180,255,.45)'); glow.addColorStop(1, 'rgba(120,180,255,0)'); x.fillStyle = glow; x.beginPath(); x.arc(cx, cy, R * 1.08, 0, 7); x.fill();
+  GL.raf = requestAnimationFrame(drawGlobe);
+}
+async function setupGlobe() {
+  const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return;
+  if (!GL.d) $('#globeNote').textContent = 'Il getto e il vortice compaiono con il prossimo aggiornamento.';
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); GL.drag = { x: e.clientX, y: e.clientY, lon: GL.lon0, lat: GL.lat0 }; });
+  cv.addEventListener('pointermove', e => { if (!GL.drag) return; GL.lon0 = GL.drag.lon - (e.clientX - GL.drag.x) * 0.35; GL.lat0 = Math.max(-10, Math.min(85, GL.drag.lat + (e.clientY - GL.drag.y) * 0.3)); });
+  const up = () => { GL.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cancelAnimationFrame(GL.raf); GL.raf = requestAnimationFrame(drawGlobe);
+}
+function globeCard() {
+  return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare il globo</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
+    <canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
+    <div class="chips" style="justify-content:center">${[['t', '🌡 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
+    <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
+}
+// ---------- Home that learns: shortcuts ordered by use ----------
+const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['✔', 'Verifica'], preferiti: ['★', 'Preferiti'] };
+function countUse(k) { const u = store.get('use', {}); u[k] = (u[k] || 0) + 1; store.set('use', u); }
+function homeShortcuts() { const el = $('#hShort'); if (!el) return; const u = store.get('use', {}), ks = Object.keys(SHORT).sort((a, b) => (u[b] || 0) - (u[a] || 0)).slice(0, 6);
+  el.innerHTML = `<div class="shorts">${ks.map(k => `<button data-short="${k}"><span>${SHORT[k][0]}</span>${SHORT[k][1]}</button>`).join('')}</div>`; }
 const PAGES = {
   home() {
     const pl = getPlace();
-    return `<div class="card hero" id="hHero"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b class="hname">${placeLabel(pl)}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><button class="chip" data-go="citta">Cambia</button></div>
-      <div id="hToday" style="position:relative;z-index:1"><p class="note">Caricamento…</p></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
-    <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><p class="note">Caricamento…</p></div></div>
-    <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${pl.name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Prossime settimane · media pesata degli scenari</p><div id="hRisk"><p class="note">Caricamento…</p></div></div>
+    return globeCard() + `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
+    <div id="hShort"></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Tendenza in breve</h2><button class="chip" data-go="citta">Grafici ›</button></div><div id="hTrend"><p class="note">Caricamento…</p></div></div>
     <div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>Tendenza MV Model</h2><span class="crown">♛ Premium</span></div><p class="sub">Il nostro modello a scenario unico, settimana per settimana</p>${mvStrip(pl)}<button class="chip" data-go="mv" style="margin-top:8px">Apri MV Model ›</button></div>
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
@@ -1136,6 +1225,9 @@ const PAGES = {
       <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · prossimi 45 giorni · scorri i grafici verso sinistra</div></div>
       <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
+      <div class="card"><h2>Oggi e domani</h2><div id="hToday" class="todaybox"><p class="note">Caricamento…</p></div></div>
+      <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><p class="note">Caricamento…</p></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Prossime settimane · media pesata degli scenari</p><div id="hRisk"><p class="note">Caricamento…</p></div></div>
       <div id="placeFull"><div class="card"><p class="note">Caricamento…</p></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div><p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div></div>`;
   },
@@ -1192,7 +1284,7 @@ const PAGES = {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
-      <div class="card"><h2>Tema</h2><div class="seg big">${[['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personalizzato']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
+      <div class="card"><h2>Tema</h2><div class="seg big">${[['auto', '✨ Automatico'], ['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personale']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
         ${THEME().mode === 'custom' ? `<div class="form" style="margin-top:10px"><label>Colore della barra in alto<input type="color" id="thAccent" value="${THEME().accent}"></label><label>Colore dello sfondo<input type="color" id="thBg" value="${THEME().bg}"></label>
           <label>Immagine di sfondo<input type="file" id="thImg" accept="image/*"></label>${THEME().img ? '<button class="chip" id="thImgX">Rimuovi immagine</button>' : ''}</div>
           <p class="note">Carica un'immagine dal telefono: resta solo su questo dispositivo.</p>` : ''}</div>
@@ -1844,13 +1936,15 @@ function navHtml() {
 function render() {
   gid = 0;
   if (!PAGES[page]) page = 'home';
+  if (page !== 'home') countUse(page === 'mappe' ? (store.get('mapMode', 'meteo') === 'meteo' ? 'mappe' : store.get('mapMode')) : page);
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').innerHTML = PAGES[page]();
   navHtml(); decorate($('#main'));
   if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'prem') drawPrem(); else if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') setupBeach(); else setupSea(); } else setupMap(); }
   if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }
   if (page === 'home') fillHome();
-  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); }
+  if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
+  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
   if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
@@ -1870,6 +1964,8 @@ document.addEventListener('click', e => {
   const rk = T.closest('[data-rk]'); if (rk && (CONT[rk.dataset.rk] || CONT[RK.st.k])) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k] || CONT[RK.st.k].note; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
+  const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
+  const glb = T.closest('[data-gl]'); if (glb) { GL.layers[glb.dataset.gl] = !GL.layers[glb.dataset.gl]; glb.classList.toggle('on'); return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); render(); return; }
   const sl = T.closest('[data-sl]'); if (sl) { if (BEACH.timer) { clearInterval(BEACH.timer); BEACH.timer = null; } SEA.st.l = sl.dataset.sl; SEA.st.i = 0; store.set('sea1', SEA.st); render(); return; }
   const sr = T.closest('[data-sr]'); if (sr) { SEA.st.r = sr.dataset.sr; store.set('sea1', SEA.st); render(); return; }
