@@ -193,6 +193,8 @@ html.dark .mrow{border-color:#2c3644}html.dark .mrow.on{background:#1b2532}html.
 .agl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.agl span{border-radius:8px;padding:4px 8px;font-size:12.5px;color:#1c2430}.avr{display:flex;gap:8px}.avr>div{flex:1;text-align:center;background:#f1f5fa;border-radius:10px;padding:6px}.avr b{display:block;margin:4px auto;width:32px;height:32px;line-height:32px;border-radius:6px;font-size:18px;border:1px solid rgba(0,0,0,.15)}.avr small{font-size:11px;color:var(--mute)}html.dark .avr>div{background:#202b39}
 .askl{display:flex;flex-direction:column;gap:6px;margin-top:6px}.askl button{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;cursor:pointer}.askl button.on{border-color:var(--accent,#1b2f4e);box-shadow:inset 0 0 0 1px var(--accent,#1b2f4e);background:#eef3fa}.ans .big{font-size:16px;font-weight:600}.ans .arow{margin:6px 0;line-height:1.5}.ans .arow svg{vertical-align:middle;margin-right:4px}html.dark .askl button.on{background:#1e3350}
 .askbtn{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;border-radius:14px;padding:12px 16px;margin:0 0 12px;background:linear-gradient(135deg,#2c5d8f,#1b2f4e);color:#fff;font-size:16px;font-weight:700;cursor:pointer;text-align:left}.askbtn span{font-size:12.5px;font-weight:400;opacity:.85}
+.hero2 .big{font-size:15px;line-height:1.5}.reg td{vertical-align:top;font-size:12.5px}.gr{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:2px 4px;color:#fff}.gok{background:#2a7a3a}.gmid{background:#c08a00}.gko{background:#b2182b}
+.vstrip{display:flex;gap:8px;align-items:center;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14px;cursor:pointer;text-align:left}.vstrip span:nth-of-type(1){flex:1;color:var(--mute);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1399,7 +1401,7 @@ function globeCard() {
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
-const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['✔', 'Verifica'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'], agricoltura: ['🚜', 'Agricoltura'], chiedi: ['💬', 'Chiedi'] };
+const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['🎯', 'Quanto ci abbiamo preso'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'], agricoltura: ['🚜', 'Agricoltura'], chiedi: ['💬', 'Chiedi'] };
 function countUse(k) { const u = store.get('use', {}); u[k] = (u[k] || 0) + 1; store.set('use', u); }
 function homeShortcuts() { const el = $('#hShort'); if (!el) return; const u = store.get('use', {}), ks = Object.keys(SHORT).sort((a, b) => (u[b] || 0) - (u[a] || 0)).slice(0, 6);
   el.innerHTML = `<div class="shorts">${ks.map(k => `<button data-short="${k}"><span>${SHORT[k][0]}</span>${SHORT[k][1]}</button>`).join('')}</div>`; }
@@ -1753,6 +1755,8 @@ const PAGES = {
     <div id="hShort"></div>
     ${globeCard()}
     <div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>Tendenza MV Model</h2><span class="crown">♛ Premium</span></div><p class="sub">Il nostro modello a scenario unico, settimana per settimana</p>${mvStrip(pl)}<button class="chip" data-go="mv" style="margin-top:8px">Apri MV Model ›</button></div>
+    ${(() => { const H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
+      return `<button class="vstrip" data-go="verifica">🎯 <b>Quanto ci abbiamo preso</b><span>${avg ? `voto medio ${avg}/10 su ${H.length} settimane` : 'registro pubblico delle previsioni'}</span><span>›</span></button>`; })()}
     ${profCard()}
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
   },
@@ -1793,7 +1797,7 @@ const PAGES = {
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -1911,20 +1915,28 @@ const PAGES = {
       <p class="note">Le mappe a 5 km dell'incertezza sono in Mappe → Incertezza.</p></div>`.replace('</svg>+', '</svg>');
   },
   verifica() {
-    const V = D.verif || {}, H = V.history || [], P = V.pending || [];
-    const all = H.map(h => ({ ...h, past: 1 })).concat(P), W = 340, Hh = 160, l = 30, t = 8, b = 26, n = Math.max(all.length, 1), bw = (W - l) / n, Y = v => t + (3.5 - v) / 7 * (Hh - t - b);
-    let s = `<svg viewBox="0 0 ${W} ${Hh}"><line x1="${l}" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#444"/>`;
-    all.forEach((h, k) => { const x0 = l + k * bw;
-      s += `<rect x="${x0 + 3}" y="${Math.min(Y(0), Y(h.fc))}" width="${bw - 6}" height="${Math.abs(Y(h.fc) - Y(0))}" fill="${h.fc >= 0 ? 'var(--red)' : 'var(--blue)'}" opacity=".35"/>`;
-      s += `<line x1="${x0 + bw / 2}" x2="${x0 + bw / 2}" y1="${Y(h.lo)}" y2="${Y(h.hi)}" stroke="#888"/>`;
-      if (h.obs != null) s += `<path d="M${x0 + bw / 2} ${Y(h.obs) - 5} l5 5 l-5 5 l-5 -5z" fill="#111"/><text x="${x0 + bw / 2}" y="${t + 8}" font-size="9" text-anchor="middle" font-weight="700">${h.grade}</text>`;
+    const V = D.verif || {}, H = V.history || [], P = V.pending || [], today = new Date().toISOString().slice(0, 10);
+    const all = H.map(h => ({ ...h, past: 1 })).concat(P), W = 340, Hh = 170, l = 30, t = 14, b = 26, n = Math.max(all.length, 1), bw = (W - l) / n;
+    const lim = Math.max(2, ...all.flatMap(h => [Math.abs(h.lo), Math.abs(h.hi), Math.abs(h.obs ?? 0)])) + 0.5, Y = v => t + (lim - v) / (2 * lim) * (Hh - t - b);
+    let s = `<svg viewBox="0 0 ${W} ${Hh}">`; [-2, -1, 0, 1, 2].filter(v => Math.abs(v) < lim).forEach(v => s += `<line x1="${l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? '#e3e7ed' : '#444'}"/><text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v > 0 ? '+' : ''}${v}</text>`);
+    all.forEach((h, k) => { const x0 = l + k * bw, done = h.obs != null;
+      s += `<rect x="${x0 + bw * 0.22}" y="${Math.min(Y(h.lo), Y(h.hi))}" width="${bw * 0.56}" height="${Math.max(2, Math.abs(Y(h.hi) - Y(h.lo)))}" rx="3" fill="${h.fc >= 0 ? '#e98b6e' : '#75b2d4'}" opacity="${done ? .85 : .45}"/>`;
+      s += `<line x1="${x0 + bw * 0.15}" x2="${x0 + bw * 0.85}" y1="${Y(h.fc)}" y2="${Y(h.fc)}" stroke="#1c2430" stroke-width="2"/>`;
+      if (done) s += `<path d="M${x0 + bw / 2} ${Y(h.obs) - 6} l6 6 l-6 6 l-6 -6z" fill="#111" stroke="#fff"/><text x="${x0 + bw / 2}" y="${t - 3}" font-size="10" text-anchor="middle" font-weight="700" fill="${h.grade >= 7 ? '#2a7a3a' : h.grade >= 5 ? '#a07000' : '#b2182b'}">${h.grade}</text>`;
+      else s += `<text x="${x0 + bw / 2}" y="${t - 3}" font-size="9" text-anchor="middle" fill="#9aa5b4">⏳</text>`;
       const d = new Date(h.start + 'T12:00'); s += `<text x="${x0 + bw / 2}" y="${Hh - 8}" font-size="8.5" text-anchor="middle" fill="#677284">${d.getDate()} ${MES[d.getMonth()]}</text>`; });
-    [-3, 0, 3].forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v > 0 ? '+' : ''}${v}</text>`);
     s += '</svg>';
-    const avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
-    return back() + `<div class="card"><h2>Previsto contro osservato</h2><p class="sub">Anomalia della temperatura massima in Italia (°C), settimana per settimana · barra = previsto · rombo nero = osservato (ERA5) · numero = voto</p>${s}
-      ${avg ? `<div class="kpi"><div>Voto medio<b>${avg}/10</b>${H.length} settimane verificate</div><div>Ultima settimana<b>${H[H.length - 1].grade}/10</b>errore ${fmt(H[H.length - 1].fc - H[H.length - 1].obs)} °C</div></div>` : `<p class="note">Le prime verifiche compaiono quando una settimana prevista è conclusa da almeno 5 giorni (servono i dati osservati ERA5).</p>`}
-      <table class="tbl"><tr><th>Voto</th><th>Errore</th></tr><tr><td>10</td><td>meno di 0,5 °C</td></tr><tr><td>8</td><td>0,5–1 °C</td></tr><tr><td>6</td><td>1–1,5 °C</td></tr><tr><td>4</td><td>1,5–2,5 °C</td></tr><tr><td>2</td><td>oltre 2,5 °C</td></tr></table></div>`;
+    const avg = H.length ? H.reduce((t_, h) => t_ + h.grade, 0) / H.length : null, hit = H.filter(h => h.obs >= h.lo - 0.5 && h.obs <= h.hi + 0.5).length;
+    const word = v => Math.abs(v) < 0.5 ? 'nella norma' : v > 0 ? `più mite (${fmt(v)} °C)` : `più fredda (${fmt(v)} °C)`;
+    const rows = all.slice().reverse().map(h => { const d = new Date(h.start + 'T12:00'), e = new Date(h.end + 'T12:00'), per = `${d.getDate()} ${MES[d.getMonth()]} – ${e.getDate()} ${MES[e.getMonth()]}`;
+      return `<tr><td>${per}<br><span class="note">previsto il ${new Date(h.issued + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span></td><td>${word(h.fc)}</td><td>${h.obs != null ? word(h.obs) : `<span class="note">si saprà dopo il ${e.getDate()} ${MES[e.getMonth()]}</span>`}</td><td>${h.obs != null ? `<b class="gr g${h.grade >= 7 ? 'ok' : h.grade >= 5 ? 'mid' : 'ko'}">${h.grade}</b>` : '⏳'}</td></tr>`; }).join('');
+    return back() + `<div class="card hero2"><h2>Quanto ci abbiamo preso</h2>
+      ${avg != null ? `<div class="kpi"><div>Voto medio<b>${avg.toFixed(1).replace('.', ',')}/10</b>${H.length} settimane verificate</div><div>Dentro la forbice<b>${Math.round(hit / H.length * 100)}%</b>osservato nel range previsto</div></div>`
+        : `<p class="big">Le previsioni sono registrate qui prima che accadano. Appena la settimana è passata, le confrontiamo con le temperature osservate e diamo un voto.</p><p class="note">La prima verifica arriva a fine ${MES[new Date((P[0] || {}).end || today).getMonth()]}: fino ad allora la tabella mostra solo previsioni in attesa.</p>`}
+      <p class="note">Niente previsioni cancellate o corrette a posteriori: ogni settimana prevista resta in questo registro pubblico.</p></div>
+      <div class="card"><h3>Previsto contro osservato · Italia</h3><p class="sub">Temperatura massima rispetto alla media 1991–2020 · barra = forbice prevista · linea = valore centrale · rombo = osservato (ERA5) · numero = voto</p>${s}</div>
+      <div class="card"><h3>Il registro</h3><div style="overflow-x:auto"><table class="tbl reg"><tr><th>Settimana</th><th>Avevamo detto</th><th>È andata</th><th>Voto</th></tr>${rows}</table></div>
+      <p class="note">Voto: 10 se l'errore è sotto 0,5 °C, 8 fino a 1 °C, 6 fino a 1,5 °C, 4 fino a 2,5 °C, 2 oltre. Dati osservati: rianalisi ERA5 di Copernicus.</p></div>`;
   },
   info() {
     return back() + `<div class="card"><h2>Come leggere l'app</h2><p>Ogni settimana i 50 membri del modello ECMWF vengono raggruppati in famiglie simili: <b style="color:var(--A)">A</b> la più mite, <b style="color:var(--B)">B</b> la più fredda e, quando esiste, <b style="color:var(--C)">C</b> quella intermedia. La probabilità di ogni scenario è la quota di membri che lo seguono. La <b>linea nera</b> è la media pesata: il valore più probabile. L'<b>area colorata</b> è il range tra gli scenari: rossa sopra lo zero, blu sotto.</p>
