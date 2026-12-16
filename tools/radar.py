@@ -48,9 +48,9 @@ def render(tif, out):
         reproject(a, dst, src_transform=src.transform, src_crs=src.crs, dst_transform=from_bounds(lon0, lat1, lon1, lat0, W, H), dst_crs='EPSG:4326', resampling=Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
     idx = np.zeros((H, W), dtype=np.uint8)
     for i, l in enumerate(LEV): idx[np.nan_to_num(dst, nan=-1) >= l] = i + 1
-    cov = np.isfinite(dst)
-    im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]]; im.putpalette(pal + [0] * (768 - len(pal)))
-    im.info['transparency'] = bytes([0] + [c[3] for c in COL]); im.save(out, transparency=bytes([0] + [c[3] for c in COL]))
+    cov = np.isfinite(dst); idx[~cov] = len(COL) + 1
+    im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]] + [120, 120, 130]; im.putpalette(pal + [0] * (768 - len(pal)))
+    im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55]))
     return float(np.nanmax(dst)) if cov.any() else 0.0, float(cov.mean())
 
 os.makedirs(os.path.join(LIVE, 'radar'), exist_ok=True)
@@ -60,7 +60,7 @@ except Exception as e: log('errore ultimo prodotto', e); last = None
 if not last: log('nessun prodotto disponibile'); sys.exit(0)
 log('ultimo SRI', dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc))
 step = 600_000; want = [last - k * step for k in range(12)][::-1]
-have = {f['t']: f for f in meta['frames'] if os.path.exists(os.path.join(LIVE, 'radar', f['f']))}
+have = {f['t']: f for f in meta['frames'] if os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and meta.get('v') == 2}
 frames = []
 for t in want:
     if t in have: frames.append(have[t]); continue
@@ -76,5 +76,5 @@ for t in want:
 keep = {f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
-json.dump({'src': 'Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0)', 'lev': LEV, 'col': ['#%02x%02x%02x' % c[:3] for c in COL], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
+json.dump({'v': 2, 'src': 'Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0)', 'lev': LEV, 'col': ['#%02x%02x%02x' % c[:3] for c in COL], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
 log('fotogrammi', len(frames))
