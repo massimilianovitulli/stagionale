@@ -104,6 +104,7 @@ def lombardia():
         rows = soc(dom, rid, {'$limit': 50000, '$where': f"data > '{loc:%Y-%m-%dT%H:%M:%S}'", '$order': 'data DESC'})
         log('Lombardia righe', rid, len(rows))
         if rows: break
+        last = soc(dom, rid, {'$limit': 1, '$order': 'data DESC'}); log('Lombardia ultimo dato', rid, last[:1])
     st = {}
     for r in rows:
         s = sens.get(str(r.get('idsensore')))
