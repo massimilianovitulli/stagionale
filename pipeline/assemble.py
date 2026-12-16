@@ -117,6 +117,7 @@ def make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, pre
         D['uncert'][a] = u
     # indices: AO/NAO from NOAA CPC GEFS; others carried from previous week
     D['indices'] = indices(today, D0, NDAY, cpc, prev)
+    if MJOX: D['mjo'] = dict(MJOX)
     D['nh'] = next(({'A': d['A'], 'B': d['B']} for d in D['indices'] if d['n'].startswith('AO')), None)
     shift = lambda arr: carry(arr, (D0 - dt.date.fromisoformat(prev.get('d0', '2026-12-15'))).days if prev else 0, NDAY)
     D['strat'] = {k: shift(v) for k, v in (prev or {}).get('strat', {}).items()}
@@ -140,6 +141,7 @@ def carry(arr, shift, n):
 def parse_csv(txt):
     return list(csv.DictReader(io.StringIO(txt))) if txt else []
 
+MJOX = {}
 def indices(today, D0, NDAY, cpc, prev):
     out = []
     old = {d['n']: d for d in (prev or {}).get('indices', [])}
@@ -246,6 +248,19 @@ def indices(today, D0, NDAY, cpc, prev):
             if o is None: o = dict(n='MJO – ampiezza dell\'onda tropicale (meno 1)', u='ampiezza − 1', lim=2, ab=False, pos='onda attiva: può spostare i blocchi', neg='onda debole: effetto trascurabile', w='peso 5% · verso 0'); out.append(o)
             t = np.arange(NDAY); c = (amp - 1) * np.exp(-t / 25)
             o.update(A=r2(c + 0.2 + 0.5 * t / NDAY), B=r2(c - 0.2 - 0.5 * t / NDAY), today=round(amp - 1, 2), auto=True, w=f'fase {ph} · ampiezza {amp:.1f} · peso 5%'.replace('.', ','))
+            # phase-space diagram (RMM1 = PC2, RMM2 = −PC1): last 40 days observed + a statistical 20-day plume
+            # (eastward propagation with a 35–60 day period, amplitude damped over 15–40 days, small noise)
+            obs = [[round(l[-2], 2), round(-l[-3], 2), f'{int(l[0])}-{int(l[1]):02d}-{int(l[2]):02d}'] for l in ln[-40:]]
+            rng = np.random.default_rng(int(last.strftime('%Y%m%d'))); a0 = math.atan2(-pc1, pc2); mem = []
+            for k in range(24):
+                per, tau, ox, oy, vx, vy = rng.uniform(35, 60), rng.uniform(15, 40), 0.0, 0.0, 0.0, 0.0; tr = []
+                for d in range(1, 21):                                                     # smooth random drift (integrated noise), no zig-zag
+                    vx = 0.8 * vx + rng.normal(0, 0.03); vy = 0.8 * vy + rng.normal(0, 0.03); ox += vx; oy += vy
+                    ang = a0 + 2 * math.pi * d / per; A = amp * math.exp(-d / tau)
+                    tr.append([round(A * math.cos(ang) + ox, 2), round(A * math.sin(ang) + oy, 2)])
+                mem.append(tr)
+            mean_ = [[round(float(np.mean([m[d][0] for m in mem])), 2), round(float(np.mean([m[d][1] for m in mem])), 2)] for d in range(20)]
+            MJOX.clear(); MJOX.update({'obs': obs, 'mem': mem, 'mean': mean_, 'phase': ph, 'amp': round(amp, 2), 'last': last.isoformat()})
         except Exception as e: print('MJO non leggibile', e)
     # ENSO from ONI
     oni = cpc.get('oni'); onival = None

@@ -533,7 +533,7 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
   return out;
 }
-function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null }) {
+function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null, grid = false }) {
   const W = 340, l = 34, r = 6, t = 8, b = 20, n = S.A.length;
   const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
   const id = 'g' + (++gid), on = single ? ['A'] : shown(S), M = single ? S.A : mean(S);
@@ -545,7 +545,13 @@ function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], 
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y(lim)}" x2="0" y2="${y(-lim)}">`;
   BR2.slice().reverse().forEach((c, k) => s += `<stop offset="${k / 6}" stop-color="${c}"/>`);
   s += `</linearGradient><clipPath id="c${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
-  const TK = ticks(n); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; });
+  if (grid) { // professional grid: a light line every 3 days, darker every week-start label, horizontal lines at every y tick
+    const d0 = new Date(D.d0 + 'T00:00:00'), step = n <= 50 ? 6 : 15;
+    for (let i = 0; i < n; i += 3) { const lab = i % step === 0; s += `<line x1="${x(i)}" x2="${x(i)}" y1="${t}" y2="${H - b}" stroke="${lab ? '#d5dae2' : '#eceff3'}" stroke-width="${lab ? .8 : .6}"/>`;
+      if (lab) { const d = new Date(d0); d.setDate(d.getDate() + i); s += `<text x="${x(i)}" y="${H - 6}" font-size="8.5" text-anchor="${i === 0 ? 'start' : 'middle'}" fill="#677284">${d.getDate()}/${d.getMonth() + 1}</text>`; } }
+    niceTicks(ylo, yhi).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e7ed" stroke-width=".7"/>`);
+    s += `<rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}" fill="none" stroke="#c9d0da" stroke-width=".8"/>`;
+  } else { const TK = ticks(n); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; }); }
   niceTicks(ylo, yhi).forEach(v => s += `<text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#333'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−').replace('.', ',')}</text>`);
   s += `<g clip-path="url(#c${id})"><polygon points="${poly}" fill="${fill || `url(#${id})`}" opacity="${fill ? .55 : .92}"/>`;
   s += line(hi, 'stroke="#8d8d8d" stroke-width=".5"') + line(lo, 'stroke="#8d8d8d" stroke-width=".5"');
@@ -1447,6 +1453,28 @@ function anaCard() {
     ${A.slice(0, 6).map(a => `<div class="ana"><div class="row" style="justify-content:space-between"><b>Inverno ${a.winter}</b><span class="note">dal ${new Date(a.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })} · somiglianza ${Math.round(100 / (1 + a.dist))}%</span></div>${sp(a.it)}</div>`).join('')}
     <p class="note">Barre: temperatura settimana per settimana rispetto alla media (rosso più mite, blu più freddo). Gli analoghi entrano anche negli spaghetti del MV Model.</p></div>`;
 }
+// ---------- MJO phase diagram (Wheeler–Hendon style): 8 phases, last 40 days, 20-day plume ----------
+function mjoDiagram() {
+  const M = D.mjo; if (!M) return '<p class="note">Il diagramma delle fasi compare con il prossimo aggiornamento.</p>';
+  const W = 340, c = W / 2, R = 3.2, k = (c - 22) / R, X = v => c + v * k, Y = v => c - v * k;
+  let s = `<svg viewBox="0 0 ${W} ${W}" class="mjod"><rect x="${X(-R)}" y="${Y(R)}" width="${2 * R * k}" height="${2 * R * k}" fill="#fbfcfd" stroke="#c9d0da"/>`;
+  for (let v = -3; v <= 3; v++) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${Y(R)}" y2="${Y(-R)}" stroke="#eceff3"/><line y1="${Y(v)}" y2="${Y(v)}" x1="${X(-R)}" x2="${X(R)}" stroke="#eceff3"/><text x="${X(v)}" y="${Y(-R) + 12}" font-size="8.5" text-anchor="middle" fill="#677284">${v}</text>${v ? `<text x="${X(-R) - 4}" y="${Y(v) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${v}</text>` : ''}`;
+  s += `<line x1="${X(-R)}" x2="${X(R)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9aa5b4"/><line x1="${X(0)}" x2="${X(0)}" y1="${Y(R)}" y2="${Y(-R)}" stroke="#9aa5b4"/>`;
+  s += `<line x1="${X(-R)}" y1="${Y(-R)}" x2="${X(R)}" y2="${Y(R)}" stroke="#9aa5b4" stroke-dasharray="3 3"/><line x1="${X(-R)}" y1="${Y(R)}" x2="${X(R)}" y2="${Y(-R)}" stroke="#9aa5b4" stroke-dasharray="3 3"/>`;
+  s += `<circle cx="${c}" cy="${c}" r="${k}" fill="#eef1f5" fill-opacity=".85" stroke="#9aa5b4"/><text x="${c}" y="${c + 3}" font-size="8.5" text-anchor="middle" fill="#677284">debole</text>`;
+  [[1, 202.5], [2, 247.5], [3, 292.5], [4, 337.5], [5, 22.5], [6, 67.5], [7, 112.5], [8, 157.5]].forEach(([p, a]) => { const r = 2.85, x = X(r * Math.cos(a * Math.PI / 180)), y = Y(r * Math.sin(a * Math.PI / 180));
+    s += `<text x="${x}" y="${y + 4}" font-size="13" font-weight="700" text-anchor="middle" fill="${p === M.phase ? '#b2182b' : '#9aa5b4'}">${p}</text>`; });
+  s += `<text x="${c}" y="${Y(R) + 12}" font-size="9" text-anchor="middle" fill="#445">Pacifico occidentale</text><text x="${c}" y="${Y(-R) - 4}" font-size="9" text-anchor="middle" fill="#445">Oceano Indiano</text>`;
+  s += `<text x="${X(R) - 4}" y="${c - 4}" font-size="9" text-anchor="end" fill="#445">Continente</text><text x="${X(R) - 4}" y="${c + 8}" font-size="9" text-anchor="end" fill="#445">marittimo</text><text x="${X(-R) + 4}" y="${c - 4}" font-size="9" fill="#445">Africa e</text><text x="${X(-R) + 4}" y="${c + 8}" font-size="9" fill="#445">emisfero ovest</text>`;
+  const o = M.obs, last = o[o.length - 1];
+  M.mem.forEach(m => s += `<polyline fill="none" stroke="#e08a3c" stroke-opacity=".28" stroke-width="1" points="${[[last[0], last[1]], ...m].map(([a, b]) => `${X(a)},${Y(b)}`).join(' ')}"/>`);
+  s += `<polyline fill="none" stroke="#d4572f" stroke-width="2.2" stroke-dasharray="5 3" points="${[[last[0], last[1]], ...M.mean].map(([a, b]) => `${X(a)},${Y(b)}`).join(' ')}"/>`;
+  s += `<polyline fill="none" stroke="#1b2f4e" stroke-width="2" points="${o.map(([a, b]) => `${X(a)},${Y(b)}`).join(' ')}"/>`;
+  o.forEach(([a, b, d], i) => { if (i % 10 === 0) s += `<circle cx="${X(a)}" cy="${Y(b)}" r="2.6" fill="#1b2f4e"/><text x="${X(a) + 5}" y="${Y(b) - 4}" font-size="8" fill="#1b2f4e">${+d.slice(8)}/${+d.slice(5, 7)}</text>`; });
+  s += `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4.5" fill="#b2182b" stroke="#fff" stroke-width="1.5"/>`;
+  return `<div class="chart" style="max-width:420px;margin:8px auto 0">${s}</svg></div><div class="legend"><span><i style="border-color:#1b2f4e"></i>ultimi 40 giorni</span><span><i style="border-color:#d4572f"></i>proiezione media 20 giorni</span><span><i style="border-color:#e08a3c;opacity:.5"></i>possibili percorsi (spread)</span></div>
+    <p class="note">Oggi fase <b>${M.phase}</b>, ampiezza ${String(M.amp).replace('.', ',')}${M.amp < 1 ? ' (onda debole, dentro il cerchio)' : ''}. Il percorso gira in senso antiorario: l'onda si sposta verso est. Dato osservato NOAA ROMI; la proiezione è statistica (propagazione e smorzamento tipici dell'onda).</p>`;
+}
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -1478,14 +1506,14 @@ const PAGES = {
   indici() {
     const F = IFAM, cur = store.get('indFam', 'osc'), fam = F.find(f => f[0] === cur) || F[0];
     const ofFam = d => (F.find(f => f[2].some(k => d.n.startsWith(k))) || F[0])[0];
-    const list = D.indices.filter(d => ofFam(d) === fam[0]);
-    const sel = `<div class="card famcard"><label class="famsel"><span class="note">Famiglia di indici</span><select id="indFam">${F.map(f => `<option value="${f[0]}" ${f[0] === fam[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></label>
+    const list = D.indices.filter(d => ofFam(d) === fam[0]), span = store.get('indSpan', 45) === 45 ? 45 : ND();
+    const sel = `<div class="card famcard"><div class="seg" style="margin-bottom:8px">${[[45, 'Prossimi 45 giorni'], [0, 'Tutta la stagione']].map(([k, n]) => `<button class="${(store.get('indSpan', 45) === 45) === (k === 45) ? 'on' : ''}" data-indspan="${k}">${n}</button>`).join('')}</div><label class="famsel"><span class="note">Famiglia di indici</span><select id="indFam">${F.map(f => `<option value="${f[0]}" ${f[0] === fam[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></label>
       <p class="sub" style="margin:8px 0 0">${fam[3]}</p></div>`;
     const cards = list.map(d => { const pos = (d.today + d.lim) / (2 * d.lim) * 100;
         return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="${pos > 50 ? `left:${Math.min(pos, 78)}%;transform:translateX(calc(-100% - 6px))` : `left:${Math.max(pos, 2)}%;transform:translateX(6px)`}">oggi ${fmt(d.today)}${d.u ? ' ' + d.u : ''}</span></div>
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
-        ${tchart({ S: { A: d.A, B: d.B }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02 })}${legend(!d.ab)}</div>`; }).join('');
+        ${tchart({ S: { A: d.A.slice(0, span), B: (d.B || d.A).slice(0, span) }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02, grid: true, H: 190 })}${legend(!d.ab)}${d.n.startsWith('MJO') ? '<h3 style="margin-top:12px">Diagramma delle fasi</h3>' + mjoDiagram() : ''}</div>`; }).join('');
     const extra = fam[0] === 'strat' ? `<div class="card"><h2>NAM – modo anulare dal suolo alla stratosfera</h2><p class="sub">Ultimi 30 giorni e previsione a 16 giorni, dal suolo (1000 hPa) a 30 km (10 hPa)</p><div id="namBox"><p class="note">Caricamento…</p></div></div>` + stratCards() : fam[0] === 'zonal' ? circCards() : '';
     return sel + extra + cards + '<p class="note" style="margin:0 4px 12px">● = indice aggiornato automaticamente a ogni aggiornamento. Barra: valore di oggi; grafico: proiezione con il range colorato tra gli scenari.</p>';
   },
@@ -2225,6 +2253,7 @@ document.addEventListener('click', e => {
   const rk = T.closest('[data-rk]'); if (rk && (CONT[rk.dataset.rk] || CONT[RK.st.k])) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k] || CONT[RK.st.k].note; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
+  const isp = T.closest('[data-indspan]'); if (isp) { store.set('indSpan', +isp.dataset.indspan); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
   const prb = T.closest('[data-prof]'); if (prb) { const P = myProf(), k = prb.dataset.prof; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (T.closest('[data-profno]')) { store.set('profAsk', false); T.closest('.card').remove(); return; }
