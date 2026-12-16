@@ -3,6 +3,8 @@ Sources (all free and open):
   m  METAR from European airports — NOAA Aviation Weather Center (public domain)
   e  Arpae Emilia-Romagna regional network, realtime.jsonl (CC BY 4.0)
   l  ARPA Lombardia regional network, open data portal of Regione Lombardia (Socrata)
+  b  Provincia di Bolzano – Ufficio meteorologia (CC0)
+  t  Meteotrentino – Provincia autonoma di Trento (open data)
 Output: {"t": iso, "s": [[name, lat, lon, elev, T °C, gust km/h|null, wind km/h|null, src, minutes before t], ...]}"""
 import os, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
@@ -122,7 +124,79 @@ def lombardia():
         add(e['name'], e['lat'], e['lon'], e['el'], e['T'][1], None, w, 'l', e['T'][0], 480); n += 1
     LOG['l'] = n; log('Lombardia', n)
 
-for f in (metar, arpae, lombardia):
+# ---------- Alto Adige (CC0)
+def bolzano():
+    B = 'https://daten.buergernetz.bz.it/services/meteo/v1/'
+    raw = get(B + 'stations?coord_sys=EPSG:4326')
+    if not raw: return
+    st = {}
+    for f in json.loads(raw).get('features', []):
+        p = f['properties']; st[p['SCODE']] = (p.get('NAME_I') or p.get('NAME_D') or p['SCODE'], float(p['LAT']), float(p['LONG']), float(p['ALT']) if p.get('ALT') not in (None, '') else None)
+    log('Bolzano stazioni', len(st))
+    rows = []
+    raw = get(B + 'sensors', tries=1)
+    try: rows = json.loads(raw) if raw else []
+    except Exception: rows = []
+    if not rows:
+        for c in st:
+            r = get(B + 'sensors?station_code=' + urllib.parse.quote(c), tries=1)
+            try: rows += json.loads(r) if r else []
+            except Exception: pass
+    by = {}
+    for r in rows:
+        ty = r.get('TYPE'); v = r.get('VALUE')
+        if ty not in ('LT', 'WG', 'WG.BOE') or v is None or v <= -99: continue
+        try: t = dt.datetime.strptime(r['DATE'][:19], '%Y-%m-%dT%H:%M:%S').replace(tzinfo=dt.timezone(dt.timedelta(hours=2 if 'CEST' in r['DATE'] else 1)))
+        except Exception: continue
+        by.setdefault(r['SCODE'], {})[ty] = (t, v)
+    n = 0
+    for c, d in by.items():
+        if 'LT' not in d or c not in st: continue
+        nm, la, lo, el = st[c]; t = d['LT'][0]
+        g = d['WG.BOE'][1] * 3.6 if 'WG.BOE' in d else None; w = d['WG'][1] * 3.6 if 'WG' in d else None
+        add(nm, la, lo, el, d['LT'][1], g, w, 'b', t); n += 1
+    LOG['b'] = n; log('Bolzano', n)
+
+# ---------- Trentino (Meteotrentino open data, XML)
+def trentino():
+    import xml.etree.ElementTree as ET
+    strip = lambda e: [x.tag.split('}')[-1] for x in e]
+    raw = get('https://dati.meteotrentino.it/service.asmx/listaStazioni')
+    if not raw: return
+    root = ET.fromstring(raw); st = []
+    for a in root.iter():
+        if a.tag.split('}')[-1] != 'anagrafica': continue
+        d = {x.tag.split('}')[-1]: (x.text or '').strip() for x in a}
+        if d.get('fine'): continue
+        try: st.append((d['codice'], d.get('nome') or d['codice'], float(d['latitudine'].replace(',', '.')), float(d['longitudine'].replace(',', '.')), float(d['quota'].replace(',', '.')) if d.get('quota') else None))
+        except Exception: pass
+    log('Trentino stazioni', len(st))
+    n = 0
+    for code, nm, la, lo, el in st:
+        r = get('https://dati.meteotrentino.it/service.asmx/ultimiDatiStazione?codice=' + code, timeout=30, tries=1)
+        if not r: continue
+        try: x = ET.fromstring(r)
+        except Exception: continue
+        T = W = G = None; tT = None
+        for e in x.iter():
+            tag = e.tag.split('}')[-1]; kids = {k.tag.split('}')[-1]: (k.text or '').strip() for k in e}
+            if 'data' not in kids: continue
+            try: t = dt.datetime.fromisoformat(kids['data'][:19]).replace(tzinfo=dt.timezone(dt.timedelta(hours=1)))
+            except Exception: continue
+            if 'temperatura' in kids and kids['temperatura'] not in ('', None) and (tT is None or t >= tT):
+                try: T, tT = float(kids['temperatura'].replace(',', '.')), t
+                except Exception: pass
+            if tag.startswith('vento') and kids.get('v'):
+                try: W = float(kids['v'].replace(',', '.')) * 3.6
+                except Exception: pass
+            for gk in ('raffica', 'vmax', 'raff'):
+                if kids.get(gk):
+                    try: G = float(kids[gk].replace(',', '.')) * 3.6
+                    except Exception: pass
+        if T is not None: add(nm, la, lo, el, T, G, W, 't', tT); n += 1
+    LOG['t'] = n; log('Trentino', n)
+
+for f in (metar, arpae, lombardia, bolzano, trentino):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 # drop exact duplicates (same place) keeping the regional station
