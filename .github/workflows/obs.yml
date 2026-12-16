@@ -1,0 +1,23 @@
+name: Osservazioni in tempo reale
+on:
+  schedule:
+    - cron: '22 * * * *'   # ogni ora
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: obs
+jobs:
+  obs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: OBS_OUT=/tmp/obs.json python -u tools/obs.py
+      - name: Pubblica sul ramo 'live' (un solo commit, senza storia)
+        run: |
+          mkdir /tmp/live && cd /tmp/live && git init -q -b live && cp /tmp/obs.json .
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add obs.json && git commit -qm "Osservazioni $(date -u +%H:%M)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" live

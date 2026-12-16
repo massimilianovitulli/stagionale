@@ -1,0 +1,131 @@
+"""Real-time station observations for the "Adesso" map, published every hour to the branch 'live' (obs.json).
+Sources (all free and open):
+  m  METAR from European airports — NOAA Aviation Weather Center (public domain)
+  e  Arpae Emilia-Romagna regional network, realtime.jsonl (CC BY 4.0)
+  l  ARPA Lombardia regional network, open data portal of Regione Lombardia (Socrata)
+Output: {"t": iso, "s": [[name, lat, lon, elev, T °C, gust km/h|null, wind km/h|null, src, minutes before t], ...]}"""
+import os, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse
+UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+NOW = dt.datetime.now(dt.timezone.utc)
+OUT = os.environ.get('OBS_OUT', 'obs.json')
+S, LOG = [], {}
+def log(*a): print('[obs]', *a, flush=True)
+def get(url, timeout=60, tries=3):
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
+        except Exception as e:
+            log('errore', url[:90], e); time.sleep(5 * (i + 1))
+    return None
+def mins(t): return max(0, round((NOW - t).total_seconds() / 60))
+def add(name, lat, lon, el, T, gust, wind, src, t):
+    if T is None or not (-45 < T < 50): return
+    if not (33 < lat < 72 and -26 < lon < 46): return
+    m = mins(t)
+    if m > 180: return
+    S.append([name[:40], round(lat, 4), round(lon, 4), None if el is None else round(el), round(T, 1), None if gust is None else round(gust), None if wind is None else round(wind), src, m])
+
+# ---------- METAR (Europe)
+def metar():
+    names = {}
+    raw = get('https://aviationweather.gov/data/cache/stations.cache.json.gz')
+    if raw:
+        try:
+            for s in json.loads(gzip.decompress(raw)): names[s.get('icaoId') or s.get('id')] = (s.get('site') or '').strip()
+        except Exception as e: log('nomi stazioni METAR', e)
+    raw = get('https://aviationweather.gov/data/cache/metars.cache.csv.gz')
+    if not raw: return
+    txt = gzip.decompress(raw).decode('utf-8', 'replace').splitlines(); i0 = next(i for i, l in enumerate(txt) if l.startswith('raw_text'))
+    n = 0
+    for r in csv.DictReader(txt[i0:]):
+        try:
+            lat, lon = float(r['latitude']), float(r['longitude'])
+            if not (34 < lat < 72 and -25 < lon < 45) or not r['temp_c']: continue
+            t = dt.datetime.fromisoformat(r['observation_time'].replace('Z', '+00:00'))
+            kt = lambda k: float(r[k]) * 1.852 if r.get(k) not in (None, '') else None
+            sid = r['station_id']; nm = names.get(sid) or sid
+            add(nm, lat, lon, float(r['elevation_m']) if r.get('elevation_m') else None, float(r['temp_c']), kt('wind_gust_kt'), kt('wind_speed_kt'), 'm', t); n += 1
+        except Exception: pass
+    LOG['m'] = n; log('METAR', n)
+
+# ---------- Arpae Emilia-Romagna
+def arpae():
+    raw = get('https://dati-simc.arpae.it/opendata/osservati/meteo/realtime/realtime.jsonl', timeout=120)
+    if not raw: return
+    last = {}
+    for line in raw.decode('utf-8', 'replace').splitlines():
+        try: o = json.loads(line)
+        except Exception: continue
+        key = (o.get('lon'), o.get('lat')); t = dt.datetime.fromisoformat(o['date'].replace('Z', '+00:00'))
+        st = last.setdefault(key, {'t': None, 'T': None, 'g': None, 'w': None, 'name': None, 'el': None})
+        for d in o.get('data', []):
+            v = d.get('vars', {})
+            if 'timerange' not in d:
+                st['name'] = (v.get('B01019') or {}).get('v') or st['name']; st['el'] = (v.get('B07030') or {}).get('v', st['el']); continue
+            if 'B12101' in v and (d.get('level') or [0, 0])[:2] == [103, 2000] and v['B12101'].get('v') is not None and (st['t'] is None or t >= st['t']):
+                st['t'], st['T'] = t, v['B12101']['v'] - 273.15
+            if 'B11041' in v and v['B11041'].get('v') is not None and (st.get('tg') is None or t >= st['tg']): st['tg'], st['g'] = t, v['B11041']['v'] * 3.6
+            if 'B11002' in v and v['B11002'].get('v') is not None and (st.get('tw') is None or t >= st['tw']): st['tw'], st['w'] = t, v['B11002']['v'] * 3.6
+    n = 0
+    for (lo, la), st in last.items():
+        if st['T'] is None or lo is None: continue
+        fresh = lambda k: st[k] if st.get('t' + k) and abs((st['t'] - st['t' + k]).total_seconds()) < 5400 else None
+        add(st['name'] or 'Stazione Arpae', la / 1e5, lo / 1e5, st['el'], st['T'], fresh('g'), fresh('w'), 'e', st['t']); n += 1
+    LOG['e'] = n; log('Arpae', n)
+
+# ---------- ARPA Lombardia (Socrata)
+def soc(dom, rid, q):
+    raw = get(f'https://{dom}/resource/{rid}.json?' + urllib.parse.urlencode(q), timeout=120)
+    return json.loads(raw) if raw else []
+def lombardia():
+    dom = 'www.dati.lombardia.it'
+    reg = soc(dom, 'nf78-nj6b', {'$limit': 20000, '$where': "storico='N'"}) or soc(dom, 'nf78-nj6b', {'$limit': 20000})
+    sens = {}
+    for r in reg:
+        ty = (r.get('tipologia') or '').lower()
+        k = 'T' if ty.startswith('temperatura') else 'w' if ty.startswith('velocit') else None
+        if k: sens[str(r['idsensore'])] = (k, r.get('nomestazione', ''), float(r['lat']), float(r['lng']), float(r['quota']) if r.get('quota') else None, r.get('idstazione'))
+    log('Lombardia sensori', len(sens))
+    if not sens: return
+    cat = get('https://api.us.socrata.com/api/catalog/v1?' + urllib.parse.urlencode({'domains': dom, 'q': 'dati sensori meteo', 'only': 'datasets', 'limit': 30}))
+    ids = []
+    if cat:
+        res = [x['resource'] for x in json.loads(cat).get('results', [])]
+        res = [r for r in res if 'sensori meteo' in r['name'].lower() and 'idsensore' in [c.lower() for c in r.get('columns_field_name', [])]]
+        res.sort(key=lambda r: r.get('data_updated_at') or r.get('updatedAt') or '', reverse=True)
+        for r in res[:4]: log('Lombardia dataset', r['id'], r['name'], r.get('data_updated_at'))
+        ids = [r['id'] for r in res[:3]]
+    loc = NOW.astimezone(dt.timezone(dt.timedelta(hours=1))) - dt.timedelta(hours=3)   # dates are local (CET; in summer the window is just 1 h longer)
+    rows = []
+    for rid in ids:
+        rows = soc(dom, rid, {'$limit': 50000, '$where': f"data > '{loc:%Y-%m-%dT%H:%M:%S}'", '$order': 'data DESC'})
+        log('Lombardia righe', rid, len(rows))
+        if rows: break
+    st = {}
+    for r in rows:
+        s = sens.get(str(r.get('idsensore')))
+        if not s: continue
+        try: v = float(r['valore'])
+        except Exception: continue
+        if v <= -999 or str(r.get('stato', 'VA')).upper() in ('NA', 'NV'): continue
+        t = dt.datetime.fromisoformat(r['data'][:19]).replace(tzinfo=dt.timezone(dt.timedelta(hours=1)))
+        e = st.setdefault(s[5] or s[1], {'name': s[1], 'lat': s[2], 'lon': s[3], 'el': s[4]})
+        if s[0] not in e or t > e[s[0]][0]: e[s[0]] = (t, v)
+    n = 0
+    for e in st.values():
+        if 'T' not in e: continue
+        w = e['w'][1] * 3.6 if 'w' in e and abs((e['w'][0] - e['T'][0]).total_seconds()) < 5400 else None
+        add(e['name'], e['lat'], e['lon'], e['el'], e['T'][1], None, w, 'l', e['T'][0]); n += 1
+    LOG['l'] = n; log('Lombardia', n)
+
+for f in (metar, arpae, lombardia):
+    try: f()
+    except Exception as e: log('errore', f.__name__, repr(e))
+# drop exact duplicates (same place) keeping the regional station
+seen, out = set(), []
+for s in sorted(S, key=lambda s: (s[7] == 'm', s[8])):
+    k = (round(s[1], 2), round(s[2], 2))
+    if k in seen: continue
+    seen.add(k); out.append(s)
+json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': LOG, 's': out}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+log('scritte', len(out), 'stazioni', LOG)
