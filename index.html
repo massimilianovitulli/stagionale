@@ -1298,6 +1298,7 @@ EN_RX.push(
  [/(^|· )quota ([\d.,]+) m · /, '$1elevation $2 m · '],
  [/cella di 5 km(.*) a ([\d.,]+) m$/, '5-km cell$1 at $2 m'],
 );
+EN_RX.push([/^(Surplus|Deficit) di (.+)$/, (m, a, b) => (a === 'Surplus' ? 'Surplus' : 'Deficit') + ' of ' + b]);
 // ---- end EN extension ----
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHR = Object.keys(EN).filter(k => /[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8).sort((a, b) => b.length - a.length);
