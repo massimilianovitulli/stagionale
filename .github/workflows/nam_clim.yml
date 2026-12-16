@@ -1,5 +1,8 @@
 name: Climatologia NAM (una tantum)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 2 * * *'   # di notte riprova Copernicus (ERA5) finché non arriva
 permissions:
   contents: write
 concurrency: c3s-nam

@@ -25,7 +25,7 @@ def cleanup():
     print('[nam] richieste vecchie cancellate:', n, flush=True)
 def get(req, path):
     import time
-    for k in range(40):
+    for k in range(14):
         try: c.retrieve(DS, req, path); return path
         except Exception as e:
             w = why(e)
@@ -34,17 +34,37 @@ def get(req, path):
             if k >= 3: break
     raise SystemExit('richiesta fallita: ' + json.dumps(req)[:300])
 cleanup()
+_old = 'pipeline/static/nam_clim.json'
+if os.path.exists(_old) and json.load(open(_old)).get('src') == 'era5': print('[nam] climatologia ERA5 già presente'); raise SystemExit(0)
+NIGHT = os.environ.get('GITHUB_EVENT_NAME') == 'schedule'
 import xarray as xr
-parts = []
-for y0 in (1991, 2001, 2011):
-    p_ = get({'product_type': ['monthly_averaged_reanalysis'], 'variable': ['geopotential'], 'pressure_level': [str(l) for l in LEV], 'year': [str(y) for y in range(y0, y0 + 10)],
-              'month': [f'{m:02d}' for m in range(1, 13)], 'time': ['00:00'], 'area': [90, -180, 65, 180], 'grid': ['2.5', '2.5'], 'data_format': 'grib', 'download_format': 'unarchived'}, f'/tmp/z{y0}.grib')
-    d = cfgrib.open_datasets(p_, backend_kwargs={'indexpath': ''})[0]; parts.append(d[list(d.data_vars)[0]]); print('[nam] decennio', y0, flush=True)
-z = xr.concat(parts, dim='time') / 9.80665           # m
-w = np.cos(np.radians(z.latitude.values)); pch = (z * w[:, None]).sum(('latitude', 'longitude')) / (w.sum() * z.longitude.size)
+SRC = 'era5'
+try:
+    parts = []
+    for y0 in (1991, 2001, 2011):
+        p_ = get({'product_type': ['monthly_averaged_reanalysis'], 'variable': ['geopotential'], 'pressure_level': [str(l) for l in LEV], 'year': [str(y) for y in range(y0, y0 + 10)],
+                  'month': [f'{m:02d}' for m in range(1, 13)], 'time': ['00:00'], 'area': [90, -180, 65, 180], 'grid': ['2.5', '2.5'], 'data_format': 'grib', 'download_format': 'unarchived'}, f'/tmp/z{y0}.grib')
+        d = cfgrib.open_datasets(p_, backend_kwargs={'indexpath': ''})[0]; parts.append(d[list(d.data_vars)[0]]); print('[nam] decennio', y0, flush=True)
+    z = xr.concat(parts, dim='time') / 9.80665           # m
+except SystemExit as e:
+    print('[nam] Copernicus non disponibile:', e)
+    if NIGHT: raise SystemExit(0)
+    SRC = 'ncep'   # fallback: NCEP/NCAR reanalysis monthly geopotential height from NOAA PSL (public domain)
+    UA = {'User-Agent': 'Mozilla/5.0 (SeasonWeatherz; github.com/massimilianovitulli/stagionale)'}
+    for url in ('https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis/Monthlies/pressure/hgt.mon.mean.nc', 'https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Monthlies/pressure/hgt.mon.mean.nc'):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r: open('/tmp/hgt.nc', 'wb').write(r.read())
+            print('[nam] NOAA PSL', url, flush=True); break
+        except Exception as x: print('[nam] non scaricato', url, x)
+    else: raise SystemExit('nessuna fonte disponibile')
+    h = xr.open_dataset('/tmp/hgt.nc')['hgt']
+    h = h.sel(time=slice('1991-01-01', '2020-12-31')).sel(level=[l for l in LEV if l in h.level.values])
+    h = h.where(h.lat >= 65, drop=True)
+    z = h.rename({'lat': 'latitude', 'lon': 'longitude', 'level': 'isobaricInhPa'}).transpose('time', 'isobaricInhPa', 'latitude', 'longitude')
+w = xr.DataArray(np.cos(np.radians(z.latitude.values)), dims='latitude', coords={'latitude': z.latitude}); pch = (z * w).sum(('latitude', 'longitude')) / (float(w.sum()) * z.longitude.size)
 t = pch['time'].values; mon = (t.astype('datetime64[M]').astype(int) % 12) + 1
 lv = [int(x) for x in pch['isobaricInhPa'].values]
-out = {'levels': lv, 'mean': {}, 'std': {}}
+out = {'levels': lv, 'mean': {}, 'std': {}, 'src': SRC}
 for i, l in enumerate(lv):
     v = pch.values[:, i] if pch.dims[0] == 'time' else pch.values[i]
     out['mean'][str(l)] = [round(float(v[mon == m].mean()), 1) for m in range(1, 13)]
