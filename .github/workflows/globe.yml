@@ -16,5 +16,5 @@ jobs:
         run: python globe.py
       - run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add data/globe.json data/geo/land110.json && git commit -m "Globo" || echo "nessuna modifica"
+          git add data/globe.json data/geo/land110.json data/geo/land50.json && git commit -m "Globo" || echo "nessuna modifica"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done

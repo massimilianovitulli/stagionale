@@ -4,16 +4,23 @@ import os, json, math, urllib.request, numpy as np
 import fetch as F
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'data', 'globe.json'); LAND = os.path.join(ROOT, 'data', 'geo', 'land110.json')
 def log(*a): print('[globo]', *a, flush=True)
-def land():
-    if os.path.exists(LAND): return
-    u = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson'
-    d = json.loads(urllib.request.urlopen(u, timeout=60).read()); polys = []
+def land(res='110m', path=LAND, dec=1):
+    if os.path.exists(path): return
+    u = f'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_{res}_land.geojson'
+    d = json.loads(urllib.request.urlopen(u, timeout=120).read()); polys = []
     for f in d['features']:
         g = f['geometry']; rings = g['coordinates'] if g['type'] == 'Polygon' else [r for p in g['coordinates'] for r in p]
-        for r in rings: polys.append([[round(x, 1), round(y, 1)] for x, y in r])
-    json.dump(polys, open(LAND, 'w'), separators=(',', ':')); log('contorni delle terre', len(polys))
+        for r in rings:
+            q = []
+            for x, y in r:
+                pt = [round(x, dec), round(y, dec)]
+                if not q or pt != q[-1]: q.append(pt)
+            if len(q) >= 4: polys.append(q)
+    json.dump(polys, open(path, 'w'), separators=(',', ':')); log('contorni delle terre', res, len(polys))
 def run():
     try: land()
+    except Exception as e: log('contorni non scaricati:', e)
+    try: land('50m', LAND.replace('110', '50'), 2)
     except Exception as e: log('contorni non scaricati:', e)
     lats = [round(20 + 7.5 * i, 1) for i in range(9)]; lons = list(range(-180, 180, 15))
     pts = [(lo, la) for la in lats for lo in lons]

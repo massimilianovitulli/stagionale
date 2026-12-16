@@ -156,6 +156,7 @@ body.bgimg{background-size:cover;background-attachment:fixed;background-position
 main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .wi{display:block;margin:6px 0}.wi>span{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600}.wi input{width:100%}.wi small{display:block;margin-top:-4px}
 .shorts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.shorts button{background:var(--card);border:0;border-radius:12px;padding:10px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,30,50,.06);cursor:pointer}.shorts span{font-size:20px}
+.glzb{position:absolute;right:4px;top:10px;display:flex;flex-direction:column;gap:6px}.glzb button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,22,38,.6);color:#fff;font-size:18px;line-height:1;cursor:pointer}.glzl{position:absolute;left:6px;top:12px;font-size:12px;color:#c8d6e6}
 .globe{background:radial-gradient(circle at 50% 30%,#1c3a63,#0a1626 75%);color:#fff}.globe .chip{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}.globe .chip.on{background:#fff;color:#0a1626}
 .hero.mini{padding:12px 14px;cursor:pointer}.hero.mini .hname{font-size:17px}.todaybox .today .mx{color:var(--red)}.todaybox .today .mn{color:var(--blue)}.todaybox .tdesc{color:var(--mute)}.todaybox .tom{background:#f1f5fa}
 .tl{position:relative;margin-left:6px;border-left:2px solid #dde3ea;padding-left:14px}.tli{position:relative;display:flex;gap:8px;align-items:center;padding:6px 0}.tli>i{position:absolute;left:-21px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}.tlic{width:28px;display:flex;justify-content:center}.tlb{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;color:#fff}.tlsep{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 2px}
@@ -1147,7 +1148,7 @@ async function drawPrem() {
 }
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
 // ================= 3-D globe (orthographic projection on canvas) =================
-const GL = { d: null, land: null, lon0: 10, lat0: 38, raf: null, parts: null, layers: { t: true, j: true, v: true }, drag: null, last: 0 };
+const GL = { d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, layers: { t: true, j: true, v: true }, drag: null, last: 0 };
 async function globeData() { if (!GL.d) [GL.d, GL.land] = await Promise.all(['data/globe.json', 'data/geo/land110.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))); return GL.d; }
 function gProj(lon, lat, R, cx, cy) { const l = (lon - GL.lon0) * Math.PI / 180, p = lat * Math.PI / 180, p0 = GL.lat0 * Math.PI / 180;
   const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l); if (cosc < 0) return null;
@@ -1163,8 +1164,10 @@ function gZ(lon, lat) { const d = GL.d, nx = d.lons.length; if (lat < d.lats[0])
 function drawGlobe(t) {
   const cv = $('#globeCv'); if (!cv) { cancelAnimationFrame(GL.raf); GL.raf = null; return; }
   const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = w * 0.86; if (cv.width !== Math.round(w * dpr)) { cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; }
-  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const R = h * 0.46, cx = w / 2, cy = h / 2;
-  if (!GL.drag && t) GL.lon0 += (t - (GL.last || t)) * 0.004; GL.last = t;
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); const R = h * 0.46 * GL.z, cx = w / 2, cy = h / 2;
+  if (GL.z > 1.6 && !GL.land50 && !GL.l50req) { GL.l50req = 1; fetch('data/geo/land50.json').then(r => r.ok ? r.json() : null).then(j => { GL.land50 = j; }).catch(() => {}); }
+  const LAND = GL.z > 1.6 && GL.land50 ? GL.land50 : GL.land;
+  if (!GL.drag && !GL.ptr.size && t && GL.z < 1.5) GL.lon0 += (t - (GL.last || t)) * 0.004 / GL.z; GL.last = t;
   x.clearRect(0, 0, w, h);
   const g = x.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R); g.addColorStop(0, '#2d6fa8'); g.addColorStop(1, '#0b2442');
   x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
@@ -1172,41 +1175,74 @@ function drawGlobe(t) {
   for (let la = -60; la <= 80; la += 20) { x.beginPath(); let pen = false; for (let lo = -180; lo <= 180; lo += 4) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); }
   for (let lo = -180; lo < 180; lo += 30) { x.beginPath(); let pen = false; for (let la = -80; la <= 85; la += 4) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); }
   // land
-  if (GL.land) { x.fillStyle = '#c9c2a8'; x.strokeStyle = 'rgba(40,40,30,.35)'; x.lineWidth = 0.6;
-    GL.land.forEach(r => { x.beginPath(); let pen = false; for (const [lo, la] of r) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } if (pen) x.lineTo(p[0], p[1]); else { x.moveTo(p[0], p[1]); pen = true; } } x.fill(); x.stroke(); }); }
-  // MV temperature anomaly over Europe (first week)
-  if (GL.layers.t && MVD && MVD.pts) MVD.pts.forEach(([lo, la], k) => { const v = MVD.t[k][0], p = gProj(lo, la, R, cx, cy); if (v == null || !p || Math.abs(v) < 0.4) return;
-    const rad = R * (la > 41 && la < 47 && lo > 6 && lo < 19 ? 0.045 : 0.085), gr = x.createRadialGradient(p[0], p[1], 0, p[0], p[1], rad), c = v > 0 ? '220,60,40' : '50,110,220', a = Math.min(0.75, Math.abs(v) / 4 + 0.15);
-    gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.beginPath(); x.arc(p[0], p[1], rad, 0, 7); x.fill(); });
+  if (LAND) { x.fillStyle = '#c9c2a8'; x.strokeStyle = 'rgba(40,40,30,.4)'; x.lineWidth = 0.6;
+    LAND.forEach(r => { x.beginPath(); let pen = false; for (const [lo, la] of r) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } if (pen) x.lineTo(p[0], p[1]); else { x.moveTo(p[0], p[1]); pen = true; } } x.fill(); x.stroke(); }); }
+  // MV temperature anomaly over Europe (first week): smooth field drawn by inverse projection on a small canvas, clipped to land
+  if (GL.layers.t && MVD && MVD.pts) {
+    if (!GL.anom) { const P = MVD.pts, NX = 151, NY = 85, F = new Float32Array(NX * NY).fill(NaN);
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const lo = -30 + i * 0.5, la = 30 + j * 0.5, ds = P.map(([a, b], k) => [Math.hypot((a - lo) * Math.cos(la * Math.PI / 180), b - la), k]);
+        const dmin = Math.min(...ds.map(z => z[0])); if (dmin > 5) continue; let sw = 0, sv = 0; ds.forEach(([d, k]) => { const v = MVD.t[k][0]; if (v == null || d > 9) return; const w = Math.exp(-((d / 2.2) ** 2)); sw += w; sv += w * v; }); if (sw > 1e-6) F[j * NX + i] = sv / sw * Math.max(0, Math.min(1, (5 - dmin) / 2, (45 - lo) / 6, (lo + 30) / 6, (72 - la) / 5)); }
+      GL.anom = { F, NX, NY }; GL.off = document.createElement('canvas'); }
+    const sc = 2, ow = Math.ceil(w / sc), oh = Math.ceil(h / sc), o = GL.off; if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; }
+    const ox = o.getContext('2d'), img = ox.createImageData(ow, oh), A = GL.anom, p0 = GL.lat0 * Math.PI / 180, sp0 = Math.sin(p0), cp0 = Math.cos(p0);
+    for (let py = 0; py < oh; py++) for (let px = 0; px < ow; px++) { const X = (px * sc + sc / 2 - cx) / R, Y = (cy - py * sc - sc / 2) / R, rho = Math.hypot(X, Y); if (rho >= 1 || rho === 0) continue;
+      const c = Math.asin(rho), sc_ = Math.sin(c), cc = Math.cos(c), la = Math.asin(cc * sp0 + Y * sc_ * cp0 / rho) * 180 / Math.PI; if (la < 30 || la > 72) continue;
+      let lo = GL.lon0 + Math.atan2(X * sc_, rho * cc * cp0 - Y * sc_ * sp0) * 180 / Math.PI; lo = ((lo + 180) % 360 + 360) % 360 - 180; if (lo < -30 || lo > 45) continue;
+      const fi = (lo + 30) / 0.5, fj = (la - 30) / 0.5, i0 = Math.min(A.NX - 2, fi | 0), j0 = Math.min(A.NY - 2, fj | 0), tx = fi - i0, ty = fj - j0;
+      const g = (i, j) => A.F[j * A.NX + i], v00 = g(i0, j0), v10 = g(i0 + 1, j0), v01 = g(i0, j0 + 1), v11 = g(i0 + 1, j0 + 1); if ([v00, v10, v01, v11].some(isNaN)) continue;
+      const v = (v00 * (1 - tx) + v10 * tx) * (1 - ty) + (v01 * (1 - tx) + v11 * tx) * ty; if (Math.abs(v) < 0.25) continue;
+      const col = hexOrRgb(divColor(v, 3)), k = (py * ow + px) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = Math.round(255 * 0.8 * Math.min(1, Math.abs(v) / 1.5)); }
+    ox.putImageData(img, 0, 0);
+    x.save(); if (LAND) { const cp = new Path2D(); LAND.forEach(r => { let pen = false; for (const [lo, la] of r) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? cp.lineTo(p[0], p[1]) : cp.moveTo(p[0], p[1]); pen = true; } }); x.clip(cp); }
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.filter = 'blur(2px)'; x.drawImage(o, 0, 0, ow * sc, oh * sc); x.filter = 'none'; x.restore();
+    if (LAND && GL.z > 1.3) { x.strokeStyle = 'rgba(30,30,25,.55)'; x.lineWidth = 0.7; LAND.forEach(r => { x.beginPath(); let pen = false; for (const [lo, la] of r) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); }); }
+  }
   // polar vortex at 10 hPa: the lower the height, the deeper the purple
   if (GL.layers.v && GL.d) { if (GL.zr == null) { const zs = GL.d.z10.filter(v => v > 0); GL.zr = [Math.min(...zs), Math.max(...zs)]; } const zt = GL.zr[0] + 0.4 * (GL.zr[1] - GL.zr[0]);
-    for (let la = 50; la <= 88; la += 3) for (let lo = -180; lo < 180; lo += 6) { const z = gZ(lo, la), p = gProj(lo, la, R, cx, cy); if (z == null || !p) continue;
-      const a = Math.max(0, Math.min(0.5, (zt - z) / (zt - GL.zr[0] + 1) * 0.5)); if (a < 0.04) continue; x.fillStyle = `rgba(120,40,170,${a})`; x.beginPath(); x.arc(p[0], p[1], R * 0.05, 0, 7); x.fill(); } }
+    const sc = 3, ow = Math.ceil(w / sc), oh = Math.ceil(h / sc); if (!GL.off2) GL.off2 = document.createElement('canvas'); const o = GL.off2; if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; }
+    const ox = o.getContext('2d'), img = ox.createImageData(ow, oh), p0 = GL.lat0 * Math.PI / 180, sp0 = Math.sin(p0), cp0 = Math.cos(p0);
+    for (let py = 0; py < oh; py++) for (let px = 0; px < ow; px++) { const X = (px * sc + sc / 2 - cx) / R, Y = (cy - py * sc - sc / 2) / R, rho = Math.hypot(X, Y); if (rho >= 1 || rho === 0) continue;
+      const c = Math.asin(rho), sn = Math.sin(c), cc = Math.cos(c), la = Math.asin(cc * sp0 + Y * sn * cp0 / rho) * 180 / Math.PI; if (la < 45) continue;
+      const lo = GL.lon0 + Math.atan2(X * sn, rho * cc * cp0 - Y * sn * sp0) * 180 / Math.PI, z = gZ(lo, Math.min(la, 79.9)); if (z == null) continue;
+      const al = Math.max(0, Math.min(0.55, (zt - z) / (zt - GL.zr[0] + 1) * 0.6)) * Math.min(1, (la - 45) / 8); if (al < 0.03) continue;
+      const k = (py * ow + px) * 4; img.data[k] = 125; img.data[k + 1] = 45; img.data[k + 2] = 175; img.data[k + 3] = Math.round(255 * al); }
+    ox.putImageData(img, 0, 0); x.filter = 'blur(3px)'; x.drawImage(o, 0, 0, ow * sc, oh * sc); x.filter = 'none'; }
   // jet stream particles at 250 hPa
   if (GL.layers.j && GL.d) {
     if (!GL.parts) GL.parts = Array.from({ length: 900 }, () => ({ lo: Math.random() * 360 - 180, la: 22 + Math.random() * 58, age: Math.random() * 80 }));
-    x.lineWidth = 1.2;
+    x.lineWidth = 1.2 + 0.2 * (GL.z - 1);
     GL.parts.forEach(q => { const [u, v] = gWind(q.lo, q.la), sp = Math.hypot(u, v);
-      if (sp < 22 || q.age > 90) { q.lo = Math.random() * 360 - 180; q.la = 22 + Math.random() * 58; q.age = 0; return; }
-      const lo2 = q.lo + u * 0.012 / Math.cos(q.la * Math.PI / 180), la2 = q.la + v * 0.012, p1 = gProj(q.lo, q.la, R, cx, cy), p2 = gProj(lo2, la2, R, cx, cy);
+      if (sp < 22 || q.age > 90) { if (GL.z > 1.3) { q.lo = GL.lon0 + (Math.random() - 0.5) * 200 / GL.z; q.la = Math.max(21, Math.min(79, GL.lat0 + (Math.random() - 0.5) * 120 / GL.z)); } else { q.lo = Math.random() * 360 - 180; q.la = 22 + Math.random() * 58; } q.age = 0; return; }
+      const st = 0.012 / Math.sqrt(GL.z), lo2 = q.lo + u * st / Math.cos(q.la * Math.PI / 180), la2 = q.la + v * st, p1 = gProj(q.lo, q.la, R, cx, cy), p2 = gProj(lo2, la2, R, cx, cy);
       if (p1 && p2) { x.strokeStyle = sp > 60 ? 'rgba(255,240,120,.9)' : sp > 40 ? 'rgba(255,255,255,.8)' : 'rgba(200,230,255,.55)'; x.beginPath(); x.moveTo(p1[0], p1[1]); x.lineTo(p2[0], p2[1]); x.stroke(); }
       q.lo = lo2; q.la = la2; q.age++; });
   }
   // atmosphere glow
-  const glow = x.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08); glow.addColorStop(0, 'rgba(120,180,255,.45)'); glow.addColorStop(1, 'rgba(120,180,255,0)'); x.fillStyle = glow; x.beginPath(); x.arc(cx, cy, R * 1.08, 0, 7); x.fill();
+  const glow = x.createRadialGradient(cx, cy, R * 0.93, cx, cy, R * 1.08); glow.addColorStop(0, 'rgba(120,180,255,0)'); glow.addColorStop(0.35, 'rgba(120,180,255,.4)'); glow.addColorStop(1, 'rgba(120,180,255,0)'); x.fillStyle = glow; x.beginPath(); x.arc(cx, cy, R * 1.08, 0, 7); x.fill();
   GL.raf = requestAnimationFrame(drawGlobe);
 }
 async function setupGlobe() {
   const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return;
   if (!GL.d) $('#globeNote').textContent = 'Il getto e il vortice compaiono con il prossimo aggiornamento.';
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); GL.drag = { x: e.clientX, y: e.clientY, lon: GL.lon0, lat: GL.lat0 }; });
-  cv.addEventListener('pointermove', e => { if (!GL.drag) return; GL.lon0 = GL.drag.lon - (e.clientX - GL.drag.x) * 0.35; GL.lat0 = Math.max(-10, Math.min(85, GL.drag.lat + (e.clientY - GL.drag.y) * 0.3)); });
-  const up = () => { GL.drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  const zoomTo = z => { GL.z = Math.max(1, Math.min(8, z)); const b = $('#glZ'); if (b) b.textContent = GL.z < 1.05 ? '' : '×' + GL.z.toFixed(1).replace('.', ','); };
+  const pinch = () => { const [a, b] = [...GL.ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); GL.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (GL.ptr.size === 2) { GL.pin = { d: pinch(), z: GL.z }; GL.drag = null; } else GL.drag = { x: e.clientX, y: e.clientY, lon: GL.lon0, lat: GL.lat0 }; });
+  cv.addEventListener('pointermove', e => { if (!GL.ptr.has(e.pointerId)) return; GL.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (GL.ptr.size === 2 && GL.pin) { zoomTo(GL.pin.z * pinch() / Math.max(10, GL.pin.d)); return; }
+    if (!GL.drag) return; const k = 0.35 / GL.z; GL.lon0 = GL.drag.lon - (e.clientX - GL.drag.x) * k; GL.lat0 = Math.max(-10, Math.min(88, GL.drag.lat + (e.clientY - GL.drag.y) * k * 0.86)); });
+  const up = e => { GL.ptr.delete(e.pointerId); if (GL.ptr.size < 2) GL.pin = null; if (GL.ptr.size === 1) { const [q] = [...GL.ptr.values()]; GL.drag = { x: q.x, y: q.y, lon: GL.lon0, lat: GL.lat0 }; } else GL.drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoomTo(GL.z * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  cv.addEventListener('dblclick', () => zoomTo(GL.z < 2 ? 3 : 1));
+  document.querySelectorAll('[data-glz]').forEach(b => b.onclick = e => { e.stopPropagation(); const v = b.dataset.glz; zoomTo(v === '0' ? 1 : GL.z * (v === '+' ? 1.5 : 1 / 1.5)); if (v === '0') { GL.lon0 = 10; GL.lat0 = 38; } });
+  zoomTo(GL.z);
   cancelAnimationFrame(GL.raf); GL.raf = requestAnimationFrame(drawGlobe);
 }
 function globeCard() {
-  return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare il globo</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
-    <canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
+  return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare · due dita o +/− per ingrandire</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
+    <div style="position:relative"><canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
+    <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button></div><span id="glZ" class="glzl"></span></div>
     <div class="chips" style="justify-content:center">${[['t', '🌡 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
 }
