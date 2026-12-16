@@ -2223,8 +2223,20 @@ function gPaint(x, A, clip, w, h, R, cx, cy, key) {
 // ---- temperatures right now (Open-Meteo current conditions), asked from the device, cached 30 minutes
 const RT_STOPS = [[-30, '#3b1c6e'], [-20, '#3d4fb0'], [-10, '#3f8fd2'], [-3, '#8ccbe8'], [0, '#e8f4fa'], [5, '#bfe3b4'], [10, '#7cc47a'], [15, '#d9e36a'], [20, '#f6c344'], [25, '#f08c2e'], [30, '#d9472b'], [38, '#8c1530']];
 function rtCol(v) { const S = RT_STOPS; if (v <= S[0][0]) return hexRgb(S[0][1]); for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return a.map((c, j) => c + f * (b[j] - c)); } return hexRgb(S[S.length - 1][1]); }
+async function rtGrid() {   // world grid 0.5° from NOAA GFS, refreshed every hour on the 'live' branch
+  const m = await fetch(LIVE_URL + 't2m.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json());
+  if (Date.now() - new Date(m.time) > 4 * 36e5) throw 0;
+  const im = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = LIVE_URL + 't2m.png?v=' + encodeURIComponent(m.time); });
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, im.width, im.height).data;
+  const W = im.width, H = im.height, NX = W + 1, F = new Float32Array(NX * H);
+  for (let j = 0; j < H; j++) { const row = H - 1 - j; for (let i = 0; i < NX; i++) { const col = (Math.round((i * m.st - 180 - m.lon0) / m.st) % W + W) % W, v = px[(row * W + col) * 4]; F[j * NX + i] = v ? (v - 1) / 2 - 70 : NaN; } }
+  return { f: { F, NX, NY: H, lo0: -180, la0: -90, st: m.st, wrap: true }, time: m.time.replace('Z', '').replace(':00', ':00'), src: m.src };
+}
 async function rtLoad() {
-  if (GL.rtReq) return; GL.rtReq = 1; const c = store.get('rtNow', null);
+  if (GL.rtReq) return; GL.rtReq = 1;
+  try { const g = await rtGrid(); GL.rtF = g.f; GL.rtTime = g.time; GL.tex = null;
+    const n = $('#rtNote'); if (n) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(g.time.endsWith('Z') ? g.time : g.time + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, NOAA GFS)`; return; } catch (e) {}
+  const c = store.get('rtNow', null);
   if (c && Date.now() - c.t < 18e5) { GL.rtP = c.p; GL.rtTime = c.time; } else {
     const pts = []; for (let la = 35; la <= 71; la += 3) for (let lo = -12; lo <= 40; lo += 3) pts.push([lo, la]);          // Europe
     for (let la = -45; la <= 75; la += 15) for (let lo = -180; lo < 180; lo += 15) if (!(lo >= -12 && lo <= 40 && la >= 35 && la <= 70)) pts.push([lo, la]);   // rest of the world
