@@ -1234,7 +1234,16 @@ Object.assign(EN, {
  "insieme al vortice: ": "together with the vortex: ",
  " · ultima estensione ": " · latest extent ",
  " · effetto indiretto": " · indirect effect",
- "Tue": "Tue"
+ "Tue": "Tue",
+ "Il getto e il vortice compaiono con il prossimo aggiornamento.": "The jet and the vortex will appear with the next update.",
+ " punti %": " % points",
+ " (15 km in vista Europa)": " (15 km in Europe view)",
+ "Mar Ligure": "Ligurian Sea",
+ "T a 850 hPa": "T at 850 hPa",
+ "T a 500 hPa": "T at 500 hPa",
+ "Mar Tirreno": "Tyrrhenian Sea",
+ "Mar Ionio": "Ionian Sea",
+ "Mar Adriatico": "Adriatic Sea"
 });
 // dynamic texts (numbers, names): [regex, replacement]
 const ENW = s => EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)] ? (EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)].toLowerCase()) : s;
@@ -1278,6 +1287,16 @@ EN_RX.push(
  [/^pioggia ([\d.,]+) mm$/, 'rain $1 mm'],
  [/^evapotraspirazione ([\d.,]+) mm$/, 'evapotranspiration $1 mm'],
  [/(?<!,)(^|\s)circa (?=[\d−+-])/g, '$1about '],
+);
+EN_RX.push(
+ [/^Inverno (\S+)$/, 'Winter $1'],
+ [/^dal (.+) · somiglianza (\d+)%$/, 'from $1 · similarity $2%'],
+ [/^Grazie! Segnalazione inviata(?: \(posizione: (.+)\))?\.$/, (m, a) => 'Thank you! Report sent' + (a ? ` (position: ${a})` : '') + '.'],
+ [/^Ultime 6 ore · (\d+) segnalazioni in Italia$/, 'Last 6 hours · $1 reports in Italy'],
+ [/^Prezzi predefiniti: gas ([\d.,]+) €\/Smc \(ARERA, tutela della vulnerabilità, novembre 2026\); elettricità 0,434 €\/kWh \(ARERA, cliente vulnerabile, IV trimestre 2026\); pellet 0,51 €\/kg \(media nazionale, settembre 2026\)\. /, 'Default prices: gas $1 €/Smc (ARERA, vulnerable-customer tariff, November 2026); electricity 0.434 €/kWh (ARERA, vulnerable customer, Q4 2026); pellets 0.51 €/kg (national average, September 2026). '],
+ [/Teleriscaldamento: inserisci il prezzo del tuo contratto\. Il calcolo usa il fabbisogno tipico della classe energetica, i gradi giorno della località e il rendimento dell'impianto: è una stima indicativa\./, 'District heating: enter your contract price. The calculation uses the typical energy need of the energy class, the place\'s degree days and the efficiency of the heating system: it is a rough guide.'],
+ [/(^|· )quota ([\d.,]+) m · /, '$1elevation $2 m · '],
+ [/cella di 5 km(.*) a ([\d.,]+) m$/, '5-km cell$1 at $2 m'],
 );
 // ---- end EN extension ----
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1956,7 +1975,7 @@ const PROVN = { IM: 'Imperia', SV: 'Savona', GE: 'Genova', SP: 'La Spezia', MS: 
   UD: 'Udine', GO: 'Gorizia', TS: 'Trieste', ME: 'Messina', PA: 'Palermo', TP: 'Trapani', AG: 'Agrigento', CL: 'Caltanissetta', RG: 'Ragusa', SR: 'Siracusa', CT: 'Catania', SS: 'Sassari', NU: 'Nuoro', OR: 'Oristano', SU: 'Sud Sardegna', CA: 'Cagliari', OT: 'Gallura', OG: 'Ogliastra', VS: 'Medio Campidano', CI: 'Carbonia-Iglesias' };
 const BEACH = { d: null, st: null };
 async function beachData() { if (!BEACH.d) BEACH.d = await fetch('data/coast.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return BEACH.d; }
-const DIRN = d => ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16];
+const DIRN = d => { const r = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16]; return LANG === 'en' ? r.replace(/O/g, 'W') : r; };
 const MARE = h => h == null ? '—' : h < 0.1 ? 'calmo' : h < 0.5 ? 'quasi calmo' : h < 1.25 ? 'poco mosso' : h < 2.5 ? 'mosso' : h < 4 ? 'molto mosso' : h < 6 ? 'agitato' : 'molto agitato';
 function frameLab(t, short) { const d = new Date(t.length === 10 ? t + 'T12:00:00' : t), h = t.length > 10 ? +t.slice(11, 13) : null;
   return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', ...(short ? {} : { month: 'short' }) }) + (h == null ? '' : ` · ${String(h).padStart(2, '0')}–${String(h + 6).padStart(2, '0')}`); }
@@ -2635,7 +2654,7 @@ function widgetPage() {
 const SUPA = () => CFG.supaUrl && CFG.supaAnon ? { url: CFG.supaUrl.replace(/\/$/, ''), key: CFG.supaAnon } : null;
 const REPK = { neve: ['❄', 'Nevica'], pioggia: ['🌧', 'Pioggia forte'], temporale: ['⛈', 'Temporale'], grandine: ['🧊', 'Grandine'], nebbia: ['🌫', 'Nebbia fitta'], ghiaccio: ['🧊', 'Ghiaccio sulle strade'], vento: ['💨', 'Vento forte'], mareggiata: ['🌊', 'Mareggiata'], sole: ['☀', 'Sole, tempo bello'] };
 async function supa(path, opt = {}) { const S = SUPA(); if (!S) throw new Error('off');
-  const r = await fetch(`${S.url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: S.key, Authorization: 'Bearer ' + S.key, 'Content-Type': 'application/json' }, opt.headers || {}) }));
+  const r = await fetch(`${S.url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: S.key, 'Content-Type': 'application/json' }, /^eyJ/.test(S.key) ? { Authorization: 'Bearer ' + S.key } : {}, opt.headers || {}) }));
   if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json().catch(() => null); }
 async function reportsLoad() { const since = new Date(Date.now() - 6 * 36e5).toISOString(); return supa(`reports?select=kind,lat,lon,note,created_at&created_at=gte.${since}&order=created_at.desc&limit=500`); }
 function reportSheet() {

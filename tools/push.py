@@ -8,7 +8,7 @@ CFG = json.load(open(os.path.join(ROOT, 'data', 'config.json')))
 URL, KEY, VPRIV = CFG.get('supaUrl', '').rstrip('/'), os.environ.get('SUPABASE_SERVICE_KEY', ''), os.environ.get('VAPID_PRIVATE_KEY', '')
 def log(*a): print('[push]', *a, flush=True)
 if not (URL and KEY and VPRIV and CFG.get('vapidPublic')): log('non configurato: niente da fare'); raise SystemExit(0)
-H = {'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json'}
+H = {'apikey': KEY, 'Content-Type': 'application/json', **({'Authorization': 'Bearer ' + KEY} if KEY.startswith('eyJ') else {})}
 def rest(path, method='GET', body=None, extra=None):
     rq = urllib.request.Request(f'{URL}/rest/v1/{path}', data=json.dumps(body).encode() if body is not None else None, method=method, headers={**H, **(extra or {})})
     with urllib.request.urlopen(rq, timeout=60) as r: t = r.read(); return json.loads(t) if t else None
