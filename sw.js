@@ -1,5 +1,5 @@
 // Service worker: app shell cached on install, data refreshed network-first (weekly updates), maps cached as viewed.
-const VERSION = 'v202612161617';
+const VERSION = 'v202612161619';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -46,3 +46,13 @@ async function checkUpdate() {
 self.addEventListener('periodicsync', e => { if (e.tag === 'sw-update') e.waitUntil(checkUpdate()); });
 self.addEventListener('message', e => { if (e.data && e.data.type === 'notify') e.waitUntil(getMeta().then(m => setMeta(Object.assign(m, { on: e.data.on }, e.data.seen ? { seen: e.data.seen, pb: e.data.pb } : {})))); });
 self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.openWindow('./index.html#cambiato')); });
+
+// ---- push alerts sent by the "Avvisi push" workflow (works with the app closed)
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Season Weatherz', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Season Weatherz', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'alert', data: { url: d.url || './' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { for (const c of cs) if ('focus' in c) return c.focus(); return self.clients.openWindow((e.notification.data && e.notification.data.url) || './'); }));
+});

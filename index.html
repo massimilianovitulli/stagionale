@@ -757,7 +757,7 @@ function trendSentence(S) {
     return `<li><b>${g === 0 ? nm : lab(a, b)}</b>: ${tw(t)} (${fmt(t)} °C)${pw(p)}.</li>`; }).join('');
 }
 async function fillHome() {
-  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); alertBanner(); fillProf(p);
+  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); alertBanner(); fillProf(p); fillReports();
   const S = await pointSeries(p.lat, p.lon), tr = $('#hTrend'); if (!tr) return;
   tr.innerHTML = S ? `<ul class="trend">${trendSentence(S)}</ul>` : '<p class="note">Località fuori dall\'area coperta.</p>'; decorate($('#main'));
 }
@@ -1509,7 +1509,7 @@ function alertFeedback(kind, k, id) { // 👎 makes the threshold stricter; repe
   seen[id] = 1; store.set('alSeen', seen); store.set('alerts', A); alertBanner();
 }
 function alertSettings() { const A = AL();
-  return `<div class="card"><h2>Avvisi su misura</h2><p class="sub">Per la tua città e i primi preferiti, nei prossimi 3 giorni. Con 👍/👎 sugli avvisi la soglia si adatta da sola.</p>${Object.entries(ALD).map(([k, a]) => `<label class="opt alset"><input type="checkbox" data-alon="${k}" ${A[k].on ? 'checked' : ''}> ${a[0]} ${a[1]} <span class="note" style="margin:0 0 0 auto">${a[2]} <input type="number" step="${a[5] / 2}" value="${A[k].th}" data-alth="${k}" style="width:64px"> ${a[3]}</span></label>`).join('')}</div>`; }
+  return `<div class="card"><h2>Avvisi su misura</h2><p class="sub">Per la tua città e i primi preferiti, nei prossimi 3 giorni. Con 👍/👎 sugli avvisi la soglia si adatta da sola.</p>${SUPA() && CFG.vapidPublic && 'PushManager' in window ? `<label class="opt"><input type="checkbox" id="pushOn" ${store.get('push', false) ? 'checked' : ''}> <b>Ricevi gli avvisi anche ad app chiusa</b> per ${getPlace().name}</label><p class="note" id="pushMsg"></p>` : ''}${Object.entries(ALD).map(([k, a]) => `<label class="opt alset"><input type="checkbox" data-alon="${k}" ${A[k].on ? 'checked' : ''}> ${a[0]} ${a[1]} <span class="note" style="margin:0 0 0 auto">${a[2]} <input type="number" step="${a[5] / 2}" value="${A[k].th}" data-alth="${k}" style="width:64px"> ${a[3]}</span></label>`).join('')}</div>`; }
 function profSettings() { const P = myProf();
   return `<div class="card"><h2>Il tuo profilo meteo</h2><p class="sub">La Home mostra una scheda per ogni profilo scelto</p><div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-prof="${k}"><span>${i}</span>${n}</button>`).join('')}</div></div>`; }
 // ================= Premium: ski resorts ranking =================
@@ -1766,12 +1766,62 @@ function widgetPage() {
       <button class="btn" id="wgCopy" style="margin-top:8px;width:100%">Copia il codice</button>
       <p class="note">Il widget si aggiorna da solo a ogni aggiornamento dell'app. Gratuito durante la fase di lancio.</p></div>`;
 }
+// ================= Reports from the territory + push alerts (Supabase, enabled by data/config.json) =================
+const SUPA = () => CFG.supaUrl && CFG.supaAnon ? { url: CFG.supaUrl.replace(/\/$/, ''), key: CFG.supaAnon } : null;
+const REPK = { neve: ['❄', 'Nevica'], pioggia: ['🌧', 'Pioggia forte'], temporale: ['⛈', 'Temporale'], grandine: ['🧊', 'Grandine'], nebbia: ['🌫', 'Nebbia fitta'], ghiaccio: ['🧊', 'Ghiaccio sulle strade'], vento: ['💨', 'Vento forte'], mareggiata: ['🌊', 'Mareggiata'], sole: ['☀', 'Sole, tempo bello'] };
+async function supa(path, opt = {}) { const S = SUPA(); if (!S) throw new Error('off');
+  const r = await fetch(`${S.url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: S.key, Authorization: 'Bearer ' + S.key, 'Content-Type': 'application/json' }, opt.headers || {}) }));
+  if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json().catch(() => null); }
+async function reportsLoad() { const since = new Date(Date.now() - 6 * 36e5).toISOString(); return supa(`reports?select=kind,lat,lon,note,created_at&created_at=gte.${since}&order=created_at.desc&limit=500`); }
+function reportSheet() {
+  if (!SUPA()) { openSheet('<h3>Segnalazioni</h3><p>Le segnalazioni dal territorio arrivano a breve.</p>'); return; }
+  const last = store.get('repLast', 0); if (Date.now() - last < 10 * 6e4) { openSheet('<h3>Grazie!</h3><p>Hai già inviato una segnalazione da poco: potrai farne un\'altra tra qualche minuto.</p>'); return; }
+  openSheet(`<h3>📍 Cosa vedi adesso?</h3><p class="note" style="margin:0 0 8px">Anonima: la posizione è arrotondata a circa 2 km e resta visibile 24 ore.</p>
+    <div class="profs">${Object.entries(REPK).map(([k, [i, n]]) => `<button data-rep="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
+    <input id="repNote" maxlength="80" placeholder="Nota facoltativa (es. 10 cm in 1 ora)" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);box-sizing:border-box">
+    <p class="note" id="repMsg"></p>`);
+}
+async function reportSend(kind) {
+  const msg = $('#repMsg'); msg.textContent = 'Cerco la tua posizione…';
+  const pos = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), () => ok(null), { timeout: 8000, maximumAge: 3e5 }) : ok(null));
+  const p = pos || [getPlace().lat, getPlace().lon], r2 = v => Math.round(v * 50) / 50;
+  try { await supa('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ kind, lat: r2(p[0]), lon: r2(p[1]), note: ($('#repNote').value || '').slice(0, 80) || null }) });
+    store.set('repLast', Date.now()); msg.textContent = `Grazie! Segnalazione inviata${pos ? '' : ' (posizione: ' + getPlace().name + ')'}.`; REP.d = null; setTimeout(() => { closeSheet(); if (page === 'home') fillReports(); }, 1200);
+  } catch (e) { msg.textContent = 'Invio non riuscito: riprova tra poco.'; }
+}
+const REP = { d: null };
+async function fillReports() {
+  const el = $('#hRep'); if (!el) return; if (!SUPA()) { el.remove(); return; }
+  try { if (!REP.d) REP.d = await reportsLoad(); } catch (e) { el.innerHTML = ''; return; } if (!el.isConnected) return;
+  const R = REP.d || [], p = getPlace(), near = R.map(r => ({ r, km: kmTo(p.lat, p.lon, +r.lat, +r.lon) })).sort((a, b) => a.km - b.km);
+  const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 60 ? `${m} min fa` : `${Math.round(m / 60)} h fa`; };
+  el.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Segnalazioni dal territorio</h2><button class="chip" data-repopen>📍 Segnala</button></div>
+    <p class="sub">Ultime 6 ore · ${R.length} segnalazioni in Italia</p><div class="mapbox"><canvas id="repCv" style="display:block;width:100%"></canvas></div>
+    ${near.length ? near.slice(0, 5).map(({ r, km }) => `<p class="arow" style="margin:4px 0">${REPK[r.kind][0]} <b>${REPK[r.kind][1]}</b> · ${km < 3 ? 'vicino a te' : Math.round(km) + ' km'} · ${ago(r.created_at)}${r.note ? ` · <i>${String(r.note).replace(/[<>&]/g, '')}</i>` : ''}</p>`).join('') : '<p class="note">Ancora nessuna segnalazione: sii il primo!</p>'}</div>`;
+  const cv = $('#repCv'), [base] = await mapImgs('it'); if (!cv.isConnected) return; const b = GM.regions.it, cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1;
+  cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(base, 0, 0, cw, ch);
+  x.font = '15px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  R.slice().reverse().forEach(r => { const [px, py] = lonlatToPx(b, +r.lon, +r.lat).map(v => v * s0); x.beginPath(); x.arc(px, py, 10, 0, 7); x.fillStyle = 'rgba(255,255,255,.9)'; x.fill(); x.fillText(REPK[r.kind][0], px, py + 1); });
+}
+// ---- push alerts with the app closed
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushToggle(on) {
+  const msg = $('#pushMsg'); try {
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (!on) { if (sub) { await supa('rpc/unsubscribe', { method: 'POST', body: JSON.stringify({ ep: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); } store.set('push', false); if (msg) msg.textContent = 'Avvisi ad app chiusa disattivati.'; return; }
+    if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') { if (msg) msg.textContent = 'Permesso per le notifiche negato.'; return; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.vapidPublic) });
+    const p = getPlace(), r2 = v => Math.round(v * 50) / 50;
+    await supa('push_subs', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ endpoint: sub.endpoint, sub: sub.toJSON(), lat: r2(p.lat), lon: r2(p.lon), place: p.name, alerts: AL(), updated_at: new Date().toISOString() }) });
+    store.set('push', true); if (msg) msg.textContent = `Attivi per ${p.name}: riceverai gli avvisi anche con l'app chiusa.`;
+  } catch (e) { if (msg) msg.textContent = 'Attivazione non riuscita su questo dispositivo.'; const c = $('#pushOn'); if (c) c.checked = false; }
+}
 const PAGES = {
   home() {
     const pl = getPlace();
     return `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
     <button class="askbtn" data-go="chiedi">💬 Chiedi a Season Weatherz <span>weekend, neve, mare, sci…</span></button>
-    <div id="hAlert"></div>
+    <div id="hAlert"></div><div id="hRep"></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Tendenza in breve</h2><button class="chip" data-go="citta">Grafici ›</button></div><div id="hTrend"><p class="note">Caricamento…</p></div></div>
     <div id="hShort"></div>
     ${globeCard()}
@@ -2723,6 +2773,8 @@ document.addEventListener('click', e => {
   const lg = T.closest('[data-lang]'); if (lg) { closeSheet(); if (lg.dataset.lang !== LANG || !store.get('lang', null)) setLang(lg.dataset.lang); return; }
   const wgt = T.closest('[data-wgt]'); if (wgt) { store.set('wg', Object.assign(store.get('wg', {}), { theme: wgt.dataset.wgt })); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (T.id === 'wgCopy') { const ta = $('#wgCode'); ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).catch(() => document.execCommand('copy')).finally(() => { T.textContent = 'Copiato ✓'; setTimeout(() => T.textContent = 'Copia il codice', 1800); }); return; }
+  const rp = T.closest('[data-rep]'); if (rp) { reportSend(rp.dataset.rep); return; }
+  if (T.closest('[data-repopen]')) { reportSheet(); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
@@ -2739,7 +2791,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'thImg' && e.target.files[0]) { loadBgImage(e.target.files[0]).then(render); return; }
   if (e.target.id === 'seaRange') { seaStep(+e.target.value); return; }
   if (e.target.dataset && 'glw' in e.target.dataset) { GL.layers.w = e.target.checked; store.set('glW', GL.layers.w); if (GL.layers.w && GL.d && !GL.d.tw) $('#globeNote').textContent = 'Le anomalie sugli altri continenti arrivano con il prossimo aggiornamento del globo.'; return; }
-  const alo = e.target.dataset && (e.target.dataset.alon || e.target.dataset.alth); if (alo) { const A = AL(); if (e.target.dataset.alon) A[alo].on = e.target.checked; else A[alo].th = +e.target.value; store.set('alerts', A); return; }
+  const alo = e.target.dataset && (e.target.dataset.alon || e.target.dataset.alth); if (alo) { const A = AL(); if (e.target.dataset.alon) A[alo].on = e.target.checked; else A[alo].th = +e.target.value; store.set('alerts', A); if (store.get('push', false)) { clearTimeout(REP.t); REP.t = setTimeout(() => pushToggle(true), 800); } return; }
+  if (e.target.id === 'pushOn') { pushToggle(e.target.checked); return; }
   const wgk = e.target.dataset && e.target.dataset.wg; if (wgk) { const o = store.get('wg', {}); o[wgk] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value; store.set('wg', o); clearTimeout(MNT.wt); MNT.wt = setTimeout(() => { const y = window.scrollY; render(); window.scrollTo(0, y); }, e.target.type === 'color' ? 400 : 0); return; }
   if (e.target.id === 'askDate') { store.set('askDate', e.target.value); fillAsk(); return; }
   if (e.target.id === 'seaZ') { SEA.st.z = e.target.value || null; store.set('sea1', SEA.st); drawSea(); return; }
