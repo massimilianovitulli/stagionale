@@ -1324,6 +1324,11 @@ EN_RX.push(
 EN_RX.push([/ · rischio (.+)$/, (m, a) => ' · risk: ' + a.split(', ').map(x => ({ 'caldo afoso': 'muggy heat', 'freddo intenso': 'severe cold', neve: 'snow', 'piogge abbondanti': 'heavy rain', idrogeologico: 'landslides and floods', nebbia: 'fog', 'ristagno aria': 'air stagnation' })[x] || x).join(', ')]);
 EN_RX.push([/(^|· )(Italia|Europa)(?= ·|$)/g, (m, a, b) => a + (b === 'Italia' ? 'Italy' : 'Europe')]);
 EN_RX.push([/^per ([A-ZÀ-Ý].*)$/, 'for $1']);
+EN_RX.push(
+ [/^(La posizione del telefono è troppo imprecisa|Non riesco a leggere la posizione del telefono): controlla che la localizzazione sia attiva e consentita per questa app nel browser\.$/, (m, a) => (a.startsWith('La') ? "The phone's location is too imprecise" : "I can't read the phone's location") + ': check that location services are on and allowed for this app in the browser.'],
+ [/^Invia comunque su (.+)$/, 'Send anyway for $1'],
+ [/^Grazie! Segnalazione inviata vicino a (.+)\.$/, 'Thank you! Report sent near $1.'],
+);
 // ---- end EN extension ----
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHR = Object.keys(EN).filter(k => /[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8).sort((a, b) => b.length - a.length);
