@@ -867,18 +867,44 @@ async function riskLevelsAll(k) { // level per comune for period k, all risk typ
   RK.lv[k] = RK.geo.map(f => { const c = cellOf(r, f.lat, f.lon); if (c < 0) return null;
     const m = g => on.reduce((t, z) => t + w[z] * dec(g, grids[g].d[c + SC3.indexOf(z)]), 0) / tw, elev = stat.d[c + 1] * 16, t0 = dec('c', cl.d[c]) - 0.0055 * elev;
     const sus = SUSC[f.istat] ?? SUSC[f.name + '|' + f.prov] ?? 1;
-    return Object.assign(riskLevels({ hi: heatAt(H, f.lat, f.lon, k, t0 + cof + 4.5 + m('t')), tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), fog: m('f'), stag: m('a'), days }, sus), { qneve: m('q'), gnebbia: m('f'), elev }); });
+    return Object.assign(riskLevels({ hi: heatAt(H, f.lat, f.lon, k, t0 + cof + 4.5 + m('t')), tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), fog: m('f'), stag: m('a'), days }, sus), { qneve: m('q'), gnebbia: fogHours(m('f'), k, f.lat), elev }); });
   return RK.lv[k];
 }
 const CONT = {
   qneve: { n: 'Quota neve', u: ' m', note: 'Quota media alla quale la precipitazione cade come neve nel periodo, ricavata dalle temperature giornaliere previste e dal profilo verticale tipico (m). Il comune è colorato di bianco-azzurro se la sua quota è sopra la quota neve.', stops: [[0, '#3b4cc0'], [400, '#6f91e8'], [800, '#9fc3f6'], [1200, '#d6e7f5'], [1600, '#f2e3c6'], [2000, '#e8b27a'], [2600, '#c8693e']] },
-  gnebbia: { n: 'Giorni di nebbia', u: ' giorni', note: 'Giorni con nebbia o forte inversione termica previsti nel periodo (pianure, conche e valli interne; più frequenti con l\'alta pressione).', stops: [[0, '#f4f6f8'], [0.5, '#dfe4ea'], [1.5, '#b9c3ce'], [3, '#8c99a8'], [5, '#5f6d7e'], [8, '#36414f']] } };
+  gnebbia: { n: 'Nebbia (ore al giorno)', u: ' h/giorno', note: 'Ore di nebbia o di forte inversione termica al giorno, in media sul periodo: quota di giorni nebbiosi per la durata tipica di un episodio (più lunga con le notti lunghe). Pianure, conche e valli interne; più frequente con l\'alta pressione.', stops: [[0, '#f4f6f8'], [0.25, '#dfe4ea'], [1, '#b9c3ce'], [2, '#8c99a8'], [4, '#5f6d7e'], [7, '#36414f']] } };
 function contCol(k, v) { const S = CONT[k].stops; if (v <= S[0][0]) return S[0][1]; for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return `rgb(${a.map((c, j) => Math.round(c + f * (b[j] - c))).join(',')})`; } return S[S.length - 1][1]; }
 const LVC = ['#e9f2e6', '#f6dc6e', '#f0953f', '#c9302c'];
 function riskState() { const s0 = Object.assign({ k: 'pioggia', p: 0 }, store.get('risk2', {})); s0.p = Math.min(s0.p, NP() - 1); return s0; }
+// ---------- storm surges: the coastline of each coastal comune coloured by the wave height expected at the coast (next 3 days) ----------
+const MGL = [[1.25, '#f2c94c', 'mare agitato'], [2.5, '#f0953f', 'mare molto agitato'], [4, '#c9302c', 'mare grosso o peggio']];
+async function maregLevels(day) {
+  const C = await beachData(); if (!C) return null; const byKey = {}, fr = C.times.map((t, i) => [t.slice(0, 10), i]), days = [...new Set(fr.map(f => f[0]))];
+  C.comuni.forEach(c => { const idx = fr.filter(([d]) => day === 3 || d === days[day]).map(f => f[1]), h = Math.max(...idx.map(i => c[4][i] || 0)), l = MGL.filter(m => h >= m[0]).length;
+    byKey[c[0] + '|' + c[1]] = { h, l, dir: c[5][idx[idx.map(i => c[4][i]).indexOf(h)]] }; });
+  return { byKey, days };
+}
+async function drawMareg(cv, geo) {
+  const st = RK.st, M = await maregLevels(st.d ?? 3), [base] = await mapImgs('it'); if (!cv.isConnected) return;
+  const b = GM.regions.it, cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1, V = RK.view;
+  cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.fillStyle = '#cfe0ee'; x.fillRect(0, 0, cw, ch); x.save(); x.translate(V.ox, V.oy); x.scale(s0 * V.z, s0 * V.z);
+  x.globalAlpha = 0.35; x.drawImage(base, 0, 0, b.w, b.h); x.globalAlpha = 1;
+  const px = 1 / (s0 * V.z), cnt = [0, 0, 0, 0];
+  if (M) { x.lineJoin = 'round'; for (const lv of [1, 2, 3]) { x.lineWidth = (4 + lv) * px * 1.6; x.strokeStyle = MGL[lv - 1][1];   // thick strokes first: the land fill below hides the inland half
+    geo.forEach(f => { const m = M.byKey[f.name + '|' + f.prov]; if (m && m.l === lv) { x.stroke(f.path); cnt[lv]++; } }); } }
+  x.fillStyle = '#f3f1ea'; x.strokeStyle = '#f3f1ea'; x.lineWidth = 1.2 * px; geo.forEach(f => { x.fill(f.path); const m = M && M.byKey[f.name + '|' + f.prov]; if (!m || !m.l) x.stroke(f.path); });   // close the hairline gaps between inland comuni
+  if (V.z > 2.2) { x.lineWidth = 0.6 * px; x.strokeStyle = 'rgba(120,120,110,.35)'; geo.forEach(f => x.stroke(f.path)); }
+  x.lineWidth = 1.1 * px; x.strokeStyle = '#4a5568'; RK.reg.forEach(f => x.stroke(f.path));
+  if (RK.tip) { x.lineWidth = 2.2 * px; x.strokeStyle = '#111'; x.stroke(RK.tip.path); }
+  x.restore();
+  const el = $('#rkCount'); if (el) el.innerHTML = M ? [3, 2, 1].map(i => `<span><span class="sq" style="background:${MGL[i - 1][1]}"></span>${MGL[i - 1][2]}: <b>${cnt[i]}</b> comuni</span>`).join('') : '<span>Dati del mare non disponibili al momento.</span>';
+  RK.mg = M;
+}
 async function drawRisk() {
   const cv = $('#rkCv'); if (!cv) return; const geo = await riskGeo(); if (!cv.isConnected) return;
   if (!geo) { cv.replaceWith(Object.assign(document.createElement('p'), { className: 'note', textContent: 'Confini comunali in preparazione: la mappa sarà disponibile a breve.' })); return; }
+  if (RK.st.k === 'mareg') return drawMareg(cv, geo);
   const st = RK.st, L = await riskLevelsAll(st.p), [base] = await mapImgs('it'); if (!cv.isConnected) return;
   const b = GM.regions.it, cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1, V = RK.view;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -895,18 +921,18 @@ async function drawRisk() {
 function riskPage() {
   const st = RK.st = riskState();
   return back() + `<div class="card"><h2>Rischi per comune</h2><p class="sub">Livello di rischio previsto in ogni comune · media pesata degli scenari</p>
-    <div class="chips">${RISKS.map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}${Object.entries(CONT).map(([k, c]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${c.n}</button>`).join('')}</div>
+    <div class="chips">${RISKS.map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}${Object.entries(CONT).map(([k, c]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${c.n}</button>`).join('')}<button class="chip ${st.k === 'mareg' ? 'on' : ''}" data-rk="mareg">🌊 Mareggiate</button></div>
     <div class="mapbox"><canvas id="rkCv" style="display:block;width:100%;touch-action:none"></canvas><div class="zbtn"><button data-rz="1.7">+</button><button data-rz="0.6">−</button><button data-rz="0">⟲</button></div><div id="rkTip" class="maptip"></div></div>
-    <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="rkPlay" aria-label="Animazione">${RK.timer ? '❚❚' : '▶'}</button>
+    ${st.k === 'mareg' ? `<div class="seg" style="margin-top:10px">${['Oggi', 'Domani', 'Dopodomani', 'Peggiore dei 3 giorni'].map((n, i) => `<button class="${(st.d ?? 3) === i ? 'on' : ''}" data-mgd="${i}">${n}</button>`).join('')}</div>` : `<div class="row" style="margin-top:10px;gap:10px"><button class="play" id="rkPlay" aria-label="Animazione">${RK.timer ? '❚❚' : '▶'}</button>
       <div style="flex:1"><b id="rkLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${st.p}" id="rkRange" aria-label="Periodo">
-      <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? perPart(k) : ''}</span>`).join('')}</div></div></div>
-    ${CONT[st.k] ? '' : `<div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><span class="sq" style="background:${LVC[i]}"></span>${n}</span>`).join('')}</div>`}
+      <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? perPart(k) : ''}</span>`).join('')}</div></div></div>`}
+    ${CONT[st.k] || st.k === 'mareg' ? '' : `<div class="legend" style="margin-top:8px">${LVN.map((n, i) => `<span><span class="sq" style="background:${LVC[i]}"></span>${n}</span>`).join('')}</div>`}
     <div class="legend" id="rkCount" style="margin-top:4px"></div>
-    <p class="note">${RISK_NOTE[st.k] || CONT[st.k].note}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>`;
+    <p class="note">${RISK_NOTE[st.k] || (CONT[st.k] || {}).note || ''}</p><p class="note" style="font-size:10.5px">Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).</p></div>`;
 }
-const RISK_NOTE = { calore: 'Caldo afoso: indice di calore (temperatura percepita con l\'umidità, formula NOAA). Prossimi 16 giorni da temperatura e umidità previste, poi stima dalle massime attese. Attenzione da 27 °C, forte disagio da 32 °C, pericolo da 41 °C.', freddo: 'Freddo intenso: minime molto sotto la media o gelate forti.', neve: 'Neve: centimetri di neve fresca attesi a settimana alla quota del comune.', pioggia: 'Piogge abbondanti: precipitazioni molto sopra la media del periodo.',
+const RISK_NOTE = { mareg: 'Mareggiate: la linea di costa di ogni comune è colorata in base all\'altezza d\'onda prevista sotto costa (moto ondoso del modello marino, ridotto da golfi e ripari secondo l\'esposizione), solo per oggi e i due giorni successivi. Giallo da 1,25 m, arancione da 2,5 m, rosso da 4 m. Non sostituisce gli avvisi ufficiali.', calore: 'Caldo afoso: indice di calore (temperatura percepita con l\'umidità, formula NOAA). Prossimi 16 giorni da temperatura e umidità previste, poi stima dalle massime attese. Attenzione da 27 °C, forte disagio da 32 °C, pericolo da 41 °C.', freddo: 'Freddo intenso: minime molto sotto la media o gelate forti.', neve: 'Neve: centimetri di neve fresca attesi a settimana alla quota del comune.', pioggia: 'Piogge abbondanti: precipitazioni molto sopra la media del periodo.',
   idro: 'Idrogeologico: piogge sopra la media combinate con la pericolosità per frane e alluvioni del territorio comunale (indicatori ISPRA IdroGEO, CC BY 4.0). Non sostituisce le allerte ufficiali della Protezione Civile.',
-  nebbia: 'Nebbia: quota di giorni con nebbia o forte inversione termica (pianure, conche e valli interne), più alta con l\'alta pressione. Moderato da circa 1 giorno su 7, alto oltre 1 giorno su 2.', smog: 'Ristagno dell\'aria: condizioni favorevoli all\'accumulo degli inquinanti.' };
+  nebbia: 'Nebbia: ore di nebbia o forte inversione termica al giorno, in media sul periodo (pianure, conche e valli interne), più alte con l\'alta pressione. Moderato da circa 1 ora al giorno, alto oltre 4 ore al giorno.', smog: 'Ristagno dell\'aria: condizioni favorevoli all\'accumulo degli inquinanti.' };
 function setupRisk() {
   const cv = $('#rkCv'); if (!cv) return; drawRisk(); for (let p = 0; p < NP(); p++) { grid('n', 'it', p); }
   let st0 = null, moved = false;
@@ -918,7 +944,7 @@ function setupRisk() {
     const i = RK.geo.findIndex(f => x.isPointInPath(f.path, px, py)); if (i < 0) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
     const f = RK.geo[i], L = (await riskLevelsAll(RK.st.p))[i]; RK.tip = f;
     $('#rkTip').innerHTML = `<div class="row" style="justify-content:space-between"><b>${f.name} (${f.prov})</b><button class="x0" data-rktipx>✕</button></div>
-      <div class="rkt">${RISKS.map(([k, n]) => `<span><span class="sq" style="background:${LVC[L[k]]}"></span>${n}: ${LVN[L[k]]}</span>`).join('')}</div><p class="note" style="margin:4px 0 0">Quota neve circa ${Math.round(L.qneve / 50) * 50} m (comune a ${Math.round(L.elev)} m) · nebbia ${fmt(L.gnebbia, 1).replace('+', '')} giorni nel periodo</p>
+      <div class="rkt">${RISKS.map(([k, n]) => `<span><span class="sq" style="background:${LVC[L[k]]}"></span>${n}: ${LVN[L[k]]}</span>`).join('')}</div><p class="note" style="margin:4px 0 0">Quota neve circa ${Math.round(L.qneve / 50) * 50} m (comune a ${Math.round(L.elev)} m) · nebbia in media ${fmt(L.gnebbia, 1).replace('+', '')} ore al giorno</p>
       <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-openplace='${JSON.stringify({ name: f.name, prov: f.prov, lat: +f.lat.toFixed(4), lon: +f.lon.toFixed(4), elev: null }).replace(/'/g, '&#39;')}'>Apri grafici</button></div>`;
     $('#rkTip').style.display = 'block'; drawRisk(); });
 }
@@ -1475,6 +1501,11 @@ function mjoDiagram() {
   return `<div class="chart" style="max-width:420px;margin:8px auto 0">${s}</svg></div><div class="legend"><span><i style="border-color:#1b2f4e"></i>ultimi 40 giorni</span><span><i style="border-color:#d4572f"></i>proiezione media 20 giorni</span><span><i style="border-color:#e08a3c;opacity:.5"></i>possibili percorsi (spread)</span></div>
     <p class="note">Oggi fase <b>${M.phase}</b>, ampiezza ${String(M.amp).replace('.', ',')}${M.amp < 1 ? ' (onda debole, dentro il cerchio)' : ''}. Il percorso gira in senso antiorario: l'onda si sposta verso est. Dato osservato NOAA ROMI; la proiezione è statistica (propagazione e smorzamento tipici dell'onda).</p>`;
 }
+// fog as average hours per day in the period: share of foggy days × typical duration of a fog episode (longer when nights are long)
+function fogDur(lat, k) { const mid = new Date(D.d0 + 'T12:00:00'); mid.setDate(mid.getDate() + Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2));
+  const doy = Math.round((mid - new Date(mid.getFullYear(), 0, 0)) / 864e5), dec = 23.44 * Math.sin(2 * Math.PI * (284 + doy) / 365) * Math.PI / 180, la = lat * Math.PI / 180;
+  const night = 24 - 2 * Math.acos(Math.max(-1, Math.min(1, -Math.tan(la) * Math.tan(dec)))) * 12 / Math.PI; return Math.max(3, Math.min(10, 0.5 * night + 1)); }
+const fogHours = (fDays, k, lat = 42) => Math.min(1, fDays / Math.max(1, D.edges[k + 1] - D.edges[k])) * fogDur(lat, k);
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -1802,6 +1833,7 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().repla
 function loadImg(src) { return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; }); }
 async function grid(k, r, p) {
   const key = p === 'x' ? `${k}_${r}` : `${k}_${r}_${p}`; if (GC[key]) return GC[key];
+  if (k === 'm') return GC[key] = Promise.all([grid('t', r, p), grid('n', r, p)]).then(([a, b]) => { const d = new Uint8ClampedArray(a.d.length); for (let i = 0; i < d.length; i++) d[i] = (a.d[i] + b.d[i] + 1) >> 1; return { w: a.w, h: a.h, d }; });
   const px = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; };
   const scen = p !== 'x' && 'tnpszjfqa'.includes(k) && k.length === 1;
@@ -1935,18 +1967,19 @@ async function suggest(input) {
 }
 
 // ================= interactive map =================
-const MAPK0 = { t: 'T massima', n: 'T minima', p: 'Precipitazioni', s: 'Neve', q: 'Quota neve', f: 'Nebbia', a: 'Ristagno aria', z: 'Pressione', j: 'Getto', u: 'Incertezza' };
+const MAPK0 = { z: 'Pressione', m: 'Temp a 2m · anomalia', p: 'Precipitazioni', s: 'Neve', q: 'Quota neve', f: 'Nebbia', a: 'Ristagno aria', j: 'Getto', u: 'Incertezza' };
 const isMVk = k => k === 'v' || k === 'w';
 const mvReady = () => !!(MVD && MVD.pts && GM.scales.v);
 const MAPKS = () => Object.assign({}, MAPK0, mvReady() ? { v: '♛ MV temperatura', w: '♛ MV pioggia' } : {});
 const MV = { st: null, imgs: {}, field: null, view: { z: 1, ox: 0, oy: 0 }, timer: null, tip: null };
-function mapState() { const s0 = Object.assign({ k: 't', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); if (!MAPKS()[s0.k]) s0.k = 't'; s0.p = Math.min(s0.p, NP() - 1); if ((s0.m === 'C' || s0.m === 'D') && !CDok()) s0.m = 'W'; return s0; }
+function mapState() { const s0 = Object.assign({ k: 'z', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); if (s0.k === 't' || s0.k === 'n') s0.k = 'm'; if (!MAPKS()[s0.k]) s0.k = 'z'; s0.p = Math.min(s0.p, NP() - 1); if ((s0.m === 'C' || s0.m === 'D') && !CDok()) s0.m = 'W'; return s0; }
 function colorOf(sc, v) { const L = sc.lev; if (v < L[0]) return sc.col[0]; for (let i = 1; i < L.length; i++) if (v < L[i]) return sc.col[i - 1]; return sc.col[sc.col.length - 1]; }
 const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 function mapWeights(st) { if (SC3.includes(st.m)) { const o = { A: 0, B: 0, C: 0, D: 0 }; o[st.m] = 1; return o; } return pPer(st.p); }
 function valueAt(st, g, c) {
   if (isMVk(st.k)) return dec(st.k === 'v' ? 't' : 'p', g.d[c]);
   const w = mapWeights(st);
+  if (st.k === 'f') return fogHours(SC3.reduce((t, z, j) => t + w[z] * dec('f', g.d[c + j]), 0), st.p);
   if (st.k === 'u') { const v = SC3.map((z, j) => dec('t', g.d[c + j])), m = SC3.reduce((t, z, j) => t + w[z] * v[j], 0);
     return Math.sqrt(SC3.reduce((t, z, j) => t + w[z] * (v[j] - m) ** 2, 0) + ((GM.slead || [])[st.p] || 1) ** 2); }
   return SC3.reduce((t, z, j) => t + w[z] * dec(st.k, g.d[c + j]), 0);
@@ -2014,10 +2047,10 @@ async function mapTap(cv, mx, my) {
   await ensureComuni();
   const com = st.r === 'it' || regionOf(lat, lon) === 'it' ? nearestComune(lat, lon) : null;
   const place = com || { name: `${lat.toFixed(2).replace('.', ',')}°N ${lon.toFixed(2).replace('.', ',')}°E`, lat: +lat.toFixed(3), lon: +lon.toFixed(3), elev: stat.d[c + 1] * 16 };
-  const u = { t: '°C', n: '°C', p: '%', s: ' cm', z: ' m', j: ' m/s', u: ' °C', v: '°C', w: '%' }[st.k], d = st.k === 's' || st.k === 'p' || st.k === 'z' || st.k === 'w' ? 0 : 1;
+  const u = { t: '°C', n: '°C', m: '°C', p: '%', s: ' cm', z: ' m', j: ' m/s', u: ' °C', v: '°C', w: '%', h: '°C', k: '°C', d: '%' }[st.k], d = st.k === 's' || st.k === 'p' || st.k === 'z' || st.k === 'w' ? 0 : 1;
   const w = valueAt(st, g, c), vs = {}; SC3.forEach(z => vs[z] = valueAt(Object.assign({}, st, { m: z }), g, c));
   const F = v => st.k === 's' ? Math.round(v) + ' cm' : st.k === 'u' ? '±' + v.toFixed(1).replace('.', ',') + ' °C' : st.k === 'q' ? (v < 50 ? 'fino in pianura' : 'da ' + Math.round(v / 50) * 50 + ' m') :
-    st.k === 'f' ? v.toFixed(1).replace('.', ',') + ' giorni' : st.k === 'a' ? (v < 0.35 ? 'basso' : v < 0.6 ? 'moderato' : 'alto') + ` (${Math.round(v * 100)}%)` : fmt(v, d) + u;
+    st.k === 'f' ? v.toFixed(1).replace('.', ',') + ' ore al giorno' : st.k === 'a' ? (v < 0.35 ? 'basso' : v < 0.6 ? 'moderato' : 'alto') + ` (${Math.round(v * 100)}%)` : fmt(v, d) + u;
   MV.tip = place;
   $('#mapTip').innerHTML = `<div class="row" style="justify-content:space-between"><b>${placeLabel(place)}</b><button class="x0" data-close-tip>✕</button></div>
     <div class="note">${com ? 'quota ' + com.elev + ' m · ' : ''}cella di 5 km${st.r === 'eu' ? ' (15 km in vista Europa)' : ''} a ${stat.d[c + 1] * 16} m</div>
@@ -2253,6 +2286,7 @@ document.addEventListener('click', e => {
   const rk = T.closest('[data-rk]'); if (rk && (CONT[rk.dataset.rk] || CONT[RK.st.k])) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k] || CONT[RK.st.k].note; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
+  const mgd = T.closest('[data-mgd]'); if (mgd) { const st = riskState(); st.d = +mgd.dataset.mgd; store.set('risk2', st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const isp = T.closest('[data-indspan]'); if (isp) { store.set('indSpan', +isp.dataset.indspan); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
   const prb = T.closest('[data-prof]'); if (prb) { const P = myProf(), k = prb.dataset.prof; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
@@ -2365,6 +2399,8 @@ Promise.all([
   fetch('data/mv.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
 ]).then(([d, gm, cfg, prev, mvd]) => {
   D = d; GM = gm; CFG = Object.assign(CFG, cfg); PREV = prev; MVD = mvd;
+  if (GM && GM.enc && GM.scales) { GM.enc.m = GM.enc.t; GM.scales.f = { lev: [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8], col: ['#eef0f3', '#dde2e7', '#c9d0d8', '#b4bdc8', '#9ba7b5', '#8291a1', '#6b7b8d', '#556476', '#3a4757'], label: 'Nebbia: ore al giorno in media nel periodo (nebbia o forte inversione termica)', land: true };
+    GM.scales.m = Object.assign({}, GM.scales.t, { label: 'Temperatura a 2 m: scostamento della media giornaliera (tra massima e minima) dalla media 1991–2020 (°C) · bianco = entro ±0,25 °C' }); }   // virtual layer: mean of max and min
   $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' });
   render(); document.documentElement.lang = LANG; trNode(document.body); hideSplash();
   if (!store.get('lang', null)) langSheet(true); else if (!store.get('tutorialDone', 0)) setTimeout(() => tutorial(0), 600); else maybeInstall();
