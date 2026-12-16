@@ -1,0 +1,21 @@
+name: Climatologia T2m mondo (una tantum)
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: c3s-nam
+jobs:
+  nam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy cdsapi cfgrib eccodes xarray
+      - env:
+          CDSAPI_KEY: ${{ secrets.CDS_API_KEY }}
+        run: python tools/t2m_clim.py
+      - run: |
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add pipeline/static/t2m_clim.npz && git commit -m "Climatologia T2m (ERA5 1991-2020)" || echo "nessuna modifica"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done
