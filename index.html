@@ -2646,22 +2646,28 @@ async function adsObs() {
   try { const o = await fetch(OBS_URL + '?t=' + Math.floor(Date.now() / 3e5), { cache: 'no-store' }).then(r => r.json()); o.at = Date.now(); return ADS.obs = o; } catch (e) { return ADS.obs = { s: [], at: Date.now() }; }
 }
 async function adsModel(r) {
-  const key = 'adsMod_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
+  const key = 'adsMod2_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
   const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' ? 0.5 : 2, lat1 = r === 'it' ? 36 : 34, lat2 = r === 'it' ? 47.5 : 71, lon1 = r === 'it' ? 6 : -14, lon2 = r === 'it' ? 19 : 42;
-  const land = (la, lo, rad) => { for (let a = -rad; a <= rad; a += rad / 2) for (let o = -rad; o <= rad; o += rad / 2) { const c = cellOf(r, la + a, lo + o); if (c >= 0 && stat.d[c * 4] > 127) return true; } return false; };
+  const land = (la, lo, rad) => { for (let a = -rad; a <= rad; a += rad / 2) for (let o = -rad; o <= rad; o += rad / 2) { const c = cellOf(r, la + a, lo + o); if (c >= 0 && stat.d[c] > 127) return true; } return false; };
   const pts = [], ny = Math.round((lat2 - lat1) / st) + 1, nx = Math.round((lon2 - lon1) / st) + 1;
   for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const la = lat1 + i * st, lo = lon1 + j * st; if (land(la, lo, st * 0.7)) pts.push([i, j, la, lo]); }
   const T = new Float32Array(nx * ny).fill(NaN), G = new Float32Array(nx * ny).fill(NaN); let time = null;
-  for (let i = 0; i < pts.length; i += 120) { const ch = pts.slice(i, i + 120);
-    try { let o = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(p => p[2]).join(',')}&longitude=${ch.map(p => p[3]).join(',')}&current=temperature_2m,wind_gusts_10m&wind_speed_unit=kmh&timezone=UTC`).then(x => x.json()); if (!Array.isArray(o)) o = [o];
-      o.forEach((q, k) => { if (q.current && q.current.temperature_2m != null) { const n = ch[k][0] * nx + ch[k][1]; T[n] = q.current.temperature_2m + 0.0065 * (q.elevation || 0); G[n] = q.current.wind_gusts_10m; time = q.current.time; } }); } catch (e) {} }
+  const chunk = async ch => { for (let a = 0; a < 3; a++) { try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(p => p[2]).join(',')}&longitude=${ch.map(p => p[3]).join(',')}&current=temperature_2m,wind_gusts_10m&wind_speed_unit=kmh&timezone=UTC`); if (!r.ok) throw r.status; let o = await r.json(); if (!Array.isArray(o)) o = [o];
+      o.forEach((q, k) => { if (q.current && q.current.temperature_2m != null) { const n = ch[k][0] * nx + ch[k][1]; T[n] = q.current.temperature_2m + 0.0065 * (q.elevation || 0); G[n] = q.current.wind_gusts_10m; time = q.current.time; } }); return; } catch (e) { await new Promise(ok => setTimeout(ok, 800 * (a + 1))); } } };
+  const CH = []; for (let i = 0; i < pts.length; i += 50) CH.push(pts.slice(i, i + 50));
+  for (let i = 0; i < CH.length; i += 3) await Promise.all(CH.slice(i, i + 3).map(chunk));
+  // fill the grid nodes still missing (failed requests, coasts) from the nearest available nodes
+  let miss = 0; const T0 = T.slice(), G0 = G.slice();
+  for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const n = i * nx + j; if (!isNaN(T0[n])) continue; let s1 = 0, s2 = 0, w = 0;
+    for (let a = -3; a <= 3; a++) for (let b2 = -3; b2 <= 3; b2++) { const ii = i + a, jj = j + b2; if (ii < 0 || jj < 0 || ii >= ny || jj >= nx) continue; const q = ii * nx + jj; if (isNaN(T0[q])) continue; const ww = 1 / (a * a + b2 * b2); s1 += ww * T0[q]; s2 += ww * (isNaN(G0[q]) ? 0 : G0[q]); w += ww; }
+    if (w) { T[n] = s1 / w; G[n] = s2 / w; } if (pts.some(p => p[0] === i && p[1] === j)) miss++; }
   const m = { at: Date.now(), time, lat1, lon1, st, nx, ny, T: Array.from(T, v => isNaN(v) ? null : Math.round(v * 10) / 10), G: Array.from(G, v => isNaN(v) ? null : Math.round(v)) };
-  if (time) store.set(key, m); return ADS.mod[r] = m;
+  if (time && miss < pts.length * 0.1) store.set(key, m); return ADS.mod[r] = m;
 }
 function adsBil(m, A, la, lo) {
   const y = (la - m.lat1) / m.st, x = (lo - m.lon1) / m.st, i = Math.floor(y), j = Math.floor(x), fy = y - i, fx = x - j; let s = 0, w = 0;
   [[i, j, (1 - fy) * (1 - fx)], [i + 1, j, fy * (1 - fx)], [i, j + 1, (1 - fy) * fx], [i + 1, j + 1, fy * fx]].forEach(([a, b, ww]) => { if (a < 0 || b < 0 || a >= m.ny || b >= m.nx) return; const v = A[a * m.nx + b]; if (v == null) return; s += v * ww; w += ww; });
-  return w > 0.05 ? s / w : null;
+  return w > 0.01 ? s / w : null;
 }
 // residual of the stations against the model, spread over ~40 km
 function adsResid(m, obs, elevAt) {
@@ -2707,7 +2713,7 @@ async function fillAds() {
   if (ADS.k === 'r') { if (ADS.r !== 'it') { ADS.r = 'it'; document.querySelectorAll('[data-adr]').forEach(e => e.classList.toggle('on', e.dataset.adr === 'it')); } return fillRadar(); }
   const cv = $('#adsCv'); if (!cv) return; const r = ADS.r, b = GM.regions[r];
   const [[base, lines], stat, obs, m] = await Promise.all([mapImgs(r), grid('static', r, 'x'), adsObs(), adsModel(r)]); if (!cv.isConnected) return;
-  const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c * 4 + 1] * 16 : 0; };
+  const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c + 1] * 16 : 0; };
   const res = ADS.k === 't' && m.time ? adsResid(m, obs, elevAt) : () => 0;
   ADS.val = (la, lo, el) => { if (!m.time) return null; if (ADS.k === 'g') return adsBil(m, m.G, la, lo); const t0 = adsBil(m, m.T, la, lo); return t0 == null ? null : t0 - 0.0065 * (el != null ? el : elevAt(la, lo)) + res(la, lo); };
   const cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1;
