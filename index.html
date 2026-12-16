@@ -103,6 +103,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .zbtn{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 .zbtn button{width:32px;height:32px;border-radius:8px;border:0;background:rgba(255,255,255,.92);font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:pointer}
 .maptip{position:absolute;left:8px;right:8px;bottom:8px;display:none;background:rgba(255,255,255,.97);border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:13px}
+.mshare{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1b2f4e;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.mshare:disabled{opacity:.5}.glzb .mshare{position:static;width:34px;height:34px;background:rgba(10,22,38,.6);color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:none}
 .maptip .x0{border:0;background:none;font-size:16px;cursor:pointer}
 .tipv{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}.tipv b{font-size:20px}
 .tipab{display:flex;gap:14px;font-size:12.5px;font-weight:600}
@@ -922,7 +923,7 @@ function riskPage() {
   const st = RK.st = riskState();
   return back() + `<div class="card"><h2>Rischi per comune</h2><p class="sub">Livello di rischio previsto in ogni comune · media pesata degli scenari</p>
     <div class="chips">${RISKS.map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}${Object.entries(CONT).map(([k, c]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${c.n}</button>`).join('')}<button class="chip ${st.k === 'mareg' ? 'on' : ''}" data-rk="mareg">🌊 Mareggiate</button></div>
-    <div class="mapbox"><canvas id="rkCv" style="display:block;width:100%;touch-action:none"></canvas><div class="zbtn"><button data-rz="1.7">+</button><button data-rz="0.6">−</button><button data-rz="0">⟲</button></div><div id="rkTip" class="maptip"></div></div>
+    <div class="mapbox"><canvas id="rkCv" style="display:block;width:100%;touch-action:none"></canvas><div class="zbtn"><button data-rz="1.7">+</button><button data-rz="0.6">−</button><button data-rz="0">⟲</button></div>${mshareBtn('rischi')}<div id="rkTip" class="maptip"></div></div>
     ${st.k === 'mareg' ? `<div class="seg" style="margin-top:10px">${['Oggi', 'Domani', 'Dopodomani', 'Peggiore dei 3 giorni'].map((n, i) => `<button class="${(st.d ?? 3) === i ? 'on' : ''}" data-mgd="${i}">${n}</button>`).join('')}</div>` : `<div class="row" style="margin-top:10px;gap:10px"><button class="play" id="rkPlay" aria-label="Animazione">${RK.timer ? '❚❚' : '▶'}</button>
       <div style="flex:1"><b id="rkLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${st.p}" id="rkRange" aria-label="Periodo">
       <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? perPart(k) : ''}</span>`).join('')}</div></div></div>`}
@@ -989,7 +990,7 @@ function seaPage() {
   if (st.l === 'beach') return `<div class="card">${chipsHtml}${beachPage()}</div>`;
   return `<div class="card">${chipsHtml}
     <div class="row" style="margin:8px 0"><div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-sr="${k}">${n}</button>`).join('')}</div></div>
-    <div class="mapbox"><canvas id="seaCv" style="display:block;width:100%"></canvas><div id="seaTip" class="maptip"></div></div>
+    <div class="mapbox"><canvas id="seaCv" style="display:block;width:100%"></canvas>${mshareBtn('mare')}<div id="seaTip" class="maptip"></div></div>
     ${L.n > 1 ? `<div class="row" style="margin-top:10px;gap:10px"><button class="play" id="seaPlay" aria-label="Animazione">${SEA.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="seaLab">${lab(st.i)}</b><input type="range" min="0" max="${L.n - 1}" value="${st.i}" id="seaRange" aria-label="Giorno"><div class="plabels">${L.labels.map((t, i) => `<span>${i % 4 === 0 ? frameLab(t.slice(0, 10), true) : ''}</span>`).join('')}</div></div></div>` : `<p class="note" style="margin-top:8px">Dato del ${lab(0)}</p>`}
     <div style="height:10px;border-radius:5px;background:${grad};margin-top:10px"></div><div class="gscale"><span>${S[0][0]}${SEAL[st.l][1]}</span><span>${S[Math.floor(S.length / 2)][0]}${SEAL[st.l][1]}</span><span>${S[S.length - 1][0]}${SEAL[st.l][1]}</span></div>
     <p class="note">${SEAL[st.l][3]}. Tocca il mare per leggere il valore.</p><p class="note" style="font-size:10.5px">${(d.credits || []).join(' · ')}</p></div>
@@ -1066,7 +1067,7 @@ function beachPage() {
   const dayDir = (c, d) => { let best = -1, dir = null; B.times.forEach((t, k) => { if (t.startsWith(d) && c[4][k] != null && c[4][k] > best) { best = c[4][k]; dir = c[5][k]; } }); return dir; };
   const cell = (h, dir) => `<td><span class="wv" style="background:${h == null ? '#eee' : seaCol('wave', h)};color:${h != null && h >= 2 ? '#fff' : '#12202f'}">${h == null ? '—' : fmt(h, 1).replace('+', '') + ' m'}</span>${dir != null ? `<i class="wd" style="transform:rotate(${dir + 180}deg)">↑</i>` : ''}</td>`;
   return `<label class="famsel"><span class="note">Provincia</span><select id="beachProv">${provs.map(p => `<option value="${p}" ${p === st.prov ? 'selected' : ''}>${PROVN[p] || p}</option>`).join('')}</select></label>
-    <div class="mapbox" style="margin-top:10px"><canvas id="beachCv" style="display:block;width:100%"></canvas><div id="beachTip" class="maptip"></div></div>
+    <div class="mapbox" style="margin-top:10px"><canvas id="beachCv" style="display:block;width:100%"></canvas>${mshareBtn('mare')}<div id="beachTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="beachPlay" aria-label="Animazione">${BEACH.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="beachLab">${frameLab(B.times[st.i])}</b><input type="range" min="0" max="${B.times.length - 1}" value="${st.i}" id="beachRange" aria-label="Ora"><div class="plabels">${days.map(d => `<span>${frameLab(d, true)}</span>`).join('')}</div></div></div>
     <div style="height:10px;border-radius:5px;background:linear-gradient(90deg,${SEAL.wave[2].map(([v, c], i) => `${c} ${i / (SEAL.wave[2].length - 1) * 100}%`).join(',')});margin-top:10px"></div><div class="gscale"><span>0 m</span><span>calmo → mosso → agitato</span><span>8 m</span></div>
     <div style="overflow-x:auto;margin-top:12px"><table class="tbl beach"><tr><th>Comune</th>${days.map((d, k) => `<th>${k === 0 ? 'Oggi' : k === 1 ? 'Domani' : frameLab(d, true)}</th>`).join('')}</tr>
@@ -1151,7 +1152,7 @@ function premPage() {
   st.i = Math.min(st.i, src.times.length - 1);
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}${exb}
     ${src.ex ? `<p class="note" style="margin:8px 0 0">Esempio: caso reale del ${new Date(src.ex.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}, ricostruito con le previsioni di allora.</p>` : ''}
-    <div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%"></canvas><div id="pmTip" class="maptip"></div></div>
+    <div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%"></canvas>${mshareBtn('prem')}<div id="pmTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="pmPlay" aria-label="Animazione">${PM.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="pmLab">${pmLab(src.times[st.i])}</b><input type="range" min="0" max="${src.times.length - 1}" value="${st.i}" id="pmRange" aria-label="Ora"><div class="plabels">${src.times.map((t, i) => `<span>${i % 8 === 0 ? frameLab(t.slice(0, 10), true) : ''}</span>`).join('')}</div></div></div>
     <div id="pmLeg" style="margin-top:8px"></div><p class="note">${PMAPS[st.m][1]}</p><div id="pmTbl"></div>
     <p class="note" style="font-size:10.5px">${PM.d ? PM.d.credits : ''} · griglia ridotta di 0,3° (circa 30 km), in arrivo la piena risoluzione di 2 km.</p></div>`;
@@ -1327,7 +1328,7 @@ async function setupGlobe() {
 function globeCard() {
   return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare · due dita o +/− per ingrandire</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
     <div style="position:relative"><canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
-    <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button></div><span id="glZ" class="glzl"></span></div>
+    <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button>${mshareBtn('globe')}</div><span id="glZ" class="glzl"></span></div>
     <div class="chips glchips">${[['t', '🌡 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
     <label class="glw"><input type="checkbox" data-glw ${GL.layers.w ? 'checked' : ''}> <div>🌍 Anomalie di temperatura anche sugli altri continenti <span>(prossimi 7 giorni)</span></div></label>
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
@@ -2070,7 +2071,7 @@ function mapPage() {
     ${isMVk(st.k) ? '<span class="crown">♛ Premium · scenario unico</span>' : 'hkd'.includes(st.k) ? '<span class="note" style="margin:0">' + (st.k === 'd' ? 'ECMWF SEAS5' : 'media dei modelli Copernicus') + '</span>' : `<div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(CDok() ? [['C', 'C'], ['D', 'D']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div>`}</div>
     <div class="mapbox"><canvas id="mapCv" aria-label="Mappa interattiva"></canvas>
       <div class="badge">${badgeHtml(w, st.k)}</div>
-      <div class="zbtn"><button data-zoom="1.6">+</button><button data-zoom="0.625">−</button><button data-zoom="0">⟲</button></div>
+      <div class="zbtn"><button data-zoom="1.6">+</button><button data-zoom="0.625">−</button><button data-zoom="0">⟲</button></div>${mshareBtn('meteo', 'top:34px')}
       <div id="mapTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="play" aria-label="Animazione">${MV.timer ? '❚❚' : '▶'}</button>
       <div style="flex:1"><b id="perLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${Math.min(st.p, NP() - 1)}" id="perRange" aria-label="Periodo">
@@ -2168,7 +2169,7 @@ const INFO = {
 function infoFor(t) { for (const k of Object.keys(INFO)) if (t.startsWith(k)) return (LANG === 'en' && INFO_EN[k]) || INFO[k]; return null; }
 function decorate(root) {
   root.querySelectorAll('.card > h2, .card .row > h2').forEach(h => {
-    if (h.dataset.dec) return; h.dataset.dec = 1; const card = h.closest('.card'), t = h.textContent, inf = infoFor(t), hasSvg = !!card.querySelector('svg');
+    if (h.dataset.dec) return; h.dataset.dec = 1; const card = h.closest('.card'), t = h.textContent, inf = infoFor(t), hasSvg = [...card.querySelectorAll('svg')].some(v => !v.closest('.mshare'));
     if (!inf && !hasSvg) return; const box = document.createElement('span'); box.className = 'hbtn';
     if (inf) box.innerHTML += `<button class="ib" data-info="${encodeURIComponent(t)}" aria-label="Informazioni">i</button>`;
     if (hasSvg) box.innerHTML += `<button class="ib" data-fs="1" aria-label="Ingrandisci a tutto schermo">⤢</button><button class="ib" data-share="1" aria-label="Condividi il grafico">⤴</button>`;
@@ -2205,6 +2206,104 @@ async function shareCard(card) {
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), file = new File([blob], 'season-weatherz.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title, text: `${title} · ${CFG.name}` }); } catch (e) {} }
   else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'season-weatherz.png'; a.click(); }
+}
+
+// ================= share a map as a 1080x1350 picture =================
+const SHARE_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+const mshareBtn = (k, st) => `<button class="mshare" data-mapshare="${k}" aria-label="Condividi la mappa" title="Condividi la mappa"${st ? ` style="${st}"` : ''}>${SHARE_ICO}</button>`;
+function mapShareInfo(kind) {
+  if (kind === 'globe') { const L = GL.layers, sw = [];
+    if (L.j) sw.push(['rgb(255,240,120)', 'getto oltre 200 km/h'], ['rgb(255,255,255)', 'getto oltre 140 km/h']); if (L.v) sw.push(['rgb(125,45,175)', 'vortice polare (30 km)']);
+    const leg = []; if (L.t) leg.push({ type: 'grad', stops: [-3, -1.5, 0, 1.5, 3].map((v, i) => [i / 4, divColor(v, 3)]), labels: ['più freddo', 'nella media', 'più caldo'] }); if (sw.length) leg.push({ type: 'sw', items: sw });
+    return { cv: $('#globeCv'), dark: true, title: "L'atmosfera adesso", sub: [L.t && 'anomalie di temperatura MV', L.j && 'corrente a getto', L.v && 'vortice polare'].filter(Boolean).join(' · ') || 'globo', leg, cap: 'Temperatura della settimana rispetto alla media 1991–2020 (MV Model) · venti a 10 km di quota' }; }
+  if (kind === 'meteo') { const st = MV.st, sc = GM.scales[st.k] || {};
+    const scen = isMVk(st.k) ? 'MV Model' : 'hkd'.includes(st.k) ? (st.k === 'd' ? 'ECMWF SEAS5' : 'media dei modelli Copernicus') : st.m === 'W' ? 'media pesata degli scenari' : 'scenario ' + st.m;
+    return { cv: $('#mapCv'), title: MAPKS()[st.k] || 'Mappa', sub: `${perName(st.p)} · ${st.r === 'it' ? 'Italia' : 'Europa'} · ${scen}`, cap: sc.label }; }
+  if (kind === 'rischi') { const st = RK.st, n = (RISKS.find(([k]) => k === st.k) || [])[1] || (CONT[st.k] || {}).n || 'Mareggiate';
+    return { cv: $('#rkCv'), title: n, sub: (st.k === 'mareg' ? ['Oggi', 'Domani', 'Dopodomani', 'Peggiore dei 3 giorni'][st.d ?? 3] : perName(st.p)) + ' · rischi per comune' }; }
+  if (kind === 'mare') { const st = SEA.st;
+    if (st && st.l === 'beach' && BEACH.d) { const b = BEACH.st; return { cv: $('#beachCv'), title: 'Spiagge · altezza delle onde', sub: `${frameLab(BEACH.d.times[b.i])} · provincia di ${PROVN[b.prov] || b.prov}` }; }
+    const L = SEA.d.layers[st.l]; return { cv: $('#seaCv'), title: SEAL[st.l][0], sub: `${frameLab(L.labels[st.i])} · ${st.r === 'it' ? 'Italia' : 'Europa'}`, cap: SEAL[st.l][3] }; }
+  if (kind === 'prem') { const st = PM.st, src = premSrc(); if (!src) return null;
+    return { cv: $('#pmCv'), title: PMAPS[st.m][0], sub: pmLab(src.times[st.i]) + (src.ex ? ' · esempio reale' : ' · mappe premium') }; }
+  return null;
+}
+// legend blocks read from what is on screen: colour bars, gradients and swatches
+function domLegend(card) {
+  const out = [], sw = new Map();
+  card.querySelectorAll('.lg, [style*="linear-gradient"], .legend').forEach(el => {
+    if (el.closest('table, .maptip, .chips')) return;
+    if (el.classList.contains('lg')) { const lab = el.nextElementSibling; out.push({ type: 'bar', cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: lab && lab.classList.contains('lgl') ? [...lab.children].map(s => s.textContent) : [] }); return; }
+    if (el.classList.contains('legend')) { [...el.children].forEach(s => { const q = s.querySelector('.sq'); if (s.querySelector('[style*="linear-gradient"]')) return; const t = s.textContent.trim(); if (!t) return; const c = q ? getComputedStyle(q).backgroundColor : '-' + t; sw.set(c, t); }); return; }
+    const bg = el.style.background || el.style.backgroundImage, stops = [...bg.matchAll(/(rgba?\([^)]*\)|#[0-9a-f]{3,8})\s+([\d.]+)%/gi)].map(m => [+m[2] / 100, m[1]]); if (stops.length < 2) return;
+    const gs = el.nextElementSibling && el.nextElementSibling.classList.contains('gscale') ? el.nextElementSibling : el.parentElement.querySelector('.gscale');
+    out.push({ type: 'grad', stops, labels: gs ? [...gs.children].map(s => s.textContent.trim()) : [] });
+  });
+  if (sw.size) out.push({ type: 'sw', items: [...sw].map(([c, t]) => [c[0] === '-' ? null : c, t]) });
+  return out;
+}
+function cvWrap(x, txt, X, Y, w, lh, max, draw = true) {
+  const words = String(txt || '').split(' '), lines = []; let l = '';
+  for (const wd of words) { const t = l ? l + ' ' + wd : wd; if (x.measureText(t).width > w && l) { lines.push(l); l = wd; } else l = t; } if (l) lines.push(l);
+  if (lines.length > max) { lines.length = max; let s = lines[max - 1]; while (s && x.measureText(s + '…').width > w) s = s.slice(0, -1); lines[max - 1] = s + '…'; }
+  if (draw) lines.forEach((s, i) => x.fillText(s, X, Y + i * lh)); return lines.length * lh;
+}
+function cvLegend(x, blocks, X, Y, w, F, draw) {
+  let y = Y; const ink = '#1c2430', mute = '#677284';
+  for (const b of blocks) {
+    if (b.type === 'bar' || b.type === 'grad') {
+      if (draw) { x.save(); x.beginPath(); x.roundRect(X, y, w, 26, 8); x.clip();
+        if (b.type === 'bar') b.cols.forEach((c, i) => { x.fillStyle = c; x.fillRect(X + i * w / b.cols.length, y, w / b.cols.length + 1, 26); });
+        else { const g = x.createLinearGradient(X, 0, X + w, 0); b.stops.forEach(([o, c]) => g.addColorStop(Math.max(0, Math.min(1, o)), c)); x.fillStyle = g; x.fillRect(X, y, w, 26); }
+        x.restore(); x.strokeStyle = 'rgba(0,0,0,.08)'; x.lineWidth = 1; x.beginPath(); x.roundRect(X + .5, y + .5, w - 1, 25, 8); x.stroke(); }
+      y += 26;
+      if (b.labels.length) { y += 30; if (draw) { x.font = F(500, 23); x.fillStyle = mute; const n = b.labels.length;
+        b.labels.forEach((t, i) => { x.textAlign = n === 1 ? 'left' : i === 0 ? 'left' : i === n - 1 ? 'right' : 'center'; x.fillText(t, n === 1 ? X : X + w * i / (n - 1), y); }); x.textAlign = 'left'; } }
+      y += 18;
+    } else if (b.type === 'sw') {
+      x.font = F(500, 24); let cx = X; y += 4;
+      for (const [c, t] of b.items) { const iw = (c ? 34 : 0) + x.measureText(t).width + 28; if (cx > X && cx + iw > X + w) { cx = X; y += 38; }
+        if (draw) { if (c) { x.fillStyle = c; x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.fill(); x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 1; x.stroke(); } x.fillStyle = c ? ink : mute; x.fillText(t, cx + (c ? 34 : 0), y + 20); }
+        cx += iw; }
+      y += 24 + 18;
+    }
+  }
+  return y - Y;
+}
+async function shareMap(kind, btn) {
+  const I = mapShareInfo(kind); if (!I || !I.cv || !I.cv.width) return; if (btn) btn.disabled = true;
+  try {
+    const W = 1080, H = 1350, M = 56, cw = W - 2 * M, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const F = (w, s) => `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`, leg = I.leg || domLegend(I.cv.closest('.card') || document.body);
+    x.fillStyle = '#f5f6f8'; x.fillRect(0, 0, W, H);
+    // header
+    x.fillStyle = '#1b2f4e'; x.fillRect(0, 0, W, 156);
+    const ico = await loadImg('icons/icon-192.png').catch(() => null);
+    if (ico) { x.save(); x.beginPath(); x.roundRect(M, 30, 96, 96, 22); x.clip(); x.drawImage(ico, M, 30, 96, 96); x.restore(); }
+    const tx = ico ? M + 120 : M; x.fillStyle = '#fff'; x.font = F(700, 50); x.fillText(CFG.name, tx, 82); x.fillStyle = '#c8d6e6'; x.font = F(400, 26); x.fillText('Developed by ' + CFG.author, tx, 120);
+    // title and period
+    let y = 156 + 64; x.fillStyle = '#1c2430'; x.font = F(700, 46); y += cvWrap(x, I.title, M, y, cw, 54, 2);
+    x.fillStyle = '#4a5568'; x.font = F(500, 29); y += cvWrap(x, I.sub, M, y - 8, cw, 38, 2) - 2;
+    // legend and footer first, so the map gets all the space left
+    x.font = F(400, 22); const capH = I.cap ? cvWrap(x, I.cap, M, 0, cw, 30, 2, false) + 16 : 0, legH = cvLegend(x, leg, M, 0, cw, F, false) + capH, footH = 96;
+    const top = y + 4, bot = H - footH - legH - 26, ar = I.cv.width / I.cv.height; let mw = cw - 24, mh = mw / ar; if (mh > bot - top) { mh = bot - top; mw = mh * ar; }
+    const pw = Math.min(cw, mw + 24), ph = mh + 24, px = (W - pw) / 2, py = top + Math.max(0, (bot - top - mh) / 2) - 12;
+    x.save(); x.shadowColor = 'rgba(20,30,50,.14)'; x.shadowBlur = 18; x.shadowOffsetY = 4; x.beginPath(); x.roundRect(px, py, pw, ph, 22);
+    if (I.dark) { const g = x.createRadialGradient(W / 2, py + ph * 0.3, 10, W / 2, py + ph / 2, ph * 0.75); g.addColorStop(0, '#1c3a63'); g.addColorStop(1, '#0a1626'); x.fillStyle = g; } else x.fillStyle = '#fff';
+    x.fill(); x.restore();
+    x.save(); x.beginPath(); x.roundRect(px + (pw - mw) / 2, py + 12, mw, mh, 14); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(I.cv, px + (pw - mw) / 2, py + 12, mw, mh); x.restore();
+    // legend
+    let ly = py + ph + 26; ly += cvLegend(x, leg, M, ly, cw, F, true);
+    if (I.cap) { x.font = F(400, 22); x.fillStyle = '#677284'; cvWrap(x, I.cap, M, ly + 20, cw, 30, 2); }
+    // footer
+    x.fillStyle = '#1b2f4e'; x.fillRect(0, H - footH + 20, W, 6); x.font = F(500, 23); x.fillStyle = '#4a5568';
+    const now = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }), upd = D && D.updated ? new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : '';
+    x.fillText(`${now}${upd ? ' · dati aggiornati il ' + upd : ''}`, M, H - 26); x.textAlign = 'right'; x.font = F(400, 21); x.fillStyle = '#677284'; x.fillText(CFG.url.replace(/^https?:\/\//, '').replace(/index\.html$/, '').replace(/\/$/, ''), W - M, H - 26); x.textAlign = 'left';
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), name = `season-weatherz-${kind}-${new Date().toISOString().slice(0, 10)}.png`, file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: I.title, text: `${I.title} · ${CFG.name} ${CFG.url}` }); } catch (e) {} }
+    else { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  } catch (e) { console.warn('shareMap', e); }
+  finally { if (btn) btn.disabled = false; }
 }
 
 // ================= install prompt =================
@@ -2318,6 +2417,7 @@ document.addEventListener('click', e => {
   const pk = T.closest('[data-pick]'); if (pk) { setPlace(J(pk)); render(); return; }
   const uf = T.closest('[data-unfav]'); if (uf) { const f = favs(); f.splice(+uf.dataset.unfav, 1); store.set('favs', f); store.set('cmp', [0, 1]); render(); return; }
   const inf = T.closest('[data-info]'); if (inf) { const t = decodeURIComponent(inf.dataset.info); openSheet(`<h3>${t}</h3><p>${infoFor(t)}</p>`); return; }
+  const msh = T.closest('[data-mapshare]'); if (msh) { shareMap(msh.dataset.mapshare, msh); return; }
   const sh = T.closest('[data-share]'); if (sh) { shareCard(sh.closest('.card')); return; }
   const fsb = T.closest('[data-fs]'); if (fsb) { openFull(fsb.closest('.card')); return; }
   if (T.closest('[data-fsx]')) { history.back(); return; }
