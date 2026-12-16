@@ -505,7 +505,7 @@ Object.assign(EN, {
  "Freddo e caldo anomalo": "Unusual cold and heat",
  "Föhn nord-ovest": "North-west föhn",
  "Garbino": "Garbino (south-west föhn)",
- "Geopotenziale a 850 hPa: scostamento dalla media 1991–2020 (m) · A = alta, B = bassa · grigio = rilievi oltre 1.500 m": "850 hPa geopotential: departure from the 1991–2020 mean (m) · H = high, L = low · grey = terrain above 1,500 m",
+ "Geopotenziale a 850 hPa: scostamento dalla media 1991–2020 (m) · A = alta, B = bassa · grigio = rilievi oltre 1.500 m": "850 hPa geopotential: departure from the 1991–2020 mean (m) · A = high, B = low · grey = terrain above 1500 m",
  "Giorni nei prossimi 45 giorni": "Days in the next 45 days",
  "Gli inverni analoghi compaiono quando l'archivio storico 1995–2025 è completo (si scarica un po' a ogni aggiornamento).": "Analogue winters will appear once the 1995–2025 historical archive is complete (a little is downloaded at each update).",
  "Gli spaghetti compaiono con i prossimi aggiornamenti, appena il modello avrà le medie climatiche dei punti di riferimento.": "The spaghetti plot will appear with the next updates, as soon as the model has the climate means of the reference points.",
@@ -675,7 +675,7 @@ Object.assign(EN, {
  "affidabilità medio-alta": "medium-high reliability",
  "affidabilità molto bassa": "very low reliability",
  "alta": "high",
- "alto:": "high:",
+ "alto:": "very high:",
  "bassa": "low",
  "medio": "medium",
  "debole": "weak",
@@ -1243,7 +1243,20 @@ Object.assign(EN, {
  "T a 500 hPa": "T at 500 hPa",
  "Mar Tirreno": "Tyrrhenian Sea",
  "Mar Ionio": "Ionian Sea",
- "Mar Adriatico": "Adriatic Sea"
+ "Mar Adriatico": "Adriatic Sea",
+ "Giorni con nebbia o forte inversione nel periodo": "Days with fog or strong inversion in the period",
+ "Incertezza della temperatura massima (°C, deviazione standard tra gli scenari pesati) · più scuro = meno affidabile": "Maximum temperature uncertainty (°C, standard deviation between weighted scenarios) · darker = less reliable",
+ "MV Model · precipitazioni: scostamento dalla media (%)": "MV Model · precipitation: departure from average (%)",
+ "MV Model · temperatura media: scostamento dalla media (°C)": "MV Model · mean temperature: departure from average (°C)",
+ "Neve fresca cumulata nel periodo (cm)": "Accumulated fresh snow in the period (cm)",
+ "Precipitazioni: scostamento dalla media 1991–2020 (%) · marrone = più secco, verde = più piovoso": "Precipitation: departure from the 1991–2020 mean (%) · brown = drier, green = wetter",
+ "Quota neve media durante le precipitazioni (m) · viola = neve fino a quote basse": "Mean snow level during precipitation (m) · purple = snow down to low levels",
+ "Rischio di ristagno dell'aria (accumulo di inquinanti): verde basso, marrone alto": "Air stagnation risk (pollutant build-up): green low, brown high",
+ "Temperatura massima: scostamento dalla media 1991–2020 (°C, media del periodo) · bianco = entro ±0,25 °C": "Maximum temperature: departure from the 1991–2020 mean (°C, period mean) · white = within ±0.25 °C",
+ "Temperatura minima: scostamento dalla media 1991–2020 (°C, media del periodo) · bianco = entro ±0,25 °C": "Minimum temperature: departure from the 1991–2020 mean (°C, period mean) · white = within ±0.25 °C",
+ "Vento zonale a 250 hPa: scostamento dalla media 1991–2020 (m/s) · viola = getto più forte da ovest, arancio = più debole · frecce = vento anomalo": "250 hPa zonal wind: departure from the 1991–2020 mean (m/s) · purple = stronger westerly jet, orange = weaker · arrows = anomalous wind",
+ " ore al giorno": " hours per day",
+ "alto": "high"
 });
 // dynamic texts (numbers, names): [regex, replacement]
 const ENW = s => EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)] ? (EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)].toLowerCase()) : s;
@@ -1299,6 +1312,12 @@ EN_RX.push(
  [/cella di 5 km(.*) a ([\d.,]+) m$/, '5-km cell$1 at $2 m'],
 );
 EN_RX.push([/^(Surplus|Deficit) di (.+)$/, (m, a, b) => (a === 'Surplus' ? 'Surplus' : 'Deficit') + ' of ' + b]);
+EN_RX.push(
+ [/^(.+): (basso|moderato|elevato|alto)$/, (m, a, b) => ENW(a) + ': ' + ({ basso: 'low', moderato: 'moderate', elevato: 'high', alto: 'very high' })[b]],
+ [/(^|\s)(basso|moderato|elevato|alto) \((\d+%)\)/, (m, a, b, c) => a + ({ basso: 'low', moderato: 'moderate', elevato: 'high', alto: 'very high' })[b] + ' (' + c + ')'],
+ [/(^|\s)da ([\d.,]+) m$/, '$1from $2 m'],
+ [/^da ([NSEW]{1,3})$/, 'from $1'],
+);
 // ---- end EN extension ----
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHR = Object.keys(EN).filter(k => /[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8).sort((a, b) => b.length - a.length);
