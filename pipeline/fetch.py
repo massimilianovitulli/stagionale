@@ -50,11 +50,15 @@ ENS = 'https://ensemble-api.open-meteo.com/v1/ensemble'
 def anomalies(pts):
     v = 'temperature_2m_anomaly,precipitation_anomaly,pressure_msl_anomaly'
     return dict(weekly=om_points(SEAS, pts, {'weekly': v}, weight=1.0), monthly=om_points(SEAS, pts, {'monthly': v}, weight=1.0))
-def soil(pts):
-    """SEAS5 monthly soil moisture (7–28 cm): anomaly and mean, for the drought / wet-soil maps. Optional: never stops the run."""
-    for v in ('soil_moisture_7_to_28cm_anomaly,soil_moisture_7_to_28cm_mean', 'soil_moisture_7_to_28cm_anomaly'):
-        try: return om_points(SEAS, pts, {'monthly': v}, weight=1.0)
-        except Exception as e: print('umidità del suolo non disponibile con', v, str(e)[:120])
+def extra(pts):
+    """SEAS5 monthly soil moisture (7–28 cm) and cloud cover, EC46 weekly cloud cover: one light call per point (coarse subset of the grid).
+    Optional: never stops the run."""
+    tries = [{'monthly': 'soil_moisture_7_to_28cm_anomaly,soil_moisture_7_to_28cm_mean,cloud_cover_anomaly', 'weekly': 'cloud_cover_anomaly'},
+             {'monthly': 'soil_moisture_7_to_28cm_anomaly,cloud_cover_anomaly', 'weekly': 'cloud_cover_anomaly'},
+             {'monthly': 'soil_moisture_7_to_28cm_anomaly'}]
+    for q in tries:
+        try: return om_points(SEAS, pts, q, weight=1.0)
+        except Exception as e: print('suolo/nuvole non disponibili con', q, str(e)[:120])
     return None
 def _w(nvar, members, days): return max(1.0, nvar * members / 10 * days / 14)
 def members_ec46(pts):

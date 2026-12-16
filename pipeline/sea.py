@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 GRID = os.path.join(ROOT, 'grid'); OUT = os.path.join(ROOT, 'data', 'sea.json')
 MARINE = 'https://marine-api.open-meteo.com/v1/marine'
 ERDDAP = 'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.csv'
-LAY = {'sst': (0.0, 32.0), 'ssta': (-5.0, 5.0), 'wave': (0.0, 9.0), 'wper': (0.0, 16.0)}
+LAY = {'sst': (0.0, 32.0), 'ssta': (-5.0, 5.0), 'wave': (0.0, 9.0), 'wper': (0.0, 16.0), 'wind': (0.0, 100.0)}
 def log(*a): print('[sea]', *a, flush=True)
 
 def sea_points():
@@ -142,16 +142,33 @@ def run(today):
         out['credits'].append('Onde e temperatura del mare: Open-Meteo Marine API (ECMWF WAM, Météo-France MFWAM, DWD EWAM; CC BY 4.0)')
         log('mare ok', times[0], '…', times[-1])
     except Exception as e: log('onde non disponibili:', str(e)[:200])
+    # ---- wind at 10 m over the Italian seas (every 0.5°), for the coastal close-ups: mean speed and direction per 6-hour frame
+    try:
+        wp = [p for p in sea_points() if 6.5 <= p[0] <= 19.5 and 36.5 <= p[1] <= 45.5]
+        res = F.om_points('https://api.open-meteo.com/v1/forecast', wp, {'hourly': 'wind_speed_10m,wind_direction_10m,wind_gusts_10m', 'forecast_days': 3, 'timezone': 'Europe/Rome'}, weight=1.0)
+        times = res[0]['hourly']['time'][:72:6]; n = len(times); W = np.full((len(wp), n), np.nan); Wd = np.full((len(wp), n), np.nan); G = np.full((len(wp), n), np.nan)
+        for i, r in enumerate(res):
+            hr = r.get('hourly', {})
+            W[i] = frames(hr, 'wind_speed_10m', 'max')[:n]; Wd[i] = frames(hr, 'wind_direction_10m', 'mid')[:n]; G[i] = frames(hr, 'wind_gusts_10m', 'max')[:n]
+        xs, ys = [p[0] for p in wp], [p[1] for p in wp]
+        for k in range(n): save(field(xs, ys, W[:, k]), 'wind', k)
+        out['layers']['wind'] = {'n': n, 'labels': times, 'lo': LAY['wind'][0], 'hi': LAY['wind'][1]}
+        out['warrows'] = [[p[0], p[1], [None if not np.isfinite(Wd[i, k]) else int(Wd[i, k]) for k in range(n)], [None if not np.isfinite(W[i, k]) else int(W[i, k]) for k in range(n)],
+                           [None if not np.isfinite(G[i, k]) else int(G[i, k]) for k in range(n)]] for i, p in enumerate(wp)]
+        out['credits'].append('Vento: Open-Meteo (modelli ICON, ECMWF; CC BY 4.0)')
+        log('vento sul mare:', len(wp), 'punti')
+    except Exception as e: log('vento non disponibile:', str(e)[:200])
     # ---- beaches: wave height at the coast of every coastal comune, with the shelter of gulfs and headlands
     try:
         cp = coast_points()
-        res = F.om_points(MARINE, [(c[2], c[3]) for c in cp], {'hourly': 'wave_height,wave_direction,wave_period', 'forecast_days': 3, 'timezone': 'Europe/Rome', 'cell_selection': 'sea'}, weight=1.0)
+        res = F.om_points(MARINE, [(c[2], c[3]) for c in cp], {'hourly': 'wave_height,wave_direction,wave_period,sea_level_height_msl', 'forecast_days': 3, 'timezone': 'Europe/Rome', 'cell_selection': 'sea'}, weight=1.0)
         times = res[0]['hourly']['time'][:72:6]; rows = []
         for c, r in zip(cp, res):
             hr = r.get('hourly', {}); h, d, pp = frames(hr, 'wave_height', 'max'), frames(hr, 'wave_direction', 'mid'), frames(hr, 'wave_period', 'max')
             hs = [None if not np.isfinite(h[k]) else round(h[k] * (shelter(c[4], d[k]) if np.isfinite(d[k]) else 1.0), 1) for k in range(len(times))]
             rows.append([c[0], c[1], c[2], c[3], hs, [None if not np.isfinite(x) else int(x) for x in d[:len(times)]], [None if not np.isfinite(x) else round(x) for x in pp[:len(times)]],
-                         [None if not np.isfinite(x) else round(x, 1) for x in h[:len(times)]]])
+                         [None if not np.isfinite(x) else round(x, 1) for x in h[:len(times)]],
+                         [None if x is None else int(round(x * 100)) for x in (hr.get('sea_level_height_msl') or [])[:72]]])   # sea level (tide + surge), cm, hourly
         json.dump({'updated': today.isoformat(), 'times': times, 'comuni': rows}, open(os.path.join(ROOT, 'data', 'coast.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
         log('spiagge ok:', len(rows), 'comuni costieri')
     except Exception as e: log('spiagge non disponibili:', str(e)[:200])

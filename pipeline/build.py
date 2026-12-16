@@ -46,8 +46,12 @@ def main():
     log('data di riferimento', today)
     # ---------- download ----------
     an = F.cached(f'anom_{today}.json', lambda: F.anomalies(DENSE))
-    try: soil = F.cached(f'soil_{today}.json', lambda: F.soil(DENSE))
-    except Exception as e: soil = None; log('suolo non scaricato:', e)
+    # light extra fields (soil moisture, cloud cover) on a coarse subset: Italy every 0.5°, Europe every 1.5°
+    XPTS = [p for p in DENSE if (6 <= p[0] <= 19 and 36 <= p[1] <= 47.5 and abs(p[0] * 2 - round(p[0] * 2)) < 1e-6 and abs(p[1] * 2 - round(p[1] * 2)) < 1e-6)
+            or (not (6 <= p[0] <= 19 and 36 <= p[1] <= 47.5) and abs(p[0] / 1.5 - round(p[0] / 1.5)) < 1e-6 and abs(p[1] / 1.5 - round(p[1] / 1.5)) < 1e-6)]
+    try: soil = F.cached(f'extra_{today}.json', lambda: F.extra(XPTS))
+    except Exception as e: soil = None; log('suolo e nuvole non scaricati:', e)
+    log('punti per suolo e nuvole:', len(XPTS))
     m46 = F.cached(f'ec46_{today}.json', lambda: F.members_ec46(CLUS))
     cpc = F.cached(f'cpc_{today}.json', F.cpc)
     try: cpc['vortex'] = F.cached(f'vortex_{today}.json', F.vortex)
@@ -268,7 +272,7 @@ def main():
         import traceback; traceback.print_exc(); log('MV Model non aggiornato:', e)
     try:
         import layers
-        meta['scales'].update(layers.run(iv, DENSE, soil, OUT_GRID)); meta['enc'] = C.ENC
+        meta['scales'].update(layers.run(iv, XPTS, soil, OUT_GRID)); meta['enc'] = C.ENC
     except Exception as e:
         import traceback; traceback.print_exc(); log('livelli extra non calcolati:', e)
     json.dump(meta, open(os.path.join(OUT_GRID, 'meta.json'), 'w'), ensure_ascii=False)
