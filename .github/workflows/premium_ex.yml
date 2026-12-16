@@ -1,0 +1,22 @@
+name: Esempi delle mappe premium (una tantum)
+on:
+  schedule:
+    - cron: '7 9 18 12 *'      # venerdì 18 dicembre, giorno senza aggiornamento completo
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: weekly-update
+jobs:
+  ex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - run: test -f data/premium_ex.json && echo "esempi già presenti" || python tools/premium_examples.py
+      - run: |
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add data/premium_ex.json 2>/dev/null && git commit -m "Esempi delle mappe premium" || echo "nessuna modifica"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done

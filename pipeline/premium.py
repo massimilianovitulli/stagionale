@@ -1,0 +1,87 @@
+"""Premium high-resolution maps for the next 72 hours, every 3 hours (ItaliaMeteo-ARPAE ICON-2I via Open-Meteo; reduced
+grid of 0.3° for now): föhn (north-west), garbino (Emilia–Puglia), Adriatic snow effect, north-west snow, hail risk.
+Writes data/premium.json."""
+import os, json, math, datetime as dt, numpy as np
+import fetch as F
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = os.path.join(ROOT, 'data', 'premium.json')
+FC = 'https://api.open-meteo.com/v1/forecast'
+ICON2I = 'italia_meteo_arpae_icon_2i'
+VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover'
+VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
+BOX = {'nw': (6.6, 10.5, 43.6, 46.6), 'adr': (11.0, 18.7, 39.8, 44.9)}
+STEP = 0.3
+TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
+                 ('Asti', 8.21, 44.9), ('Torino', 7.69, 45.07), ('Savona', 8.48, 44.31), ('Genova', 8.93, 44.41), ('Passo dei Giovi', 8.95, 44.55)],
+         'adr': [('Urbino', 12.64, 43.73), ('Ancona', 13.52, 43.62), ('Perugia', 12.39, 43.11), ('Macerata', 13.45, 43.3), ('Ascoli Piceno', 13.58, 42.85), ('Teramo', 13.7, 42.66), ('L\'Aquila', 13.4, 42.35),
+                 ('Pescara', 14.21, 42.46), ('Chieti', 14.17, 42.35), ('Campobasso', 14.66, 41.56), ('Isernia', 14.23, 41.59), ('Foggia', 15.54, 41.46), ('Bari', 16.87, 41.12), ('Potenza', 15.8, 40.64), ('Matera', 16.6, 40.67), ('Lecce', 18.17, 40.35)]}
+def log(*a): print('[premium]', *a, flush=True)
+def grid(box):
+    x0, x1, y0, y1 = box; xs = np.round(np.arange(x0, x1 + 1e-6, STEP), 2); ys = np.round(np.arange(y0, y1 + 1e-6, STEP), 2)
+    return xs, ys, [(float(x), float(y)) for y in ys[::-1] for x in xs]          # row-major from north to south
+def arr(r, k, n=72):
+    a = [np.nan if v is None else v for v in (r.get('hourly', {}).get(k) or [])][:n]
+    return np.array(a + [np.nan] * (n - len(a)), float)
+def f3(a, how='mean'):
+    a = a[:72].reshape(24, 3)
+    with np.errstate(all='ignore'): return np.nanmax(a, 1) if how == 'max' else np.nanmean(a, 1)
+def rh(t, td): return 100 * np.exp(17.625 * td / (243.04 + td)) / np.exp(17.625 * t / (243.04 + t))
+def dirin(d, a, b): return ((d - a) % 360) <= ((b - a) % 360)
+cl = lambda x: np.clip(x, 0, 1)
+def lev(s): return np.where(s >= 0.75, 3, np.where(s >= 0.5, 2, np.where(s >= 0.25, 1, 0)))
+def r1(a): return [None if not np.isfinite(v) else round(float(v), 1) for v in a]
+
+def run(today, start=None, only=None):
+    """start: past date for an example case (historical forecasts); only: keep only these maps"""
+    FCU = 'https://historical-forecast-api.open-meteo.com/v1/forecast' if start else FC
+    TP = ({'start_date': start.isoformat(), 'end_date': (start + dt.timedelta(days=2)).isoformat()} if start else {'forecast_days': 3})
+    out = {'updated': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'step': STEP, 'maps': {}, 'credits': 'ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Season Weatherz'}
+    # pressure differences across the Alps and the Apennines (ICON seamless)
+    P = F.om_points(FCU, [(8.55, 47.38), (9.0, 45.6), (11.25, 43.77), (13.5, 43.6)], {'hourly': 'pressure_msl', **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+    p = [f3(arr(r, 'pressure_msl')) for r in P]; dP_alps = p[0] - p[1]; dP_app = p[2] - p[3]
+    times = P[0]['hourly']['time'][:72:3]; out['times'] = times
+    sst = F.om_points('https://marine-api.open-meteo.com/v1/marine', [(13.8, 43.8), (14.6, 42.8), (15.6, 42.2), (16.6, 41.6), (17.6, 41.0), (13.0, 44.6)], {'hourly': 'sea_surface_temperature', **TP}, weight=1.0)
+    SST = float(np.nanmean([np.nanmean(arr(r, 'sea_surface_temperature')) for r in sst])); out['sst_adriatico'] = round(SST, 1)
+    for reg in ('nw', 'adr'):
+        if only and not any(m in only for m in ({'nw': ('foehn', 'nwsnow'), 'adr': ('garbino', 'ase')}[reg])): continue
+        xs, ys, pts = grid(BOX[reg])
+        res = F.om_points(FCU, pts, {'models': ICON2I, 'hourly': VA, **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+        G = {k: np.array([f3(arr(r, k), 'max' if k in ('wind_gusts_10m', 'precipitation', 'snowfall') else 'mean') for r in res]) for k in VA.split(',')}   # pts x 24
+        # 3-hour totals for precipitation and snowfall
+        G['precipitation'] = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res]); G['snowfall'] = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res])
+        T, Td, D10, Gu, PR, SN, FL, T85, D85, CC = (G[k] for k in VA.split(','))
+        RH = rh(T, Td); box = {'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': STEP}
+        towns = [[n, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))] for n, x, y in TOWNS[reg]]
+        def tlab(i): return {'fl': [None if not np.isfinite(v) else int(round(v / 50) * 50) for v in FL[i]], 'sn': r1(SN[i]), 'pr': r1(PR[i]), 't': r1(T[i])}
+        if reg == 'nw':
+            # föhn: north-westerly downslope wind on the Italian side, gusts, dry and warm air, pressure higher north of the Alps
+            fo = dirin(D10, 290, 40) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((55 - RH) / 35) + 0.3 * cl((dP_alps[None, :] - 2) / 6))
+            fo = fo * (np.array([y for x, y in pts])[:, None] < 46.5)
+            sw = dirin(D85, 180, 260)    # moist south-westerly flow aloft
+            cushion = (T <= 1.5) * dirin(D10, 20, 130)
+            out['maps']['foehn'] = dict(box=box, lev=lev(fo).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
+            out['maps']['nwsnow'] = dict(box=box, snow=np.round(SN, 1).T.tolist(), lev=lev(cl(SN / 4) * 0.6 + 0.4 * (cushion * sw * (PR > 0.2))).T.tolist(),
+                                         fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
+        else:
+            ga = dirin(D10, 200, 280) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((60 - RH) / 35) + 0.3 * cl((dP_app[None, :] - 1) / 5))
+            ga = ga * (np.array([x for x, y in pts])[:, None] > 12.0)
+            out['maps']['garbino'] = dict(box=box, lev=lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
+            dT = SST - T85; ase = (dT >= 13) * dirin(D85, 330, 120)
+            thick = cl(CC / 100) * 0.55 + cl(PR / 4) * 0.45
+            conv = (ase * (dT >= 16) * (PR >= 1.5)).astype(int)
+            out['maps']['ase'] = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(),
+                                      dT=np.round(dT, 1).T.tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
+        log(reg, len(pts), 'punti')
+    # hail risk over Italy (ICON seamless, which provides convective energy)
+    if only and 'hail' not in only:
+        json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':')); return out
+    import heat; sel = heat.points()                                              # 0.75° over Italy
+    res = F.om_points(FCU, sel, {'models': 'icon_seamless', 'hourly': VB, **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+    G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation', 'wind_speed_500hPa') else 'mean') for r in res]) for k in VB.split(',')}
+    shear = np.abs(G['wind_speed_500hPa'] - G['wind_speed_10m']) / 3.6
+    fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
+    hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
+    out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
+    json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+    log('mappe premium scritte:', list(out['maps']), '· mare Adriatico', out['sst_adriatico'], '°C')
+    return out
+if __name__ == '__main__': run(dt.date.today())

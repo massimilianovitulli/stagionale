@@ -20,7 +20,7 @@ def sea_points():
                 if 0 <= i < C.LAND.shape[0] and 0 <= j < C.LAND.shape[1] and not C.LAND[i, j]: pts.append((round(float(x), 2), round(float(y), 2)))
     add(6.5, 19.5, 36.5, 45.5, 0.5)                                  # Italian seas
     add(-6, 37, 30.5, 46, 1.0)                                       # Mediterranean
-    add(-25, 45, 33, 72, 2.5)                                        # rest of Europe
+    add(-25, 45, 33, 72, 5.0)                                        # rest of Europe (coarse)
     return sorted(set(pts))
 
 def field(xs, ys, v):

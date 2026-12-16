@@ -16,8 +16,8 @@ def heat_index(t, rh):
     return np.where(t < 26.7, t, (hi - 32) * 5 / 9)
 def points():
     pts = []
-    for x in np.arange(6.5, 19.01, 0.5):
-        for y in np.arange(36.5, 47.01, 0.5):
+    for x in np.arange(6.5, 19.01, 0.75):
+        for y in np.arange(36.5, 47.01, 0.75):
             i, j = C.cell(y, x)
             if C.LAND[max(0, i - 2):i + 3, max(0, j - 2):j + 3].mean() > 0.3: pts.append((round(float(x), 2), round(float(y), 2)))
     return pts

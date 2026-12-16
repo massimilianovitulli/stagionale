@@ -214,10 +214,13 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
         if name == 'GEM' and not norms_done: log('GEM rimandato: prima si completano le medie climatiche'); continue
         for mid_ in ids:
             try:
-                qp = list(pts) + ([tuple(c) for c in CLUS] if extra else [])
+                # GEM only on Italy and on the spaghetti points, to stay within the free API limits
+                sel = [i for i, p in enumerate(pts) if not extra or (6 <= p[0] <= 19.5 and 36 <= p[1] <= 47.5)]
+                qp = [pts[i] for i in sel] + ([tuple(c) for c in CLUS] if extra else [])
                 res = F.om_points(F.ENS, qp, {'models': mid_, 'daily': 'temperature_2m_mean,precipitation_sum', 'forecast_days': days}, weight=F._w(2, nmem, days))
-                g = from_members(res[:len(pts)], pts, iv, nm); mods[name] = {'t': g['t'], 'p': pct(g['pmm'], pts, iv, nm)}
-                if extra: gem_cl = res[len(pts):]
+                full = [res[sel.index(i)] if i in sel else {'daily': {'time': []}} for i in range(len(pts))]
+                g = from_members(full, pts, iv, nm); mods[name] = {'t': g['t'], 'p': pct(g['pmm'], pts, iv, nm)}
+                if extra: gem_cl = res[len(sel):]
                 log(name, 'ok (' + mid_ + ')'); break
             except Exception as e: log(name, mid_, 'non disponibile:', str(e)[:160])
     for name in ('GEFS', 'UKMO', 'GEM'):   # no model climate of their own here: remove their offset from EC46 in the first week (point by point)

@@ -187,7 +187,7 @@ def indices(today, D0, NDAY, cpc, prev):
     out.append(from_gefs('NAO', 'nao_obs', 'nao_fc', 3, dict(n='NAO – Oscillazione Nord Atlantica', u='dev. std', lim=3, ab=True, pos='Atlantico attivo, Italia mite', neg='blocchi, freddo e perturbazioni verso il Mediterraneo', w='peso 18% · verso −0,6')))
     out.append(from_gefs('AO', 'ao_obs', 'ao_fc', 4, dict(n='AO – Oscillazione Artica', u='dev. std', lim=4, ab=True, pos='freddo chiuso al polo', neg='aria artica verso le medie latitudini', w='insieme al vortice: peso 14% · verso −0,6')))
     blend(out[0], 'NAO'); blend(out[1], 'AO')
-    out.append(from_gefs('PNA', 'pna_obs', 'pna_fc', 3, dict(n='PNA – Pacifico-Nord America', u='dev. std', lim=3, ab=True, pos='dorsale sulle Montagne Rocciose: getto più ondulato verso l\'Europa', neg='flusso pacifico più zonale', w='peso 4% · effetto indiretto')))
+    # PNA removed: its centres of action are over the Pacific, outside the model grid used for the projections
     # monthly CPC teleconnections: EA and Scandinavia
     tele = cpc.get('tele')
     if tele:
@@ -250,7 +250,8 @@ def indices(today, D0, NDAY, cpc, prev):
         rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
         if rows: onival = float(rows[-1][3])
     for n, p in old.items():
-        if n.startswith('NAO') or n.startswith('AO') or n.startswith('PNA') or any(x['n'] == n for x in out): continue
+        if n.startswith('PNA'): continue
+        if n.startswith('NAO') or n.startswith('AO') or any(x['n'] == n for x in out): continue
         o = dict(p); o['A'] = carry(p['A'], sh, NDAY); o['B'] = carry(p['B'], sh, NDAY); o['auto'] = False
         if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
         if n.startswith('El Niño') and cpc.get('nino_wk'):
