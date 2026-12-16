@@ -20,7 +20,7 @@ jobs:
         continue-on-error: true
         env:
           CDSAPI_KEY: ${{ secrets.CDS_API_KEY }}
-        run: python tools/c3s.py 2>&1 | tee /tmp/c3s.log
+        run: free -m; python -u tools/c3s.py 2>&1 | tee /tmp/c3s.log
       - name: Pubblica
         if: always()
         run: |

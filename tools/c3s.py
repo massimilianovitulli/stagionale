@@ -54,6 +54,7 @@ def main():
                 try: det = e.response.text[:400]
                 except Exception: pass
                 log(centre, 'sistema', sysno, 'non disponibile:', str(e)[:300], det); continue
+            log(centre, 'sistema', sysno, 'scaricato:', round(os.path.getsize(tgt) / 1e6, 1), 'MB')
             try:
                 import cfgrib
                 arrs = {}
@@ -66,12 +67,14 @@ def main():
                 ii = [int(np.abs(lat - py).argmin()) for px, py in pts]; jj = [int(np.abs(lon - px).argmin()) for px, py in pts]
                 def take(A):
                     lead = 'forecastMonth' if 'forecastMonth' in A.dims else 'step'              # cfgrib names the lead month 'step' for monthly means
-                    if 'time' in A.dims:                                                      # lagged starts (UKMO): every start date adds members
-                        A = A.stack(mem=('time', 'number')) if A.sizes['time'] > 1 else A.isel(time=0)
-                    mem = 'mem' if 'mem' in A.dims else 'number'
-                    if mem not in A.dims: A = A.expand_dims(number=[0]); mem = 'number'
-                    a = A.transpose(mem, lead, 'latitude', 'longitude').values                # members x months x lat x lon
-                    return np.stack([a[:, :, i, j] for i, j in zip(ii, jj)], 0)                      # pts x members x months
+                    if 'number' not in A.dims: A = A.expand_dims(number=[0])
+                    slices = [A.isel(time=t) for t in range(A.sizes['time'])] if 'time' in A.dims else [A]   # lagged starts (UKMO): each start adds members
+                    out = []
+                    for S_ in slices:                                                          # one start date at a time: light on memory
+                        a = S_.transpose('number', lead, 'latitude', 'longitude').values       # members x months x lat x lon
+                        a = np.stack([a[:, :, i, j] for i, j in zip(ii, jj)], 0)                # pts x members x months
+                        keep = ~np.isnan(a).all(axis=(0, 2)); out.append(a[:, keep])
+                    return np.concatenate(out, 1)
                 t = take(T).astype(np.float32); p = (take(P) * 86400 * 1000).astype(np.float32)     # K ; mm/day
                 store[f'{centre}_t'] = t; store[f'{centre}_p'] = p
                 meta['centres'][centre] = {'system': sysno, 'members': int(t.shape[1]), 'months': int(t.shape[2])}
