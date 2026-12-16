@@ -5,5 +5,6 @@
   "feedbackUrl": "https://github.com/massimilianovitulli/stagionale/issues/new",
   "goatcounter": "",
   "supaUrl": "https://jhyifdpjiqzgbaztidhw.supabase.co",
-  "supaAnon": "sb_publishable_uZYhU5CCeA_XgPBOkLxQbg_OITU2L7k"
+  "supaAnon": "sb_publishable_uZYhU5CCeA_XgPBOkLxQbg_OITU2L7k",
+  "vapidPublic": "BIFuDXSkRhBJUiwOpLyCY7VHswN0lfIyiXh2y5fl1Uf5iPbusja7vJFk3uT8U4ENO_gtL9pcClSwBWInSi7Y6MA"
 }
