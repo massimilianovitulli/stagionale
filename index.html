@@ -1360,10 +1360,13 @@ function anaCard() {
 const PAGES = {
   home() {
     const pl = getPlace();
-    return globeCard() + `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
-    <div id="hAlert"></div><div id="hShort"></div>${profCard()}
+    return `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
+    <div id="hAlert"></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Tendenza in breve</h2><button class="chip" data-go="citta">Grafici ›</button></div><div id="hTrend"><p class="note">Caricamento…</p></div></div>
+    <div id="hShort"></div>
+    ${globeCard()}
     <div class="card mvhead"><div class="row" style="justify-content:space-between"><h2>Tendenza MV Model</h2><span class="crown">♛ Premium</span></div><p class="sub">Il nostro modello a scenario unico, settimana per settimana</p>${mvStrip(pl)}<button class="chip" data-go="mv" style="margin-top:8px">Apri MV Model ›</button></div>
+    ${profCard()}
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
   },
   citta() {
