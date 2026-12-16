@@ -158,6 +158,7 @@ main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .shorts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}.shorts button{background:var(--card);border:0;border-radius:12px;padding:10px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,30,50,.06);cursor:pointer}.shorts span{font-size:20px}
 .glzb{position:absolute;right:4px;top:10px;display:flex;flex-direction:column;gap:6px}.glzb button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,22,38,.6);color:#fff;font-size:18px;line-height:1;cursor:pointer}.glzl{position:absolute;left:6px;top:12px;font-size:12px;color:#c8d6e6}
 .glw{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;margin-top:8px;color:#e6eef7}.glw span{color:#9fb3c8;font-size:12px}.glw input{width:18px;height:18px}
+.glchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;overflow:visible;margin-top:6px}.glchips .chip{flex:0 0 auto;padding:6px 10px;font-size:12.5px}
 .globe{background:radial-gradient(circle at 50% 30%,#1c3a63,#0a1626 75%);color:#fff}.globe .chip{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}.globe .chip.on{background:#fff;color:#0a1626}
 .hero.mini{padding:12px 14px;cursor:pointer}.hero.mini .hname{font-size:17px}.todaybox .today .mx{color:var(--red)}.todaybox .today .mn{color:var(--blue)}.todaybox .tdesc{color:var(--mute)}.todaybox .tom{background:#f1f5fa}
 .tl{position:relative;margin-left:6px;border-left:2px solid #dde3ea;padding-left:14px}.tli{position:relative;display:flex;gap:8px;align-items:center;padding:6px 0}.tli>i{position:absolute;left:-21px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}.tlic{width:28px;display:flex;justify-content:center}.tlb{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;color:#fff}.tlsep{font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 2px}
@@ -1182,6 +1183,50 @@ function gPaint(x, A, clip, w, h, R, cx, cy, key) {
     const col = hexOrRgb(divColor(v, 3)), k = (py * ow + px) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = Math.round(255 * 0.8 * Math.min(1, Math.abs(v) / 1.5)); }
   ox.putImageData(img, 0, 0); x.save(); if (clip) x.clip(clip); x.imageSmoothingEnabled = true; x.filter = 'blur(2px)'; x.drawImage(o, 0, 0, ow * sc, oh * sc); x.filter = 'none'; x.restore();
 }
+// ---- equirectangular texture of the globe surface (2048 x 1024), rebuilt only when data, detail or layers change
+function gTexture(LAND) {
+  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d].join();
+  if (GL.tex && GL.tex.key === key) return GL.tex;
+  const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
+  LAND.forEach(r => { c.beginPath(); r.forEach(([lo, la], i) => { const X = (lo + 180) / 360 * W, Y = (90 - la) / 180 * H; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.fill(); });
+  const m = c.getImageData(0, 0, W, H).data, T = new Uint8ClampedArray(W * H * 3);
+  if (GL.layers.w && GL.d && GL.d.tw && !GL.wf) GL.wf = gField(GL.d.tw, -180, 180, -60, 82, 1.5, 6, 11, true);
+  if (GL.layers.t && MVD && MVD.pts && !GL.anom) GL.anom = gField(MVD.pts.map(([lo, la], k) => [lo, la, MVD.t[k][0]]), -30, 45, 30, 72, 0.5, 2.2, 5, false);
+  let zt = 0; if (GL.d && GL.zr == null) { const zs = GL.d.z10.filter(v => v > 0); GL.zr = [Math.min(...zs), Math.max(...zs)]; } if (GL.zr) zt = GL.zr[0] + 0.4 * (GL.zr[1] - GL.zr[0]);
+  const zrow = new Float32Array(W);
+  for (let j = 0; j < H; j++) { const la = 90 - (j + 0.5) / H * 180, vz = GL.layers.v && GL.d && la > 45;
+    if (vz) for (let i = 0; i < W; i += 4) { const z = gZ(-180 + (i + 0.5) / W * 360, Math.min(la, 79.9)); zrow[i] = zrow[i + 1] = zrow[i + 2] = zrow[i + 3] = z == null ? 1e9 : z; }
+    for (let i = 0; i < W; i++) { const k = j * W + i, lo = -180 + (i + 0.5) / W * 360, land = m[k * 4] > 127; let r, g, b;
+      if (land) { r = 201; g = 194; b = 168; const ice = la < -62 || (la > 60 && lo > -75 && lo < -15); if (ice) { r = 236; g = 240; b = 244; }
+        let v = null; if (GL.anom) v = gSample(GL.anom, lo, la); if (v == null && GL.wf) v = gSample(GL.wf, lo, la);
+        if (v != null && Math.abs(v) >= 0.25) { const cc = hexOrRgb(divColor(v, 3)), al = 0.8 * Math.min(1, Math.abs(v) / 1.5); r = r + (cc[0] - r) * al; g = g + (cc[1] - g) * al; b = b + (cc[2] - b) * al; } }
+      else { const dpt = 0.5 + 0.5 * Math.cos(la * Math.PI / 180); r = 22 + 12 * dpt; g = 62 + 40 * dpt; b = 110 + 55 * dpt; }
+      if (vz) { const al = Math.max(0, Math.min(0.55, (zt - zrow[i]) / (zt - GL.zr[0] + 1) * 0.6)) * Math.min(1, (la - 45) / 8); if (al > 0.02) { r += (125 - r) * al; g += (45 - g) * al; b += (175 - b) * al; } }
+      T[k * 3] = r; T[k * 3 + 1] = g; T[k * 3 + 2] = b; } }
+  GL.tex = { key, T, W, H }; GL.geo = null; return GL.tex;
+}
+function gSample(A, lo, la) { const lo1 = A.lo0 + (A.NX - 1) * A.st, la1 = A.la0 + (A.NY - 1) * A.st; if (lo < A.lo0 || lo > lo1 || la < A.la0 || la > la1) return null;
+  const fi = (lo - A.lo0) / A.st, fj = (la - A.la0) / A.st, i0 = Math.min(A.NX - 2, fi | 0), j0 = Math.min(A.NY - 2, fj | 0), tx = fi - i0, ty = fj - j0, g = (i, j) => A.F[j * A.NX + i];
+  const a = g(i0, j0), b = g(i0 + 1, j0), c = g(i0, j0 + 1), d = g(i0 + 1, j0 + 1); if (a !== a || b !== b || c !== c || d !== d) return null; return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty; }
+// ---- per-pixel geometry depends only on size, zoom and tilt: turning the globe just shifts the longitude
+function gSurface(x, tex, w, h, R, cx, cy) {
+  const q = Math.min(2, window.devicePixelRatio || 1), ow = Math.round(w * q), oh = Math.round(h * q), gk = [ow, oh, R, GL.lat0].join();
+  if (!GL.geo || GL.geo.k !== gk) { const n = ow * oh, LA = new Float32Array(n), DL = new Float32Array(n), SH = new Float32Array(n).fill(-1), EG = new Float32Array(n), p0 = GL.lat0 * Math.PI / 180, sp0 = Math.sin(p0), cp0 = Math.cos(p0);
+    for (let py = 0; py < oh; py++) for (let px = 0; px < ow; px++) { const X = ((px + 0.5) / q - cx) / R, Y = (cy - (py + 0.5) / q) / R, rho = Math.hypot(X, Y); if (rho >= 1) continue; const k = py * ow + px;
+      const c = Math.asin(rho), sn = Math.sin(c), cc = Math.cos(c); LA[k] = rho ? Math.asin(cc * sp0 + Y * sn * cp0 / rho) * 180 / Math.PI : GL.lat0; DL[k] = rho ? Math.atan2(X * sn, rho * cc * cp0 - Y * sn * sp0) * 180 / Math.PI : 0;
+      const lx = X + 0.35, ly = Y - 0.4; SH[k] = Math.min(1.15, 0.62 + 0.38 * cc + 0.18 * Math.max(0, 1 - Math.hypot(lx, ly) * 1.3)); EG[k] = Math.min(1, (1 - rho) * R * q / 1.2); }   // light, antialiased edge
+    if (!GL.surf || GL.surf.width !== ow || GL.surf.height !== oh) { GL.surf = document.createElement('canvas'); GL.surf.width = ow; GL.surf.height = oh; }
+    GL.geo = { k: gk, LA, DL, SH, EG, img: GL.surf.getContext('2d').createImageData(ow, oh) }; }
+  const { LA, DL, SH, EG, img } = GL.geo, D = img.data, T = tex.T, W = tex.W, H = tex.H, l0 = GL.lon0;
+  for (let k = 0, n = ow * oh; k < n; k++) { const sh = SH[k]; if (sh < 0) { D[k * 4 + 3] = 0; continue; }
+    let lo = DL[k] + l0 + 180; lo -= Math.floor(lo / 360) * 360; const fx = lo / 360 * W - 0.5, fy = (90 - LA[k]) / 180 * H - 0.5;
+    let i0 = Math.floor(fx), j0 = Math.max(0, Math.min(H - 2, Math.floor(fy))); const tx = fx - i0, ty = Math.max(0, Math.min(1, fy - j0)); i0 = (i0 + W) % W; const i1 = (i0 + 1) % W;
+    const a = (j0 * W + i0) * 3, b = (j0 * W + i1) * 3, c = ((j0 + 1) * W + i0) * 3, d = ((j0 + 1) * W + i1) * 3, o = k * 4;
+    for (let ch = 0; ch < 3; ch++) D[o + ch] = ((T[a + ch] * (1 - tx) + T[b + ch] * tx) * (1 - ty) + (T[c + ch] * (1 - tx) + T[d + ch] * tx) * ty) * sh;
+    D[o + 3] = 255 * EG[k]; }
+  GL.surf.getContext('2d').putImageData(img, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(GL.surf, 0, 0, w, h);
+}
 function drawGlobe(t) {
   const cv = $('#globeCv'); if (!cv) { cancelAnimationFrame(GL.raf); GL.raf = null; return; }
   const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = w * 0.86; if (cv.width !== Math.round(w * dpr)) { cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px'; }
@@ -1190,30 +1235,14 @@ function drawGlobe(t) {
   const LAND = GL.z > 1.6 && GL.land50 ? GL.land50 : GL.land;
   if (!GL.drag && !GL.ptr.size && t && GL.z < 1.5) GL.lon0 += (t - (GL.last || t)) * 0.004 / GL.z; GL.last = t;
   x.clearRect(0, 0, w, h);
-  const g = x.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R); g.addColorStop(0, '#2d6fa8'); g.addColorStop(1, '#0b2442');
-  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
-  x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 0.7;
-  for (let la = -60; la <= 80; la += 20) { x.beginPath(); let pen = false; for (let lo = -180; lo <= 180; lo += 4) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); }
-  for (let lo = -180; lo < 180; lo += 30) { x.beginPath(); let pen = false; for (let la = -80; la <= 85; la += 4) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); }
-  // land
-  if (LAND) { x.fillStyle = '#c9c2a8'; x.strokeStyle = 'rgba(40,40,30,.4)'; x.lineWidth = 0.6;
-    LAND.forEach(r => { x.beginPath(); let pen = false; for (const [lo, la] of r) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } if (pen) x.lineTo(p[0], p[1]); else { x.moveTo(p[0], p[1]); pen = true; } } x.fill(); x.stroke(); }); }
-  // temperature anomalies: the rest of the world (GFS next 7 days vs ERA5 1991–2020) and Europe (MV Model), clipped to land
-  if ((GL.layers.t && MVD && MVD.pts) || (GL.layers.w && GL.d && GL.d.tw)) {
-    let clip = null; if (LAND) { clip = new Path2D(); LAND.forEach(r => { let pen = false; for (const [lo, la] of r) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? clip.lineTo(p[0], p[1]) : clip.moveTo(p[0], p[1]); pen = true; } }); }
-    if (GL.layers.w && GL.d && GL.d.tw) { if (!GL.wf) GL.wf = gField(GL.d.tw.map(([lo, la, v]) => [lo, la, v]), -180, 180, -60, 82, 1.5, 6, 11, true); gPaint(x, GL.wf, clip, w, h, R, cx, cy, 'o3'); }
-    if (GL.layers.t && MVD && MVD.pts) { if (!GL.anom) GL.anom = gField(MVD.pts.map(([lo, la], k) => [lo, la, MVD.t[k][0]]), -30, 45, 30, 72, 0.5, 2.2, 5, false); gPaint(x, GL.anom, clip, w, h, R, cx, cy, 'o1'); }
-    if (LAND && GL.z > 1.3) { x.strokeStyle = 'rgba(30,30,25,.55)'; x.lineWidth = 0.7; x.stroke(clip); }
-  }
-  if (GL.layers.v && GL.d) { if (GL.zr == null) { const zs = GL.d.z10.filter(v => v > 0); GL.zr = [Math.min(...zs), Math.max(...zs)]; } const zt = GL.zr[0] + 0.4 * (GL.zr[1] - GL.zr[0]);
-    const sc = 3, ow = Math.ceil(w / sc), oh = Math.ceil(h / sc); if (!GL.off2) GL.off2 = document.createElement('canvas'); const o = GL.off2; if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; }
-    const ox = o.getContext('2d'), img = ox.createImageData(ow, oh), p0 = GL.lat0 * Math.PI / 180, sp0 = Math.sin(p0), cp0 = Math.cos(p0);
-    for (let py = 0; py < oh; py++) for (let px = 0; px < ow; px++) { const X = (px * sc + sc / 2 - cx) / R, Y = (cy - py * sc - sc / 2) / R, rho = Math.hypot(X, Y); if (rho >= 1 || rho === 0) continue;
-      const c = Math.asin(rho), sn = Math.sin(c), cc = Math.cos(c), la = Math.asin(cc * sp0 + Y * sn * cp0 / rho) * 180 / Math.PI; if (la < 45) continue;
-      const lo = GL.lon0 + Math.atan2(X * sn, rho * cc * cp0 - Y * sn * sp0) * 180 / Math.PI, z = gZ(lo, Math.min(la, 79.9)); if (z == null) continue;
-      const al = Math.max(0, Math.min(0.55, (zt - z) / (zt - GL.zr[0] + 1) * 0.6)) * Math.min(1, (la - 45) / 8); if (al < 0.03) continue;
-      const k = (py * ow + px) * 4; img.data[k] = 125; img.data[k + 1] = 45; img.data[k + 2] = 175; img.data[k + 3] = Math.round(255 * al); }
-    ox.putImageData(img, 0, 0); x.filter = 'blur(3px)'; x.drawImage(o, 0, 0, ow * sc, oh * sc); x.filter = 'none'; }
+  // surface (ocean, land, anomalies, vortex) from an equirectangular texture sampled pixel by pixel:
+  // no polygon is cut by the horizon, so nothing breaks while the globe turns
+  const tex = gTexture(LAND); if (tex) gSurface(x, tex, w, h, R, cx, cy);
+  x.strokeStyle = 'rgba(255,255,255,.09)'; x.lineWidth = 0.7;
+  const line = pts => { x.beginPath(); let pen = false; for (const [lo, la] of pts) { const p = gProj(lo, la, R, cx, cy); if (!p) { pen = false; continue; } pen ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); pen = true; } x.stroke(); };
+  for (let la = -60; la <= 80; la += 20) line([...Array(91).keys()].map(i => [-180 + i * 4, la]));
+  for (let lo = -180; lo < 180; lo += 30) line([...Array(42).keys()].map(i => [lo, -80 + i * 4]));
+  if (LAND && GL.z > 1.3) { x.strokeStyle = 'rgba(30,30,25,.5)'; x.lineWidth = 0.7; LAND.forEach(line); }   // crisp coasts when zoomed (lines only, never filled)
   // jet stream particles at 250 hPa
   if (GL.layers.j && GL.d) {
     if (!GL.parts) GL.parts = Array.from({ length: 900 }, () => ({ lo: Math.random() * 360 - 180, la: 22 + Math.random() * 58, age: Math.random() * 80 }));
@@ -1250,8 +1279,8 @@ function globeCard() {
   return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare · due dita o +/− per ingrandire</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
     <div style="position:relative"><canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
     <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button></div><span id="glZ" class="glzl"></span></div>
-    <div class="chips" style="justify-content:center">${[['t', '🌡 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
-    <label class="glw"><input type="checkbox" data-glw ${GL.layers.w ? 'checked' : ''}> 🌍 Anomalie di temperatura anche sugli altri continenti <span>(prossimi 7 giorni)</span></label>
+    <div class="chips glchips">${[['t', '🌡 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
+    <label class="glw"><input type="checkbox" data-glw ${GL.layers.w ? 'checked' : ''}> <div>🌍 Anomalie di temperatura anche sugli altri continenti <span>(prossimi 7 giorni)</span></div></label>
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
