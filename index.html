@@ -979,7 +979,7 @@ Object.assign(EN, {
  "Cerco la tua posizione…": "Finding your position…",
  "Grazie! Segnalazione inviata": "Thank you! Report sent",
  "Invio non riuscito: riprova tra poco.": "Sending failed: try again shortly.",
- "Segnalazioni dal territorio": "Local reports",
+ "Segnalazioni dal territorio": "Local reports", "Segnalazioni dal territorio: nessuna nelle ultime 6 ore": "Local reports: none in the last 6 hours", "Segnala": "Report",
  "📍 Segnala": "📍 Report",
  "Ancora nessuna segnalazione: sii il primo!": "No reports yet: be the first!",
  "vicino a te": "near you",
@@ -1264,6 +1264,7 @@ Object.assign(EN, {
 // dynamic texts (numbers, names): [regex, replacement]
 const ENW = s => EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)] ? (EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)].toLowerCase()) : s;
 const EN_RX = [
+  [/^(\d+) segnalazioni$/, '$1 reports'], [/^ nelle ultime 6 ore · più vicina: (.+?) a (.+)$/, ' in the last 6 hours · nearest: $1 in $2'], [/^ nelle ultime 6 ore · più vicina: (.+)$/, ' in the last 6 hours · nearest: $1'], [/^ nelle ultime 6 ore$/, ' in the last 6 hours'],
  [/^(Gelo|Neve|Pioggia forte|Vento|Caldo|Sole|Rischi|Weekend|L'inverno|Previsione MV) a (.+)$/, (m, a, b) => ({ Gelo: 'Frost', Neve: 'Snow', 'Pioggia forte': 'Heavy rain', Vento: 'Wind', Caldo: 'Heat', Sole: 'Sun', Rischi: 'Risks', Weekend: 'Weekend', "L'inverno": 'Winter', 'Previsione MV': 'MV forecast' })[a] + ' in ' + b],
  [/^Mare a (.+)$/, 'Sea at $1'],
  [/^((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+ \w+) a (.+)$/, '$1 in $2'],
@@ -2708,15 +2709,21 @@ async function reportSend(kind, useCity) {
   } catch (e) { msg.textContent = 'Invio non riuscito: riprova tra poco.'; }
 }
 const REP = { d: null };
+const repAgo = t => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 60 ? `${m} min fa` : `${Math.round(m / 60)} h fa`; };
+const repWhere = r => (c => c ? ' a ' + c.name : '')(nearestComune(+r.lat, +r.lon, 30));
 async function fillReports() {
   const el = $('#hRep'); if (!el) return; if (!SUPA()) { el.remove(); return; }
   try { if (!REP.d) REP.d = await reportsLoad(); } catch (e) { el.innerHTML = ''; return; } if (!el.isConnected) return;
+  const R = REP.d || [], p = getPlace(), near = R.map(r => ({ r, km: kmTo(p.lat, p.lon, +r.lat, +r.lon) })).sort((a, b) => a.km - b.km)[0];
+  el.innerHTML = `<div class="vstrip" data-repmap role="button"><b>📍</b><span>${R.length ? `<b style="color:var(--ink)">${R.length} segnalazioni</b> nelle ultime 6 ore${near ? ` · più vicina: ${REPK[near.r.kind][0]} ${REPK[near.r.kind][1].toLowerCase()}${repWhere(near.r) || (near.km < 3 ? ' a ' + p.name : ` a ${Math.round(near.km)} km`)}` : ''}` : 'Segnalazioni dal territorio: nessuna nelle ultime 6 ore'}</span><button class="chip" data-repopen>Segnala</button></div>`;
+}
+async function reportsMap() {
+  if (!REP.d) { try { REP.d = await reportsLoad(); } catch (e) { REP.d = []; } }
   const R = REP.d || [], p = getPlace(), near = R.map(r => ({ r, km: kmTo(p.lat, p.lon, +r.lat, +r.lon) })).sort((a, b) => a.km - b.km);
-  const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 60 ? `${m} min fa` : `${Math.round(m / 60)} h fa`; };
-  el.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Segnalazioni dal territorio</h2><button class="chip" data-repopen>📍 Segnala</button></div>
+  openSheet(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Segnalazioni dal territorio</h3><button class="chip" data-repopen>📍 Segnala</button></div>
     <p class="sub">Ultime 6 ore · ${R.length} segnalazioni in Italia</p><div class="mapbox"><canvas id="repCv" style="display:block;width:100%"></canvas></div>
-    ${near.length ? near.slice(0, 5).map(({ r, km }) => `<p class="arow" style="margin:4px 0">${REPK[r.kind][0]} <b>${REPK[r.kind][1]}</b>${(c => c ? ' a ' + c.name : '')(nearestComune(+r.lat, +r.lon, 30))} · ${km < 3 ? 'vicino a ' + p.name : Math.round(km) + ' km da ' + p.name} · ${ago(r.created_at)}${r.note ? ` · <i>${String(r.note).replace(/[<>&]/g, '')}</i>` : ''}</p>`).join('') : '<p class="note">Ancora nessuna segnalazione: sii il primo!</p>'}</div>`;
-  const cv = $('#repCv'), [base] = await mapImgs('it'); if (!cv.isConnected) return; const b = GM.regions.it, cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1;
+    ${near.length ? near.slice(0, 8).map(({ r, km }) => `<p class="arow" style="margin:4px 0">${REPK[r.kind][0]} <b>${REPK[r.kind][1]}</b>${repWhere(r)} · ${km < 3 ? 'vicino a ' + p.name : Math.round(km) + ' km da ' + p.name} · ${repAgo(r.created_at)}${r.note ? ` · <i>${String(r.note).replace(/[<>&]/g, '')}</i>` : ''}</p>`).join('') : '<p class="note">Ancora nessuna segnalazione: sii il primo!</p>'}`);
+  const cv = $('#repCv'), [base] = await mapImgs('it'); if (!cv || !cv.isConnected) return; const b = GM.regions.it, cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(base, 0, 0, cw, ch);
   x.font = '15px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
   R.slice().reverse().forEach(r => { const [px, py] = lonlatToPx(b, +r.lon, +r.lat).map(v => v * s0); x.beginPath(); x.arc(px, py, 10, 0, 7); x.fillStyle = 'rgba(255,255,255,.9)'; x.fill(); x.fillText(REPK[r.kind][0], px, py + 1); });
@@ -3699,6 +3706,7 @@ document.addEventListener('click', e => {
   const rp = T.closest('[data-rep]'); if (rp) { reportSend(rp.dataset.rep); return; }
   const rc = T.closest('[data-repcity]'); if (rc) { reportSend(rc.dataset.repcity, true); return; }
   if (T.closest('[data-repopen]')) { reportSheet(); return; }
+  if (T.closest('[data-repmap]')) { reportsMap(); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
