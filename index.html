@@ -126,6 +126,9 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 table.rk{border-collapse:separate;border-spacing:3px 4px;width:100%;font-size:11.5px;table-layout:fixed}table.rk th:first-child{width:118px}table.rk th{font-weight:500;text-align:left;white-space:nowrap;color:var(--ink)}table.rk thead th{font-size:10px;color:var(--mute);text-align:center;font-weight:500}
 table.rk td{text-align:center}table.rk td i{display:block;height:14px;border-radius:7px}.sq{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-2px}
 ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.trend li{margin-bottom:3px}
+.seg.big{display:flex;width:100%}.seg.big button{flex:1;padding:10px 6px;font-size:14px;font-weight:650}
+.card>.gauge:first-of-type{margin-top:30px}
+.famsel{display:flex;flex-direction:column;gap:4px}.famsel select{font:inherit;font-size:16px;font-weight:650;padding:10px 36px 10px 12px;border:1px solid #d6dbe3;border-radius:12px;background:#f6f8fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231b2f4e' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;-webkit-appearance:none;color:var(--ink)}
 .rkt{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px;margin-top:6px}.mvs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:11px;margin-top:4px}.mvs span{color:var(--mute)}.mvs b{display:block;border-radius:10px;padding:9px 0;font-size:14px;margin:3px 0}.mvs small{color:#3b78c3}
 #splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(225deg,#9b2f45 0%,#c98a97 28%,#e9edf2 50%,#7d9cc4 72%,#1b3d74 100%);transition:opacity .6s ease,transform .6s ease}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -138,6 +141,10 @@ ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.
 #splash .sb{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));font-size:12.5px;color:rgba(255,255,255,.92);letter-spacing:.4px;opacity:0;animation:spT .7s 1.2s ease forwards;text-shadow:0 1px 4px rgba(15,30,60,.6)}
 @keyframes spW{to{stroke-dashoffset:0}}@keyframes spAx{to{opacity:.9}}@keyframes spT{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+#fs{position:fixed;inset:0;z-index:500;background:#fff;display:flex;flex-direction:column}
+#fs .fsh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px calc(8px) ;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #eceff3}
+#fs .fsh b{font-size:16px}#fs .fsb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;padding:8px}
+#fs .fsi{flex:none;position:relative}#fs .fsi svg{width:100%;height:auto;display:block}#fs .fsl{padding:6px 14px max(12px,env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -169,6 +176,21 @@ let D = null;
 let LANG = store.get('lang', null) || 'it';
 let LOC = LANG === 'en' ? 'en-GB' : 'it-IT';
 const EN = {
+ "Famiglia di indici": "Index family",
+ "Oscillazioni atmosferiche": "Atmospheric oscillations",
+ "Stratosfera e vortice polare": "Stratosphere and polar vortex",
+ "Flusso zonale e corrente a getto": "Zonal flow and jet stream",
+ "Tropici, mari e neve": "Tropics, seas and snow",
+ "Le grandi altalene di pressione che decidono se arrivano correnti miti atlantiche o aria fredda da nord e da est.": "The large pressure see-saws that decide whether mild Atlantic flows or cold air from the north and east arrive.",
+ "Quello che succede a 30 km di quota: un vortice polare debole o un riscaldamento improvviso anticipano di 1–3 settimane le ondate di freddo.": "What happens 30 km up: a weak polar vortex or a sudden warming precedes cold spells by 1–3 weeks.",
+ "La forza e la posizione delle correnti occidentali: un getto forte porta perturbazioni veloci e miti, uno debole o deviato favorisce blocchi.": "Strength and position of the westerlies: a strong jet brings fast, mild storms; a weak or displaced one favours blocking.",
+ "I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.": "The slow drivers: oceans, tropical convection and snow cover, which steer the season over weeks and months.",
+ "Meteo e anomalie": "Weather and anomalies",
+ "⚠ Rischi per comune": "⚠ Risks by municipality",
+ "Rischi per comune": "Risks by municipality",
+ "quindicine": "fortnights",
+ "Scorri il grafico con il dito · tocca un punto per leggere il valore · gira il telefono per vederlo più largo": "Scroll the chart with your finger · tap a point to read the value · turn the phone for a wider view",
+ "Proiezioni stagionali per l'Europa": "Seasonal outlooks for Europe",
  "Prossimi 14 giorni": "Next 14 days",
  "Tendenza in breve": "Trend at a glance",
  "Tendenza MV Model": "MV Model trend",
@@ -525,41 +547,46 @@ function divColor(v, lim, invert) { // graded diverging colour: pale near zero, 
   const R = ['#fbd3c7', '#f4a582', '#e2614d', '#c0302b', '#8e1420'], B = ['#d1e3f3', '#92c5de', '#4f93c5', '#2166ac', '#173f78'];
   return (x > 0 ? R : B)[Math.min(4, Math.floor(a * 5))];
 }
-function cityHist(S, opts = {}) {
-  const N = opts.n || NP(), rh = k => (D.kinds && D.kinds[k] === 'f' ? 34 : 26), W = 340, t = 20, lab = 84, valW = 50;
-  const ys = []; let acc = t; for (let k = 0; k < N; k++) { ys.push(acc); acc += rh(k); }
-  const H = acc + 18, x0 = lab + 4, x1 = W - valW - 4, c = (x0 + x1) / 2;
-  const sl = (GM && GM.slead) || D.slead || [];
-  const vals = [], lo = [], hi = [];
-  for (let k = 0; k < N; k++) {
-    const w = pPer(k), on = shown(S); let m = 0, tt = 0;
-    for (const z of on) { m += w[z] * S[z][k]; tt += w[z]; } vals.push(tt ? m / tt : S.A[k]);
-    const sg = (sl[k] || 1) * (opts.sigK || 1);
-    lo.push(Math.min(...on.map(z => S[z][k])) - sg); hi.push(Math.max(...on.map(z => S[z][k])) + sg);
-  }
-  const lim = opts.lim || Math.max(3, ...hi.map(Math.abs), ...lo.map(Math.abs));
-  const X = v => c + Math.max(-1, Math.min(1, v / lim)) * (x1 - c);
-  let s = `<svg viewBox="0 0 ${W} ${H}">`;
-  s += `<rect x="${x0}" y="${t - 4}" width="${x1 - x0}" height="${acc - t + 6}" fill="#f6f8fa" rx="6"/>`;
-  [-0.5, 0.5].forEach(f => s += `<line x1="${X(f * lim)}" x2="${X(f * lim)}" y1="${t - 2}" y2="${acc}" stroke="#e3e7ee"/>`);
-  s += `<text x="${x0 + 2}" y="11" font-size="9" fill="var(--blue)">◀ ${opts.neg || 'più freddo'}</text><text x="${x1 - 2}" y="11" font-size="9" text-anchor="end" fill="var(--red)">${opts.pos || 'più caldo'} ▶</text>`;
-  D.periods.slice(0, N).forEach((p, k) => { const yy = ys[k], h = rh(k), U = opts.u || '°', dd = opts.dec ?? 1;
-    if (k && D.kinds && D.kinds[k] === 'f' && D.kinds[k - 1] === 'w') s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#d6dbe3" stroke-dasharray="3 3"/>`;
-    s += `<text x="${lab - 4}" y="${yy + h / 2 + 4}" font-size="9.5" text-anchor="end" fill="#333">${p}</text>`;
-    s += `<rect x="${X(lo[k])}" y="${yy + h / 2 - 1}" width="${Math.max(1, X(hi[k]) - X(lo[k]))}" height="2" fill="#c9ced6" rx="1"/>`;
-    s += `<line x1="${X(lo[k])}" x2="${X(lo[k])}" y1="${yy + h / 2 - 5}" y2="${yy + h / 2 + 5}" stroke="#aab0b9"/><line x1="${X(hi[k])}" x2="${X(hi[k])}" y1="${yy + h / 2 - 5}" y2="${yy + h / 2 + 5}" stroke="#aab0b9"/>`;
-    const v = vals[k], col = divColor(v, lim, opts.invert);
-    s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + h / 2 - 4}" width="${Math.max(2, Math.abs(X(v) - X(0)))}" height="8" fill="${col}" rx="4"/>`;
-    s += `<text x="${W - 4}" y="${yy + h / 2 + 4}" font-size="10.5" font-weight="700" text-anchor="end" fill="${Math.abs(v) / lim < 0.06 ? '#555' : (opts.invert ? -v : v) > 0 ? '#b2182b' : '#2166ac'}">${fmt(v, dd)}${U}</text>`;
-    const w = pPer(k), sc = shown(S).map(z => `<span style='color:${SCOL[z]}'>${z} ${fmt(S[z][k], dd)}${U}</span>`).join(' · ');
-    s += `<rect class="hit" x="0" y="${yy}" width="${W}" height="${h}" fill="transparent" data-tip="<b>${p}</b><br>media <b>${fmt(v, dd)}${U}</b><br>${sc}<br><span class='note'>prob. ${pctTxt(w)}</span>"/>`; });
-  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 4}" y2="${acc + 2}" stroke="#333" stroke-width="1.2"/>`;
-  s += `<text x="${X(0)}" y="${H - 3}" font-size="9" text-anchor="middle" fill="#677284">${opts.zero || 'norma'}</text>`;
-  return '<div class="chart rows">' + s + '</svg></div>';
+// ---------- anomaly curve with coloured fill (replaces the bar histograms) ----------
+function smoothPath(P) { // Catmull-Rom -> cubic Bézier through points [[x,y],...]
+  if (P.length < 2) return ''; let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+  return d;
 }
-
-// ---------- pages ----------
-// ================= home: today, 14 days, risks, trend =================
+function cityHist(S, opts = {}) {
+  const N = opts.n || NP(), single = !!opts.single, u = opts.u || '°', dec = opts.dec ?? 1, inv = !!opts.invert;
+  const on = single ? ['A'] : shown(S).filter(z => S[z]);
+  const mean = [], lo = [], hi = [], mids = [];
+  for (let k = 0; k < N; k++) { const w = single ? { A: 1 } : pPer(k), z = on.filter(q => w[q] > 0), tw = z.reduce((t, q) => t + w[q], 0) || 1, v = on.map(q => S[q][k]).filter(x => x != null);
+    mean.push(v.length ? (single ? S.A[k] : z.reduce((t, q) => t + w[q] * S[q][k], 0) / tw) : null); lo.push(v.length ? Math.min(...v) : null); hi.push(v.length ? Math.max(...v) : null);
+    mids.push((D.edges[k] + D.edges[k + 1] - 1) / 2); }
+  const W = 340, H = 178, l = 36, r = 10, t = 14, b = 22, d0 = D.edges[0], d1 = D.edges[N] - 1;
+  const ext = Math.max(...hi.filter(x => x != null).map(Math.abs), ...lo.filter(x => x != null).map(Math.abs), 0.001), yl = Math.max((opts.lim || 3) * 0.35, ext * 1.22);
+  const X = d => l + (d - d0) / Math.max(1, d1 - d0) * (W - l - r), Y = v => t + (yl - v) / (2 * yl) * (H - t - b), y0 = Y(0);
+  const id = 'a' + (++gid), pc = inv ? ['#1f78b4', '#a6cee3'] : ['#c0392b', '#f4a582'], nc = inv ? ['#8c510a', '#dfc27d'] : ['#2166ac', '#92c5de'];
+  const pts = (arr) => { const P = []; arr.forEach((v, k) => { if (v != null) P.push([X(mids[k]), Y(v)]); }); if (P.length) { P.unshift([X(d0), P[0][1]]); P.push([X(d1), P[P.length - 1][1]]); } return P; };
+  const Pm = pts(mean), path = smoothPath(Pm);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><defs>
+    <linearGradient id="u${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(yl)}" x2="0" y2="${y0}"><stop offset="0" stop-color="${pc[0]}" stop-opacity=".95"/><stop offset="1" stop-color="${pc[1]}" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="d${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${Y(-yl)}"><stop offset="0" stop-color="${nc[1]}" stop-opacity=".25"/><stop offset="1" stop-color="${nc[0]}" stop-opacity=".95"/></linearGradient>
+    <clipPath id="cu${id}"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath><clipPath id="cd${id}"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath></defs>`;
+  niceTicks(-yl, yl, 4).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? '#eef1f5' : 'none'}"/><text x="${l - 5}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="${v === 0 ? '#333' : inv ? (v > 0 ? '#1f78b4' : '#8c510a') : v > 0 ? '#b2182b' : '#2166ac'}">${v > 0 ? '+' : ''}${String(+v.toFixed(2)).replace('-', '−').replace('.', ',')}${u === '%' ? '%' : ''}</text>`);
+  for (let k = 1; k < N; k++) if (D.kinds && D.kinds[k] === 'f' && D.kinds[k - 1] === 'w') s += `<line x1="${X(D.edges[k])}" x2="${X(D.edges[k])}" y1="${t}" y2="${H - b}" stroke="#d6dbe3" stroke-dasharray="3 3"/><text x="${X(D.edges[k]) + 3}" y="${t + 7}" font-size="8" fill="#8a94a3">quindicine</text>`;
+  ticks(d1 + 1).forEach(([d, lb], k) => { if (d <= d1) s += `<text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k ? 'middle' : 'start'}" fill="#677284">${lb}</text>`; });
+  if (!single && on.length > 1) { const Ph = pts(hi), Pl = pts(lo); s += `<path d="${smoothPath(Ph)} L${Pl.slice().reverse().map(p => p.join(',')).join(' L')} Z" fill="#8f9bab" opacity=".16"/>`; }
+  if (Pm.length) { const area = `${path} L${X(d1)},${y0} L${X(d0)},${y0} Z`;
+    s += `<path d="${area}" fill="url(#u${id})" clip-path="url(#cu${id})"/><path d="${area}" fill="url(#d${id})" clip-path="url(#cd${id})"/>`; }
+  s += `<line x1="${l}" x2="${W - r}" y1="${y0}" y2="${y0}" stroke="#333" stroke-width="1"/><path d="${path}" fill="none" stroke="#1c2430" stroke-width="2"/>`;
+  const vk = mean.map((v, k) => [v, k]).filter(([v]) => v != null), mx = vk.reduce((a, c) => c[0] > a[0] ? c : a, [-1e9, 0]), mn = vk.reduce((a, c) => c[0] < a[0] ? c : a, [1e9, 0]);
+  vk.forEach(([v, k]) => { const big = k === mx[1] || k === mn[1]; s += `<circle cx="${X(mids[k])}" cy="${Y(v)}" r="${big ? 3.6 : 2.4}" fill="#fff" stroke="#1c2430" stroke-width="1.4"/>`;
+    if (big && Math.abs(v) > yl * 0.08) s += `<text x="${Math.min(W - r - 18, Math.max(l + 18, X(mids[k])))}" y="${v > 0 ? Y(v) - 7 : Y(v) + 14}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${inv ? (v > 0 ? '#1d5f91' : '#7a4a0a') : v > 0 ? '#9e1a1a' : '#1d4f91'}">${fmt(v, dec)}${u}</text>`; });
+  if (opts.pos) s += `<text x="${W - r}" y="${t - 3}" font-size="9" text-anchor="end" fill="${inv ? '#1f78b4' : '#b2182b'}">▲ ${opts.pos}</text>`;
+  if (opts.neg) s += `<text x="${W - r}" y="${H - b + 0}" dy="-3" font-size="9" text-anchor="end" fill="${inv ? '#8c510a' : '#2166ac'}">▼ ${opts.neg}</text>`;
+  regChart(id, { per: true, mids, X, mean, lo, hi, S, on, N, W, H, t, b, u, dec, single });
+  return `<div class="chart" data-cid="${id}">` + s + '</svg></div>';
+}
 const WMO = c => c === 0 ? ['Sereno', 'sun'] : c <= 2 ? ['Poco nuvoloso', 'part'] : c === 3 ? ['Nuvoloso', 'cloud'] : c <= 48 ? ['Nebbia', 'fog'] : c <= 57 ? ['Pioviggine', 'rain'] : c <= 67 ? ['Pioggia', 'rain'] : c <= 77 ? ['Neve', 'snow'] : c <= 82 ? ['Rovesci', 'rain'] : c <= 86 ? ['Rovesci di neve', 'snow'] : ['Temporale', 'storm'];
 function wIcon(c, sz = 34) {
   const k = WMO(c)[1], sun = '<circle cx="12" cy="12" r="4.6" fill="#f5b400"/>' + [...Array(8).keys()].map(i => { const a = i * Math.PI / 4; return `<line x1="${12 + 6.6 * Math.cos(a)}" y1="${12 + 6.6 * Math.sin(a)}" x2="${12 + 8.8 * Math.cos(a)}" y2="${12 + 8.8 * Math.sin(a)}" stroke="#f5b400" stroke-width="1.6" stroke-linecap="round"/>`; }).join('');
@@ -669,15 +696,7 @@ function mvStrip(p) {
   return `<div class="mvs">${q.t.slice(0, 5).map((v, k) => `<div><span>${perPart(k)}</span><b style="background:${v == null || Math.abs(v) < 0.25 ? '#eef1f5' : divColor(v, 3)};color:${v != null && Math.abs(v) > 1.6 ? '#fff' : 'var(--ink)'}">${v == null ? '–' : fmt(v) + '°'}</b><small>${q.p[k] == null ? '' : fmt(q.p[k], 0) + '% 💧'}</small></div>`).join('')}</div>
     <p class="note" style="margin:6px 0 0">Temperatura media e pioggia rispetto alla media, settimana per settimana</p>`;
 }
-function mvBars(vals, lim, u, dec, inv) {
-  const W = 340, rh = 24, t = 18, lab = 84, n = vals.length, H = t + rh * n + 16, x0 = lab, x1 = W - 52, c = (x0 + x1) / 2, X = v => c + Math.max(-1, Math.min(1, v / lim)) * (x1 - c);
-  let s = `<svg viewBox="0 0 ${W} ${H}"><rect x="${x0}" y="${t - 4}" width="${x1 - x0}" height="${rh * n + 6}" fill="#f6f8fa" rx="6"/>`;
-  s += `<text x="${x0 + 2}" y="11" font-size="9" fill="var(--blue)">◀ ${inv ? 'più secco' : 'più freddo'}</text><text x="${x1 - 2}" y="11" font-size="9" text-anchor="end" fill="var(--red)">${inv ? 'più piovoso' : 'più caldo'} ▶</text>`;
-  vals.forEach((v, k) => { const yy = t + k * rh; s += `<text x="${lab - 6}" y="${yy + rh / 2 + 4}" font-size="9.5" text-anchor="end">${D.periods[k] || ''}</text>`;
-    if (k && MVD.kinds && MVD.kinds[k] === 'f' && MVD.kinds[k - 1] === 'w') s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#d6dbe3" stroke-dasharray="3 3"/>`;
-    if (v == null) return; s += `<rect x="${Math.min(X(0), X(v))}" y="${yy + rh / 2 - 4}" width="${Math.max(2, Math.abs(X(v) - X(0)))}" height="8" rx="4" fill="${divColor(v, lim, inv)}"/><text x="${W - 4}" y="${yy + rh / 2 + 4}" font-size="10.5" font-weight="700" text-anchor="end" fill="${Math.abs(v) / lim < 0.06 ? '#555' : (inv ? -v : v) > 0 ? '#b2182b' : '#2166ac'}">${fmt(v, dec)}${u}</text>`; });
-  return s + `<line x1="${X(0)}" x2="${X(0)}" y1="${t - 4}" y2="${t + rh * n + 2}" stroke="#333"/><text x="${X(0)}" y="${H - 2}" font-size="9" text-anchor="middle" fill="#677284">media</text></svg>`;
-}
+function mvBars(vals, lim, u, dec, inv) { return cityHist({ A: vals.slice(0, NP()) }, { n: Math.min(vals.length, NP()), single: true, lim, u, dec, invert: inv, pos: inv ? 'più piovoso' : 'più caldo', neg: inv ? 'più secco' : 'più freddo' }); }
 let SPAG = null;
 async function spagData() { if (!SPAG) SPAG = loadImg(MVD.spag.file + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SPAG; }
 async function fillSpag(p) {
@@ -788,7 +807,7 @@ async function drawRisk() {
 }
 function riskPage() {
   const st = RK.st = riskState();
-  return back() + `<div class="card"><h2>Mappa dei rischi per comune</h2><p class="sub">Livello di rischio previsto in ogni comune · media pesata degli scenari</p>
+  return back() + `<div class="card"><h2>Rischi per comune</h2><p class="sub">Livello di rischio previsto in ogni comune · media pesata degli scenari</p>
     <div class="chips">${RISKS.map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}</div>
     <div class="mapbox"><canvas id="rkCv" style="display:block;width:100%;touch-action:none"></canvas><div class="zbtn"><button data-rz="1.7">+</button><button data-rz="0.6">−</button><button data-rz="0">⟲</button></div><div id="rkTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="rkPlay" aria-label="Animazione">${RK.timer ? '❚❚' : '▶'}</button>
@@ -820,6 +839,23 @@ function setupRisk() {
 }
 function rkStep(p) { RK.st.p = p; store.set('risk2', RK.st); const r = $('#rkRange'); if (r) r.value = p; const l = $('#rkLab'); if (l) l.textContent = perName(p); drawRisk(); }
 function rkClamp(cv) { const V = RK.view, cw = cv.clientWidth, ch = cv.clientHeight; V.z = Math.max(1, Math.min(12, V.z)); V.ox = Math.min(0, Math.max(cw - cw * V.z, V.ox)); V.oy = Math.min(0, Math.max(ch - ch * V.z, V.oy)); }
+const IFAM = [['osc', 'Oscillazioni atmosferiche', ['NAO', 'AO', 'PNA', 'EA', 'SCAND'], 'Le grandi altalene di pressione che decidono se arrivano correnti miti atlantiche o aria fredda da nord e da est.'],
+  ['strat', 'Stratosfera e vortice polare', ['Vortice', 'QBO', 'Circolazione di Brewer'], 'Quello che succede a 30 km di quota: un vortice polare debole o un riscaldamento improvviso anticipano di 1–3 settimane le ondate di freddo.'],
+  ['zonal', 'Flusso zonale e corrente a getto', ['Flusso zonale'], 'La forza e la posizione delle correnti occidentali: un getto forte porta perturbazioni veloci e miti, uno debole o deviato favorisce blocchi.'],
+  ['trop', 'Tropici, mari e neve', ['El Niño', 'MJO', 'PDO', 'Atlantico', 'Neve'], 'I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.']];
+function stratCards() {
+    const S = D.strat;
+    return `<div class="card"><h2>Riscaldamento della stratosfera polare</h2><p class="sub">Temperatura a 10 hPa sopra 60°N, anomalia (°C)</p>
+      ${tchart({ S: { A: S.TA, B: S.TB }, lim: 30, ylo: -15, yhi: 32, top: 'riscaldamento: vortice indebolito', bottom: 'stratosfera fredda: vortice robusto', extra: [{ S: S.TA.map(() => 15), attr: 'stroke="#8e1420" stroke-dasharray="2 3"' }] })}${legend()}
+      <p class="note">Linea puntinata: +15 °C, riscaldamento improvviso marcato.</p></div>
+      <div class="card"><h2>Forza del vortice polare</h2><p class="sub">Vento da ovest a 10 hPa, 60°N (m/s) · sotto zero il vortice si rompe</p>
+      ${tchart({ S: { A: S.UA, B: S.UB }, lim: 45, ylo: -20, yhi: 50, extra: [{ S: S.UCL, attr: 'stroke="#666" stroke-dasharray="2 3"' }], top: 'vortice forte: inverno mite', bottom: 'venti invertiti: vortice rotto' })}${legend()}
+      <p class="note">Puntinato grigio: media climatologica. Gli effetti al suolo arrivano di solito 1–3 settimane dopo.</p></div>`;
+  }
+function circCards() {
+    return `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ S: { A: D.nh.A, B: D.nh.B }, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 })}${legend()}</div>` +
+      Object.entries(D.jet).map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
+  }
 const PAGES = {
   home() {
     const pl = getPlace();
@@ -844,17 +880,26 @@ const PAGES = {
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div><p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div></div>`;
   },
   indici() {
-    return `<div class="card"><p class="sub" style="margin:0">Barra: valore di oggi (blu = negativo, rosso = positivo). Grafico: proiezione fino al 15 marzo, con il range colorato tra gli scenari.</p></div>` +
-      D.indices.map(d => { const pos = (d.today + d.lim) / (2 * d.lim) * 100;
-        return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="${pos > 50 ? `left:${Math.min(pos, 78)}%;transform:translateX(calc(-100% - 6px))` : `left:${Math.max(pos, 2)}%;transform:translateX(6px)`}">oggi ${fmt(d.today)} ${d.u}</span></div>
+    const F = IFAM, cur = store.get('indFam', 'osc'), fam = F.find(f => f[0] === cur) || F[0];
+    const ofFam = d => (F.find(f => f[2].some(k => d.n.startsWith(k))) || F[0])[0];
+    const list = D.indices.filter(d => ofFam(d) === fam[0]);
+    const sel = `<div class="card famcard"><label class="famsel"><span class="note">Famiglia di indici</span><select id="indFam">${F.map(f => `<option value="${f[0]}" ${f[0] === fam[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></label>
+      <p class="sub" style="margin:8px 0 0">${fam[3]}</p></div>`;
+    const cards = list.map(d => { const pos = (d.today + d.lim) / (2 * d.lim) * 100;
+        return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="${pos > 50 ? `left:${Math.min(pos, 78)}%;transform:translateX(calc(-100% - 6px))` : `left:${Math.max(pos, 2)}%;transform:translateX(6px)`}">oggi ${fmt(d.today)}${d.u ? ' ' + d.u : ''}</span></div>
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
         ${tchart({ S: { A: d.A, B: d.B }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02 })}${legend(!d.ab)}</div>`; }).join('');
+    const extra = fam[0] === 'strat' ? stratCards() : fam[0] === 'zonal' ? circCards() : '';
+    return sel + extra + cards + '<p class="note" style="margin:0 4px 12px">● = indice aggiornato automaticamente a ogni aggiornamento. Barra: valore di oggi; grafico: proiezione con il range colorato tra gli scenari.</p>';
   },
-  mappe() { return mapPage(); },
+  mappe() {
+    const m = store.get('mapMode', 'meteo');
+    const seg = `<div class="card famcard" style="padding:8px"><div class="seg big">${[['meteo', 'Meteo e anomalie'], ['rischi', '⚠ Rischi per comune']].map(([k, n]) => `<button class="${k === m ? 'on' : ''}" data-mapmode="${k}">${n}</button>`).join('')}</div></div>`;
+    return seg + (m === 'rischi' ? riskPage().replace(back(), '') : mapPage());
+  },
   altro() {
-    const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['strat', 'Stratosfera', 'riscaldamento e forza del vortice polare'], ['circ', 'Circolazione', 'flusso zonale e corrente a getto'], ['rischi', 'Rischi', 'mappa per comune, idrogeologico, vento e mareggiate'],
-      ['neve', 'Neve e nebbie', 'quota neve, nebbie e inversioni'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
+    const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['neve', 'Neve e nebbie', 'quota neve, nebbie e inversioni'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
       ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['verifica', 'Verifica', 'previsto contro osservato'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['impostazioni', 'Impostazioni', 'notifiche, lingua e scenari'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
@@ -895,20 +940,9 @@ const PAGES = {
       <a class="btn" style="text-align:center;text-decoration:none" href="${CFG.feedbackUrl}" target="_blank" rel="noopener">Apri il modulo</a>
       <p class="note">Versione dati: ${D.updated}.</p></div>`;
   },
-  strat() {
-    const S = D.strat;
-    return back() + `<div class="card"><h2>Riscaldamento della stratosfera polare</h2><p class="sub">Temperatura a 10 hPa sopra 60°N, anomalia (°C)</p>
-      ${tchart({ S: { A: S.TA, B: S.TB }, lim: 30, ylo: -15, yhi: 32, top: 'riscaldamento: vortice indebolito', bottom: 'stratosfera fredda: vortice robusto', extra: [{ S: S.TA.map(() => 15), attr: 'stroke="#8e1420" stroke-dasharray="2 3"' }] })}${legend()}
-      <p class="note">Linea puntinata: +15 °C, riscaldamento improvviso marcato.</p></div>
-      <div class="card"><h2>Forza del vortice polare</h2><p class="sub">Vento da ovest a 10 hPa, 60°N (m/s) · sotto zero il vortice si rompe</p>
-      ${tchart({ S: { A: S.UA, B: S.UB }, lim: 45, ylo: -20, yhi: 50, extra: [{ S: S.UCL, attr: 'stroke="#666" stroke-dasharray="2 3"' }], top: 'vortice forte: inverno mite', bottom: 'venti invertiti: vortice rotto' })}${legend()}
-      <p class="note">Puntinato grigio: media climatologica. Gli effetti al suolo arrivano di solito 1–3 settimane dopo.</p></div>`;
-  },
-  circ() {
-    return back() + `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ S: { A: D.nh.A, B: D.nh.B }, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 })}${legend()}</div>` +
-      Object.entries(D.jet).map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
-  },
-  rischi() { return riskPage(); },
+  strat() { store.set('indFam', 'strat'); page = 'indici'; return PAGES.indici(); },
+  circ() { store.set('indFam', 'zonal'); page = 'indici'; return PAGES.indici(); },
+  rischi() { store.set('mapMode', 'rischi'); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
   neve() {
     const W = 340, H = 200, l = 40, t = 10, b = 30, bw = (W - l) / 6, Y = v => t + (1 - v / 2200) * (H - t - b);
     const cols = ['#5b4b8a', '#2a9d8f', '#e9a23b', '#c0504d'];
@@ -1403,6 +1437,12 @@ const CH = {};
 function regChart(id, o) { CH[id] = o; }
 function chartTip(el, clientX) {
   const o = CH[el.dataset.cid]; if (!o) return; const svg = el.querySelector('svg'), rc = svg.getBoundingClientRect();
+  if (o.per) { const vx = (clientX - rc.left) / rc.width * o.W; let k = 0, bd = 1e9; o.mids.forEach((m, i) => { const d = Math.abs(o.X(m) - vx); if (d < bd && o.mean[i] != null) { bd = d; k = i; } });
+    const x = o.X(o.mids[k]); let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
+    cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - o.b); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-dasharray', '2 2');
+    let tip = el.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; el.appendChild(tip); }
+    const w = pPer(k); tip.innerHTML = `<b>${D.periods[k]}</b><br>${o.single ? 'valore' : 'media'} <b>${fmt(o.mean[k], o.dec)}${o.u}</b>` + (o.single ? '' : `<br>${o.on.map(z => `<span style="color:${SCOL[z]}">${z} ${fmt(o.S[z][k], o.dec)}</span>`).join(' · ')}<br><span class="note">prob. ${pctTxt(w)}</span>`);
+    const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const vx = (clientX - rc.left) / rc.width * o.W, i = Math.max(0, Math.min(o.n - 1, Math.round((vx - o.l) / (o.W - o.l - o.r) * (o.n - 1))));
   const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r);
   let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
@@ -1454,10 +1494,25 @@ function decorate(root) {
     if (h.dataset.dec) return; h.dataset.dec = 1; const card = h.closest('.card'), t = h.textContent, inf = infoFor(t), hasSvg = !!card.querySelector('svg');
     if (!inf && !hasSvg) return; const box = document.createElement('span'); box.className = 'hbtn';
     if (inf) box.innerHTML += `<button class="ib" data-info="${encodeURIComponent(t)}" aria-label="Informazioni">i</button>`;
-    if (hasSvg) box.innerHTML += `<button class="ib" data-share="1" aria-label="Condividi il grafico">⤴</button>`;
+    if (hasSvg) box.innerHTML += `<button class="ib" data-fs="1" aria-label="Ingrandisci a tutto schermo">⤢</button><button class="ib" data-share="1" aria-label="Condividi il grafico">⤴</button>`;
     h.appendChild(box);
   });
 }
+// ---------- full-screen chart ----------
+let FSZ = 2;
+function openFull(card) {
+  const ch = card.querySelector('.chart') || card.querySelector('svg'); if (!ch) return;
+  const title = card.querySelector('h2').firstChild.textContent.trim(), sub = (card.querySelector('.sub') || {}).textContent || '';
+  const extra = [...card.querySelectorAll('.legend')].map(l => l.outerHTML).join('');
+  const ov = document.createElement('div'); ov.id = 'fs'; ov.innerHTML = `<div class="fsh"><div><b>${title}</b><div class="note">${sub}</div></div><div class="row" style="gap:6px"><button class="ib" data-fsz="0.7" aria-label="Riduci">−</button><button class="ib" data-fsz="1.4" aria-label="Ingrandisci">+</button><button class="ib" data-fsx aria-label="Chiudi">✕</button></div></div>
+    <div class="fsb"><div class="fsi">${ch.outerHTML}</div></div><div class="fsl">${extra}<p class="note">Scorri il grafico con il dito · tocca un punto per leggere il valore · gira il telefono per vederlo più largo</p></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden'; fsSize(); trNode(ov);
+  history.pushState({ fs: 1 }, '');
+}
+function fsSize() { const i = $('#fs .fsi'); if (!i) return; const land = innerWidth > innerHeight, base = innerWidth - 16; i.style.width = Math.round(base * (land ? Math.max(1, FSZ / 2) : FSZ)) + 'px'; }
+function closeFull() { const o = $('#fs'); if (o) { o.remove(); document.body.style.overflow = ''; } }
+window.addEventListener('popstate', () => closeFull());
+window.addEventListener('resize', fsSize);
 async function shareCard(card) {
   const svg = card.querySelector('svg'); if (!svg) return; const title = card.querySelector('h2').firstChild.textContent.trim();
   const sub = (card.querySelector('.sub') || {}).textContent || '';
@@ -1525,12 +1580,11 @@ function render() {
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').innerHTML = PAGES[page]();
   navHtml(); decorate($('#main'));
-  if (page === 'mappe') setupMap();
+  if (page === 'mappe') { if (store.get('mapMode', 'meteo') === 'rischi') setupRisk(); else setupMap(); }
   if (page === 'home') fillHome();
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
-  if (page === 'rischi') setupRisk();
-  if (page !== 'rischi' && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
+  if ((page !== 'mappe' || store.get('mapMode', 'meteo') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
   if (page === 'mv' && MVD && MVD.pts) { const pls = mvPlaces(); fillSpag(pls[Math.min(store.get('mvPl', 0), pls.length - 1)]); }
   if (page === 'preferiti') { favMap(); const f = favs(), c = store.get('cmp', [0, 1]); if (f.length >= 2 && f[c[0]] && f[c[1]]) compareHist(f[c[0]], f[c[1]]).then(h => { const el = $('#cmpBox'); if (el) el.innerHTML = h; }); }
 }
@@ -1546,6 +1600,7 @@ document.addEventListener('click', e => {
   const zb = T.closest('[data-zoom]'); if (zb) { const cv = $('#mapCv'), f = +zb.dataset.zoom; if (!f) { MV.view = { z: 1, ox: 0, oy: 0 }; drawMap(); } else zoomAt(cv, f, cv.clientWidth / 2, cv.clientHeight / 2); return; }
   const rk = T.closest('[data-rk]'); if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k]; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
+  const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); render(); return; }
   if (T.closest('[data-rktipx]')) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
   if (T.id === 'rkPlay') { if (RK.timer) { clearInterval(RK.timer); RK.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; RK.timer = setInterval(() => rkStep((RK.st.p + 1) % NP()), 1300); } return; }
   if (T.id === 'play') { if (MV.timer) { clearInterval(MV.timer); MV.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; MV.timer = setInterval(() => stepMap((MV.st.p + 1) % NP()), 1100); } return; }
@@ -1556,6 +1611,9 @@ document.addEventListener('click', e => {
   const uf = T.closest('[data-unfav]'); if (uf) { const f = favs(); f.splice(+uf.dataset.unfav, 1); store.set('favs', f); store.set('cmp', [0, 1]); render(); return; }
   const inf = T.closest('[data-info]'); if (inf) { const t = decodeURIComponent(inf.dataset.info); openSheet(`<h3>${t}</h3><p>${infoFor(t)}</p>`); return; }
   const sh = T.closest('[data-share]'); if (sh) { shareCard(sh.closest('.card')); return; }
+  const fsb = T.closest('[data-fs]'); if (fsb) { openFull(fsb.closest('.card')); return; }
+  if (T.closest('[data-fsx]')) { history.back(); return; }
+  const fz = T.closest('[data-fsz]'); if (fz) { FSZ = Math.max(1, Math.min(5, FSZ * +fz.dataset.fsz)); fsSize(); return; }
   const hit = T.closest('.rows .hit'); if (hit) { const w = hit.closest('.chart'); let tip = w.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; w.appendChild(tip); }
     tip.innerHTML = hit.getAttribute('data-tip'); const rc = w.getBoundingClientRect(), hr = hit.getBoundingClientRect(); tip.style.left = (rc.width - 160) + 'px'; tip.style.top = Math.max(0, hr.top - rc.top - 6) + 'px'; tip.style.display = 'block'; return; }
   const mvc = T.closest('[data-mvpl]'); if (mvc) { store.set('mvPl', +mvc.dataset.mvpl); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
@@ -1577,6 +1635,7 @@ document.addEventListener('pointermove', e => { const c = e.target.closest('.cha
 document.addEventListener('input', e => {
   if (e.target.id === 'perRange') { stepMap(+e.target.value); return; }
   if (e.target.id === 'rkRange') { rkStep(+e.target.value); return; }
+  if (e.target.id === 'indFam') { store.set('indFam', e.target.value); render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'q') suggest(e.target);
 });
 document.addEventListener('change', e => {
@@ -1626,7 +1685,7 @@ Promise.all([
   if (CFG.goatcounter) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${CFG.goatcounter}.goatcounter.com/count`; document.body.appendChild(sc); }
 }).catch(() => { hideSplash(); $('#main').innerHTML = '<div class="card">Dati non disponibili. Controlla la connessione e riprova.</div>'; });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== page && D) { page = h; render(); window.scrollTo(0, 0); } });
-window.addEventListener('resize', () => { if (page === 'mappe') drawMap(); if (page === 'preferiti' || page === 'citta') favMap(); });
+window.addEventListener('resize', () => { if (page === 'mappe') { if (store.get('mapMode', 'meteo') === 'rischi') drawRisk(); else drawMap(); } if (page === 'preferiti' || page === 'citta') favMap(); });
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 </script>
 </body>
