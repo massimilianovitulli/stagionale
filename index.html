@@ -2677,7 +2677,7 @@ function adesso() {
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${n}</button>`).join('')}<span style="width:8px"></span>${[['t', '🌡 Temperatura'], ['g', '💨 Raffiche']].map(([k, n]) => `<button class="chip ${ADS.k === k ? 'on' : ''}" data-adk="${k}">${n}</button>`).join('')}<label class="note" style="display:flex;align-items:center;gap:4px;margin:0 0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> stazioni</label></div>
     <div class="mapbox" style="position:relative"><canvas id="adsCv" style="display:block;width:100%;touch-action:manipulation"></canvas></div>
     <div id="adsLeg" style="margin-top:6px"></div><div id="adsInfo" style="margin-top:8px"></div></div><div id="adsTop"></div>
-    <div class="card"><p class="note" style="margin:0">Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia). Tocca la mappa per il valore di un comune o di una stazione.</p></div>`;
+    <div class="card"><p class="note" style="margin:0">Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data). Tocca la mappa per il valore di un comune o di una stazione.</p></div>`;
 }
 async function fillAds() {
   const cv = $('#adsCv'); if (!cv) return; const r = ADS.r, b = GM.regions[r];
@@ -2714,7 +2714,7 @@ async function adsTap(ev) {
   const cv = $('#adsCv'), rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top, b = GM.regions[ADS.r], s0 = rc.width / b.w;
   const lon = b.lon0 + px / s0 / b.w * b.nx * b.dlon, lat = b.lat0 - py / s0 / b.h * b.ny * b.dlat;
   let best = null, bd = 14 * 14; (ADS.st ? ADS.pts || [] : []).forEach(o => { const d = (o.px - px) ** 2 + (o.py - py) ** 2; if (d < bd) { bd = d; best = o; } });
-  const ago = mm => mm < 60 ? `${mm} min fa` : `${Math.round(mm / 60)} h fa`, SRC = { m: 'aeroporto (METAR)', e: 'Arpae Emilia-Romagna', l: 'ARPA Lombardia' };
+  const ago = mm => mm < 60 ? `${mm} min fa` : `${Math.round(mm / 60)} h fa`, SRC = { m: 'aeroporto (METAR)', e: 'Arpae Emilia-Romagna', l: 'ARPA Lombardia', b: 'Provincia di Bolzano', t: 'Meteotrentino' };
   let html;
   if (best) { const s = best.s; ADS.sel = [s[1], s[2]];
     html = `<p class="arow" style="margin:0"><b>📍 ${s[0]}</b>${s[3] != null ? ` · ${s[3]} m` : ''}</p><p class="arow" style="margin:2px 0">🌡 <b>${fmtN(s[4], 1)} °C</b>${s[5] != null ? ` · 💨 raffiche ${s[5]} km/h` : ''}${s[6] != null ? ` · vento ${s[6]} km/h` : ''}</p><p class="note" style="margin:0">Stazione ${SRC[s[7]] || ''} · misura di ${ago(s[8] + Math.round((Date.now() - new Date(ADS.obs.t)) / 6e4))}</p>`; }
