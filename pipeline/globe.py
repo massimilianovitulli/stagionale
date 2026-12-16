@@ -35,7 +35,7 @@ def world_anom():
     grid = [(lo, la) for la in np.arange(-52.5, 80.1, 7.5) for lo in np.arange(-180, 180, 7.5)]
     keep = on_land(grid, polys); pts = [(float(lo), float(la)) for (lo, la), k in zip(grid, keep) if k and not (-12 < lo < 42 and 33 < la < 72)]   # Europe comes from the MV Model
     log('punti di terra per le anomalie', len(pts))
-    res = F.om_points('https://api.open-meteo.com/v1/forecast', pts, {'models': 'gfs_seamless', 'daily': 'temperature_2m_mean', 'forecast_days': 7, 'elevation': 'nan', 'timezone': 'UTC'}, weight=1.0)
+    res = F.om_points('https://api.open-meteo.com/v1/forecast', pts, {'models': 'gfs_seamless', 'daily': 'temperature_2m_mean', 'forecast_days': 7, 'timezone': 'UTC'}, weight=1.0)
     d0 = dt.date.today(); mid = d0 + dt.timedelta(days=3); f = (mid.day - 15) / 30; m0 = mid.month - 1; m1 = (m0 + (1 if f >= 0 else -1)) % 12; f = abs(f)
     lat, lon = C['lat'], C['lon']; T = C['t'] * 1.0; Zc = C['z']; out = []
     for (lo, la), r in zip(pts, res):
