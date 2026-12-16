@@ -43,11 +43,13 @@ def _rows(ds, lon0, lon1):
 def oisst():
     """observed SST anomaly (NOAA OISST v2.1); several ERDDAP servers are tried because some refuse cloud IP addresses"""
     rows = None
-    for base, ds, zl in (('https://erddap.aoml.noaa.gov/hdb/erddap/griddap/', 'SST_OI_DAILY_1981_PRESENT_ML', False), ('https://upwell.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True),
-                         ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True)):
+    for base, ds, zl in (('https://upwell.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True), ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True),
+                         ('https://erddap.aoml.noaa.gov/hdb/erddap/griddap/', 'SST_OI_DAILY_1981_PRESENT_ML', False)):
         q = 'anom[(last)]' + ('[(0.0)]' if zl else '') + '[(30.0):2:(72.0)][(-25.0):2:(45.0)]'
         try:
-            txt = F.get(base + ds + '.csv?' + q, tries=2, timeout=180).decode(); rows = list(csv.reader(io.StringIO(txt))); hdr = rows[0]; rows = rows[2:]; log('OISST da', base.split('/')[2]); break
+            txt = F.get(base + ds + '.csv?' + q, tries=2, timeout=180).decode(); rr = list(csv.reader(io.StringIO(txt))); hdr = rr[0]; rr = rr[2:]
+            if (dt.date.today() - dt.date.fromisoformat(rr[0][0][:10])).days > 10: log('OISST', base.split('/')[2], 'fermo al', rr[0][0][:10]); continue
+            rows = rr; log('OISST da', base.split('/')[2]); break
         except Exception as e: log('OISST', base.split('/')[2], 'non disponibile:', str(e)[:100])
     if not rows: raise RuntimeError('nessun server OISST raggiungibile')
     il, io_, ia = hdr.index('latitude'), hdr.index('longitude'), hdr.index('anom')
