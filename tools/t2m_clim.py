@@ -3,6 +3,9 @@
 Split in small requests (one per decade, orography apart) so each CDS job stays light; on a failed job the CDS reason is printed."""
 import os, re, json, urllib.request, numpy as np, cdsapi, cfgrib
 URL, KEY = 'https://cds.climate.copernicus.eu/api', os.environ['CDSAPI_KEY']
+_old = 'pipeline/static/t2m_clim.npz'
+if os.path.exists(_old) and str(np.load(_old).get('src', '')) == 'era5': print('[t2m] climatologia ERA5 già presente: niente da fare'); raise SystemExit(0)
+NIGHT = os.environ.get('GITHUB_EVENT_NAME') == 'schedule'   # nightly retry: only Copernicus, never overwrite with NOAA
 c = cdsapi.Client(url=URL, key=KEY, quiet=True)
 DS = 'reanalysis-era5-single-levels-monthly-means'
 def why(e):
@@ -37,22 +40,28 @@ cleanup()
 def psl():
     """fallback without Copernicus: NCEP/NCAR reanalysis long-term monthly means 1991–2020 from NOAA PSL (public domain)"""
     import xarray as xr
-    B = 'https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Monthlies/'
-    for name in ('surface_gauss/air.2m.mon.ltm.1991-2020.nc', 'surface_gauss/air.2m.mon.ltm.nc'):
-        try: urllib.request.urlretrieve(B + name, '/tmp/air.nc'); print('[t2m] NOAA PSL', name, flush=True); break
-        except Exception as e: print('[t2m] non scaricato', name, e)
-    else: raise SystemExit('climatologia NOAA PSL non disponibile')
+    UA = {'User-Agent': 'Mozilla/5.0 (SeasonWeatherz; github.com/massimilianovitulli/stagionale)'}
+    def dl(url, out):
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r: open(out, 'wb').write(r.read())
+    ok = False
+    for url in ('https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis.derived/surface_gauss/air.2m.mon.ltm.1991-2020.nc',
+                'https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface_gauss/air.2m.mon.ltm.1991-2020.nc',
+                'https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis2.derived/LTMs/gaussian_grid/air.2m.mon.ltm.1991-2020.nc',
+                'https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/Monthlies/surface_gauss/air.2m.mon.ltm.1991-2020.nc'):
+        try: dl(url, '/tmp/air.nc'); print('[t2m] NOAA PSL', url, flush=True); ok = True; break
+        except Exception as e: print('[t2m] non scaricato', url, e)
+    if not ok: raise SystemExit('climatologia NOAA PSL non disponibile')
     d = xr.open_dataset('/tmp/air.nc', decode_times=False); T = d['air'].values.astype(float); lat = d['lat'].values; lon = d['lon'].values
     if T.ndim == 4: T = T[:, 0]
     if np.nanmean(T) > 100: T = T - 273.15
     lon = np.where(lon > 180, lon - 360, lon); o = np.argsort(lon); T = T[:, :, o]; lon = lon[o]
     z = np.full(T.shape[1:], np.nan, np.float32)
-    for name in ('surface_gauss/hgt.sfc.gauss.nc', '../surface_gauss/hgt.sfc.gauss.nc', '../surface/hgt.sfc.nc'):
+    for url in ('https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis/surface_gauss/hgt.sfc.gauss.nc', 'https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis/surface_gauss/hgt.sfc.gauss.nc'):
         try:
-            urllib.request.urlretrieve(B + name, '/tmp/hgt.nc'); h = xr.open_dataset('/tmp/hgt.nc', decode_times=False)['hgt']; h = h.values.squeeze()
-            if h.shape == z.shape: z = h[:, o].astype(np.float32); print('[t2m] orografia', name); break
-        except Exception as e: print('[t2m] orografia non scaricata', name, e)
-    np.savez_compressed('pipeline/static/t2m_clim.npz', t=T.astype(np.float32), z=z, lat=lat.astype(np.float32), lon=lon.astype(np.float32))
+            dl(url, '/tmp/hgt.nc'); h = xr.open_dataset('/tmp/hgt.nc', decode_times=False)['hgt'].values.squeeze()
+            if h.shape == z.shape: z = h[:, o].astype(np.float32); print('[t2m] orografia', url); break
+        except Exception as e: print('[t2m] orografia non scaricata', url, e)
+    np.savez_compressed('pipeline/static/t2m_clim.npz', t=T.astype(np.float32), z=z, lat=lat.astype(np.float32), lon=lon.astype(np.float32), src='noaa')
     print('climatologia T2m (NOAA PSL)', T.shape)
 try:
     base = {'product_type': ['monthly_averaged_reanalysis'], 'month': [f'{m:02d}' for m in range(1, 13)], 'time': ['00:00'], 'grid': ['2.5', '2.5'], 'data_format': 'grib', 'download_format': 'unarchived'}
@@ -67,7 +76,9 @@ try:
     mon = (T['time'].values.astype('datetime64[M]').astype(int) % 12)
     clim = np.array([T.values[mon == m].mean(0) for m in range(12)]) - 273.15
     z = (Z.values[0] if Z.values.ndim == 3 else Z.values) / 9.80665
-    np.savez_compressed('pipeline/static/t2m_clim.npz', t=clim.astype(np.float32), z=z.astype(np.float32), lat=T.latitude.values.astype(np.float32), lon=T.longitude.values.astype(np.float32))
+    np.savez_compressed('pipeline/static/t2m_clim.npz', t=clim.astype(np.float32), z=z.astype(np.float32), lat=T.latitude.values.astype(np.float32), lon=T.longitude.values.astype(np.float32), src='era5')
     print('climatologia T2m', clim.shape, 'gennaio Roma circa', round(float(clim[0][list(T.latitude.values).index(42.5)][list(T.longitude.values).index(12.5)]), 1))
 except SystemExit as e:
-    print('[t2m] Copernicus non disponibile:', e); psl()
+    print('[t2m] Copernicus non disponibile:', e)
+    if NIGHT: raise SystemExit(0)
+    psl()
