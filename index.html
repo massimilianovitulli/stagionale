@@ -168,6 +168,23 @@ main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .skr{display:flex;gap:10px;padding:7px 0;border-top:1px solid #eef1f5}.skn{width:24px;font-weight:700;color:var(--mute)}.skbar{height:6px;background:#eef1f5;border-radius:3px;margin:4px 0;overflow:hidden}.skbar i{display:block;height:100%}
 .ana{padding:6px 0;border-top:1px solid #eef1f5}.anasp{width:100%;height:46px;display:block}
 html.dark .tl{border-color:#3a4658}html.dark .profs button{border-color:#3a4658}html.dark .profs button.on{background:#1e3350}html.dark .pcard,html.dark .skr,html.dark .ana{border-color:#2c3644}html.dark .skbar{background:#2c3644}
+html.dark .list button,html.dark .sugg,html.dark .sugg button,html.dark .search input,html.dark .ib,html.dark select,html.dark input[type=number],html.dark input[type=text],html.dark input[type=search]{background:#17202c;color:var(--ink);border-color:var(--line)}
+html.dark .list button:active,html.dark .sugg button:active{background:#202b39}
+html.dark .sheet,html.dark #fs{background:#141c27;color:var(--ink)}
+html.dark .kpi div,html.dark .dcol.now,html.dark .todaybox .tom{background:#202b39;color:var(--mute)}
+html.dark .kpi b,html.dark .kpi strong{color:var(--ink)}
+html.dark .mvhead{background:linear-gradient(135deg,#2a2412,#17202c)}
+html.dark .famsel select{background-color:#202b39;color:var(--ink);border-color:#334155}
+html.dark .wd{color:var(--ink)}
+html.dark .mapwrap,html.dark .mapbox{background:#1b2532}
+html.dark .alert{background:#33270f;border-color:#6b5426;color:#f3e3c0}html.dark .alert .note{color:#d9c49a}
+html.dark .shorts button{background:var(--card);color:var(--ink)}
+html.dark .lv0{background:#2f4a33}
+html.dark .ib{color:#cfe0f5}
+html.dark .card,html.dark .card p,html.dark .card li,html.dark .card td,html.dark .card th,html.dark .card label{color:var(--ink)}
+html.dark .card .note,html.dark .card .sub,html.dark .card small{color:var(--mute)}
+html.dark .card .chart .note{color:#4a5566}
+html.dark svg.dchart{background:#eef2f6;border-radius:10px;padding:2px}
 </style>
 </head>
 <body>
@@ -2315,6 +2332,10 @@ Promise.all([
 }).catch(() => { hideSplash(); $('#main').innerHTML = '<div class="card">Dati non disponibili. Controlla la connessione e riprova.</div>'; });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== page && D) { page = h; render(); window.scrollTo(0, 0); } });
 window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = store.get('mapMode', 'meteo'); if (mm0 === 'prem') drawPrem(); else if (mm0 === 'rischi') drawRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') drawBeach(); else drawSea(); } else drawMap(); } if (page === 'preferiti' || page === 'citta') favMap(); });
+// in the dark theme, every chart drawn in SVG (wide, with text labels) gets a light panel so that it stays readable
+(() => { let t = null; const mark = () => { t = null; if (!document.documentElement.classList.contains('dark')) return;
+  document.querySelectorAll('#main svg:not(.dchart)').forEach(sv => { if (!sv.querySelector('text') || sv.closest('.chart,#namBox,.mvs,.globe')) return; const r = sv.getBoundingClientRect(); if (r.width > 140 && r.height > 40) sv.classList.add('dchart'); }); };
+  new MutationObserver(() => { if (!t) t = setTimeout(mark, 60); }).observe(document.getElementById('main'), { childList: true, subtree: true }); })();
 if ('serviceWorker' in navigator) { try {
   const had = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {});
