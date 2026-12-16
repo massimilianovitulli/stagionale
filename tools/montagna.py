@@ -74,12 +74,29 @@ log('rifugi', len(rif), 'da', src)
 miss = [k for k, r in enumerate(rif) if r[3] is None or r[3] < 200 or r[3] > 4810]
 for k, z in zip(miss, elevations([(rif[k][1], rif[k][2]) for k in miss])): rif[k][3] = int(z) if z is not None else None
 rif = [r for r in rif if r[3] and r[3] >= 500]
-# keep only places in Italy: nearest comune centroid within 7 km (drops the huts just across the Alps); add the province
+# keep only places inside Italy (regional borders, point in polygon) and add the province of the nearest comune
 import math
+T = json.load(open(os.path.join(ROOT, 'data', 'geo', 'regioni.topo.json'))); sc, tr = T['transform']['scale'], T['transform']['translate']
+ARCS = []
+for a in T['arcs']:
+    x = y = 0; pts = []
+    for dx, dy in a: x += dx; y += dy; pts.append((x * sc[0] + tr[0], y * sc[1] + tr[1]))
+    ARCS.append(pts)
+def ring(ix): return [p for i in ix for p in (ARCS[i] if i >= 0 else ARCS[~i][::-1])]
+RINGS = []
+for g in T['objects']['regions']['geometries']:
+    polys = [g['arcs']] if g['type'] == 'Polygon' else g['arcs']
+    for poly in polys: RINGS += [ring(r) for r in poly]
+def inside(lat, lon):
+    n = 0
+    for R in RINGS:
+        for (x1, y1), (x2, y2) in zip(R, R[1:] + R[:1]):
+            if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1: n += 1
+    return n % 2 == 1
 COM = json.load(open(os.path.join(ROOT, 'data', 'comuni.json')))
 def prov(lat, lon):
-    best = min(COM, key=lambda c: (c[2] - lat) ** 2 + ((c[3] - lon) * math.cos(math.radians(lat))) ** 2)
-    return best[1] if math.hypot(best[2] - lat, (best[3] - lon) * math.cos(math.radians(lat))) * 111 < 7 else None
+    if not inside(lat, lon): return None
+    return min(COM, key=lambda c: (c[2] - lat) ** 2 + ((c[3] - lon) * math.cos(math.radians(lat))) ** 2)[1]
 imp = [r + [prov(r[1], r[2])] for r in imp]; imp = [r for r in imp if r[-1]]
 rif = [r + [prov(r[1], r[2])] for r in rif]; rif = [r for r in rif if r[-1]]
 imp.sort(key=lambda r: r[0].lower()); rif.sort(key=lambda r: r[0].lower())
