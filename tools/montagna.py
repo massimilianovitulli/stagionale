@@ -4,11 +4,12 @@ rifugi:   [name, lat, lon, ele_m]           (tourism=alpine_hut)"""
 import os, json, time, urllib.request, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'data', 'geo', 'montagna.json')
 OVP = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+UA = 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'
 def log(*a): print('[montagna]', *a, flush=True)
 def overpass(q):
-    for u in OVP * 2:
+    for u in OVP:
         try:
-            rq = urllib.request.Request(u, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'})
+            rq = urllib.request.Request(u, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': UA})
             return json.loads(urllib.request.urlopen(rq, timeout=600).read())['elements']
         except Exception as e: log('overpass non riuscito su', u, str(e)[:120]); time.sleep(20)
     raise RuntimeError('overpass non disponibile')
@@ -23,52 +24,56 @@ def elevations(pts):
         else: out += [None] * len(ch)
         time.sleep(0.4)
     return out
-# Italy in tiles (lighter queries); the tiles also catch the ski areas just across the Alpine border
-TILES = [(43.5, 6.5, 47.2, 10.5), (43.5, 10.5, 47.2, 14.0), (40.5, 11.0, 43.5, 16.5), (37.5, 14.5, 41.5, 18.6), (38.8, 8.0, 41.4, 10.0), (36.5, 12.3, 38.4, 15.8)]
-ski, hut = [], []
-for (s_, w_, n_, e_) in TILES:
-    bb = f'({s_},{w_},{n_},{e_})'
-    ski += overpass(f'[out:json][timeout:300];(way["landuse"="winter_sports"]["name"]{bb};relation["landuse"="winter_sports"]["name"]{bb};);out center bb;')
-    hut += overpass(f'[out:json][timeout:300];(node["tourism"="alpine_hut"]["name"]{bb};way["tourism"="alpine_hut"]["name"]{bb};);out center;')
-    time.sleep(5)
-uniq = {}
-for e in hut: uniq[(e['type'], e['id'])] = e
-hut = list(uniq.values())
-log('aree sciistiche', len(ski), 'rifugi', len(hut))
-# ski areas: merge duplicates by name, sample a 4x4 grid of the bounding box for base and top
-seen = {}
-for e in ski:
-    b = e.get('bounds'); c = e.get('center') or {}
-    if not b or not c: continue
-    n = e['tags']['name'].strip(); area = (b['maxlat'] - b['minlat']) * (b['maxlon'] - b['minlon'])
-    if n in seen and seen[n][1] >= area: continue
-    seen[n] = (e, area)
-grid, owners = [], []
-for n, (e, _) in seen.items():
-    b = e['bounds']
-    for i in range(4):
-        for j in range(4):
-            grid.append((b['minlat'] + (b['maxlat'] - b['minlat']) * (i + .5) / 4, b['minlon'] + (b['maxlon'] - b['minlon']) * (j + .5) / 4)); owners.append(n)
-el = elevations(grid); rng = {}
-for n, z in zip(owners, el):
-    if z is not None: rng.setdefault(n, []).append(z)
-imp = []
-for n, (e, _) in seen.items():
-    zs = rng.get(n) or []
-    if not zs or max(zs) < 700: continue                         # skip urban sledging hills and errors
-    imp.append([n, round(e['center']['lat'], 4), round(e['center']['lon'], 4), int(min(zs)), int(max(zs))])
-# huts: elevation from the tag when valid, otherwise from the terrain model
-rif, miss = [], []
-for e in hut:
-    c = e if e['type'] == 'node' else e.get('center')
-    if not c: continue
-    t = e['tags']; z = None
-    try: z = int(float(str(t.get('ele', '')).replace(',', '.').split()[0]))
-    except Exception: pass
-    rif.append([t['name'].strip(), round(c['lat'], 4), round(c['lon'], 4), z])
-    if z is None or z < 200 or z > 4810: miss.append(len(rif) - 1)
+# ---- ski areas: OpenSkiMap (OpenStreetMap data with lift/run statistics, elevations included)
+def skimap():
+    rq = urllib.request.Request('https://tiles.openskimap.org/geojson/ski_areas.geojson', headers={'User-Agent': UA})
+    d = json.loads(urllib.request.urlopen(rq, timeout=600).read()); out = []
+    for f in d['features']:
+        pr = f.get('properties') or {}; locs = pr.get('places') or ([pr['location']] if pr.get('location') else [])
+        cc = {((l or {}).get('iso3166_1Alpha2') or (l or {}).get('localized', {}).get('en', {}).get('country') or '') for l in locs}
+        if not ({'IT', 'Italy'} & cc): continue
+        nm = (pr.get('name') or '').strip(); st = pr.get('statistics') or {}
+        lo, hi = st.get('minElevation'), st.get('maxElevation')
+        if not nm or lo is None or hi is None or hi < 700: continue
+        g = f.get('geometry') or {}; c = g.get('coordinates')
+        if g.get('type') == 'Point': lon, lat = c[:2]
+        else:
+            flat = []
+            def walk(x):
+                if isinstance(x[0], (int, float)): flat.append(x)
+                else: [walk(y) for y in x]
+            walk(c); lon = sum(p[0] for p in flat) / len(flat); lat = sum(p[1] for p in flat) / len(flat)
+        out.append([nm, round(lat, 4), round(lon, 4), int(lo), int(hi)])
+    return out
+# ---- mountain huts: Wikidata (instances of mountain hut and subclasses, in Italy)
+def wikihuts():
+    q = """SELECT ?h ?hLabel ?coord ?ele WHERE { ?h wdt:P31/wdt:P279* wd:Q182676; wdt:P17 wd:Q38; wdt:P625 ?coord. OPTIONAL { ?h wdt:P2044 ?ele. }
+           SERVICE wikibase:label { bd:serviceParam wikibase:language "it,en". } }"""
+    rq = urllib.request.Request('https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': q, 'format': 'json'}), headers={'User-Agent': UA})
+    rows = json.loads(urllib.request.urlopen(rq, timeout=300).read())['results']['bindings']; out = {}
+    for r in rows:
+        nm = r['hLabel']['value']; c = r['coord']['value'].replace('Point(', '').replace(')', '').split()
+        if nm.startswith('Q') and nm[1:].isdigit(): continue
+        z = None
+        try: z = int(float(r['ele']['value'])) if 'ele' in r else None
+        except Exception: pass
+        out[r['h']['value']] = [nm, round(float(c[1]), 4), round(float(c[0]), 4), z]
+    return list(out.values())
+imp = skimap(); log('impianti OpenSkiMap', len(imp))
+rif = []
+try:
+    hut = overpass('[out:json][timeout:300];(node["tourism"="alpine_hut"]["name"](36.5,6.5,47.2,18.6););out;')
+    rif = [[e['tags']['name'].strip(), round(e['lat'], 4), round(e['lon'], 4), None] for e in hut]
+    for r, e in zip(rif, hut):
+        try: r[3] = int(float(str(e['tags'].get('ele', '')).replace(',', '.').split()[0]))
+        except Exception: pass
+    src = 'OpenStreetMap'
+except Exception as e:
+    log('rifugi da OpenStreetMap non disponibili, uso Wikidata'); rif = wikihuts(); src = 'Wikidata'
+log('rifugi', len(rif), 'da', src)
+miss = [k for k, r in enumerate(rif) if r[3] is None or r[3] < 200 or r[3] > 4810]
 for k, z in zip(miss, elevations([(rif[k][1], rif[k][2]) for k in miss])): rif[k][3] = int(z) if z is not None else None
 rif = [r for r in rif if r[3] and r[3] >= 500]
 imp.sort(key=lambda r: r[0].lower()); rif.sort(key=lambda r: r[0].lower())
-json.dump({'impianti': imp, 'rifugi': rif, 'fonte': '© OpenStreetMap contributors (ODbL)'}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'impianti': imp, 'rifugi': rif, 'fonte': 'Impianti: OpenSkiMap, © OpenStreetMap contributors (ODbL) · rifugi: ' + ('© OpenStreetMap contributors (ODbL)' if src == 'OpenStreetMap' else 'Wikidata (CC0)')}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritti', len(imp), 'impianti e', len(rif), 'rifugi')
