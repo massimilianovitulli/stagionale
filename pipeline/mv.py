@@ -20,12 +20,18 @@ VERSION = 'beta 0.2'
 NORM_YEARS = ('2011-01-01', '2020-12-31')   # ERA5 normals (10 years, close to the hindcast period of the models)
 NORMS_PER_RUN = 30                          # one-off normals are downloaded progressively to respect the free API limits
 NSYN = 50                                   # synthetic members in the spaghetti
-MODELS = ['EC46', 'SEAS5', 'GEFS']
+MODELS = ['EC46', 'SEAS5', 'GEFS', 'GEM', 'UKMO', 'C3S-UKMO', 'C3S-MF', 'C3S-DWD', 'C3S-CMCC', 'C3S-NCEP', 'C3S-JMA', 'C3S-ECCC']
 LCLASS = lambda lead_days: 0 if lead_days < 7 else 1 if lead_days < 14 else 2 if lead_days < 28 else 3 if lead_days < 42 else 4
 LCNAME = ['settimana 1', 'settimana 2', 'settimane 3–4', 'settimane 5–6', 'oltre 6 settimane']
 PRIOR = {'EC46': {'t': [0.9, 1.6, 2.3, 2.6, 2.9], 'p': [900, 1300, 1700, 1800, 1900]},
          'SEAS5': {'t': [1.4, 2.0, 2.4, 2.6, 2.7], 'p': [1200, 1500, 1750, 1800, 1850]},
-         'GEFS': {'t': [1.0, 1.8, 2.6, 3.0, 9.9], 'p': [1000, 1400, 1900, 2100, 9e9]}}
+         'GEFS': {'t': [1.0, 1.8, 2.6, 3.0, 9.9], 'p': [1000, 1400, 1900, 2100, 9e9]},
+         'GEM': {'t': [1.1, 1.9, 2.7, 3.0, 9.9], 'p': [1050, 1450, 1950, 2100, 9e9]},
+         'UKMO': {'t': [0.85, 1.7, 9.9, 9.9, 9.9], 'p': [880, 1350, 9e9, 9e9, 9e9]}}
+for _c in ('C3S-UKMO', 'C3S-MF', 'C3S-DWD', 'C3S-CMCC', 'C3S-NCEP', 'C3S-JMA', 'C3S-ECCC'):   # seasonal systems: little skill in the first weeks
+    PRIOR[_c] = {'t': [2.2, 2.5, 2.6, 2.7, 2.8], 'p': [1500, 1700, 1800, 1850, 1900]}
+C3S_NAME = {'ukmo': 'C3S-UKMO', 'meteo_france': 'C3S-MF', 'dwd': 'C3S-DWD', 'cmcc': 'C3S-CMCC', 'ncep': 'C3S-NCEP', 'jma': 'C3S-JMA', 'eccc': 'C3S-ECCC'}
+C3S_NPZ = os.path.join(HERE, 'static', 'c3s.npz'); C3S_META = os.path.join(HERE, 'static', 'c3s.json')
 PRIOR_N = 30
 # predictors: (key in data.json indices name prefix, label, prior coefficient °C per unit, range, scale used to normalise)
 PRED = [('NAO', 'NAO', 0.25, (0.0, 0.5)), ('AO', 'AO', 0.2, (0.0, 0.4)), ('Vortice', 'Vortice polare (anomalia vento 10 hPa)', 0.03, (0.0, 0.06)),
@@ -91,7 +97,7 @@ def from_products(an_pts, DENSE, pts, iv):
                     if t is not None and pr is not None: accT += t; accP += pr / 30.5; n += 1
             if n >= days * 0.6: out['SEAS5']['t'][j, k] = accT / n; out['SEAS5']['pmm'][j, k] = accP / n * days
     return out
-def from_gefs(res, pts, iv, nm):
+def from_members(res, pts, iv, nm):
     T = np.full((len(pts), len(iv)), np.nan); Pmm = np.full((len(pts), len(iv)), np.nan)
     for j, (p, r) in enumerate(zip(pts, res)):
         nv = norm_of(nm, p)
@@ -125,7 +131,7 @@ def pct(pmm, pts, iv, nm):
 def learn(hist):
     """bias and MSE per model, variable and lead class, shrunk towards the priors"""
     S = {}
-    for m in MODELS:
+    for m in [x for x in MODELS if x in PRIOR]:
         S[m] = {}
         for v in ('t', 'p'):
             S[m][v] = []
@@ -169,6 +175,30 @@ def lat_gain(y): return float(np.clip((y - 35) / 25, 0.3, 1.0))     # predictors
 def lead_gain(lead): return float(np.clip((lead - 10) / 20, 0, 1))   # models keep their own signal in the first two weeks
 
 # ---------------- main ----------------
+def load_c3s(pts, iv, nm):
+    """C3S member anomalies (monthly) -> ensemble-mean anomaly per period and point; also returns members for the spaghetti"""
+    out = {'mods': {}, 'members': {}, 'init': None}
+    if not (os.path.exists(C3S_NPZ) and os.path.exists(C3S_META)): return out
+    meta = json.load(open(C3S_META)); Z = np.load(C3S_NPZ); P0 = [tuple(p) for p in meta['pts']]; out['init'] = meta['init']
+    init = dt.date.fromisoformat(meta['init']); months = [(init.replace(day=1) + dt.timedelta(days=32 * i)).replace(day=1) for i in range(6)]
+    idx = {tuple(p): i for i, p in enumerate(P0)}
+    for c, inf in meta['centres'].items():
+        if f'{c}_t' not in Z: continue
+        T, Pd = Z[f'{c}_t'], Z[f'{c}_p']                       # pts x members x months
+        name = C3S_NAME.get(c, 'C3S-' + c.upper()); mt = np.full((len(pts), len(iv)), np.nan); mp = np.full((len(pts), len(iv)), np.nan)
+        for j, p in enumerate(pts):
+            i = idx.get(tuple(p))
+            if i is None: continue
+            tm, pm = np.nanmean(T[i], 0), np.nanmean(Pd[i], 0)
+            for k, (a, b, kind) in enumerate(iv):
+                dd = [a + dt.timedelta(days=x) for x in range((b - a).days + 1)]
+                mi = [months.index(d.replace(day=1)) for d in dd if d.replace(day=1) in months]
+                if len(mi) < 0.6 * len(dd): continue
+                mt[j, k] = float(np.mean(tm[mi])); mp[j, k] = float(np.mean(pm[mi])) * len(dd)
+        out['mods'][name] = {'t': mt, 'p': pct(mp, pts, iv, nm)}
+        out['members'][name] = (T, months, idx)
+    return out
+
 def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
     pts = grid_points(DENSE); NP_ = len(iv); NDAY = (iv[-1][1] - D0).days + 1
     log('punti della griglia', len(pts))
@@ -176,15 +206,29 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
     log('normali disponibili per', sum(1 for p in pts if norm_of(nm, p)), 'punti su', len(pts))
     prod = from_products(an, DENSE, pts, iv)
     mods = {m: {'t': prod[m]['t'], 'p': pct(prod[m]['pmm'], pts, iv, nm)} for m in prod}
-    try:
-        res = F.om_points(F.ENS, pts, {'models': 'ncep_gefs05', 'daily': 'temperature_2m_mean,precipitation_sum', 'forecast_days': 35}, weight=F._w(2, 31, 35))
-        g = from_gefs(res, pts, iv, nm); mods['GEFS'] = {'t': g['t'], 'p': pct(g['pmm'], pts, iv, nm)}; log('GEFS ok')
-    except Exception as e: log('GEFS non disponibile:', str(e)[:200])
-    if 'GEFS' in mods:   # GEFS has no model climate of its own here: remove its offset from EC46 in the first week (point by point)
+    norms_done = all(norm_of(nm, p) for p in list(pts) + [tuple(c) for c in CLUS])
+    gem_cl = None
+    # ensemble models read from their members: GEFS (35 days), UK Met Office MOGREPS-G (8 days: first week only), GEM (up to 39 days, only once the normals are complete)
+    for name, ids, days, nmem, extra in (('GEFS', ['ncep_gefs05'], 35, 31, False), ('UKMO', ['ukmo_global_ensemble_20km', 'ukmo_global_ensemble'], 8, 18, False),
+                                         ('GEM', ['gem_global_ensemble', 'gem_global'], 39, 21, True)):
+        if name == 'GEM' and not norms_done: log('GEM rimandato: prima si completano le medie climatiche'); continue
+        for mid_ in ids:
+            try:
+                qp = list(pts) + ([tuple(c) for c in CLUS] if extra else [])
+                res = F.om_points(F.ENS, qp, {'models': mid_, 'daily': 'temperature_2m_mean,precipitation_sum', 'forecast_days': days}, weight=F._w(2, nmem, days))
+                g = from_members(res[:len(pts)], pts, iv, nm); mods[name] = {'t': g['t'], 'p': pct(g['pmm'], pts, iv, nm)}
+                if extra: gem_cl = res[len(pts):]
+                log(name, 'ok (' + mid_ + ')'); break
+            except Exception as e: log(name, mid_, 'non disponibile:', str(e)[:160])
+    for name in ('GEFS', 'UKMO', 'GEM'):   # no model climate of their own here: remove their offset from EC46 in the first week (point by point)
+        if name not in mods: continue
         for v in ('t', 'p'):
-            off = mods['GEFS'][v][:, 0] - mods['EC46'][v][:, 0]
+            off = mods[name][v][:, 0] - mods['EC46'][v][:, 0]
             off = np.where(np.isfinite(off), off, np.nanmean(off) if np.isfinite(off).any() else 0.0)
-            mods['GEFS'][v] = mods['GEFS'][v] - off[:, None]
+            mods[name][v] = mods[name][v] - off[:, None]
+    c3s = load_c3s(pts, iv, nm)
+    for k_, v_ in c3s['mods'].items(): mods[k_] = v_
+    if c3s['mods']: log('Copernicus C3S:', ', '.join(c3s['mods']), '· inizializzazione', c3s['init'])
     st = json.load(open(STATE)) if os.path.exists(STATE) else {}
     hist, pend, obs_cache = st.get('history', []), st.get('pending', []), st.get('obs', {})
     if st.get('points') and [tuple(p) for p in st['points']] != [tuple(p) for p in pts]: log('griglia cambiata: storico azzerato'); hist, pend, obs_cache = [], [], {}
@@ -274,7 +318,7 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
                 e = C.enc(C.crop(fld, r), 't' if v == 't' else 'p')
                 Image.fromarray(np.dstack([e, e, e]), 'RGB').save(os.path.join(GRID, f'{key}_{r}_{k}.png'))
     # ---- spaghetti at the cluster points
-    spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=mods, W=W)
+    spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=mods, W=W, gem=gem_cl, c3s=c3s)
     r2 = lambda a: [None if not np.isfinite(x) else round(float(x), 2) for x in a]
     out = {'updated': today.isoformat(), 'version': VERSION, 'periods': labels, 'kinds': kinds, 'd0': D0.isoformat(),
            'pts': [[p[0], p[1]] for p in pts], 't': [r2(MV['t'][j]) for j in range(len(pts))], 'p': [[None if not np.isfinite(x) else round(float(x), 1) for x in MV['p'][j]] for j in range(len(pts))],
@@ -347,7 +391,7 @@ def analogues(H, CLUS, nm, D0, NDAY, target, k=10):
     for a, d in enumerate(sel): out[a][idx] = A[:, d:d + NDAY]
     return out
 
-def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None):
+def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None, gem=None, c3s=None):
     rng = np.random.default_rng(int(today.strftime('%Y%m%d')))
     days = [D0 + dt.timedelta(days=i) for i in range(NDAY)]
     per = np.array([next(k for k, (a, b, _) in enumerate(iv) if a <= d <= b) for d in days])
@@ -382,15 +426,37 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
         try: e46, s5 = members(m46, j), members(ms5, j)
         except Exception: continue
         n = np.array([nv['t'][d.timetuple().tm_yday - 1] for d in days])
-        raw = np.where(np.isfinite(e46), e46, np.nan)
-        last = np.where(np.isfinite(e46).any(0))[0]; cut = int(last.max()) + 1 if len(last) else 0
-        M = min(raw.shape[0], s5.shape[0]); raw = raw[:M]; s5 = s5[:M]
-        for dd in range(max(0, cut - 5), NDAY):
-            if dd >= cut: raw[:, dd] = s5[:, dd]
-            elif np.isfinite(s5[:, dd]).all(): f = (dd - cut + 5) / 6; raw[:, dd] = (1 - f) * raw[:, dd] + f * s5[:, dd]
-        first = np.where(np.isfinite(raw).all(0))[0]
-        if len(first): raw[:, :first[0]] = raw[:, [first[0]]]
-        an = raw - n; ok = np.isfinite(an).all(1)
+        def ffill(arr):   # days before the first forecast day (start of the current week)
+            for r_ in arr:
+                f_ = np.where(np.isfinite(r_))[0]
+                if len(f_): r_[:f_[0]] = r_[f_[0]]
+            return arr
+        early = list(ffill(e46.copy()) - n)
+        if gem is not None:
+            try: early += list(ffill(members(gem, j).copy()) - n)
+            except Exception: pass
+        early = [r_ for r_ in early if np.isfinite(r_[:7]).all()]
+        late = [r_ for r_ in (s5 - n) if np.isfinite(r_[-10:]).all()]
+        # Copernicus C3S members: monthly anomalies -> smooth daily curve + daily variability borrowed from a SEAS5 member
+        if c3s and c3s.get('members') and late:
+            dnum = np.arange(NDAY)
+            for name, (T, months, idx) in c3s['members'].items():
+                i_ = idx.get(tuple(c))
+                if i_ is None: continue
+                mx = np.array([(mo - D0).days + 14 for mo in months], float)
+                for mm in range(T.shape[1]):
+                    curve = np.interp(dnum, mx, T[i_, mm]); src = late[rng.integers(len(late))]
+                    late.append(curve + (src - np.convolve(np.r_[src[:15][::-1], src, src[-15:][::-1]], np.ones(31) / 31, 'same')[15:-15]))
+        if len(early) < 10 or not late: continue
+        an = []
+        for e_ in early:
+            cut = int(np.where(np.isfinite(e_))[0].max()) + 1
+            l_ = late[rng.integers(len(late))]; tr = np.array(e_, float)
+            for dd in range(max(0, cut - 5), NDAY):
+                if not np.isfinite(l_[dd]): continue
+                tr[dd] = l_[dd] if dd >= cut else (1 - (dd - cut + 5) / 6) * e_[dd] + (dd - cut + 5) / 6 * l_[dd]
+            an.append(tr)
+        an = np.array(an); ok = np.isfinite(an).all(1)
         if ok.sum() < 10: continue
         an = an[ok]; mean = an.mean(0); sd = an.std(0) + 0.3
         cen0 = sm(idw(c, MV0['t'])); mean_s = sm(mean)
@@ -447,10 +513,11 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             if iber: x_ = np.where(x_ - centre < -1.0 * sd, centre - 1.0 * sd + (x_ - centre + 1.0 * sd) * rng.uniform(0.6, 1.0), x_)
             # --- 16: damping of warmings and coolings over-estimated at medium-long range, soft cap of the tails
             x_ = centre + (x_ - centre) * (1 - rng.uniform(0.1, 0.4) * damp)
-            k_ = rng.uniform(1.8, 2.6); z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.abs(z_) - k_)), z_)
+            k_ = rng.uniform(1.8, 2.6); z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.maximum(np.abs(z_) - k_, 0))), z_)
             out[s_] = x_
         rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
     if not rows: return None
     Image.fromarray(np.vstack(rows), 'L').save(os.path.join(GRID, 'mv_spag.png'))
     return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)),
+            'sources': ['EC46 (51)'] + (['GEM (21)'] if gem is not None else []) + ['SEAS5 (51)'] + [f'{k} ({v[0].shape[1]})' for k, v in ((c3s or {}).get('members') or {}).items()],
             'params': [{'k': k_, 'range': list(r_) if isinstance(r_, tuple) else r_, 'd': d_} for k_, r_, d_ in PERT]}
