@@ -40,6 +40,7 @@ NIGHT = os.environ.get('GITHUB_EVENT_NAME') == 'schedule'
 import xarray as xr
 SRC = 'era5'
 try:
+    if os.environ.get('NAM_SKIP_CDS'): raise SystemExit('saltato su richiesta')
     parts = []
     for y0 in (1991, 2001, 2011):
         p_ = get({'product_type': ['monthly_averaged_reanalysis'], 'variable': ['geopotential'], 'pressure_level': [str(l) for l in LEV], 'year': [str(y) for y in range(y0, y0 + 10)],

@@ -1,6 +1,8 @@
 name: Climatologia NAM (una tantum)
 on:
   workflow_dispatch:
+    inputs:
+      skip_cds: { description: 'salta Copernicus e usa NOAA', default: '' }
   schedule:
     - cron: '47 2 * * *'   # di notte riprova Copernicus (ERA5) finché non arriva
 permissions:
@@ -14,9 +16,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install numpy cdsapi cfgrib eccodes xarray
+      - run: pip install numpy cdsapi cfgrib eccodes xarray netCDF4
       - env:
           CDSAPI_KEY: ${{ secrets.CDS_API_KEY }}
+          NAM_SKIP_CDS: ${{ github.event.inputs.skip_cds }}
         run: python tools/nam_clim.py
       - run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
