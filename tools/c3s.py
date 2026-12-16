@@ -1,0 +1,67 @@
+"""Monthly download of the Copernicus C3S multi-system seasonal forecasts (member anomalies of 2 m temperature and
+precipitation, months 1–6) for the MV Model grid and the spaghetti points -> pipeline/static/c3s.npz + c3s.json.
+Needs the secret CDS_API_KEY. Centres: UK Met Office, Météo-France, DWD, CMCC, NCEP, JMA, ECCC (ECMWF comes from Open-Meteo)."""
+import os, sys, json, datetime as dt, urllib.request, numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
+URL = 'https://cds.climate.copernicus.eu/api'; KEY = os.environ.get('CDSAPI_KEY', '')
+DS = 'seasonal-postprocessed-single-levels'
+CENTRES = {'ukmo': ['604', '603', '602', '601'], 'meteo_france': ['9', '8', '10'], 'dwd': ['22', '21', '23'], 'cmcc': ['4', '35', '36', '3'],
+           'ncep': ['2'], 'jma': ['3', '4'], 'eccc': ['5', '4', '3', '6']}
+VARS = ['2m_temperature_anomaly', 'total_precipitation_anomalous_rate_of_accumulation']
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline', 'static')
+def log(*a): print('[c3s]', *a, flush=True)
+
+def systems(centre, y, m):
+    """valid systems for this start date, from the CDS constraints service (falls back to a list of known systems)"""
+    try:
+        body = json.dumps({'inputs': {'originating_centre': centre, 'year': str(y), 'month': f'{m:02d}', 'product_type': 'monthly_mean', 'variable': VARS[0]}}).encode()
+        rq = urllib.request.Request(f'{URL}/retrieve/v1/processes/{DS}/constraints', data=body, headers={'PRIVATE-TOKEN': KEY, 'Content-Type': 'application/json'})
+        with urllib.request.urlopen(rq, timeout=60) as r: c = json.loads(r.read())
+        s = sorted(c.get('system', []), key=lambda x: int(x) if str(x).isdigit() else 0, reverse=True)
+        if s: return [str(x) for x in s]
+    except Exception as e: log('vincoli non disponibili per', centre, str(e)[:120])
+    return CENTRES[centre]
+
+def main():
+    import cdsapi
+    import build                                   # MV grid points and spaghetti points
+    import mv
+    today = dt.date.today(); y, m = today.year, today.month
+    if today.day < 13: y, m = (y, m - 1) if m > 1 else (y - 1, 12)       # forecasts are published on the 13th of the month
+    init = f'{y}-{m:02d}-01'
+    meta_p = os.path.join(OUT, 'c3s.json')
+    old = json.load(open(meta_p)) if os.path.exists(meta_p) else {}
+    if old.get('init') == init and len(old.get('centres', {})) >= len(CENTRES) and '--force' not in sys.argv: log('già scaricato', init); return
+    pts = [tuple(p) for p in mv.grid_points(build.DENSE)] + [tuple(p) for p in build.CLUS]
+    c = cdsapi.Client(url=URL, key=KEY, quiet=True)
+    store, meta = {}, {'init': init, 'npts': len(pts), 'pts': [list(p) for p in pts], 'centres': {}}
+    for centre in CENTRES:
+        for sysno in systems(centre, y, m):
+            tgt = f'/tmp/c3s_{centre}.grib'
+            try:
+                c.retrieve(DS, {'originating_centre': centre, 'system': sysno, 'variable': VARS, 'product_type': ['monthly_mean'], 'year': [str(y)], 'month': [f'{m:02d}'],
+                                'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}, tgt)
+            except Exception as e: log(centre, 'sistema', sysno, 'non disponibile:', str(e)[:160]); continue
+            try:
+                import cfgrib
+                arrs = {}
+                for d in cfgrib.open_datasets(tgt, backend_kwargs={'indexpath': ''}):
+                    for v in d.data_vars:
+                        u = str(d[v].attrs.get('units', ''))
+                        arrs['p' if 'm s' in u else 't'] = d[v]
+                T, P = arrs['t'], arrs['p']
+                lat, lon = T.latitude.values, T.longitude.values; lon = np.where(lon > 180, lon - 360, lon)
+                ii = [int(np.abs(lat - py).argmin()) for px, py in pts]; jj = [int(np.abs(lon - px).argmin()) for px, py in pts]
+                def take(A):
+                    a = A.transpose('number', 'forecastMonth', 'latitude', 'longitude').values     # members x months x lat x lon
+                    return np.stack([a[:, :, i, j] for i, j in zip(ii, jj)], 0)                      # pts x members x months
+                t = take(T).astype(np.float32); p = (take(P) * 86400 * 1000).astype(np.float32)     # K ; mm/day
+                store[f'{centre}_t'] = t; store[f'{centre}_p'] = p
+                meta['centres'][centre] = {'system': sysno, 'members': int(t.shape[1]), 'months': int(t.shape[2])}
+                log(centre, 'sistema', sysno, t.shape[1], 'membri, Italia mese 1:', round(float(np.nanmean(t[:, :, 0])), 2), '°C'); break
+            except Exception as e: log(centre, 'file non leggibile:', str(e)[:200])
+    if not store: log('nessun centro scaricato'); sys.exit(0)
+    np.savez_compressed(os.path.join(OUT, 'c3s.npz'), **store); json.dump(meta, open(meta_p, 'w'))
+    log('salvati', len(meta['centres']), 'centri per', init)
+
+if __name__ == '__main__': main()

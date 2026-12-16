@@ -1,0 +1,27 @@
+name: Copernicus C3S stagionale (ogni mese)
+on:
+  schedule:
+    - cron: '17 9 13,14,15,16 * *'   # le previsioni stagionali C3S escono il 13 del mese
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: c3s
+jobs:
+  c3s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow cdsapi cfgrib eccodes xarray
+      - name: Scarica i sistemi stagionali (UKMO, Météo-France, DWD, CMCC, NCEP, JMA, ECCC)
+        env:
+          CDSAPI_KEY: ${{ secrets.CDS_API_KEY }}
+        run: python tools/c3s.py 2>&1 | tee /tmp/c3s.log
+      - name: Pubblica
+        run: |
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add pipeline/static/c3s.npz pipeline/static/c3s.json 2>/dev/null || true
+          git commit -m "Copernicus C3S $(date +%Y-%m)" || echo "nessuna modifica"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done
