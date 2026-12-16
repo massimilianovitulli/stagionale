@@ -24,6 +24,28 @@ def why(e):
         except urllib.error.HTTPError as h: out.append(h.read().decode()[:600])
         except Exception as x: out.append(str(x)[:100])
     return ' | '.join(out)
+def cleanup():
+    """delete our own seasonal jobs still waiting in the CDS queue (left behind by cancelled runs): the queue per dataset is limited"""
+    try:
+        rq = urllib.request.Request(f'{URL}/retrieve/v1/jobs?limit=100', headers={'PRIVATE-TOKEN': KEY})
+        jobs = json.loads(urllib.request.urlopen(rq, timeout=60).read()).get('jobs', [])
+    except Exception as e: log('elenco richieste non letto:', str(e)[:120]); return
+    n = 0
+    for j in jobs:
+        if j.get('status') in ('accepted', 'running') and str(j.get('processID', '')).startswith('seasonal-postprocessed'):
+            try: urllib.request.urlopen(urllib.request.Request(f"{URL}/retrieve/v1/jobs/{j['jobID']}", headers={'PRIVATE-TOKEN': KEY}, method='DELETE'), timeout=60); n += 1
+            except Exception as e: log('richiesta non cancellata', j.get('jobID'), str(e)[:80])
+    log('richieste vecchie in coda cancellate:', n)
+def get(c, ds, req, tgt, tag):
+    """retrieve, waiting when the queue for the dataset is full"""
+    import time
+    for k in range(6):
+        try: c.retrieve(ds, req, tgt); return True
+        except Exception as e:
+            w = why(e) or str(e)[:200]
+            if 'Maximum number queued' in w: log(tag, 'coda piena, attendo'); time.sleep(120); continue
+            log(tag, 'rifiutato:', w[:400]); return False
+    return False
 def systems(centre, y, m):
     """valid systems for this start date, from the CDS constraints service (falls back to a list of known systems)"""
     try:
@@ -46,7 +68,7 @@ def main():
     old = json.load(open(meta_p)) if os.path.exists(meta_p) else {}
     if old.get('init') == init and len(old.get('centres', {})) >= len(CENTRES) and len(old.get('pl', {})) >= 1 + len(old.get('centres', {})) and '--force' not in sys.argv: log('già scaricato', init); return
     pts = [tuple(p) for p in mv.grid_points(build.DENSE)] + [tuple(p) for p in build.CLUS]
-    c = cdsapi.Client(url=URL, key=KEY, quiet=True)
+    c = cdsapi.Client(url=URL, key=KEY, quiet=True); cleanup()
     store, meta = {}, {'init': init, 'npts': len(pts), 'pts': [list(p) for p in pts], 'centres': {}}
     npz = os.path.join(OUT, 'c3s.npz')
     if old.get('init') == init and os.path.exists(npz):                 # resume: keep the centres already downloaded this month
@@ -64,8 +86,7 @@ def main():
             variants = [base, {**base, 'leadtime_month': ['1', '2', '3', '4', '5']}, {k: v for k, v in base.items() if k != 'area'}, {**base, 'variable': VARS[:1]}]
             got = False
             for vi, req in enumerate(variants):
-                try: c.retrieve(DS, req, tgt); got = True; break
-                except Exception as e: log(centre, 'sistema', sysno, 'tentativo', vi + 1, 'rifiutato:', why(e) or str(e)[:200])
+                if get(c, DS, req, tgt, f'{centre} sistema {sysno} tentativo {vi + 1}'): got = True; break
             if not got: continue
             log(centre, 'sistema', sysno, 'scaricato:', round(os.path.getsize(tgt) / 1e6, 1), 'MB')
             try:
@@ -103,8 +124,7 @@ def main():
                     'product_type': ['ensemble_mean'], 'year': [str(y)], 'month': [f'{m:02d}'], 'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}
             got = None
             for vi, req in enumerate([base, {**base, 'product_type': ['monthly_mean']}, {k: v for k, v in base.items() if k != 'area'}]):
-                try: c.retrieve('seasonal-postprocessed-pressure-levels', req, tgt); got = req; break
-                except Exception as e: log(centre, 'quota, tentativo', vi + 1, 'rifiutato:', why(e) or str(e)[:200])
+                if get(c, 'seasonal-postprocessed-pressure-levels', req, tgt, f'{centre} quota tentativo {vi + 1}'): got = req; break
             if not got: continue
             import cfgrib
             A = None
