@@ -169,8 +169,24 @@ def indices(today, D0, NDAY, cpc, prev):
         p = old.get(meta['n'])
         if p: o.update(A=carry(p['A'], sh, NDAY), B=carry(p['B'], sh, NDAY), today=p['today'], auto=False)
         return o
+    PJ = cpc.get('proj') or {}
+    def proj_curve(name, nm):
+        P_ = PJ.get(name)
+        if not P_ or not any(v is not None for v in P_[nm]): return None
+        xs = [m for m, v in zip(P_['mid'], P_[nm]) if v is not None]; ys = [v for v in P_[nm] if v is not None]
+        return np.interp(np.arange(NDAY), xs, ys)
+    def blend(o, name):
+        """daily GEFS curve in the first 10 days, then the projection from the EC46/SEAS5 pressure fields (scenarios A and B)"""
+        a_, b_ = proj_curve(name, 'A'), proj_curve(name, 'B')
+        if a_ is None: return o
+        t = np.arange(NDAY); w = np.clip((t - 7) / 7, 0, 1)
+        A0 = np.array(o.get('A') or a_, float); B0 = np.array(o.get('B') or b_, float)
+        o['A'] = r2((1 - w) * A0 + w * a_); o['B'] = r2((1 - w) * B0 + w * b_); o['ab'] = True
+        o['w'] = (o.get('w', '').split(' · proiezione')[0]) + ' · proiezione dai campi di pressione dei modelli dopo 10 giorni'
+        return o
     out.append(from_gefs('NAO', 'nao_obs', 'nao_fc', 3, dict(n='NAO – Oscillazione Nord Atlantica', u='dev. std', lim=3, ab=True, pos='Atlantico attivo, Italia mite', neg='blocchi, freddo e perturbazioni verso il Mediterraneo', w='peso 18% · verso −0,6')))
     out.append(from_gefs('AO', 'ao_obs', 'ao_fc', 4, dict(n='AO – Oscillazione Artica', u='dev. std', lim=4, ab=True, pos='freddo chiuso al polo', neg='aria artica verso le medie latitudini', w='insieme al vortice: peso 14% · verso −0,6')))
+    blend(out[0], 'NAO'); blend(out[1], 'AO')
     out.append(from_gefs('PNA', 'pna_obs', 'pna_fc', 3, dict(n='PNA – Pacifico-Nord America', u='dev. std', lim=3, ab=True, pos='dorsale sulle Montagne Rocciose: getto più ondulato verso l\'Europa', neg='flusso pacifico più zonale', w='peso 4% · effetto indiretto')))
     # monthly CPC teleconnections: EA and Scandinavia
     tele = cpc.get('tele')
@@ -185,6 +201,10 @@ def indices(today, D0, NDAY, cpc, prev):
                 o = next((x for x in out if x['n'] == n), None) or dict(n=n, u='dev. std', lim=lim, ab=False, pos=pos, neg=neg, w='indice mensile NOAA CPC')
                 t = np.arange(NDAY); sp = 0.25 + 0.9 * t / NDAY
                 o.update(A=r2(v * np.exp(-t / 45) + sp), B=r2(v * np.exp(-t / 45) - sp), today=round(v, 2), auto=True, ab=False)
+                key = 'EA' if n.startswith('EA') else 'SCAND'
+                a_, b_ = proj_curve(key, 'A'), proj_curve(key, 'B')
+                if a_ is not None:   # monthly value today, then the projection from the model pressure fields
+                    w = np.clip(t / 10, 0, 1); o.update(A=r2((1 - w) * v + w * a_), B=r2((1 - w) * v + w * b_), ab=True, w='indice mensile NOAA CPC · proiezione dai campi di pressione di EC46 e SEAS5')
                 if o not in out: out.append(o)
         except Exception as e: print('tele_index non leggibile', e)
     # QBO (monthly u30)
@@ -201,7 +221,10 @@ def indices(today, D0, NDAY, cpc, prev):
             v = vals[-1] / 10 if abs(vals[-1]) > 60 else vals[-1]
             o = next((x for x in out if x['n'].startswith('QBO')), None)
             if o is None: o = dict(n='QBO – vento a 30 hPa ai tropici', u='m/s', lim=25, ab=False, pos='fase occidentale: vortice più compatto', neg='fase orientale: vortice più fragile', w='peso 9% · verso +0,6'); out.append(o)
-            t = np.arange(NDAY); o.update(A=r2(v + 1 + 2 * t / NDAY), B=r2(v - 1 - 4 * t / NDAY), today=round(v, 1), auto=True)
+            slope = (vals[-1] - vals[-3]) / 2 if len(vals) >= 3 else 0.0
+            slope = slope / 10 if abs(slope) > 30 else slope                                  # m/s per month
+            t = np.arange(NDAY); trend = v + slope * np.clip(t, 0, 60) / 30 * np.exp(-t / 120)   # the QBO changes slowly: extrapolate the last months
+            o.update(A=r2(trend + 1 + 2.5 * t / NDAY), B=r2(trend - 1 - 2.5 * t / NDAY), today=round(v, 1), auto=True, w='peso 9% · verso +0,6 · proiezione dalla tendenza degli ultimi mesi')
         except Exception as e: print('QBO non leggibile', e)
     # MJO (NOAA PSL OMI)
     mj = cpc.get('mjo')
@@ -238,6 +261,18 @@ def indices(today, D0, NDAY, cpc, prev):
                 if len(nums) >= 8: o['today'] = float(nums[5]); o['auto'] = True
             except Exception: pass
         out.append(o)
+    # slow indices: projection from today's value with the typical behaviour of each one (instead of old hand-drawn curves)
+    t = np.arange(NDAY)
+    for o in out:
+        tv = o.get('today')
+        if tv is None: continue
+        n = o['n']; lim = o.get('lim', 3)
+        if n.startswith('El Niño'):     # a strong El Niño peaks in December–January, then fades by about 0.3–0.5 °C per month
+            c = tv - np.clip(t - 20, 0, None) * 0.4 / 30; o.update(A=r2(c + 0.15 + 0.25 * t / NDAY), B=r2(c - 0.15 - 0.45 * t / NDAY), ab=False)
+        elif n.startswith('PDO') or n.startswith('Atlantico'):   # ocean indices: strong persistence
+            c = tv * np.exp(-t / 240); o.update(A=r2(c + 0.1 + 0.3 * t / NDAY), B=r2(c - 0.1 - 0.3 * t / NDAY), ab=False)
+        elif n.startswith('Circolazione di Brewer') or n.startswith('Neve'):
+            c = tv * np.exp(-t / 60); o.update(A=r2(c + 0.15 * lim * (0.3 + t / NDAY)), B=r2(c - 0.15 * lim * (0.3 + t / NDAY)), ab=False)
     # polar vortex from GFS 10 hPa
     vx = cpc.get('vortex'); print('vortice GFS: giorni', len(vx or {}))
     if vx:

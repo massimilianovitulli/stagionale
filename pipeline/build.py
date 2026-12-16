@@ -212,6 +212,28 @@ def main():
     import assemble
     prev = json.load(open(os.path.join(OUT_DATA, 'data.json'))) if os.path.exists(os.path.join(OUT_DATA, 'data.json')) else None
     CFG2 = dict(CFG); CFG2['_obs_fn'] = lambda a, b: observed_anomaly(a, b)
+    # ---------- teleconnection indices projected from the model pressure fields (EC46 weekly, SEAS5 monthly, scenario deviations) ----------
+    try:
+        def near(pts, x, y): return int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))
+        CEN = {'azz': (-25, 38), 'isl': (-22.5, 63), 'irl': (-22.5, 55.5), 'sca': (20, 60.5), 'pol': [(x, 70.5) for x in (-20, -10, 0, 10, 20, 30, 40)], 'mid': [(x, 45.5) for x in (-20, -10, 0, 10, 20, 30, 40)]}
+        CCL = {'azz': (-20, 35), 'isl': (-20, 65), 'irl': (-20, 55), 'sca': (20, 65), 'pol': [(x, 65) for x in (-20, -10, 0, 10, 20, 30, 40)], 'mid': [(x, 45) for x in (-20, -10, 0, 10, 20, 30, 40)]}
+        proj = {k: {'mid': [], 'A': [], 'B': []} for k in ('NAO', 'AO', 'EA', 'SCAND')}
+        for i, (a, b, kind) in enumerate(iv):
+            M = mean_anom('pressure_msl_anomaly', a, b, kind)
+            g = lambda key: float(np.nanmean([M[near(DENSE, *q)] for q in (CEN[key] if isinstance(CEN[key], list) else [CEN[key]])]))
+            sd = 1.0 if kind == 'w' else 0.8                                                  # longer averages vary less
+            base = {'NAO': (g('azz') - g('isl')) / (9 * sd), 'AO': (g('mid') - g('pol')) / (6 * sd), 'EA': -g('irl') / (7 * sd), 'SCAND': g('sca') / (6 * sd)}
+            sc = SC[i]
+            def dev(nm, key):
+                q = CCL[key]; ids = [near(CLUS, *x) for x in (q if isinstance(q, list) else [q])]
+                return float(np.mean(sc[nm]['dP'][ids])) if nm in sc else 0.0
+            for nm in ('A', 'B'):
+                d = {'NAO': (dev(nm, 'azz') - dev(nm, 'isl')) / (9 * sd), 'AO': (dev(nm, 'mid') - dev(nm, 'pol')) / (6 * sd), 'EA': -dev(nm, 'irl') / (7 * sd), 'SCAND': dev(nm, 'sca') / (6 * sd)}
+                for k_ in proj: proj[k_][nm].append(round(float(base[k_] + d[k_]), 2) if np.isfinite(base[k_]) else None)
+            for k_ in proj: proj[k_]['mid'].append((a - D0).days + (b - a).days / 2)
+        cpc['proj'] = proj; log('indici dai campi di pressione:', {k_: proj[k_]['A'][:3] for k_ in proj})
+    except Exception as e:
+        import traceback; traceback.print_exc(); log('indici dai modelli non calcolati:', e)
     D = assemble.make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, prev, CFG2)
     D['coffDaily'] = [round(C.clim_offset((D0 + dt.timedelta(days=k)).timetuple().tm_yday), 2) for k in range(NDAY)]
     if prev: shutil.copy(os.path.join(OUT_DATA, 'data.json'), os.path.join(OUT_DATA, 'prev.json'))
