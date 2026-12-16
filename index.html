@@ -1323,6 +1323,7 @@ EN_RX.push(
 );
 EN_RX.push([/ · rischio (.+)$/, (m, a) => ' · risk: ' + a.split(', ').map(x => ({ 'caldo afoso': 'muggy heat', 'freddo intenso': 'severe cold', neve: 'snow', 'piogge abbondanti': 'heavy rain', idrogeologico: 'landslides and floods', nebbia: 'fog', 'ristagno aria': 'air stagnation' })[x] || x).join(', ')]);
 EN_RX.push([/(^|· )(Italia|Europa)(?= ·|$)/g, (m, a, b) => a + (b === 'Italia' ? 'Italy' : 'Europe')]);
+EN_RX.push([/^per ([A-ZÀ-Ý].*)$/, 'for $1']);
 // ---- end EN extension ----
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHR = Object.keys(EN).filter(k => /[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8).sort((a, b) => b.length - a.length);
