@@ -1,0 +1,21 @@
+name: Radar Protezione Civile
+on:
+  schedule:
+    - cron: '*/10 * * * *'   # ogni 10 minuti
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: live, cancel-in-progress: false }
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: 'pip' }
+      - run: pip install -q rasterio numpy pillow
+      - run: git clone -q --depth 1 -b live "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/live || mkdir -p /tmp/live
+      - run: python -u tools/radar.py /tmp/live
+      - run: tools/live_publish.sh "Radar $(date -u +%H:%M)"
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
