@@ -41,51 +41,58 @@ def _rows(ds, lon0, lon1):
     txt = F.get(ERDB + ds + '.csv?' + ','.join(q.format(v=v) for v in ('sst', 'anom')), tries=2, timeout=180).decode()
     return list(csv.reader(io.StringIO(txt)))[2:]
 def oisst():
+    """observed SST anomaly (NOAA OISST v2.1); several ERDDAP servers are tried because some refuse cloud IP addresses"""
     rows = None
-    for ds, parts in (('ncdcOisst21NrtAgg_LonPM180', [(-25.0, 45.0)]), ('ncdcOisst21NrtAgg', [(335.0, 359.875), (0.125, 45.0)]), ('ncdcOisst21Agg', [(335.0, 359.875), (0.125, 45.0)])):
-        try: rows = [r for a, b in parts for r in _rows(ds, a, b)]; log('OISST da', ds); break
-        except Exception as e: log('OISST', ds, 'non disponibile:', str(e)[:120])
-    if not rows: raise RuntimeError('nessun dataset OISST raggiungibile')
-    t = rows[0][0][:10]; xs, ys, sst, an = [], [], [], []
+    for base, ds, zl in (('https://erddap.aoml.noaa.gov/hdb/erddap/griddap/', 'SST_OI_DAILY_1981_PRESENT_ML', False), ('https://upwell.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True),
+                         ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True)):
+        q = 'anom[(last)]' + ('[(0.0)]' if zl else '') + '[(30.0):2:(72.0)][(-25.0):2:(45.0)]'
+        try:
+            txt = F.get(base + ds + '.csv?' + q, tries=2, timeout=180).decode(); rows = list(csv.reader(io.StringIO(txt))); hdr = rows[0]; rows = rows[2:]; log('OISST da', base.split('/')[2]); break
+        except Exception as e: log('OISST', base.split('/')[2], 'non disponibile:', str(e)[:100])
+    if not rows: raise RuntimeError('nessun server OISST raggiungibile')
+    il, io_, ia = hdr.index('latitude'), hdr.index('longitude'), hdr.index('anom')
+    t = rows[0][0][:10]; xs, ys, an = [], [], []
     for r in rows:
         try:
-            y, x = float(r[2]), float(r[3]); x = x - 360 if x > 180 else x
-            s_ = float(r[4]) if r[4] not in ('', 'NaN') else np.nan; a_ = float(r[5]) if r[5] not in ('', 'NaN') else np.nan
+            y, x = float(r[il]), float(r[io_]); x = x - 360 if x > 180 else x; a_ = float(r[ia])
         except Exception: continue
-        if np.isfinite(s_): xs.append(x); ys.append(y); sst.append(s_); an.append(a_)
-    log('OISST', t, len(xs), 'punti'); return t, xs, ys, np.array(sst), np.array(an)
+        if np.isfinite(a_) and abs(a_) < 9: xs.append(x); ys.append(y); an.append(a_)
+    log('OISST', t, len(xs), 'punti'); return t, xs, ys, np.array(an)
 
 def run(today):
     out = {'updated': today.isoformat(), 'layers': {}, 'arrows': [], 'credits': []}
     try:
-        t, xs, ys, sst, an = oisst()
-        f = field(xs, ys, sst); save(f, 'sst', 0)
-        f = field(xs, ys, an); save(f, 'ssta', 0)
-        out['layers']['sst'] = {'n': 1, 'labels': [t], 'lo': LAY['sst'][0], 'hi': LAY['sst'][1]}
-        out['layers']['ssta'] = {'n': 1, 'labels': [t], 'lo': LAY['ssta'][0], 'hi': LAY['ssta'][1]}
-        out['credits'].append('Temperatura del mare: NOAA OISST v2.1 (dominio pubblico), via ERDDAP NOAA CoastWatch')
-    except Exception as e: log('OISST non disponibile:', str(e)[:200])
-    try:
         pts = sea_points(); log('punti mare', len(pts))
-        res = F.om_points(MARINE, pts, {'daily': 'wave_height_max,wave_direction_dominant,wave_period_max', 'forecast_days': 7, 'timezone': 'Europe/Rome'}, weight=1.0)
-        days = res[0]['daily']['time']; H = np.full((len(pts), 7), np.nan); Dd = np.full((len(pts), 7), np.nan); Pp = np.full((len(pts), 7), np.nan)
+        res = F.om_points(MARINE, pts, {'daily': 'wave_height_max,wave_direction_dominant,wave_period_max', 'hourly': 'sea_surface_temperature', 'forecast_days': 7, 'timezone': 'Europe/Rome'}, weight=1.0)
+        days = res[0]['daily']['time'][:7]; n = len(days)
+        H, Dd, Pp, T = (np.full((len(pts), n), np.nan) for _ in range(4))
         for i, r in enumerate(res):
-            d = r.get('daily', {})
-            for k in range(min(7, len(d.get('time', [])))):
-                h, dd, pp = d['wave_height_max'][k], d['wave_direction_dominant'][k], d['wave_period_max'][k]
-                if h is not None: H[i, k] = h
-                if dd is not None: Dd[i, k] = dd
-                if pp is not None: Pp[i, k] = pp
+            d = r.get('daily', {}); hr = r.get('hourly', {})
+            for k in range(min(n, len(d.get('time', [])))):
+                for A, key in ((H, 'wave_height_max'), (Dd, 'wave_direction_dominant'), (Pp, 'wave_period_max')):
+                    v = d.get(key, [None] * n)[k]
+                    if v is not None: A[i, k] = v
+            sv = hr.get('sea_surface_temperature') or []
+            for k in range(n):
+                v = [x for x in sv[k * 24:(k + 1) * 24] if x is not None]
+                if v: T[i, k] = float(np.mean(v))
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-        for k in range(7):
-            f = field(xs, ys, H[:, k]); save(f, 'wave', k)
-            f = field(xs, ys, Pp[:, k]); save(f, 'wper', k)
-        out['layers']['wave'] = {'n': 7, 'labels': days[:7], 'lo': LAY['wave'][0], 'hi': LAY['wave'][1]}
-        out['layers']['wper'] = {'n': 7, 'labels': days[:7], 'lo': LAY['wper'][0], 'hi': LAY['wper'][1]}
-        out['arrows'] = [[p[0], p[1], [None if not np.isfinite(Dd[i, k]) else int(Dd[i, k]) for k in range(7)], [None if not np.isfinite(H[i, k]) else round(float(H[i, k]), 1) for k in range(7)]]
-                         for i, p in enumerate(pts) if (abs(p[0] * 2 - round(p[0] * 2)) < 1e-6 and abs(p[1] - round(p[1])) < 1e-6) or abs(p[0] % 2.5) < 1e-6]
-        out['credits'].append('Moto ondoso: Open-Meteo Marine API (modelli ECMWF WAM, Météo-France MFWAM, DWD EWAM; CC BY 4.0)')
-        log('onde ok', days[0], '…', days[-1])
+        for k in range(n):
+            save(field(xs, ys, H[:, k]), 'wave', k); save(field(xs, ys, Pp[:, k]), 'wper', k)
+        out['layers']['wave'] = {'n': n, 'labels': days, 'lo': LAY['wave'][0], 'hi': LAY['wave'][1]}
+        out['layers']['wper'] = {'n': n, 'labels': days, 'lo': LAY['wper'][0], 'hi': LAY['wper'][1]}
+        if np.isfinite(T).sum() > 50:
+            for k in range(n): save(field(xs, ys, T[:, k]), 'sst', k)
+            out['layers']['sst'] = {'n': n, 'labels': days, 'lo': LAY['sst'][0], 'hi': LAY['sst'][1]}
+        out['arrows'] = [[p[0], p[1], [None if not np.isfinite(Dd[i, k]) else int(Dd[i, k]) for k in range(n)], [None if not np.isfinite(H[i, k]) else round(float(H[i, k]), 1) for k in range(n)]]
+                         for i, p in enumerate(pts) if (abs(p[0] - round(p[0])) < 1e-6 and abs(p[1] - round(p[1])) < 1e-6) or abs(p[0] / 2.5 - round(p[0] / 2.5)) < 1e-6]
+        out['credits'].append('Onde e temperatura del mare prevista: Open-Meteo Marine API (ECMWF WAM, Météo-France MFWAM, DWD EWAM; CC BY 4.0)')
+        log('onde e temperatura ok', days[0], '…', days[-1], '· punti con temperatura', int(np.isfinite(T[:, 0]).sum()))
     except Exception as e: log('onde non disponibili:', str(e)[:200])
+    try:
+        t, xs, ys, an = oisst(); save(field(xs, ys, an), 'ssta', 0)
+        out['layers']['ssta'] = {'n': 1, 'labels': [t], 'lo': LAY['ssta'][0], 'hi': LAY['ssta'][1]}
+        out['credits'].append('Anomalia del mare: NOAA OISST v2.1 (dominio pubblico), via ERDDAP')
+    except Exception as e: log('anomalia del mare non disponibile:', str(e)[:200])
     if out['layers']: json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
     return out
