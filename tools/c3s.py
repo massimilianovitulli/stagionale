@@ -1,7 +1,7 @@
 """Monthly download of the Copernicus C3S multi-system seasonal forecasts (member anomalies of 2 m temperature and
 precipitation, months 1–6) for the MV Model grid and the spaghetti points -> pipeline/static/c3s.npz + c3s.json.
 Needs the secret CDS_API_KEY. Centres: UK Met Office, Météo-France, DWD, CMCC, NCEP, JMA, ECCC (ECMWF comes from Open-Meteo)."""
-import os, sys, json, datetime as dt, urllib.request, numpy as np
+import os, sys, json, datetime as dt, urllib.request, urllib.error, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
 URL = 'https://cds.climate.copernicus.eu/api'; KEY = os.environ.get('CDSAPI_KEY', '')
 DS = 'seasonal-postprocessed-single-levels'
@@ -11,6 +11,19 @@ VARS = ['2m_temperature_anomaly', 'total_precipitation_anomalous_rate_of_accumul
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline', 'static')
 def log(*a): print('[c3s]', *a, flush=True)
 
+def why(e):
+    """the CDS error text of a failed job (the 400 on /results hides it)"""
+    import re
+    m_ = re.search(r'jobs/([0-9a-f-]{36})', str(e))
+    if not m_: return ''
+    out = []
+    for suffix in ('/results', '?log=true&request=true'):
+        try:
+            rq = urllib.request.Request(f'{URL}/retrieve/v1/jobs/{m_.group(1)}{suffix}', headers={'PRIVATE-TOKEN': KEY})
+            with urllib.request.urlopen(rq, timeout=60) as r: out.append(r.read().decode()[:600])
+        except urllib.error.HTTPError as h: out.append(h.read().decode()[:600])
+        except Exception as x: out.append(str(x)[:100])
+    return ' | '.join(out)
 def systems(centre, y, m):
     """valid systems for this start date, from the CDS constraints service (falls back to a list of known systems)"""
     try:
@@ -46,14 +59,14 @@ def main():
         if (dt.datetime.now() - t0).total_seconds() > 150 * 60: log('tempo esaurito: i centri mancanti al prossimo giro'); break
         for sysno in systems(centre, y, m):
             tgt = f'/tmp/c3s_{centre}.grib'
-            try:
-                c.retrieve(DS, {'originating_centre': centre, 'system': sysno, 'variable': VARS, 'product_type': ['monthly_mean'], 'year': [str(y)], 'month': [f'{m:02d}'],
-                                'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}, tgt)
-            except Exception as e:
-                det = ''
-                try: det = e.response.text[:400]
-                except Exception: pass
-                log(centre, 'sistema', sysno, 'non disponibile:', str(e)[:300], det); continue
+            base = {'originating_centre': centre, 'system': sysno, 'variable': VARS, 'product_type': ['monthly_mean'], 'year': [str(y)], 'month': [f'{m:02d}'],
+                    'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}
+            variants = [base, {**base, 'leadtime_month': ['1', '2', '3', '4', '5']}, {k: v for k, v in base.items() if k != 'area'}, {**base, 'variable': VARS[:1]}]
+            got = False
+            for vi, req in enumerate(variants):
+                try: c.retrieve(DS, req, tgt); got = True; break
+                except Exception as e: log(centre, 'sistema', sysno, 'tentativo', vi + 1, 'rifiutato:', why(e) or str(e)[:200])
+            if not got: continue
             log(centre, 'sistema', sysno, 'scaricato:', round(os.path.getsize(tgt) / 1e6, 1), 'MB')
             try:
                 import cfgrib
@@ -86,8 +99,13 @@ def main():
         if centre in meta['pl'] or (dt.datetime.now() - t0).total_seconds() > 200 * 60: continue
         sysno = '51' if centre == 'ecmwf' else meta['centres'][centre]['system']; tgt = f'/tmp/c3s_pl_{centre}.grib'
         try:
-            c.retrieve('seasonal-postprocessed-pressure-levels', {'originating_centre': centre, 'system': sysno, 'variable': ['temperature_anomaly'], 'pressure_level': ['850', '500'],
-                       'product_type': ['ensemble_mean'], 'year': [str(y)], 'month': [f'{m:02d}'], 'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}, tgt)
+            base = {'originating_centre': centre, 'system': sysno, 'variable': ['temperature_anomaly'], 'pressure_level': ['850', '500'],
+                    'product_type': ['ensemble_mean'], 'year': [str(y)], 'month': [f'{m:02d}'], 'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}
+            got = None
+            for vi, req in enumerate([base, {**base, 'product_type': ['monthly_mean']}, {k: v for k, v in base.items() if k != 'area'}]):
+                try: c.retrieve('seasonal-postprocessed-pressure-levels', req, tgt); got = req; break
+                except Exception as e: log(centre, 'quota, tentativo', vi + 1, 'rifiutato:', why(e) or str(e)[:200])
+            if not got: continue
             import cfgrib
             A = None
             for d in cfgrib.open_datasets(tgt, backend_kwargs={'indexpath': ''}):
