@@ -172,7 +172,7 @@ def lead_gain(lead): return float(np.clip((lead - 10) / 20, 0, 1))   # models ke
 def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
     pts = grid_points(DENSE); NP_ = len(iv); NDAY = (iv[-1][1] - D0).days + 1
     log('punti della griglia', len(pts))
-    nm = update_norms(load_norms(), [tuple(p) for p in pts] + [tuple(p) for p in CLUS])
+    nm = update_norms(load_norms(), [tuple(p) for p in CLUS] + [tuple(p) for p in pts])   # cluster points first: they feed the spaghetti
     log('normali disponibili per', sum(1 for p in pts if norm_of(nm, p)), 'punti su', len(pts))
     prod = from_products(an, DENSE, pts, iv)
     mods = {m: {'t': prod[m]['t'], 'p': pct(prod[m]['pmm'], pts, iv, nm)} for m in prod}

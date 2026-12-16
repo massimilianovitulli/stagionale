@@ -662,7 +662,7 @@ function mvBars(vals, lim, u, dec, inv) {
 let SPAG = null;
 async function spagData() { if (!SPAG) SPAG = loadImg(MVD.spag.file + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SPAG; }
 async function fillSpag(p) {
-  const el = $('#mvSpag'); if (!el || !MVD.spag) return; const S = MVD.spag, cl = Math.cos(p.lat * Math.PI / 180);
+  const el = $('#mvSpag'); if (!el) return; if (!MVD.spag) { el.innerHTML = '<p class="note">Gli spaghetti compaiono con i prossimi aggiornamenti, appena il modello avrà le medie climatiche dei punti di riferimento.</p>'; return; } const S = MVD.spag, cl = Math.cos(p.lat * Math.PI / 180);
   let bi = 0, bd = 1e9; S.pts.forEach(([x, y], i) => { const d = Math.hypot((x - p.lon) * cl, y - p.lat); if (d < bd) { bd = d; bi = i; } });
   const img = await spagData(); if (!el.isConnected) return;
   const n = S.days, M = [...Array(S.n).keys()].map(m => [...Array(n).keys()].map(dd => (img.d[((bi * S.n + m) * img.w + dd) * 4] - S.zero) * S.scale));
