@@ -274,7 +274,7 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
                 e = C.enc(C.crop(fld, r), 't' if v == 't' else 'p')
                 Image.fromarray(np.dstack([e, e, e]), 'RGB').save(os.path.join(GRID, f'{key}_{r}_{k}.png'))
     # ---- spaghetti at the cluster points
-    spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv)
+    spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=mods, W=W)
     r2 = lambda a: [None if not np.isfinite(x) else round(float(x), 2) for x in a]
     out = {'updated': today.isoformat(), 'version': VERSION, 'periods': labels, 'kinds': kinds, 'd0': D0.isoformat(),
            'pts': [[p[0], p[1]] for p in pts], 't': [r2(MV['t'][j]) for j in range(len(pts))], 'p': [[None if not np.isfinite(x) else round(float(x), 1) for x in MV['p'][j]] for j in range(len(pts))],
@@ -288,10 +288,70 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
     return {'v': dict(lev=[-5, -4, -3, -2.5, -2, -1.5, -1, -0.5, -0.25, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5], label='MV Model · temperatura media: scostamento dalla media (°C)', land=False),
             'w': dict(lev=[-70, -60, -50, -40, -30, -20, -15, -10, -5, 5, 10, 15, 20, 30, 40, 50, 60, 70], label='MV Model · precipitazioni: scostamento dalla media (%)', land=False)}
 
-def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv):
+# ---------------- perturbation parameters of the MV members (name, range, description) ----------------
+PERT = [
+    ('membro', 'EC46/SEAS5', 'membro reale di partenza, scelto a caso'),
+    ('correzione', (0.5, 1.5), 'intensità della correzione verso il centro MV'),
+    ('dispersione', (0.85, 1.3), 'gonfiamento della dispersione del membro'),
+    ('predittori', 'per indice', 'coefficienti degli 8 indici estratti nel loro intervallo'),
+    ('sfasamento', (-4, 4), 'giorni di anticipo/ritardo delle ondate di caldo e freddo'),
+    ('ssw', (10, 30), 'riscaldamento stratosferico improvviso: probabilità dal vortice, ritardo di discesa (giorni) e impulso freddo'),
+    ('regimi', (5, 12), 'regimi europei (NAO+, NAO−, blocco scandinavo, dorsale atlantica) con persistenza in giorni'),
+    ('analoghi', (0.0, 0.3), 'quota di membri costruiti da inverni passati simili (ERA5)'),
+    ('pesi', 'Dirichlet', 'pesi di EC46, SEAS5 e GEFS estratti attorno a quelli appresi'),
+    ('tendenza', (0.1, 0.5), 'riscaldamento climatico rispetto alle medie 2011–2020 (°C)'),
+    ('persistenza', (3, 10), 'memoria del rumore rosso delle anomalie (giorni)'),
+    ('locali', 'mare, neve, Padania', 'mare più caldo sulle coste, lago d\'aria fredda in Pianura Padana'),
+    ('islanda', (0.0, 0.03), 'approfondimento progressivo della depressione d\'Islanda sottostimato dai modelli (NAO+ per giorno)'),
+    ('cutoff', (0.5, 1.0), 'durata dei minimi chiusi (cut-off) sul Mediterraneo centrale, spesso prolungata dai modelli'),
+    ('scambio', (0.6, 1.0), 'scambio meridiano polo-equatore: riduce irruzioni fredde da est fino a Spagna e Nordafrica'),
+    ('smorzamento', (0.1, 0.4), 'ridimensionamento di riscaldamenti e raffreddamenti sovrastimati a medio-lungo termine'),
+]
+REG_P = {  # temperature imprint (°C) of the four European regimes as a function of the point
+    'NAO+': lambda x, y: 1.4 * np.clip((y - 40) / 20, 0, 1) + 0.4,
+    'NAO-': lambda x, y: -1.2 * np.clip((y - 42) / 18, 0, 1) + 0.4 * (y < 40),
+    'SCAND': lambda x, y: -1.6 * np.clip((x + 0) / 30, 0, 1) * (y < 58) + 1.5 * (y >= 58) * (x > 0),
+    'ATL': lambda x, y: -1.1 * np.clip((x + 5) / 25, 0, 1) * (y > 40) - 0.4,
+}
+HIST = os.path.join(HERE, 'static', 'mv_hist.npz'); HIST_START = dt.date(1995, 10, 1); HIST_END = dt.date(2025, 5, 31); HIST_PER_RUN = 12
+def update_hist(CLUS, nm):
+    """one-off ERA5 daily mean temperature 1995–2025 at the cluster points, for the analogue members (downloaded progressively)"""
+    H = dict(np.load(HIST)) if os.path.exists(HIST) else {}
+    if any(norm_of(nm, p) is None for p in CLUS): return H              # normals first: they share the free API budget
+    todo = [i for i in range(len(CLUS)) if f'p{i}' not in H][:HIST_PER_RUN]
+    if not todo: return H
+    log('storico ERA5 per gli analoghi:', len(todo), 'punti')
+    try: res = F.era5([CLUS[i] for i in todo], HIST_START.isoformat(), HIST_END.isoformat(), 'temperature_2m_mean')
+    except Exception as e: log('storico non disponibile:', e); return H
+    for i, r in zip(todo, res): H[f'p{i}'] = np.array([np.nan if v is None else v for v in r['daily']['temperature_2m_mean']], np.float32)
+    np.savez_compressed(HIST, **H); return H
+def analogues(H, CLUS, nm, D0, NDAY, target, k=10):
+    """trajectories of past winters whose first 2 weeks resemble the MV centre at the cluster points"""
+    idx = [i for i in range(len(CLUS)) if f'p{i}' in H and norm_of(nm, CLUS[i])]
+    if len(idx) < 10: return None
+    n = len(H[f'p{idx[0]}']); doy = np.array([(HIST_START + dt.timedelta(days=d)).timetuple().tm_yday - 1 for d in range(n)])
+    A = np.array([H[f'p{i}'] - np.array(norm_of(nm, CLUS[i])['t'])[doy] for i in idx])        # anomalies, points x days
+    cands = []
+    for y in range(HIST_START.year, HIST_END.year):
+        for off in range(-15, 16, 3):
+            try: st = D0.replace(year=y if D0.month >= 7 else y + 1) + dt.timedelta(days=off)
+            except ValueError: continue
+            d = (st - HIST_START).days
+            if d < 0 or d + NDAY > n: continue
+            seg = A[:, d:d + 14]
+            if not np.isfinite(seg).all(): continue
+            dist = float(np.sqrt(np.mean((seg.mean(1) - target[idx]) ** 2))); cands.append((dist, d))
+    cands.sort(); sel = [d for _, d in cands[:k]]
+    if not sel: return None
+    out = np.full((len(sel), len(CLUS), NDAY), np.nan)
+    for a, d in enumerate(sel): out[a][idx] = A[:, d:d + NDAY]
+    return out
+
+def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None):
     rng = np.random.default_rng(int(today.strftime('%Y%m%d')))
     days = [D0 + dt.timedelta(days=i) for i in range(NDAY)]
     per = np.array([next(k for k, (a, b, _) in enumerate(iv) if a <= d <= b) for d in days])
+    lead = np.array([(d - today).days for d in days], float)
     P = np.array(pts, float); rows = []; used = []
     def members(src, j, var='temperature_2m_mean'):
         d = src[j]['daily']; keys = sorted(k for k in d if k == var or k.startswith(var + '_member'))
@@ -302,6 +362,20 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv):
             if 0 <= dd < NDAY: arr[:, dd] = [np.nan if d[k][i] is None else d[k][i] for k in keys]
         return arr
     lo, hi = np.array([r[3][0] for r in PRED]), np.array([r[3][1] for r in PRED])
+    vort = pv[[r[0] for r in PRED].index('Vortice')]; nao = pv[[r[0] for r in PRED].index('NAO')]
+    p_ssw = float(np.clip(0.08 + max(0.0, -vort) / 35, 0.05, 0.6))                      # weak vortex -> higher chance of a sudden warming
+    # regime chain: starting probabilities from today's NAO
+    R = list(REG_P); p0 = np.array([max(0.1, 0.25 + 0.12 * nao), max(0.1, 0.25 - 0.12 * nao), 0.25, 0.25]); p0 /= p0.sum()
+    # MV centre at the cluster points (also per model, for the weight perturbation)
+    def idw(c, arr):
+        dist = np.hypot((P[:, 0] - c[0]) * math.cos(math.radians(c[1])), P[:, 1] - c[1]); nn = np.argsort(dist)[:4]; w = 1 / np.maximum(dist[nn], 0.3) ** 2; w /= w.sum()
+        return np.array([np.nansum(w * np.nan_to_num(arr[nn, per[i]])) for i in range(NDAY)])
+    sm = lambda x, k=7: np.convolve(np.r_[x[:k // 2][::-1], x, x[-(k // 2):][::-1]], np.ones(k) / k, 'same')[k // 2:-(k // 2)]
+    H = update_hist(CLUS, nm)
+    target = np.array([np.nan_to_num(idw(c, MV0['t'])[:14].mean()) for c in CLUS])
+    ANA = analogues(H, CLUS, nm, D0, NDAY, target) if H else None
+    log('spaghetti: probabilità SSW', round(p_ssw, 2), '· analoghi', 0 if ANA is None else len(ANA))
+    damp = np.clip((lead - 10) / 50, 0, 1)                                                # medium-long range
     for j, c in enumerate(CLUS):
         nv = norm_of(nm, c)
         if nv is None: continue
@@ -309,29 +383,74 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv):
         except Exception: continue
         n = np.array([nv['t'][d.timetuple().tm_yday - 1] for d in days])
         raw = np.where(np.isfinite(e46), e46, np.nan)
-        # SEAS5 members continue the EC46 members where EC46 ends (blend over 5 days)
         last = np.where(np.isfinite(e46).any(0))[0]; cut = int(last.max()) + 1 if len(last) else 0
         M = min(raw.shape[0], s5.shape[0]); raw = raw[:M]; s5 = s5[:M]
         for dd in range(max(0, cut - 5), NDAY):
             if dd >= cut: raw[:, dd] = s5[:, dd]
             elif np.isfinite(s5[:, dd]).all(): f = (dd - cut + 5) / 6; raw[:, dd] = (1 - f) * raw[:, dd] + f * s5[:, dd]
         first = np.where(np.isfinite(raw).all(0))[0]
-        if len(first): raw[:, :first[0]] = raw[:, [first[0]]]       # days before the first forecast day (start of the current week)
+        if len(first): raw[:, :first[0]] = raw[:, [first[0]]]
         an = raw - n; ok = np.isfinite(an).all(1)
         if ok.sum() < 10: continue
-        an = an[ok]; mean = an.mean(0)
-        # MV centre at this point (inverse-distance from the 4 nearest grid points), with and without the predictor drift
-        dist = np.hypot((P[:, 0] - c[0]) * math.cos(math.radians(c[1])), P[:, 1] - c[1]); nn = np.argsort(dist)[:4]; w = 1 / np.maximum(dist[nn], 0.3) ** 2; w /= w.sum()
-        cen0 = np.array([np.nansum(w * np.nan_to_num(MV0['t'][nn, per[i]])) for i in range(NDAY)])
-        cen0 = np.convolve(np.r_[cen0[:3][::-1], cen0, cen0[-3:][::-1]], np.ones(7) / 7, 'same')[3:-3]
-        # the period means of the members are smoothed in time; their daily variability is kept
-        mean_s = np.convolve(np.r_[mean[:3][::-1], mean, mean[-3:][::-1]], np.ones(7) / 7, 'same')[3:-3]
+        an = an[ok]; mean = an.mean(0); sd = an.std(0) + 0.3
+        cen0 = sm(idw(c, MV0['t'])); mean_s = sm(mean)
+        cmod = {m: sm(idw(c, mods[m]['t'])) for m in (mods or {})}
+        wl = {m: np.array(W[m]['t'], float)[per] for m in cmod} if W else {}
+        x, y = c
+        coast = 1.0 - float(C.LAND[max(0, C.cell(y, x)[0] - 3):C.cell(y, x)[0] + 4, max(0, C.cell(y, x)[1] - 3):C.cell(y, x)[1] + 4].mean())
+        basin = float(C.BASIN[C.cell(y, x)]); med_south = (y < 43) and (10 <= x <= 25); iber = (x < 5) and (y < 42)
+        imprint = {r_: float(REG_P[r_](x, y)) for r_ in R}; e_imp = sum(p0[i] * imprint[r_] for i, r_ in enumerate(R))
         out = np.zeros((NSYN, NDAY))
-        for s in range(NSYN):
+        for s_ in range(NSYN):
+            # --- 1-4: source member, correction towards the MV, spread, predictor coefficients
             m = rng.integers(len(an)); bsc = rng.uniform(0.5, 1.5); inf = rng.uniform(0.85, 1.3); bj = rng.uniform(lo, hi)
-            lead = np.array([(d - today).days for d in days]); g = np.clip((lead - 10) / 20, 0, 1) * lat_gain(c[1])
-            out[s] = mean_s + bsc * (cen0 - mean_s) + inf * (an[m] - mean) + g * float(np.dot(bj, pv))
+            dev = an[m] - mean
+            # --- 8: analogue member instead of a model member
+            if ANA is not None and rng.uniform() < rng.uniform(0.0, 0.3) and np.isfinite(ANA[:, j]).all():
+                dev = ANA[rng.integers(len(ANA)), j] - ANA[:, j].mean(0)
+            # --- 5: time shift of the waves
+            sh = int(rng.integers(-4, 5))
+            if sh > 0: dev = np.r_[np.repeat(dev[0], sh), dev[:-sh]]
+            elif sh < 0: dev = np.r_[dev[-sh:], np.repeat(dev[-1], -sh)]
+            # --- 9: model weights drawn around the learned ones (Dirichlet)
+            centre = mean_s + bsc * (cen0 - mean_s)
+            if cmod and wl:
+                wr = {m_: rng.gamma(np.maximum(wl[m_] * 20, 0.05)) for m_ in cmod}; tot = sum(wr.values()) + 1e-9
+                alt = sum(wr[m_] / tot * cmod[m_] for m_ in cmod); centre = centre + 0.5 * (alt - cen0) * np.clip(lead / 14, 0, 1)
+            x_ = centre + inf * dev
+            # --- 4: predictors; 13: Icelandic low deepening (NAO+ growing with lead)
+            g = np.clip((lead - 10) / 20, 0, 1) * lat_gain(y)
+            x_ = x_ + g * float(np.dot(bj, pv)) + rng.uniform(0, 0.03) * np.clip(lead, 0, 60) * 0.25 * lat_gain(y)
+            # --- 6: sudden stratospheric warming
+            if rng.uniform() < p_ssw:
+                on_ = rng.uniform(3, 25) + rng.uniform(10, 30); amp = rng.uniform(1.0, 3.0) * lat_gain(y); dur = rng.uniform(20, 40)
+                t_ = lead - on_; x_ = x_ - amp * np.clip(t_ / 10, 0, 1) * np.exp(-np.clip(t_ - 10, 0, None) / dur) * (t_ > 0)
+            # --- 7: weather regimes (Markov chain), centred so that the MV centre is unchanged on average
+            tau = rng.uniform(5, 12); amp_r = rng.uniform(0.0, 0.6); r_ = rng.choice(4, p=p0); seq = np.zeros(NDAY)
+            for d_ in range(NDAY):
+                if rng.uniform() < 1 / tau: r_ = rng.choice(4, p=p0)
+                seq[d_] = imprint[R[r_]] - e_imp
+            x_ = x_ + amp_r * sm(seq, 5) * np.clip((lead - 7) / 14, 0, 1)
+            # --- 10: climate trend vs the 2011–2020 normals (centred on +0.3 °C)
+            x_ = x_ + (rng.uniform(0.1, 0.5) - 0.3)
+            # --- 11: red noise with memory
+            tn = rng.uniform(3, 10); sg = rng.uniform(0.2, 0.6); rn = np.zeros(NDAY); ph = math.exp(-1 / tn)
+            for d_ in range(1, NDAY): rn[d_] = ph * rn[d_ - 1] + sg * math.sqrt(1 - ph * ph) * rng.normal()
+            x_ = x_ + rn * np.clip(lead / 10, 0, 1)
+            # --- 12: local effects: warmer sea on the coasts, cold pool in the Po valley under warm air aloft
+            x_ = x_ + coast * rng.uniform(0, 0.4)
+            if basin > 0.5: x_ = np.where(x_ > 0, x_ * rng.uniform(0.6, 1.0), x_)
+            # --- 14: shorter cut-off lows over the central Mediterranean
+            if med_south:
+                cf = rng.uniform(0.5, 1.0); lowp = sm(np.minimum(x_ - centre, 0), 9); x_ = x_ - (1 - cf) * lowp * np.clip((lead - 5) / 10, 0, 1)
+            # --- 15: meridional exchange: cold outbreaks from the east reaching Iberia / North Africa are rarely real
+            if iber: x_ = np.where(x_ - centre < -1.0 * sd, centre - 1.0 * sd + (x_ - centre + 1.0 * sd) * rng.uniform(0.6, 1.0), x_)
+            # --- 16: damping of warmings and coolings over-estimated at medium-long range, soft cap of the tails
+            x_ = centre + (x_ - centre) * (1 - rng.uniform(0.1, 0.4) * damp)
+            k_ = rng.uniform(1.8, 2.6); z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.abs(z_) - k_)), z_)
+            out[s_] = x_
         rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
     if not rows: return None
     Image.fromarray(np.vstack(rows), 'L').save(os.path.join(GRID, 'mv_spag.png'))
-    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png'}
+    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)),
+            'params': [{'k': k_, 'range': list(r_) if isinstance(r_, tuple) else r_, 'd': d_} for k_, r_, d_ in PERT]}

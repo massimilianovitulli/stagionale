@@ -740,7 +740,7 @@ async function fillSpag(p) {
   M.forEach(rw => s += L(rw, `stroke="${'#8a95a5'}" stroke-width=".55" opacity=".55"`));
   s += `<line x1="${l}" x2="${W - r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#444"/>` + L(med, 'stroke="#b8860b" stroke-width="2.4"');
   if (today >= 0 && today < n) s += `<line x1="${X(today)}" x2="${X(today)}" y1="${t}" y2="${H - b}" stroke="#1b2f4e" stroke-dasharray="2 2"/><text x="${X(today) + 3}" y="${t + 9}" font-size="9" fill="#1b2f4e">oggi</text>`;
-  el.innerHTML = s + `</svg><div class="legend"><span><i style="border-color:#8a95a5;border-top-style:solid"></i>${S.n} membri MV</span><span><i style="border-color:#b8860b;border-top-style:solid;border-top-width:3px"></i>mediana</span><span>area gialla = 80% dei membri</span></div>
+  el.innerHTML = s + `</svg><div class="legend"><span><i style="border-color:#8a95a5;border-top-style:solid"></i>${S.n} membri MV</span><span><i style="border-color:#b8860b;border-top-style:solid;border-top-width:3px"></i>mediana</span><span>area gialla = 80% dei membri</span></div>${S.pssw != null ? `<p class="note">Membri con riscaldamento stratosferico: circa ${Math.round(S.pssw * 100)}% · da inverni analoghi: fino al 30%</p>` : ''}
     <p class="note">Temperatura media giornaliera rispetto alla media (°C) nel punto di riferimento più vicino (${S.pts[bi][1].toFixed(0)}°N ${S.pts[bi][0].toFixed(0)}°E).</p>`;
 }
 function mvPlaces() { const g = getPlace(); return [g, ...favs().filter(f => !(Math.abs(f.lat - g.lat) < 1e-4 && Math.abs(f.lon - g.lon) < 1e-4))]; }
@@ -771,6 +771,9 @@ function mvPage() {
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Prestazioni dei modelli</h2><span class="crown">♛ Premium</span></div>${perf}</div>
     <div class="card"><h2>Quanto pesa ogni modello</h2><p class="sub">Temperatura · pesi ricalcolati a ogni aggiornamento in base agli errori recenti</p>${wt('t')}</div>
     <div class="card"><h2>Parametri del modello</h2>${pr}</div>
+    ${MVD.spag && MVD.spag.params ? `<div class="card"><h2>Come nascono gli spaghetti MV</h2><p class="sub">Ogni membro parte da un membro reale e riceve una combinazione casuale di questi parametri, ciascuno estratto nel suo intervallo</p>
+      <table class="tbl"><tr><th>Parametro</th><th>Intervallo</th></tr>${MVD.spag.params.map(x => `<tr><td><b>${x.k[0].toUpperCase() + x.k.slice(1)}</b><br><small class="note">${x.d}</small></td><td>${Array.isArray(x.range) ? x.range.map(v => String(v).replace('.', ',')).join(' … ') : x.range}</td></tr>`).join('')}</table>
+      <p class="note">Oggi: probabilità di riscaldamento stratosferico nei membri ${Math.round((MVD.spag.pssw || 0) * 100)}% · inverni analoghi trovati ${MVD.spag.analogues || 0}${MVD.spag.analogues ? '' : ' (lo storico ERA5 si scarica nei prossimi aggiornamenti)'}.</p></div>` : ''}
     <div class="card"><h2>Come funziona</h2><p class="note">1) A ogni aggiornamento (ogni 42 ore) prendiamo le anomalie di EC46, SEAS5 e GEFS su una griglia europea (5° in Europa, 1,5° in Italia). 2) Quando un periodo si conclude, confrontiamo ciò che ogni modello aveva previsto con i dati osservati (ERA5). 3) Il MV Model corregge l'errore medio di ciascun modello e dà più peso a chi ha sbagliato meno a quella distanza di tempo. 4) Aggiunge l'effetto degli indici atmosferici, con coefficienti che si affinano a ogni verifica. 5) Gli spaghetti nascono dai membri reali dei modelli, ricentrati sul MV e perturbati entro gli intervalli dei parametri. Versione ${MVD.version} · aggiornato il ${new Date(MVD.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
 }
 function mvVerifChart() {
