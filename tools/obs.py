@@ -126,12 +126,19 @@ def lombardia():
 
 # ---------- Alto Adige (CC0)
 def bolzano():
-    B = 'https://daten.buergernetz.bz.it/services/meteo/v1/'
-    raw = get(B + 'stations?coord_sys=EPSG:4326')
+    raw = None
+    for B in ('https://geoservices.buergernetz.bz.it/services/meteo/v1/', 'https://daten.buergernetz.bz.it/services/meteo/v1/', 'http://dati.retecivica.bz.it/services/meteo/v1/'):
+        for q in ('stations?coord_sys=EPSG:4326', 'stations'):
+            raw = get(B + q, tries=1)
+            if raw: break
+        if raw: log('Bolzano servizio', B + q); break
     if not raw: return
     st = {}
     for f in json.loads(raw).get('features', []):
-        p = f['properties']; st[p['SCODE']] = (p.get('NAME_I') or p.get('NAME_D') or p['SCODE'], float(p['LAT']), float(p['LONG']), float(p['ALT']) if p.get('ALT') not in (None, '') else None)
+        p = f['properties']; la, lo = float(p['LAT']), float(p['LONG'])
+        if la > 90: (lo, la) = f['geometry']['coordinates'][:2] if abs(f['geometry']['coordinates'][1]) <= 90 else (None, None)
+        if la is None: continue
+        st[p['SCODE']] = (p.get('NAME_I') or p.get('NAME_D') or p['SCODE'], la, lo, float(p['ALT']) if p.get('ALT') not in (None, '') else None)
     log('Bolzano stazioni', len(st))
     rows = []
     raw = get(B + 'sensors', tries=1)
@@ -161,7 +168,10 @@ def bolzano():
 def trentino():
     import xml.etree.ElementTree as ET
     strip = lambda e: [x.tag.split('}')[-1] for x in e]
-    raw = get('https://dati.meteotrentino.it/service.asmx/listaStazioni')
+    raw = None
+    for base in ('https://dati.meteotrentino.it/service.asmx/', 'http://dati.meteotrentino.it/service.asmx/', 'https://content.meteotrentino.it/dati-meteo/service.asmx/'):
+        raw = get(base + 'listaStazioni', timeout=25, tries=1)
+        if raw: log('Trentino servizio', base); break
     if not raw: return
     root = ET.fromstring(raw); st = []
     for a in root.iter():
@@ -173,7 +183,7 @@ def trentino():
     log('Trentino stazioni', len(st))
     n = 0
     for code, nm, la, lo, el in st:
-        r = get('https://dati.meteotrentino.it/service.asmx/ultimiDatiStazione?codice=' + code, timeout=30, tries=1)
+        r = get(base + 'ultimiDatiStazione?codice=' + code, timeout=20, tries=1)
         if not r: continue
         try: x = ET.fromstring(r)
         except Exception: continue
