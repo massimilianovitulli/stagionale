@@ -18,7 +18,7 @@ STATE = os.path.join(HERE, 'static', 'mv_state.json'); NORMS = os.path.join(HERE
 OUT = os.path.join(ROOT, 'data', 'mv.json'); GRID = os.path.join(ROOT, 'grid')
 VERSION = 'beta 0.2'
 NORM_YEARS = ('2011-01-01', '2020-12-31')   # ERA5 normals (10 years, close to the hindcast period of the models)
-NORMS_PER_RUN = 40                          # one-off normals are downloaded progressively to respect the free API limits
+NORMS_PER_RUN = 30                          # one-off normals are downloaded progressively to respect the free API limits
 NSYN = 50                                   # synthetic members in the spaghetti
 MODELS = ['EC46', 'SEAS5', 'GEFS']
 LCLASS = lambda lead_days: 0 if lead_days < 7 else 1 if lead_days < 14 else 2 if lead_days < 28 else 3 if lead_days < 42 else 4
@@ -313,7 +313,7 @@ REG_P = {  # temperature imprint (°C) of the four European regimes as a functio
     'SCAND': lambda x, y: -1.6 * np.clip((x + 0) / 30, 0, 1) * (y < 58) + 1.5 * (y >= 58) * (x > 0),
     'ATL': lambda x, y: -1.1 * np.clip((x + 5) / 25, 0, 1) * (y > 40) - 0.4,
 }
-HIST = os.path.join(HERE, 'static', 'mv_hist.npz'); HIST_START = dt.date(1995, 10, 1); HIST_END = dt.date(2025, 5, 31); HIST_PER_RUN = 12
+HIST = os.path.join(HERE, 'static', 'mv_hist.npz'); HIST_START = dt.date(1995, 10, 1); HIST_END = dt.date(2025, 5, 31); HIST_PER_RUN = 8
 def update_hist(CLUS, nm):
     """one-off ERA5 daily mean temperature 1995–2025 at the cluster points, for the analogue members (downloaded progressively)"""
     H = dict(np.load(HIST)) if os.path.exists(HIST) else {}
