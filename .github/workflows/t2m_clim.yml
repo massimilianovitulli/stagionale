@@ -2,7 +2,7 @@ name: Climatologia T2m mondo (una tantum)
 on: workflow_dispatch
 permissions:
   contents: write
-concurrency: c3s-nam
+concurrency: t2m-clim
 jobs:
   nam:
     runs-on: ubuntu-latest
