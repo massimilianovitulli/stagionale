@@ -18,11 +18,11 @@ def get(url, timeout=60, tries=3):
             log('errore', url[:90], e); time.sleep(5 * (i + 1))
     return None
 def mins(t): return max(0, round((NOW - t).total_seconds() / 60))
-def add(name, lat, lon, el, T, gust, wind, src, t):
+def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180):
     if T is None or not (-45 < T < 50): return
     if not (33 < lat < 72 and -26 < lon < 46): return
     m = mins(t)
-    if m > 180: return
+    if m > maxm: return
     S.append([name[:40], round(lat, 4), round(lon, 4), None if el is None else round(el), round(T, 1), None if gust is None else round(gust), None if wind is None else round(wind), src, m])
 
 # ---------- METAR (Europe)
@@ -98,7 +98,7 @@ def lombardia():
         for r in res[:4]: log('Lombardia dataset', r['id'], r['name'], r.get('data_updated_at'))
         ids = [r['id'] for r in res[:3]]
     ids += [i for i in ('647i-nhxk',) if i not in ids]
-    loc = NOW.astimezone(dt.timezone(dt.timedelta(hours=1))) - dt.timedelta(hours=3)   # dates are local (CET; in summer the window is just 1 h longer)
+    loc = NOW.astimezone(dt.timezone(dt.timedelta(hours=1))) - dt.timedelta(hours=8)   # dates are local (CET; in summer the window is just 1 h longer)
     rows = []
     for rid in ids:
         rows = soc(dom, rid, {'$limit': 50000, '$where': f"data > '{loc:%Y-%m-%dT%H:%M:%S}'", '$order': 'data DESC'})
@@ -119,7 +119,7 @@ def lombardia():
     for e in st.values():
         if 'T' not in e: continue
         w = e['w'][1] * 3.6 if 'w' in e and abs((e['w'][0] - e['T'][0]).total_seconds()) < 5400 else None
-        add(e['name'], e['lat'], e['lon'], e['el'], e['T'][1], None, w, 'l', e['T'][0]); n += 1
+        add(e['name'], e['lat'], e['lon'], e['el'], e['T'][1], None, w, 'l', e['T'][0], 480); n += 1
     LOG['l'] = n; log('Lombardia', n)
 
 for f in (metar, arpae, lombardia):
