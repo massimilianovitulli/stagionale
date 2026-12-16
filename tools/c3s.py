@@ -35,7 +35,15 @@ def main():
     pts = [tuple(p) for p in mv.grid_points(build.DENSE)] + [tuple(p) for p in build.CLUS]
     c = cdsapi.Client(url=URL, key=KEY, quiet=True)
     store, meta = {}, {'init': init, 'npts': len(pts), 'pts': [list(p) for p in pts], 'centres': {}}
+    npz = os.path.join(OUT, 'c3s.npz')
+    if old.get('init') == init and os.path.exists(npz):                 # resume: keep the centres already downloaded this month
+        store = dict(np.load(npz)); meta['centres'] = old.get('centres', {}); log('ripresa: già presenti', list(meta['centres']))
+    t0 = dt.datetime.now()
+    def save():
+        np.savez_compressed(npz, **store); json.dump(meta, open(meta_p, 'w')); log('salvati', len(meta['centres']), 'centri per', init)
     for centre in CENTRES:
+        if centre in meta['centres']: continue
+        if (dt.datetime.now() - t0).total_seconds() > 150 * 60: log('tempo esaurito: i centri mancanti al prossimo giro'); break
         for sysno in systems(centre, y, m):
             tgt = f'/tmp/c3s_{centre}.grib'
             try:
@@ -58,10 +66,9 @@ def main():
                 t = take(T).astype(np.float32); p = (take(P) * 86400 * 1000).astype(np.float32)     # K ; mm/day
                 store[f'{centre}_t'] = t; store[f'{centre}_p'] = p
                 meta['centres'][centre] = {'system': sysno, 'members': int(t.shape[1]), 'months': int(t.shape[2])}
-                log(centre, 'sistema', sysno, t.shape[1], 'membri, Italia mese 1:', round(float(np.nanmean(t[:, :, 0])), 2), '°C'); break
+                log(centre, 'sistema', sysno, t.shape[1], 'membri, Italia mese 1:', round(float(np.nanmean(t[:, :, 0])), 2), '°C'); save(); break
             except Exception as e: log(centre, 'file non leggibile:', str(e)[:200])
     if not store: log('nessun centro scaricato'); sys.exit(0)
-    np.savez_compressed(os.path.join(OUT, 'c3s.npz'), **store); json.dump(meta, open(meta_p, 'w'))
-    log('salvati', len(meta['centres']), 'centri per', init)
+    save()
 
 if __name__ == '__main__': main()
