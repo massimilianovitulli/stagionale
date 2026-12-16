@@ -75,7 +75,7 @@ table.grid thead th{font-size:9.5px;color:var(--mute);writing-mode:vertical-rl;t
 .kpi b{display:block;font-size:18px;color:var(--ink)}
 a{color:var(--navy)}
 .mvhead{background:linear-gradient(135deg,#fff8e1,#fff)}
-.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px}.form label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}.form input,.form select{width:100%;font-size:14px;color:var(--ink)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px}.form label:has(select.long){grid-column:1/-1}.form label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:3px}.form input,.form select{width:100%;font-size:14px;color:var(--ink)}
 .placehead.photo{position:relative;background-size:cover;background-position:center;border-radius:12px;padding:70px 12px 26px;color:#fff;margin-left:-4px;margin-right:-4px}.placehead.photo .note{color:#e8edf3}.placehead.photo .chip{background:rgba(255,255,255,.9)}
 .placehead .credit{position:absolute;left:10px;bottom:5px;font-size:9.5px;color:#dfe6ee;text-decoration:none;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crown{display:inline-block;background:#f3c623;color:#5a3d00;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}
@@ -86,7 +86,7 @@ a{color:var(--navy)}
 header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;letter-spacing:.2px}
 .chart{position:relative;touch-action:pan-y}
 .ctip{position:absolute;top:4px;display:none;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12);width:150px;pointer-events:none;z-index:5}
-.hbtn{float:right;display:inline-flex;gap:6px}
+.hbtn{float:right;display:inline-flex;gap:6px}.card>h2,.card .row>h2{display:flow-root}.ptbl summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:6px 0}.slowbox{margin-top:8px;padding:9px 11px;border:1px dashed var(--line);border-radius:10px;font-size:13px;line-height:1.45}.slowbox .st{display:block;font-weight:700;margin-bottom:2px}
 .ib{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font:600 13px/1 Georgia,serif;cursor:pointer;padding:0}
 .search{position:relative;flex:1}
 .search input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
@@ -147,7 +147,7 @@ ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.
 #fs .fsh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px calc(8px) ;padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid #eceff3}
 #fs .fsh b{font-size:16px}#fs .fsb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;padding:8px}
 #fs .fsi{flex:none;position:relative}#fs .fsi svg{width:100%;height:auto;display:block}#fs .fsl{padding:6px 14px max(12px,env(safe-area-inset-bottom))}
-html.dark{--bg:#0d131b;--card:#17202c;--ink:#e3e9f1;--mute:#9aa7b8;--line:#2a3544}
+html.dark{--bg:#0d131b;--card:#17202c;--ink:#e3e9f1;--mute:#9aa7b8;--line:#2a3544;--red:#ff7f73;--blue:#7fb3ff}
 html.dark .card .chart,html.dark .card>svg,html.dark .hs .card svg,html.dark #namBox,html.dark .mvs{background:#eef2f6;border-radius:10px;padding:4px;color:#1c2430}html.dark .card .chart text{fill-opacity:1}
 body.bgimg .card .chart{background:#fff;border-radius:10px}html.dark .disc{background:#2a2414;color:#f1e3bd}
 html.dark .chip,html.dark .seg button,html.dark select,html.dark input{background:#202b39;color:var(--ink);border-color:#334155}html.dark .seg button.on,html.dark .chip.on{background:#e3e9f1;color:#0d131b}
@@ -363,7 +363,7 @@ const EN = {
  // maps
  'T massima': 'Max temp', 'T minima': 'Min temp', 'Neve': 'Snow', 'Nebbia': 'Fog', 'Ristagno aria': 'Air stagnation', 'Pressione': 'Pressure', 'Getto': 'Jet stream', 'Incertezza': 'Uncertainty', 'Media': 'Mean', 'Media pesata': 'Weighted mean',
  'settimana in corso': 'current week', 'Salva': 'Save', 'Salvato': 'Saved', 'Apri grafici': 'Open charts', 'quota': 'elevation', 'cella di 5 km': '5-km cell', 'fino in pianura': 'down to the lowlands', 'da': 'from', 'giorni': 'days', 'basso': 'low', 'moderato': 'moderate', 'alto': 'high', 'elevato': 'elevated',
- 'Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, C = intermedio, Media = pesata con le probabilità.': 'Tap a point to read the value · two fingers or double tap to zoom · ▶ animates the periods (6 weeks, then 3 fortnights). A = mild scenario, B = cold, C = intermediate, Mean = probability-weighted.',
+ 'Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, C = anticiclonico, D = perturbato, Media = pesata con le probabilità.': 'Tap a point to read the value · two fingers or double tap to zoom · ▶ animates the periods (6 weeks, then 3 fortnights). A = mild scenario, B = cold, C = high pressure, D = unsettled, Mean = probability-weighted.',
  'Anomalia della temperatura massima giornaliera (°C, media della quindicina) · bianco = entro ±0,25 °C': 'Daily maximum temperature anomaly (°C, period mean) · white = within ±0.25 °C',
  'Anomalia della temperatura minima giornaliera (°C, media della quindicina) · bianco = entro ±0,25 °C': 'Daily minimum temperature anomaly (°C, period mean) · white = within ±0.25 °C',
  'Anomalia di precipitazione (% rispetto alla norma 1991–2020) · marrone = più secco, verde = più umido': 'Precipitation anomaly (% of 1991–2020 normal) · brown = drier, green = wetter',
@@ -395,7 +395,7 @@ const EN = {
  'Il gruppo di membri più caldo: correnti atlantiche o anticiclone dal sud-ovest': 'The warmest group of members: Atlantic flow or a south-westerly high', 'Il gruppo di membri più freddo: blocco al nord e aria fredda verso l\'Italia': 'The coldest group of members: northern blocking and cold air towards Italy',
  'Gruppo intermedio, spesso anticiclone sull\'Europa centrale con inversioni e nebbie': 'Intermediate group, often a central-European high with inversions and fog', 'non presente questa settimana': 'not present this week',
  'Gli scenari nascono dai 50 membri del modello ECMWF raggruppati in famiglie simili: la probabilità è la quota di membri di ogni famiglia. Con un solo scenario la media coincide con quello scenario.': 'Scenarios come from the 50 ECMWF ensemble members grouped into similar families: the probability is the share of members in each family. With a single scenario the mean equals that scenario.',
- 'Avvisami dell\'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto': 'Notify me of the full Monday update and, in the others (every 42 hours), only if the scenario changes a lot',
+ 'Avvisami dell\'aggiornamento completo del lunedì e, negli altri (quattro volte a settimana), solo se lo scenario cambia molto': 'Notify me of the full Monday update and, in the others (four times a week), only if the scenario changes a lot',
  'Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)': 'Choose which scenarios to show (also from the Scenarios button)', 'Apri la scelta degli scenari': 'Open scenario choice',
  'Le tue località': 'Your places', 'Aggiungile con ☆ nella pagina Città o toccando un punto sulla mappa': 'Add them with ☆ on the Places page or by tapping a point on the map', 'Nessuna località salvata.': 'No saved places.', 'Confronto': 'Comparison', 'Temperatura massima rispetto alla norma (media pesata)': 'Maximum temperature vs normal (weighted mean)',
  'Condividi': 'Share', 'Fai inquadrare il QR code con la fotocamera, oppure manda il link': 'Let them scan the QR code with the camera, or send the link', 'Condividi il link': 'Share the link', 'Copia link': 'Copy link', 'Copiato ✓': 'Copied ✓', 'Link copiato': 'Link copied',
@@ -979,7 +979,7 @@ Object.assign(EN, {
  "Cerco la tua posizione…": "Finding your position…",
  "Grazie! Segnalazione inviata": "Thank you! Report sent",
  "Invio non riuscito: riprova tra poco.": "Sending failed: try again shortly.",
- "Segnalazioni dal territorio": "Local reports", "Qualità dell'aria": "Air quality", "❄ Neve al suolo da satellite": "❄ Snow on the ground from satellite", "Copertura nevosa vista dal satellite MODIS della NASA · dove c'erano nuvole il suolo non si vede": "Snow cover seen by NASA's MODIS satellite · where there were clouds the ground cannot be seen", x: "Snow cover seen by NASA's MODIS satellite · grey areas were under cloud", "Alpi": "Alps", "Ieri": "Yesterday", "2 giorni fa": "2 days ago", "3 giorni fa": "3 days ago", "foto": "photo", "Immagine del satellite non disponibile al momento.": "Satellite image not available right now.", "🌡 Acqua adesso: …": "🌡 Water now: …", "🌡 Temperatura dell'acqua non disponibile per questo tratto.": "🌡 Water temperature not available for this stretch.", "Nei prossimi 4 giorni il PM10 medio resta sotto il limite giornaliero di 50 µg/m³. Ogni giorno mostra il valore peggiore dell'indice. Fonte: CAMS Europa via Open-Meteo (CC BY 4.0).": "Over the next 4 days average PM10 stays below the daily limit of 50 µg/m³. Each day shows the worst value of the index. Source: CAMS Europe via Open-Meteo (CC BY 4.0).", "Buona": "Good", "Discreta": "Fair", "Moderata": "Moderate", "Scadente": "Poor", "Molto scadente": "Very poor", "Pessima": "Extremely poor", "Indice europeo adesso (0–100+)": "European index now (0–100+)", "Dati sulla qualità dell'aria non disponibili al momento.": "Air quality data not available right now.", "Adesso": "Now", "Ingrandisci con due dita o con + per leggere i valori di tutte le stazioni.": "Zoom with two fingers or + to read the values of all stations.", "🌧 Radar": "🌧 Radar", "Radar": "Radar", "Radar non disponibile al momento.": "Radar not available right now.", "Ultime 2 ore, ogni 10 minuti. In grigio le zone non coperte dai radar. Fonte: Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0).": "Last 2 hours, every 10 minutes. Grey: areas not covered by the radars. Source: Radar-DPC, Italian Civil Protection Department (CC BY-SA 4.0).", "Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data). Tocca la mappa per il valore di un comune o di una stazione.": "Colours: model temperature (Open-Meteo, CC BY 4.0) adjusted for altitude and corrected with nearby stations. Dots: measuring stations — airports (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Regione Lombardia Open Data, data a few hours late), Province of Bolzano (CC0), Meteotrentino (open data). Tap the map for the value of a town or a station.", "🌡 Adesso": "🌡 Now", "🌡 Temperatura": "🌡 Temperature", "💨 Raffiche": "💨 Gusts", "stazioni": "stations", "Stazioni in Italia": "Stations in Italy", "🔥 Più caldo ora": "🔥 Warmest now", "🧊 Più freddo ora": "🧊 Coldest now", "💨 Raffiche più forti": "💨 Strongest gusts", "🌡 Mappa per comune e stazioni ›": "🌡 Map by town and stations ›", "Nessun dato in questo punto.": "No data at this point.", "🌡 Adesso: temperature e raffiche in tempo reale": "🌡 Now: real-time temperatures and gusts", "stazioni misurate e mappa per comune": "measured stations and map by town", "Segnalazioni dal territorio: nessuna nelle ultime 6 ore": "Local reports: none in the last 6 hours", "Segnala": "Report",
+ "Segnalazioni dal territorio": "Local reports", "Qualità dell'aria": "Air quality", "❄ Neve al suolo da satellite": "❄ Snow on the ground from satellite", "Copertura nevosa vista dal satellite MODIS della NASA · dove c'erano nuvole il suolo non si vede": "Snow cover seen by NASA's MODIS satellite · where there were clouds the ground cannot be seen", x: "Snow cover seen by NASA's MODIS satellite · grey areas were under cloud", "Alpi": "Alps", "Ieri": "Yesterday", "2 giorni fa": "2 days ago", "3 giorni fa": "3 days ago", "foto": "photo", "Immagine del satellite non disponibile al momento.": "Satellite image not available right now.", "🌡 Acqua adesso: …": "🌡 Water now: …", "🌡 Temperatura dell'acqua non disponibile per questo tratto.": "🌡 Water temperature not available for this stretch.", "Nei prossimi 4 giorni il PM10 medio resta sotto il limite giornaliero di 50 µg/m³. Ogni giorno mostra il valore peggiore dell'indice. Fonte: CAMS Europa via Open-Meteo (CC BY 4.0).": "Over the next 4 days average PM10 stays below the daily limit of 50 µg/m³. Each day shows the worst value of the index. Source: CAMS Europe via Open-Meteo (CC BY 4.0).", "Buona": "Good", "Discreta": "Fair", "Moderata": "Moderate", "Scadente": "Poor", "Molto scadente": "Very poor", "Pessima": "Extremely poor", "Indice europeo adesso (0–100+)": "European index now (0–100+)", "Dati sulla qualità dell'aria non disponibili al momento.": "Air quality data not available right now.", "Adesso": "Now", "Vento debole (sotto 18 km/h), niente pioggia nel giorno e in quello dopo, massime tra 6 e 28 °C.": "Light wind (below 18 km/h), no rain on the day and the day after, highs between 6 and 28 °C.", "Gelate, acqua e malattie ›": "Frost, water and diseases ›", "Nei prossimi 16 giorni non ci sono giorni adatti.": "No suitable days in the next 16 days.", "Quota neve": "Snow level", "Neve in 3 h": "Snow in 3 h", "Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.": "Snow level: dry snow below the first value, sleet between the two.", "Tabella per città · nessuna neve in questa fascia oraria": "Table by town · no snow in this time slot", "Tabella per città · nessuna neve prevista nei prossimi giorni": "Table by town · no snow expected in the next days", "Indice lento": "Slow index", "Cambia nel giro di mesi: ": "It changes over months: ", "In arrivo la proiezione dai modelli": "Model projection coming", "Con il prossimo aggiornamento completo questo indice sarà calcolato dai campi di pressione dei modelli, con gli scenari A e B. Per ora mostriamo l'ultimo valore mensile.": "With the next full update this index will be computed from the model pressure fields, with scenarios A and B. For now we show the latest monthly value.", "la più mite e": "the mildest and", "la più fredda; gli stessi membri si dividono anche secondo la pressione sull'Italia in": "the coldest; the same members are also split by pressure over Italy into", "anticiclonico e": "high pressure and", "perturbato.": "unsettled.", "Anticiclonico": "High pressure", "Perturbato": "Unsettled", "Pressione alta sull'Italia: tempo stabile, nebbie e inversioni": "High pressure over Italy: settled weather, fog and inversions", "Pressione bassa sull'Italia: perturbazioni, piogge e vento": "Low pressure over Italy: fronts, rain and wind", "Ingrandisci con due dita o con + per leggere i valori di tutte le stazioni.": "Zoom with two fingers or + to read the values of all stations.", "🌧 Radar": "🌧 Radar", "Radar": "Radar", "Radar non disponibile al momento.": "Radar not available right now.", "Ultime 2 ore, ogni 10 minuti. In grigio le zone non coperte dai radar. Fonte: Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0).": "Last 2 hours, every 10 minutes. Grey: areas not covered by the radars. Source: Radar-DPC, Italian Civil Protection Department (CC BY-SA 4.0).", "Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data). Tocca la mappa per il valore di un comune o di una stazione.": "Colours: model temperature (Open-Meteo, CC BY 4.0) adjusted for altitude and corrected with nearby stations. Dots: measuring stations — airports (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Regione Lombardia Open Data, data a few hours late), Province of Bolzano (CC0), Meteotrentino (open data). Tap the map for the value of a town or a station.", "🌡 Adesso": "🌡 Now", "🌡 Temperatura": "🌡 Temperature", "💨 Raffiche": "💨 Gusts", "stazioni": "stations", "Stazioni in Italia": "Stations in Italy", "🔥 Più caldo ora": "🔥 Warmest now", "🧊 Più freddo ora": "🧊 Coldest now", "💨 Raffiche più forti": "💨 Strongest gusts", "🌡 Mappa per comune e stazioni ›": "🌡 Map by town and stations ›", "Nessun dato in questo punto.": "No data at this point.", "Adesso: temperature, raffiche e radar in tempo reale": "Now: real-time temperatures, gusts and radar", "stazioni misurate e mappa per comune": "measured stations and map by town", "Segnalazioni dal territorio: nessuna nelle ultime 6 ore": "Local reports: none in the last 6 hours", "Segnala": "Report",
  "📍 Segnala": "📍 Report",
  "Ancora nessuna segnalazione: sii il primo!": "No reports yet: be the first!",
  "vicino a te": "near you",
@@ -1170,7 +1170,7 @@ Object.assign(EN, {
  "Confronto tra l'aggiornamento del ": "Comparison between the update of ",
  " e quello precedente del ": " and the previous one of ",
  " e quello precedente": " and the previous one",
- "Questa pagina confronta ogni aggiornamento con quello precedente (ogni 42 ore circa). Sarà disponibile dal prossimo aggiornamento del ": "This page compares each update with the previous one (about every 42 hours). It will be available from the next update on ",
+ "Questa pagina confronta ogni aggiornamento con quello precedente (quattro volte a settimana). Sarà disponibile dal prossimo aggiornamento del ": "This page compares each update with the previous one (about four times a week). It will be available from the next update on ",
  " · prossimo aggiornamento ": " · next update ",
  " · prossimo ": " · next ",
  " · dal prossimo aggiornamento": " · from the next update",
@@ -1264,7 +1264,7 @@ Object.assign(EN, {
 // dynamic texts (numbers, names): [regex, replacement]
 const ENW = s => EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)] ? (EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)].toLowerCase()) : s;
 const EN_RX = [
-  [/^(\d+) segnalazioni$/, '$1 reports'], [/^Pioggia e neve misurate dal radar · (.+?)( \(ultima immagine\))?$/, (m, a, b) => `Rain and snow measured by radar · ${a}${b ? ' (latest image)' : ''}`], [/^🌡 Acqua adesso: $/, '🌡 Water now: '], [/^ · aria (.+) °C $/, ' · air $1 °C '], [/^· bagno piacevole$/, '· pleasant for swimming'], [/^· bagno fresco$/, '· cool swim'], [/^· solo con muta corta$/, '· shorty wetsuit'], [/^· serve la muta$/, '· wetsuit needed'], [/^ nelle ultime 6 ore · più vicina: (.+?) a (.+)$/, ' in the last 6 hours · nearest: $1 in $2'], [/^ nelle ultime 6 ore · più vicina: (.+)$/, ' in the last 6 hours · nearest: $1'], [/^ nelle ultime 6 ore$/, ' in the last 6 hours'],
+  [/^(\d+) segnalazioni$/, '$1 reports'], [/^⏳ dal (.+)$/, '⏳ from $1'], [/^Trattamenti a (.+)$/, 'Spraying in $1'], [/^Giorni adatti: (.+)$/, 'Suitable days: $1'], [/^Neve prevista in (\d+) città in questa fascia oraria$/, 'Snow expected in $1 towns in this time slot'], [/^tra (\d) settimane circa $/, 'in $1 weeks about '], [/^Pioggia e neve misurate dal radar · (.+?)( \(ultima immagine\))?$/, (m, a, b) => `Rain and snow measured by radar · ${a}${b ? ' (latest image)' : ''}`], [/^🌡 Acqua adesso: $/, '🌡 Water now: '], [/^ · aria (.+) °C $/, ' · air $1 °C '], [/^· bagno piacevole$/, '· pleasant for swimming'], [/^· bagno fresco$/, '· cool swim'], [/^· solo con muta corta$/, '· shorty wetsuit'], [/^· serve la muta$/, '· wetsuit needed'], [/^ nelle ultime 6 ore · più vicina: (.+?) a (.+)$/, ' in the last 6 hours · nearest: $1 in $2'], [/^ nelle ultime 6 ore · più vicina: (.+)$/, ' in the last 6 hours · nearest: $1'], [/^ nelle ultime 6 ore$/, ' in the last 6 hours'],
  [/^(Gelo|Neve|Pioggia forte|Vento|Caldo|Sole|Rischi|Weekend|L'inverno|Previsione MV) a (.+)$/, (m, a, b) => ({ Gelo: 'Frost', Neve: 'Snow', 'Pioggia forte': 'Heavy rain', Vento: 'Wind', Caldo: 'Heat', Sole: 'Sun', Rischi: 'Risks', Weekend: 'Weekend', "L'inverno": 'Winter', 'Previsione MV': 'MV forecast' })[a] + ' in ' + b],
  [/^Mare a (.+)$/, 'Sea at $1'],
  [/^((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+ \w+) a (.+)$/, '$1 in $2'],
@@ -1298,7 +1298,7 @@ EN_RX.push(
  [/^qui ([\d.,]+) m$/, 'here $1 m'],
  [/^Oggi · ([^·]+?)(?= · |$)/, (m, a) => 'Today · ' + ENW(a)],
  [/Proteggi ortaggi in pieno campo e piante sensibili; in primavera il rischio maggiore è per fiori e germogli\./, 'Protect open-field vegetables and sensitive plants; in spring the greatest risk is to flowers and buds.'],
- [/^1\) A ogni aggiornamento \(ogni 42 ore\) .*parametri\. Versione (.+) · aggiornato il (.+)\.$/, '1) At every update (every 42 hours) we take the EC46, SEAS5 and GEFS anomalies on a European grid (5° over Europe, 1.5° over Italy). 2) When a period ends, we compare what each model had forecast with the observed data (ERA5). 3) The MV Model corrects each model\'s mean error and gives more weight to those that erred least at that lead time. 4) It adds the effect of the atmospheric indices, with coefficients that are refined at every verification. 5) The spaghetti come from the models\' real members, re-centred on MV and perturbed within the parameter ranges. Version $1 · updated on $2.'],
+ [/^1\) A ogni aggiornamento \(quattro volte a settimana\) .*parametri\. Versione (.+) · aggiornato il (.+)\.$/, '1) At every update (four times a week) we take the EC46, SEAS5 and GEFS anomalies on a European grid (5° over Europe, 1.5° over Italy). 2) When a period ends, we compare what each model had forecast with the observed data (ERA5). 3) The MV Model corrects each model\'s mean error and gives more weight to those that erred least at that lead time. 4) It adds the effect of the atmospheric indices, with coefficients that are refined at every verification. 5) The spaghetti come from the models\' real members, re-centred on MV and perturbed within the parameter ranges. Version $1 · updated on $2.'],
 );
 EN_RX.push(
  [/^pioggia ([\d.,]+) mm$/, 'rain $1 mm'],
@@ -1630,7 +1630,7 @@ const RISKS = [['calore', 'Caldo afoso'], ['freddo', 'Freddo intenso'], ['neve',
 function lvl(v, a, b, c) { return v >= c ? 3 : v >= b ? 2 : v >= a ? 1 : 0; }
 function riskLevels(vals, susc) { // vals: {tmin, tminAbs, snow, prec, fog, stag} for one period (weighted)
   const freddo = Math.max(lvl(-vals.tmin, 1.5, 2.5, 3.5), lvl(-vals.tminAbs, 4, 8, 12));
-  const neve = lvl(vals.snow * 7 / vals.days, 2, 8, 20), pioggia = lvl(vals.prec, 30, 60, 100);
+  const neve = lvl(vals.snow * 7 / vals.days, 2, 8, 20), pioggia = vals.precMm != null ? Math.min(lvl(vals.prec, 30, 60, 100), lvl(vals.precMm * 7 / vals.days, 25, 50, 90)) : lvl(vals.prec, 30, 60, 100);   // an anomaly is a risk only when the expected amount is large too
   const idro = pioggia === 0 ? 0 : Math.max(0, Math.min(3, pioggia + (susc ?? 1) - 1));
   return { calore: lvl(vals.hi ?? -99, 27, 32, 41), freddo, neve, pioggia, idro, nebbia: lvl(vals.fog / vals.days, 0.15, 0.3, 0.5), smog: lvl(vals.stag, 0.5, 0.65, 0.8) };
 }
@@ -1652,7 +1652,7 @@ function placeRisks(S, elev, susc, H) {
   for (let k = 0; k < NP(); k++) {
     const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = q => on.reduce((t, z) => t + w[z] * q[z][k], 0) / tw;
     const mid = Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2), cm = t0 + (D.coffDaily ? D.coffDaily[Math.min(mid, D.coffDaily.length - 1)] : 0);
-    out.push(riskLevels({ hi: S.lat != null ? heatAt(H, S.lat, S.lon, k, cm + 4.5 + m(S.tmax)) : null, tmin: m(S.tmin), tminAbs: cm - 4 + m(S.tmin), snow: m(S.snow), prec: m(S.prec), fog: m(S.fog), stag: S.stag ? m(S.stag) : 0, days: D.edges[k + 1] - D.edges[k] }, susc));
+    out.push(riskLevels({ hi: S.lat != null ? heatAt(H, S.lat, S.lon, k, cm + 4.5 + m(S.tmax)) : null, tmin: m(S.tmin), tminAbs: cm - 4 + m(S.tmin), snow: m(S.snow), prec: m(S.prec), precMm: S.pclim != null ? S.pclim * (D.edges[k + 1] - D.edges[k]) / 30 * Math.max(0, 1 + m(S.prec) / 100) : null, fog: m(S.fog), stag: S.stag ? m(S.stag) : 0, days: D.edges[k + 1] - D.edges[k] }, susc));
   }
   return out;
 }
@@ -1698,7 +1698,7 @@ function mvAt(p) { // inverse-distance weighting of the 4 nearest grid points
 function mvStrip(p) {
   if (!MVD || !MVD.pts) return '<p class="note">Il nuovo MV Model europeo arriva con il prossimo aggiornamento automatico.</p>';
   const q = mvAt(p); if (!q) return '<p class="note">Località fuori dall\'area del MV Model.</p>';
-  return `<div class="mvs">${q.t.slice(0, 5).map((v, k) => `<div><span>${perPart(k)}</span><b style="background:${v == null || Math.abs(v) < 0.25 ? '#eef1f5' : divColor(v, 3)};color:${v != null && Math.abs(v) > 1.6 ? '#fff' : 'var(--ink)'}">${v == null ? '–' : fmt(v) + '°'}</b><small>${q.p[k] == null ? '' : fmt(q.p[k], 0) + '% 💧'}</small></div>`).join('')}</div>
+  return `<div class="mvs">${q.t.slice(0, 5).map((v, k) => `<div><span>${perPart(k)}</span><b style="background:${v == null || Math.abs(v) < 0.25 ? '#eef1f5' : divColor(v, 3)};color:${v != null && Math.abs(v) > 1.6 ? '#fff' : '#1c2430'}">${v == null ? '–' : fmt(v) + '°'}</b><small>${q.p[k] == null ? '' : fmt(q.p[k], 0) + '% 💧'}</small></div>`).join('')}</div>
     <p class="note" style="margin:6px 0 0">Temperatura media e pioggia rispetto alla media, settimana per settimana</p>`;
 }
 function mvBars(vals, lim, u, dec, inv) { return cityHist({ A: vals.slice(0, NP()) }, { n: Math.min(vals.length, NP()), single: true, lim, u, dec, invert: inv, pos: inv ? 'più piovoso' : 'più caldo', neg: inv ? 'più secco' : 'più freddo' }); }
@@ -1755,7 +1755,7 @@ function mvPage() {
     ${MVD.spag && MVD.spag.params ? `<div class="card"><h2>Come nascono gli spaghetti MV</h2><p class="sub">Ogni membro parte da un membro reale e riceve una combinazione casuale di questi parametri, ciascuno estratto nel suo intervallo</p>
       <table class="tbl"><tr><th>Parametro</th><th>Intervallo</th></tr>${MVD.spag.params.map(x => `<tr><td><b>${x.k[0].toUpperCase() + x.k.slice(1)}</b><br><small class="note">${x.d}</small></td><td>${Array.isArray(x.range) ? x.range.map(v => String(v).replace('.', ',')).join(' … ') : x.range}</td></tr>`).join('')}</table>
       <p class="note">Oggi: probabilità di riscaldamento stratosferico nei membri ${Math.round((MVD.spag.pssw || 0) * 100)}% · inverni analoghi trovati ${MVD.spag.analogues || 0}${MVD.spag.analogues ? '' : ' (lo storico ERA5 si scarica nei prossimi aggiornamenti)'}.</p></div>` : ''}
-    <div class="card"><h2>Come funziona</h2><p class="note">1) A ogni aggiornamento (ogni 42 ore) prendiamo le anomalie di EC46, SEAS5 e GEFS su una griglia europea (5° in Europa, 1,5° in Italia). 2) Quando un periodo si conclude, confrontiamo ciò che ogni modello aveva previsto con i dati osservati (ERA5). 3) Il MV Model corregge l'errore medio di ciascun modello e dà più peso a chi ha sbagliato meno a quella distanza di tempo. 4) Aggiunge l'effetto degli indici atmosferici, con coefficienti che si affinano a ogni verifica. 5) Gli spaghetti nascono dai membri reali dei modelli, ricentrati sul MV e perturbati entro gli intervalli dei parametri. Versione ${MVD.version} · aggiornato il ${new Date(MVD.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
+    <div class="card"><h2>Come funziona</h2><p class="note">1) A ogni aggiornamento (quattro volte a settimana) prendiamo le anomalie di EC46, SEAS5 e GEFS su una griglia europea (5° in Europa, 1,5° in Italia). 2) Quando un periodo si conclude, confrontiamo ciò che ogni modello aveva previsto con i dati osservati (ERA5). 3) Il MV Model corregge l'errore medio di ciascun modello e dà più peso a chi ha sbagliato meno a quella distanza di tempo. 4) Aggiunge l'effetto degli indici atmosferici, con coefficienti che si affinano a ogni verifica. 5) Gli spaghetti nascono dai membri reali dei modelli, ricentrati sul MV e perturbati entro gli intervalli dei parametri. Versione ${MVD.version} · aggiornato il ${new Date(MVD.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
 }
 function mvVerifChart() {
   const V = (MVD.verif || []).slice(-12); if (V.length < 2) return '';
@@ -1793,7 +1793,7 @@ async function riskLevelsAll(k) { // level per comune for period k, all risk typ
   RK.lv[k] = RK.geo.map(f => { const c = cellOf(r, f.lat, f.lon); if (c < 0) return null;
     const m = g => on.reduce((t, z) => t + w[z] * dec(g, grids[g].d[c + SC3.indexOf(z)]), 0) / tw, elev = stat.d[c + 1] * 16, t0 = dec('c', cl.d[c]) - 0.0055 * elev;
     const sus = SUSC[f.istat] ?? SUSC[f.name + '|' + f.prov] ?? 1;
-    return Object.assign(riskLevels({ hi: heatAt(H, f.lat, f.lon, k, t0 + cof + 4.5 + m('t')), tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), fog: m('f'), stag: m('a'), days }, sus), { qneve: m('q'), gnebbia: fogHours(m('f'), k, f.lat), elev }); });
+    return Object.assign(riskLevels({ hi: heatAt(H, f.lat, f.lon, k, t0 + cof + 4.5 + m('t')), tmin: m('n'), tminAbs: t0 + cof - 4 + m('n'), snow: m('s'), prec: m('p'), precMm: GM.enc.cp ? dec('cp', cl.d[c + 1]) * days / 30 * Math.max(0, 1 + m('p') / 100) : null, fog: m('f'), stag: m('a'), days }, sus), { qneve: m('q'), gnebbia: fogHours(m('f'), k, f.lat), elev }); });
   return RK.lv[k];
 }
 const CONT = {
@@ -1901,6 +1901,7 @@ const SEAL = { sst: ['Temperatura del mare', '°C', [[6, '#2b3a8c'], [10, '#2f6f
   wind: ['Vento', ' km/h', [[0, '#eef5fb'], [10, '#bfe0f2'], [20, '#7fc4e0'], [30, '#4fa66b'], [40, '#c6d64a'], [50, '#f2b23a'], [65, '#e0602b'], [80, '#b51d3a'], [100, '#6e1767']], 'Vento massimo a 10 m nelle 6 ore (km/h) · frecce = direzione verso cui soffia'],
   wper: ['Periodo onde', ' s', [[3, '#f1eef6'], [5, '#bdc9e1'], [7, '#74a9cf'], [9, '#2b8cbe'], [11, '#045a8d'], [14, '#2d004b']], 'Periodo massimo delle onde (s): onde lunghe = mare lungo da mareggiata lontana'] };
 function seaCol(st, v) { const S = SEAL[st][2]; if (v <= S[0][0]) return S[0][1]; for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return `rgb(${a.map((c, j) => Math.round(c + f * (b[j] - c))).join(',')})`; } return S[S.length - 1][1]; }
+function labX(x, t, X, pad) { const w = x.measureText(t).width, W = x.canvas.clientWidth || x.canvas.width; return X + pad + w > W - 2 ? X - pad - w : X + pad; }
 function hexRgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
 async function seaData() { if (!SEA.d) SEA.d = await fetch('data/sea.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return SEA.d; }
 async function seaGrid(l, r, i) { const k = `${l}_${r}_${i}`; if (!SEA.img[k]) SEA.img[k] = loadImg(`grid/sea_${k}.png?v=${SEA.d.updated}`).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SEA.img[k]; }
@@ -2050,7 +2051,7 @@ async function drawBeach() {
     const d = c[5][st.i]; if (d != null && h) { const a = (d + 180) * Math.PI / 180, L2 = 9 + Math.min(12, h * 3); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.sin(a) * L2, Y - Math.cos(a) * L2); x.strokeStyle = 'rgba(19,32,47,.8)'; x.stroke(); } });
   x.font = '600 10.5px system-ui'; x.textBaseline = 'middle'; const placed = [];
   BEACH.pts.forEach(({ c, X, Y, h }) => { const w = x.measureText(c[0]).width + 34; if (placed.some(([a, b2, w2]) => Math.abs(a - X) < (w + w2) / 2 && Math.abs(b2 - Y) < 13)) return; placed.push([X, Y, w]);
-    const lab = `${c[0]} ${h == null ? '' : fmt(h, 1).replace('+', '') + ' m'}`; x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.92)'; x.strokeText(lab, X + 10, Y); x.fillStyle = '#13202f'; x.fillText(lab, X + 10, Y); });
+    const lab = `${c[0]} ${h == null ? '' : fmt(h, 1).replace('+', '') + ' m'}`; x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.92)'; const LX = labX(x, lab, X, 10); x.strokeText(lab, LX, Y); x.fillStyle = '#13202f'; x.fillText(lab, LX, Y); });
 }
 function tideSvg(v, t0) { // sea level at the coast (tide + storm surge), hourly, 3 days
   if (!v || v.filter(x => x != null).length < 24) return ''; const vv = v.filter(x => x != null), mu = Math.round(vv.reduce((a, b) => a + b, 0) / vv.length); v = v.map(x => x == null ? null : x - mu);   // relative to the 3-day mean (the model datum is not the local tide gauge zero)
@@ -2144,14 +2145,14 @@ async function drawPrem() {
   const field = (colorOf) => { const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
     for (let r = 0; r < B.ny; r++) for (let c = 0; c < B.nx; c++) { const k = r * B.nx + c, col = colorOf(k); if (col) { ox.fillStyle = col; ox.fillRect(c, r, 1, 1); } }
     const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); };
-  const placed = []; const lab = (X, Y, txt, bg) => { x.font = '700 10.5px system-ui'; const w = x.measureText(txt).width + 8; if (placed.some(([a, c, w2]) => Math.abs(a - X) < (w + w2) / 2 && Math.abs(c - Y) < 17)) return; placed.push([X, Y, w]); x.fillStyle = bg || 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(X - w / 2, Y - 8, w, 16, 5); x.fill(); x.fillStyle = '#13202f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, X, Y); x.textAlign = 'start'; };
+  const placed = []; const lab = (X, Y, txt, bg) => { x.font = '700 10.5px system-ui'; const w = x.measureText(txt).width + 8; if (placed.some(([a, c, w2]) => Math.abs(a - X) < (w + w2) / 2 && Math.abs(c - Y) < 17)) return; placed.push([X, Y, w]); X = Math.max(w / 2 + 2, Math.min(x.canvas.clientWidth - w / 2 - 2, X)); x.fillStyle = bg || 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(X - w / 2, Y - 8, w, 16, 5); x.fill(); x.fillStyle = '#13202f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, X, Y); x.textAlign = 'start'; };
   const dot = (X, Y) => { x.beginPath(); x.arc(X, Y, 3, 0, 7); x.fillStyle = '#13202f'; x.fill(); };
   let leg = '';
   if (st.m === 'foehn' || st.m === 'garbino') {
     field(k => M.lev[i][k] ? PLV[M.lev[i][k]] : null); borders();
     const B = M.box, hot = M.t[i].map((t, k) => [t, k]).filter(([t, k]) => t != null && M.lev[i][k] > 0).sort((a, c) => c[0] - a[0]).slice(0, 6);
     hot.forEach(([t, k]) => { const r = Math.floor(k / B.nx), c = k % B.nx, [X, Y] = P(B.x0 + c * B.step, B.y1 - r * B.step); lab(X, Y, Math.round(t) + '°', 'rgba(255,240,220,.95)'); });
-    (M.towns || []).forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#13202f'; x.fillText(n, X + 5, Y - 5); });
+    (M.towns || []).forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#13202f'; x.fillText(n, labX(x, n, X, 5), Y - 5); });
     leg = `<div class="legend">${['debole', 'moderato', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}<span>🌡 temperature nei punti più caldi</span></div>`;
   } else if (st.m === 'ase') {
     field(k => { const v = M.cloud[i][k]; if (v < 18) return null; const g = Math.round(235 - v * 1.65); return M.conv[i][k] ? 'rgba(240,140,40,.9)' : `rgba(${g},${g},${g + 6},${0.35 + v / 160})`; }); borders();
@@ -2169,7 +2170,9 @@ async function drawPrem() {
     leg = `<div class="legend">${['possibile', 'probabile', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}</div>`;
   }
   $('#pmLeg').innerHTML = leg;
-  const tb = $('#pmTbl'); if (tb) tb.innerHTML = (st.m === 'ase' || st.m === 'nwsnow') ? `<div style="overflow-x:auto"><table class="tbl" style="font-size:12px"><tr><th>Città</th><th>Zero termico</th><th>Neve asciutta</th><th>Nevischio</th><th>Neve 3 h</th></tr>${M.towns.map(([n, lo, la, T]) => { const fl = T.fl[i]; return `<tr><td><b>${n}</b></td><td>${fl == null ? '—' : fl + ' m'}</td><td>${fl == null ? '—' : '❄ sotto ' + Math.max(0, fl - 450) + ' m'}</td><td>${fl == null ? '—' : Math.max(0, fl - 450) + '–' + Math.max(0, fl - 150) + ' m'}</td><td>${T.sn[i] > 0.05 ? fmt(T.sn[i], 1).replace('+', '') + ' cm' : '—'}</td></tr>`; }).join('')}</table></div>` : '';
+  const tb = $('#pmTbl'); if (tb) { if (st.m === 'ase' || st.m === 'nwsnow') { const any = M.towns.some(t => (t[3].sn || []).some(v => v > 0.05)), now = M.towns.filter(t => t[3].sn[i] > 0.05).length;
+    const rows = M.towns.map(([n, lo, la, T]) => { const fl = T.fl[i]; return `<tr><td><b>${n}</b></td><td>${fl == null ? '—' : fl + ' m'}</td><td>${fl == null ? '—' : Math.max(0, fl - 450) + '–' + Math.max(0, fl - 150) + ' m'}</td><td>${T.sn[i] > 0.05 ? '<b>' + fmt(T.sn[i], 1).replace('+', '') + ' cm</b>' : '—'}</td></tr>`; }).join('');
+    tb.innerHTML = `<details ${now ? 'open' : ''} class="ptbl"><summary>${any ? (now ? `Neve prevista in ${now} città in questa fascia oraria` : 'Tabella per città · nessuna neve in questa fascia oraria') : 'Tabella per città · nessuna neve prevista nei prossimi giorni'}</summary><table class="tbl" style="font-size:12px;margin-top:6px"><tr><th>Città</th><th>Zero termico</th><th>Quota neve</th><th>Neve in 3 h</th></tr>${rows}</table><p class="note" style="margin:4px 0 0">Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.</p></details>`; } else tb.innerHTML = ''; }
 }
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
 // ================= 3-D globe (orthographic projection on canvas) =================
@@ -2339,7 +2342,7 @@ function wiCard(pl) {
   const sl = MVD.pred.filter(p => p.beta !== 0).map(p => { const L = wiLim(p.k), lo = p.k === 'QBO' ? -L - 4 : -L, hi = p.k === 'QBO' ? L - 4 : L;
     return `<label class="wi"><span>${p.n}<b id="wiv_${p.k.replace(/\W/g, '')}">${fmt(WI.v[p.k], 1)}</b></span><input type="range" min="${lo}" max="${hi}" step="${(hi - lo) / 60}" value="${WI.v[p.k]}" data-wi="${p.k}"><small class="note">oggi ${fmt(p.today, 1)}</small></label>`; }).join('');
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Cosa succede se…</h2><span class="crown">♛ Premium</span></div><p class="sub">Sposta gli indici e guarda come cambierebbe la previsione MV a ${pl.name} e sull'Europa</p>
-    ${sl}<div class="row" style="gap:6px;margin:6px 0"><button class="chip" data-wireset>↺ Valori di oggi</button><button class="chip" data-wipreset="ssw">Vortice che crolla</button><button class="chip" data-wipreset="naoneg">NAO molto negativa</button><button class="chip" data-wipreset="zonal">Correnti atlantiche</button></div>
+    ${sl}<div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap"><button class="chip" data-wireset>↺ Valori di oggi</button><button class="chip" data-wipreset="ssw">Vortice che crolla</button><button class="chip" data-wipreset="naoneg">NAO molto negativa</button><button class="chip" data-wipreset="zonal">Correnti atlantiche</button></div>
     <div id="wiOut"></div></div>`;
 }
 function wiDelta(lat, k) { // change of the MV temperature for period k at latitude lat
@@ -2396,6 +2399,8 @@ function profCard() {
 function nearestCoast(C, p) { let b = null, bd = 1e9; C.comuni.forEach(c => { const d = Math.hypot((c[2] - p.lon) * Math.cos(p.lat * Math.PI / 180), c[3] - p.lat); if (d < bd) { bd = d; b = c; } }); return [b, bd * 111]; }
 async function fillProf(p) {
   const P = myProf(); if (!P.length) return; const set = (k, h) => { const e = $('#pc_' + k + ' .note'); if (e) e.innerHTML = h; };
+  if (P.includes('meteo')) { const I = n => D.indices.find(o => o.n.startsWith(n)), f = (o, d = 1) => o && o.today != null ? fmt(o.today, d) : '–', nao = I('NAO'), vp = I('Vortice'), ni = I('El Niño');
+    set('meteo', `NAO ${f(nao)} · vortice polare ${f(vp, 0)} m/s · Niño 3.4 ${f(ni)} °C <button class="chip" data-go="indici">Indici ›</button> <button class="chip" data-go="adesso">Adesso ›</button>`); }
   let d = null; try { d = (await fcst(p)).daily; } catch (e) {}
   if (P.includes('surf') || P.includes('pesca')) { const C = await beachData(); if (C) { const [c, km] = nearestCoast(C, p), tl = i => `${dayName(C.times[i].slice(0, 10))} ${C.times[i].slice(11, 13)}h`;
     const H = c[4], best = H.indexOf(Math.max(...H)), calm = H.map((h, i) => h < 0.5 ? i : -1).filter(i => i >= 0 && i > 0);
@@ -2434,7 +2439,7 @@ function alertFeedback(kind, k, id) { // 👎 makes the threshold stricter; repe
   seen[id] = 1; store.set('alSeen', seen); store.set('alerts', A); alertBanner();
 }
 function alertSettings() { const A = AL();
-  return `<div class="card"><h2>Avvisi su misura</h2><p class="sub">Per la tua città e i primi preferiti, nei prossimi 3 giorni. Con 👍/👎 sugli avvisi la soglia si adatta da sola.</p>${SUPA() && CFG.vapidPublic && 'PushManager' in window ? `<label class="opt"><input type="checkbox" id="pushOn" ${store.get('push', false) ? 'checked' : ''}> <b>Ricevi gli avvisi anche ad app chiusa</b> per ${getPlace().name}</label><p class="note" id="pushMsg"></p>` : ''}${Object.entries(ALD).map(([k, a]) => `<label class="opt alset"><input type="checkbox" data-alon="${k}" ${A[k].on ? 'checked' : ''}> ${a[0]} ${a[1]} <span class="note" style="margin:0 0 0 auto">${a[2]} <input type="number" step="${a[5] / 2}" value="${A[k].th}" data-alth="${k}" style="width:64px"> ${a[3]}</span></label>`).join('')}</div>`; }
+  return `<div class="card"><h2>Avvisi su misura</h2><p class="sub">Per la tua città e i primi preferiti, nei prossimi 3 giorni. Con 👍/👎 sugli avvisi la soglia si adatta da sola.</p>${SUPA() && CFG.vapidPublic && 'PushManager' in window ? `<label class="opt"><input type="checkbox" id="pushOn" ${store.get('push', false) ? 'checked' : ''}> <span><b>Ricevi gli avvisi anche ad app chiusa</b> per ${getPlace().name}</span></label><p class="note" id="pushMsg"></p>` : ''}${Object.entries(ALD).map(([k, a]) => `<label class="opt alset"><input type="checkbox" data-alon="${k}" ${A[k].on ? 'checked' : ''}> ${a[0]} ${a[1]} <span class="note" style="margin:0 0 0 auto">${a[2]} <input type="number" step="${a[5] / 2}" value="${A[k].th}" data-alth="${k}" style="width:64px"> ${a[3]}</span></label>`).join('')}</div>`; }
 function profSettings() { const P = myProf();
   return `<div class="card"><h2>Il tuo profilo meteo</h2><p class="sub">La Home mostra una scheda per ogni profilo scelto</p><div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-prof="${k}"><span>${i}</span>${n}</button>`).join('')}</div></div>`; }
 // ================= Premium: ski resorts ranking =================
@@ -2500,7 +2505,7 @@ function fogDur(lat, k) { const mid = new Date(D.d0 + 'T12:00:00'); mid.setDate(
   const night = 24 - 2 * Math.acos(Math.max(-1, Math.min(1, -Math.tan(la) * Math.tan(dec)))) * 12 / Math.PI; return Math.max(3, Math.min(10, 0.5 * night + 1)); }
 const fogHours = (fDays, k, lat = 42) => Math.min(1, fDays / Math.max(1, D.edges[k + 1] - D.edges[k])) * fogDur(lat, k);
 // ================= Montagna: ski areas and mountain huts (OpenStreetMap) =================
-const MNT = { d: null, tab: 'impianti', q: '', n: 30, open: null };
+const MNT = { d: null, tab: 'impianti', q: '', n: 8, open: null };
 async function mntData() { if (!MNT.d) MNT.d = await fetch('data/geo/montagna.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return MNT.d; }
 const kmTo = (a, b, c, d) => { const R = 6371, x = (d - b) * Math.PI / 180 * Math.cos((a + c) / 2 * Math.PI / 180), y = (c - a) * Math.PI / 180; return R * Math.hypot(x, y); };
 async function mntFc(lat, lon, elev) { // forecast at a given height: daily weather + freezing level and snow depth
@@ -2565,7 +2570,7 @@ async function fillMntDet(r) {
   if (S) { const top = imp ? r[4] : r[3], base = imp ? r[3] : r[3] - 300, rows = [];
     for (let k = 0; k < Math.min(NP(), 8); k++) { const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = q => on.reduce((t, z) => t + w[z] * q[z][k], 0) / tw;
       const sn = m(S.snow), cl = S.snowClim[k], sl = m(S.snowlevel), rel = cl > 1 ? sn / cl : null;
-      rows.push(`<tr><td>${perPart(k)}</td><td>${Math.round(sn)} cm${rel != null ? ` <span style="color:${rel >= 1.1 ? '#2f6db0' : rel < 0.85 ? '#b07a1f' : 'inherit'}">(${rel >= 1 ? '+' : ''}${Math.round((rel - 1) * 100)}%)</span>` : ''}</td><td>${Math.round(sl / 50) * 50} m ${sl < base ? '✓' : sl < top ? '◐' : '✗'}</td></tr>`); }
+      rows.push(`<tr><td>${perPart(k)}</td><td>${Math.round(sn)} cm${rel != null ? ` <span style="color:${rel >= 1.1 ? 'var(--blue)' : rel < 0.85 ? '#c08a3a' : 'inherit'}">(${rel >= 1 ? '+' : ''}${Math.round((rel - 1) * 100)}%)</span>` : ''}</td><td>${Math.round(sl / 50) * 50} m ${sl < base ? '✓' : sl < top ? '◐' : '✗'}</td></tr>`); }
     h += `<h3 style="margin-top:10px">Prossime settimane</h3><table class="tbl mtab"><tr><th>Periodo</th><th>Neve fresca (vs media)</th><th>Quota neve</th></tr>${rows.join('')}</table>
       <p class="note">✓ neve fino alla base · ◐ solo in quota · ✗ quota neve sopra ${imp ? 'gli impianti' : 'il rifugio'}. Media pesata degli scenari.</p>`; }
   h += `<div class="row" style="gap:6px;margin-top:8px"><button class="chip" data-fav='${JSON.stringify(place).replace(/'/g, '&#39;')}'>${isFav(place) ? '★ Salvato' : '☆ Salva'}</button><button class="chip" data-openplace='${JSON.stringify(place).replace(/'/g, '&#39;')}'>Apri tutti i grafici</button></div>`;
@@ -2630,7 +2635,7 @@ async function fillAgri() {
   // season
   const S = await pointSeries(p.lat, p.lon); let sea = '';
   if (S) { const rows = []; for (let k = 0; k < Math.min(NP(), 8); k++) { const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = q => on.reduce((t, z) => t + w[z] * q[z][k], 0) / tw, pa = m(S.prec), ta = (m(S.tmax) + m(S.tmin)) / 2;
-      rows.push(`<tr><td>${perPart(k)}</td><td style="color:${ta > 0.6 ? 'var(--red)' : ta < -0.6 ? 'var(--blue)' : 'inherit'}">${fmt(ta)} °C</td><td style="color:${pa < -15 ? '#9a6a1a' : pa > 15 ? '#2f6db0' : 'inherit'}">${fmt(pa, 0)}%</td></tr>`); }
+      rows.push(`<tr><td>${perPart(k)}</td><td style="color:${ta > 0.6 ? 'var(--red)' : ta < -0.6 ? 'var(--blue)' : 'inherit'}">${fmt(ta)} °C</td><td style="color:${pa < -15 ? '#c08a3a' : pa > 15 ? 'var(--blue)' : 'inherit'}">${fmt(pa, 0)}%</td></tr>`); }
     sea = `<div class="card"><div class="row" style="justify-content:space-between"><h2>📅 Le prossime settimane</h2><button class="chip" data-mapk="d">Mappa suolo ›</button></div><table class="tbl mtab"><tr><th>Periodo</th><th>Temperatura vs norma</th><th>Pioggia vs norma</th></tr>${rows.join('')}</table><p class="note">Per siccità e umidità dei terreni apri Mappe → Suolo · siccità.</p></div>`; }
   if (!el.isConnected) return; el.innerHTML = frost + water + treat + gd + dis + heat + sea; decorate(el);
 }
@@ -2680,15 +2685,16 @@ function adsResid(m, obs, elevAt) {
 function adesso() {
   setTimeout(fillAds, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>🌡 Adesso</h2><p class="sub" id="adsSub">Caricamento…</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${n}</button>`).join('')}<span style="width:8px"></span>${[['t', '🌡 Temperatura'], ['g', '💨 Raffiche'], ['r', '🌧 Radar']].map(([k, n]) => `<button class="chip ${ADS.k === k ? 'on' : ''}" data-adk="${k}">${n}</button>`).join('')}<label class="note" style="display:flex;align-items:center;gap:4px;margin:0 0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> stazioni</label></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${n}</button>`).join('')}<span style="width:8px"></span>${[['t', '🌡 Temperatura'], ['g', '💨 Raffiche'], ['r', '🌧 Radar']].map(([k, n]) => `<button class="chip ${ADS.k === k ? 'on' : ''}" data-adk="${k}">${n}</button>`).join('')}<label class="note" id="adsStL" style="display:flex;align-items:center;gap:4px;margin:0 0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> stazioni</label></div>
     <div class="mapbox" style="position:relative"><canvas id="adsCv" style="display:block;width:100%;touch-action:none"></canvas><div style="position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px">${['+', '−', '⌂'].map(t => `<button class="chip" data-adz="${t}" style="width:32px;height:32px;padding:0;background:rgba(255,255,255,.9);color:#1c2430">${t}</button>`).join('')}</div></div>
     <div id="adsLeg" style="margin-top:6px"></div><div id="adsInfo" style="margin-top:8px"></div></div><div id="adsTop"></div>
-    <div class="card"><p class="note" style="margin:0">Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data). Tocca la mappa per il valore di un comune o di una stazione.</p></div>`;
+    <div class="card" id="adsCred"><p class="note" style="margin:0">Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data). Tocca la mappa per il valore di un comune o di una stazione.</p></div>`;
 }
 const RAD = { d: null, i: -1, play: null };
 async function fillRadar() {
   const cv = $('#adsCv'); if (!cv) return; const b = GM.regions.it, [base, lines] = await mapImgs('it');
   if (!RAD.d || Date.now() - RAD.at > 3e5) { try { RAD.d = await fetch(LIVE_URL + 'radar.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }).then(r => r.json()); RAD.at = Date.now(); RAD.i = RAD.d.frames.length - 1; } catch (e) { RAD.d = { frames: [] }; } }
+  ['#adsStL', '#adsCred', '[data-adr="eu"]'].forEach(q => { const e = $(q); if (e) e.style.display = 'none'; });
   const F = RAD.d.frames || [], cw = cv.clientWidth, ch = b.h * cw / b.w, dpr = window.devicePixelRatio || 1;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(base, 0, 0, cw, ch);
   const hm = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
@@ -2712,6 +2718,7 @@ function radToggle() {
 async function fillAds() {
   if (ADS.k === 'r') { if (ADS.r !== 'it') { ADS.r = 'it'; document.querySelectorAll('[data-adr]').forEach(e => e.classList.toggle('on', e.dataset.adr === 'it')); } return fillRadar(); }
   const cv = $('#adsCv'); if (!cv) return; const r = ADS.r, b = GM.regions[r];
+  ['#adsStL', '#adsCred', '[data-adr="eu"]'].forEach(q => { const e = $(q); if (e) e.style.display = ''; });
   const [[base, lines], stat, obs, m] = await Promise.all([mapImgs(r), grid('static', r, 'x'), adsObs(), adsModel(r)]); if (!cv.isConnected) return;
   const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c + 1] * 16 : 0; };
   const res = ADS.k === 't' && m.time ? adsResid(m, obs, elevAt) : () => 0;
@@ -2744,7 +2751,7 @@ function adsDraw() {
   x.drawImage(lines, wx * lines.width / b.w, wy * lines.height / b.h, ww * lines.width / b.w, wh * lines.height / b.h, 0, 0, cw, ch);
   const P = S.map(o => ({ ...o, px: (o.X - wx) * k, py: (o.Y - wy) * k })).filter(o => o.px > -10 && o.py > -10 && o.px < cw + 10 && o.py < ch + 10); ADS.pts = P;
   if (ADS.st) { const boxes = []; x.font = '600 10px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    P.slice().sort((a, b2) => (a.s[7] === 'm' ? 0 : 1) - (b2.s[7] === 'm' ? 0 : 1) || a.s[8] - b2.s[8]).forEach(o => { const old = o.s[8] + age > 150, txt = String(Math.round(o.v)), w = x.measureText(txt).width + 7, bx = [o.px - w / 2, o.py - 7, o.px + w / 2, o.py + 7];
+    P.slice().sort((a, b2) => (a.s[7] === 'm' ? 0 : 1) - (b2.s[7] === 'm' ? 0 : 1) || a.s[8] - b2.s[8]).forEach(o => { const old = o.s[8] + age > 150; if (old && ADS.v.z < 2.5) return; const txt = String(Math.round(o.v)), w = x.measureText(txt).width + 7, bx = [o.px - w / 2, o.py - 7, o.px + w / 2, o.py + 7];
       const free = !boxes.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]); const c = old ? [175, 180, 190] : adsCol(o.v);
       if (free) { boxes.push(bx); x.globalAlpha = old ? 0.75 : 0.95; x.fillStyle = `rgb(${c})`; x.strokeStyle = 'rgba(20,30,50,.45)'; x.lineWidth = 0.8; x.beginPath(); x.roundRect ? x.roundRect(bx[0], bx[1], w, 14, 7) : x.rect(bx[0], bx[1], w, 14); x.fill(); x.stroke(); x.globalAlpha = 1; x.fillStyle = (ADS.k === 't' ? (o.v > 30 || o.v < -12) : o.v > 90) ? '#fff' : '#111'; x.fillText(txt, o.px, o.py + 0.5); }
       else { x.beginPath(); x.arc(o.px, o.py, 1.6, 0, 7); x.fillStyle = 'rgba(20,30,50,.55)'; x.fill(); } }); }
@@ -2820,14 +2827,16 @@ async function fillAsk() {
       else if (SS) { const k = kOf(iso), o = per(k);
         a = card(`${dayName(iso, true)} a ${p.name}`, `<p class="big">È troppo lontano per una previsione giorno per giorno: posso dirti la tendenza di quel periodo.</p><p>Nel periodo ${D.periods[k]} le piogge sono attese <b>${o.p > 15 ? 'sopra la media' : o.p < -15 ? 'sotto la media' : 'nella media'}</b> (${fmt(o.p, 0)}%) e le temperature ${o.t > 0.6 ? 'più miti' : o.t < -0.6 ? 'più fredde' : 'vicine alla norma'} (${fmt(o.t)} °C).</p><p class="note">Ricontrolla qualche giorno prima: entro 16 giorni la risposta diventa giorno per giorno.</p>`); } } }
   else if (q === 'neve' && SS) { const days = d ? d.snowfall_sum.map((v, i) => [i, v]).filter(([, v]) => v >= 0.5) : [], rows = [];
-    for (let k = 0; k < Math.min(NP(), 8); k++) { const o = per(k); rows.push(`<tr><td>${perPart(k)}</td><td>${Math.round(o.s)} cm</td><td>${Math.round(o.sc)} cm</td></tr>`); }
-    a = card(`Neve a ${p.name}`, `<p class="big">${days.length ? `Sì: neve prevista ${days.slice(0, 3).map(([i]) => dayName(d.time[i], true)).join(', ')}.` : 'Nei prossimi 16 giorni non è prevista neve.'}</p><table class="tbl mtab"><tr><th>Periodo</th><th>Neve attesa</th><th>Media</th></tr>${rows.join('')}</table><p class="note">Neve fresca cumulata nel periodo, media pesata degli scenari, alla quota della città.</p>`); }
+    let anySn = false, maxC = 0; for (let k = 0; k < Math.min(NP(), 8); k++) { const o = per(k); if (Math.round(o.s) >= 1) anySn = true; maxC = Math.max(maxC, o.sc || 0); rows.push(`<tr><td>${perPart(k)}</td><td>${Math.round(o.s)} cm</td><td>${Math.round(o.sc)} cm</td></tr>`); }
+    a = card(`Neve a ${p.name}`, `<p class="big">${days.length ? `Sì: neve prevista ${days.slice(0, 3).map(([i]) => dayName(d.time[i], true)).join(', ')}.` : 'Nei prossimi 16 giorni non è prevista neve.'}</p>${anySn ? `<table class="tbl mtab"><tr><th>Periodo</th><th>Neve attesa</th><th>Media</th></tr>${rows.join('')}</table><p class="note">Neve fresca cumulata nel periodo, media pesata degli scenari, alla quota della città.</p>` : `<p>Anche nelle prossime settimane a ${p.name} non è attesa neve${maxC >= 1 ? ` (di solito ne cadono circa ${Math.round(maxC)} cm in un periodo come questi)` : ', come di solito in questa stagione'}.</p>`}`); }
   else if (q === 'inverno' && SS) { a = card(`L'inverno a ${p.name}`, `<ul class="trend">${trendSentence(SS)}</ul><p class="note">Probabilità, non certezze: guarda gli scenari A e B per i casi estremi.</p><button class="chip" data-go="bolletta">Quanto spenderò di riscaldamento? ›</button>`); }
   else if (q === 'sci') { SK.k0 = 2; SK.k1 = 3; const R = await skiRank(); SK.k0 = 0; SK.k1 = 8; if (!el.isConnected) return;
     a = card('Dove sciare tra 2 settimane', `<p class="big">Le località con più neve attesa tra 2 settimane:</p>${R.slice(0, 5).map((r, i) => `<p class="arow"><b>${i + 1}. ${r.nm}</b> (${r.pv}) · neve fresca ${Math.round(r.sn)} cm, ${r.rel >= 1 ? '+' : ''}${Math.round((r.rel - 1) * 100)}% sulla media · piste sopra la quota neve ${Math.round(r.cov * 100)}%</p>`).join('')}<button class="chip" data-go="montagna">Previsione per impianto ›</button>`); }
   else if (q === 'barca') { const C_ = await beachData(); if (C_) { const [c, km] = nearestCoast(C_, p), H = c[4], calm = H.map((h, i) => [i, h]).filter(([, h]) => h != null && h < 0.5);
     a = card(`Mare a ${c[0]}${km > 25 ? ` (${Math.round(km)} km da ${p.name})` : ''}`, `<p class="big">${calm.length ? `Mare calmo ${[...new Set(calm.map(([i]) => frameLab(C_.times[i], true).split(' ')[0]))].join(', ')}.` : 'Mare mosso nei prossimi 3 giorni: meglio rimandare.'}</p><p class="note">Onda massima sotto costa: ${[...new Set(C_.times.map(t => t.slice(0, 10)))].map(dd => { const v = H.filter((h, i) => C_.times[i].startsWith(dd) && h != null); return v.length ? `${dayName(dd)} ${String(Math.max(...v)).replace('.', ',')} m` : ''; }).filter(Boolean).join(' · ')}. Controlla sempre il bollettino ufficiale dei naviganti.</p><button class="chip" data-short="mare">Mappe del mare ›</button>`); } else a = card('Mare', '<p class="note">Dati del mare non disponibili al momento.</p>'); }
-  else if (q === 'campi') { a = card('Trattamenti', '<p>Apro la pagina Agricoltura con le finestre adatte per la tua città.</p><button class="chip" data-go="agricoltura">Agricoltura ›</button>'); }
+  else if (q === 'campi') { let dd = null; try { dd = (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=temperature_2m_max,precipitation_sum,wind_speed_10m_max&forecast_days=16&timezone=auto`).then(r => r.json())).daily; } catch (e) {} if (!el.isConnected) return;
+    const ok = dd ? dd.time.map((t, i) => i).filter(i => (dd.wind_speed_10m_max[i] ?? 99) < 18 && (dd.precipitation_sum[i] || 0) < 1 && (i + 1 >= dd.time.length || (dd.precipitation_sum[i + 1] || 0) < 2) && dd.temperature_2m_max[i] >= 6 && dd.temperature_2m_max[i] <= 28) : [];
+    a = card(`Trattamenti a ${p.name}`, dd ? `<p class="big">${ok.length ? `Giorni adatti: ${ok.slice(0, 6).map(i => i === 0 ? 'oggi' : dayName(dd.time[i], true)).join(', ')}${ok.length > 6 ? '…' : ''}.` : 'Nei prossimi 16 giorni non ci sono giorni adatti.'}</p><p class="note">Vento debole (sotto 18 km/h), niente pioggia nel giorno e in quello dopo, massime tra 6 e 28 °C.</p><button class="chip" data-go="agricoltura">Gelate, acqua e malattie ›</button>` : '<p>Dati non disponibili al momento.</p><button class="chip" data-go="agricoltura">Agricoltura ›</button>'); }
   if (!a) a = card('Risposta non disponibile', '<p class="note">Dati non disponibili al momento: riprova più tardi.</p>');
   el.innerHTML = a; decorate(el);
 }
@@ -2943,6 +2952,9 @@ const PAGES = {
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div><p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div></div>`;
   },
   indici() {
+    const slowIdx = d => { const B = d.B || d.A, m = k => d.A[k] != null && B[k] != null ? (d.A[k] + B[k]) / 2 : null, u = d.u ? ' ' + d.u : '', at = [21, 42].filter(k => m(k) != null);
+      const model = d.n.startsWith('EA') || d.n.startsWith('SCAND');
+      return `<div class="slowbox"><span class="st">${model ? 'In arrivo la proiezione dai modelli' : 'Indice lento'}</span><span>${model ? 'Con il prossimo aggiornamento completo questo indice sarà calcolato dai campi di pressione dei modelli, con gli scenari A e B. Per ora mostriamo l\'ultimo valore mensile.' : 'Cambia nel giro di mesi: '}${!model && at.length ? at.map(k => `tra ${k / 7} settimane circa <b>${fmt(m(k))}${u}</b>`).join(' · ') + '.' : ''}</span></div>`; };
     const F = IFAM, cur = store.get('indFam', 'osc'), fam = F.find(f => f[0] === cur) || F[0];
     const ofFam = d => (F.find(f => f[2].some(k => d.n.startsWith(k))) || F[0])[0];
     const list = D.indices.filter(d => ofFam(d) === fam[0]), span = store.get('indSpan', 45) === 45 ? 45 : ND();
@@ -2952,7 +2964,7 @@ const PAGES = {
         return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="${pos > 50 ? `left:${Math.min(pos, 78)}%;transform:translateX(calc(-100% - 6px))` : `left:${Math.max(pos, 2)}%;transform:translateX(6px)`}">oggi ${fmt(d.today)}${d.u ? ' ' + d.u : ''}</span></div>
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
-        ${tchart({ S: { A: d.A.slice(0, span), B: (d.B || d.A).slice(0, span) }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: !d.ab, eps: 0.02, grid: true, H: 190 })}${legend(!d.ab)}${d.n.startsWith('MJO') ? '<h3 style="margin-top:12px">Diagramma delle fasi</h3>' + mjoDiagram() : ''}</div>`; }).join('');
+        ${d.ab ? tchart({ S: { A: d.A.slice(0, span), B: (d.B || d.A).slice(0, span) }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: false, eps: 0.02, grid: true, H: 190 }) + legend(false) : d.n.startsWith('MJO') ? '' : slowIdx(d)}${d.n.startsWith('MJO') ? '<h3 style="margin-top:12px">Diagramma delle fasi</h3>' + mjoDiagram() : ''}</div>`; }).join('');
     const extra = fam[0] === 'strat' ? `<div class="card"><h2>NAM – modo anulare dal suolo alla stratosfera</h2><p class="sub">Ultimi 30 giorni e previsione a 16 giorni, dal suolo (1000 hPa) a 30 km (10 hPa)</p><div id="namBox"><p class="note">Caricamento…</p></div></div>` + stratCards() : fam[0] === 'zonal' ? circCards() : '';
     return sel + extra + cards + '<p class="note" style="margin:0 4px 12px">● = indice aggiornato automaticamente a ogni aggiornamento. Barra: valore di oggi; grafico: proiezione con il range colorato tra gli scenari.</p>';
   },
@@ -2963,7 +2975,7 @@ const PAGES = {
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['adesso', '🌡 Adesso: temperature e raffiche in tempo reale', 'stazioni misurate e mappa per comune'], ['bollettino', 'Bollettino mensile (PDF)', 'la stagione in 5 pagine, da scaricare o condividere'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['adesso', 'Adesso: temperature, raffiche e radar in tempo reale', 'stazioni misurate e mappa per comune'], ['bollettino', 'Bollettino mensile (PDF)', 'la stagione in 5 pagine, da scaricare o condividere'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -2975,7 +2987,7 @@ const PAGES = {
       ${f.length >= 2 ? `<div class="card"><h2>Confronto</h2><p class="sub">Temperatura massima rispetto alla norma (media pesata)</p><div class="row" style="gap:6px"><select id="cmp0" style="width:44%">${opt(0)}</select><span>vs</span><select id="cmp1" style="width:44%">${opt(1)}</select></div><div id="cmpBox"><p class="note">Caricamento…</p></div></div>` : ''}`;
   },
   cambiato() {
-    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello precedente (ogni 42 ore circa). Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
+    if (!PREV) return back() + `<div class="card"><h2>Cosa è cambiato</h2><p>Questa pagina confronta ogni aggiornamento con quello precedente (quattro volte a settimana). Sarà disponibile dal prossimo aggiornamento del ${new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}.</p></div>`;
     const ar = d => Math.abs(d) < 0.05 ? '<span class="note">=</span>' : d > 0 ? '<span style="color:var(--red)">▲</span>' : '<span style="color:var(--blue)">▼</span>';
     const rows = D.indices.map((d, i) => { const o = PREV.indices[i]; return o ? `<tr><td>${d.n.split(' –')[0]}</td><td>${fmt(o.today)}</td><td>${fmt(d.today)}</td><td>${ar(d.today - o.today)}</td></tr>` : ''; }).join('');
     const pb = (P, k) => P.probs ? P.probs.B[k] : (P.pb || [])[k];
@@ -2993,7 +3005,7 @@ const PAGES = {
   mv() { return mvPage(); },
   impostazioni() {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
-    return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (ogni 42 ore), solo se lo scenario cambia molto</label>
+    return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (quattro volte a settimana), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
       ${profSettings()}${alertSettings()}
       <div class="card"><h2>Tema</h2><div class="seg big">${[['auto', '✨ Automatico'], ['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personale']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
@@ -3047,7 +3059,7 @@ const PAGES = {
       <div style="overflow-x:auto"><table class="tbl"><tr><th></th>${D.periods.map(p => `<th style="font-size:9.5px">${p.split('–')[0]}</th>`).join('')}</tr>${fz}</table></div></div>`;
   },
   bolletta() {
-    const p = getPlace(), B = billCfg(), C = coolCfg(), opt = (id, arr, v) => `<select id="${id}">${arr.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    const p = getPlace(), B = billCfg(), C = coolCfg(), opt = (id, arr, v) => `<select id="${id}" ${arr.some(([k, n]) => n.length > 16) ? 'class="long"' : ''}>${arr.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
     return back() + `<div class="card"><h2>Riscaldamento d'inverno</h2><p class="sub">Quanto spenderai nei prossimi 45 giorni rispetto a un inverno normale · ${placeLabel(p)} <button class="chip" data-go="citta">Cambia</button></p>
       <div class="form">
         <label>Superficie (m²)<input type="number" id="bM2" value="${B.m2}" min="20" max="1000" step="5"></label>
@@ -3101,19 +3113,19 @@ const PAGES = {
       const d = new Date(h.start + 'T12:00'); s += `<text x="${x0 + bw / 2}" y="${Hh - 8}" font-size="8.5" text-anchor="middle" fill="#677284">${d.getDate()} ${MES[d.getMonth()]}</text>`; });
     s += '</svg>';
     const avg = H.length ? H.reduce((t_, h) => t_ + h.grade, 0) / H.length : null, hit = H.filter(h => h.obs >= h.lo - 0.5 && h.obs <= h.hi + 0.5).length;
-    const word = v => Math.abs(v) < 0.5 ? 'nella norma' : v > 0 ? `più mite (${fmt(v)} °C)` : `più fredda (${fmt(v)} °C)`;
-    const rows = all.slice().reverse().map(h => { const d = new Date(h.start + 'T12:00'), e = new Date(h.end + 'T12:00'), per = `${d.getDate()} ${MES[d.getMonth()]} – ${e.getDate()} ${MES[e.getMonth()]}`;
-      return `<tr><td>${per}<br><span class="note">previsto il ${new Date(h.issued + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span></td><td>${word(h.fc)}</td><td>${h.obs != null ? word(h.obs) : `<span class="note">si saprà dopo il ${e.getDate()} ${MES[e.getMonth()]}</span>`}</td><td>${h.obs != null ? `<b class="gr g${h.grade >= 7 ? 'ok' : h.grade >= 5 ? 'mid' : 'ko'}">${h.grade}</b>` : '⏳'}</td></tr>`; }).join('');
+    const word = v => Math.abs(v) < 0.5 ? 'nella norma' : `${v > 0 ? 'più mite' : 'più fredda'}<br><span class="note">${fmt(v)} °C</span>`;
+    const rows = all.slice().reverse().map(h => { const d = new Date(h.start + 'T12:00'), e = new Date(h.end + 'T12:00'), per = d.getMonth() === e.getMonth() ? `${d.getDate()}–${e.getDate()} ${MES[e.getMonth()]}` : `${d.getDate()} ${MES[d.getMonth()]} – ${e.getDate()} ${MES[e.getMonth()]}`;
+      return `<tr><td>${per}<br><span class="note">previsto il ${new Date(h.issued + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span></td><td>${word(h.fc)}</td><td>${h.obs != null ? word(h.obs) : `<span class="note">⏳ dal ${e.getDate()} ${MES[e.getMonth()]}</span>`}</td><td>${h.obs != null ? `<b class="gr g${h.grade >= 7 ? 'ok' : h.grade >= 5 ? 'mid' : 'ko'}">${h.grade}</b>` : '⏳'}</td></tr>`; }).join('');
     return back() + `<div class="card hero2"><h2>Quanto ci abbiamo preso</h2>
       ${avg != null ? `<div class="kpi"><div>Voto medio<b>${avg.toFixed(1).replace('.', ',')}/10</b>${H.length} settimane verificate</div><div>Dentro la forbice<b>${Math.round(hit / H.length * 100)}%</b>osservato nel range previsto</div></div>`
         : `<p class="big">Le previsioni sono registrate qui prima che accadano. Appena la settimana è passata, le confrontiamo con le temperature osservate e diamo un voto.</p><p class="note">La prima verifica arriva a fine ${MES[new Date((P[0] || {}).end || today).getMonth()]}: fino ad allora la tabella mostra solo previsioni in attesa.</p>`}
       <p class="note">Niente previsioni cancellate o corrette a posteriori: ogni settimana prevista resta in questo registro pubblico.</p></div>
       <div class="card"><h3>Previsto contro osservato · Italia</h3><p class="sub">Temperatura massima rispetto alla media 1991–2020 · barra = forbice prevista · linea = valore centrale · rombo = osservato (ERA5) · numero = voto</p>${s}</div>
-      <div class="card"><h3>Il registro</h3><div style="overflow-x:auto"><table class="tbl reg"><tr><th>Settimana</th><th>Avevamo detto</th><th>È andata</th><th>Voto</th></tr>${rows}</table></div>
+      <div class="card"><h3>Il registro</h3><div style="overflow-x:auto"><table class="tbl reg" style="font-size:12.5px"><tr><th>Settimana</th><th>Avevamo detto</th><th>È andata</th><th>Voto</th></tr>${rows}</table></div>
       <p class="note">Voto: 10 se l'errore è sotto 0,5 °C, 8 fino a 1 °C, 6 fino a 1,5 °C, 4 fino a 2,5 °C, 2 oltre. Dati osservati: rianalisi ERA5 di Copernicus.</p></div>`;
   },
   info() {
-    return back() + `<div class="card"><h2>Come leggere l'app</h2><p>Ogni settimana i 50 membri del modello ECMWF vengono raggruppati in famiglie simili: <b style="color:var(--A)">A</b> la più mite, <b style="color:var(--B)">B</b> la più fredda e, quando esiste, <b style="color:var(--C)">C</b> quella intermedia. La probabilità di ogni scenario è la quota di membri che lo seguono. La <b>linea nera</b> è la media pesata: il valore più probabile. L'<b>area colorata</b> è il range tra gli scenari: rossa sopra lo zero, blu sotto.</p>
+    return back() + `<div class="card"><h2>Come leggere l'app</h2><p>Ogni settimana i 50 membri del modello ECMWF vengono raggruppati in famiglie simili: <b style="color:var(--A)">A</b> la più mite e <b style="color:var(--B)">B</b> la più fredda; gli stessi membri si dividono anche secondo la pressione sull'Italia in <b style="color:var(--C)">C</b> anticiclonico e <b>D</b> perturbato. La probabilità di ogni scenario è la quota di membri che lo seguono. La <b>linea nera</b> è la media pesata: il valore più probabile. L'<b>area colorata</b> è il range tra gli scenari: rossa sopra lo zero, blu sotto.</p>
       <p>Le prime 6 settimane usano il modello a 46 giorni (EC46), poi 3 quindicine il modello stagionale (SEAS5), meno dettagliato.</p>
       <p>Con il pulsante <b>Scenari</b> puoi mostrare solo A, solo B, o lasciare le probabilità automatiche.</p>
       <p class="disc">Le proiezioni stagionali sono tendenze, non previsioni del tempo. Per decisioni che dipendono dal tempo dei prossimi giorni consulta le previsioni ufficiali.</p></div>
@@ -3172,7 +3184,7 @@ async function fillCool() {
   const qOf = c => ECOOL[B.cls] * B.m2 * C.share * EXPO[C.exp].f * POS[B.pos].f * (c / 300) * Math.min(1.3, 0.35 + 0.65 * C.hours / 12);
   const kwh = c => qOf(c) / SEER[C.seer].v, eur = c => kwh(c) * C.price;
   const hot = ys[vals.indexOf(Math.max(...vals))], mild = ys[vals.indexOf(Math.min(...vals))];
-  const W = 340, H = 120, l = 40, bw = (W - l - 10) / ys.length, mx = Math.max(...vals.map(eur)) * 1.2, Y = v => 10 + (1 - v / mx) * (H - 34);
+  const W = 340, H = 120, l = 40, bw = (W - l - 10) / ys.length, mx = Math.max(1, ...vals.map(eur)) * 1.2, Y = v => 10 + (1 - v / mx) * (H - 34);
   let sv = `<svg viewBox="0 0 ${W} ${H}">`; ys.forEach((y, i) => { const e = eur(cdd[y]), x = l + i * bw + bw * 0.3;
     sv += `<rect x="${x}" y="${Y(e)}" width="${bw * 0.4}" height="${H - 24 - Y(e)}" rx="4" fill="${y === hot ? '#d6503d' : '#f2a36b'}"/><text x="${x + bw * 0.2}" y="${Y(e) - 4}" font-size="10" text-anchor="middle" font-weight="700">${fmt0(e)} €</text><text x="${x + bw * 0.2}" y="${H - 8}" font-size="10" text-anchor="middle" fill="#677284">${y}</text>`; });
   sv += `<line x1="${l}" x2="${W - 6}" y1="${H - 24}" y2="${H - 24}" stroke="#444"/></svg>`;
@@ -3443,14 +3455,14 @@ async function drawMap() {
   const P = (lon, lat) => { const [px, py] = lonlatToPx(b, lon, lat); return [px * s0 * V.z + V.ox, py * s0 * V.z + V.oy]; };
   x.font = '600 11px system-ui,sans-serif';
   for (const [n, [lo, la]] of Object.entries(GM.cities[st.r])) { const [px, py] = P(lo, la); if (px < -20 || py < -10 || px > cw + 20 || py > ch + 10) continue;
-    x.fillStyle = '#111'; x.beginPath(); x.arc(px, py, 2.4, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(n, px + 4, py - 3); x.fillText(n, px + 4, py - 3); }
+    x.fillStyle = '#111'; x.beginPath(); x.arc(px, py, 2.4, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.85)'; const LX = labX(x, n, px, 4); x.strokeText(n, LX, py - 3); x.fillText(n, LX, py - 3); }
   for (const f of favs()) { const [px, py] = P(f.lon, f.lat); x.fillStyle = '#e0a722'; x.strokeStyle = '#5a3d00'; x.lineWidth = 1; star(x, px, py, 7); }
   if (MV.tip) { const [px, py] = P(MV.tip.lon, MV.tip.lat); x.strokeStyle = '#111'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 6, 0, 7); x.stroke(); }
 }
 function star(x, cx, cy, r) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } x.closePath(); x.fill(); x.stroke(); }
 function clampView(cv) { const V = MV.view, { cw, ch } = mapGeom(cv, MV.st.r); V.z = Math.max(1, Math.min(10, V.z)); V.ox = Math.min(0, Math.max(cw - cw * V.z, V.ox)); V.oy = Math.min(0, Math.max(ch - ch * V.z, V.oy)); }
 function zoomAt(cv, f, mx, my) { const V = MV.view, z0 = V.z; V.z = Math.max(1, Math.min(10, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; clampView(cv); drawMap(); }
-function legendHtml(k) { const sc = GM.scales[k]; return `<div class="lg">${sc.col.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${sc.lev.filter((v, i) => i % Math.ceil(sc.lev.length / 7) === 0 || i === sc.lev.length - 1).map(v => `<span>${String(v).replace('.', ',').replace('-', '−')}</span>`).join('')}</div><p class="note">${sc.label}</p>`; }
+function legendHtml(k) { const sc = GM.scales[k]; return `<div class="lg">${sc.col.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${k === 'a' ? '<span>basso</span><span>medio</span><span>alto</span>' : sc.lev.filter((v, i) => i % Math.ceil(sc.lev.length / 7) === 0 || i === sc.lev.length - 1).map(v => `<span>${String(v).replace('.', ',').replace('-', '−')}</span>`).join('')}</div><p class="note">${sc.label}</p>`; }
 function setupMap() {
   const cv = $('#mapCv'); if (!cv) return; const pts = new Map(); let start = null, pinch = null, moved = false;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); moved = false; start = { x: e.offsetX, y: e.offsetY, t: Date.now(), ox: MV.view.ox, oy: MV.view.oy };
@@ -3504,7 +3516,7 @@ function mapPage() {
       <div style="flex:1"><b id="perLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${Math.min(st.p, NP() - 1)}" id="perRange" aria-label="Periodo">
       <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? p.split('–')[0] : ''}</span>`).join('')}</div></div></div>
     ${legendHtml(st.k)}
-    <p class="note">Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, C = intermedio, Media = pesata con le probabilità.</p></div>`;
+    <p class="note">Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, C = anticiclonico, D = perturbato, Media = pesata con le probabilità.</p></div>`;
 }
 function setMap(ch) { Object.assign(MV.st, ch); store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(p) {
@@ -3752,8 +3764,10 @@ function maybeInstall() { if (standalone() || store.get('installDismissed', 0) >
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheetBg').style.display = 'block'; requestAnimationFrame(() => $('#sheet').classList.add('open')); }
 function closeSheet() { $('#sheet').classList.remove('open'); setTimeout(() => $('#sheetBg').style.display = 'none', 250); }
 $('#sheetBg').onclick = closeSheet;
+const SCN_CD = { C: { name: 'Anticiclonico', desc: 'Pressione alta sull\'Italia: tempo stabile, nebbie e inversioni' }, D: { name: 'Perturbato', desc: 'Pressione bassa sull\'Italia: perturbazioni, piogge e vento' } };
+const scnOf = z => (z === 'C' || z === 'D') && !CDok() ? SCN_CD[z] : (D.scenarios[z] || SCN_CD[z] || { name: z, desc: '' });
 function scenSheet() {
-  const opt = z => `<label class="opt" ${!av(z) ? 'style="opacity:.5"' : ''}><input type="checkbox" id="s${z}" ${sel[z] && av(z) ? 'checked' : ''} ${!av(z) ? 'disabled' : ''}> <span class="dot" style="background:${SCOL[z]}"></span> ${z} · ${(D.scenarios[z] || { name: z }).name}${!av(z) ? ' · dal prossimo aggiornamento' : ''}<br><small class="note">${(D.scenarios[z] || { desc: '' }).desc}</small></label>`;
+  const opt = z => `<label class="opt" ${!av(z) ? 'style="opacity:.5"' : ''}><input type="checkbox" id="s${z}" ${sel[z] && av(z) ? 'checked' : ''} ${!av(z) ? 'disabled' : ''}> <span class="dot" style="background:${SCOL[z]}"></span> ${z} · ${scnOf(z).name}${!av(z) ? ' · dal prossimo aggiornamento' : ''}<br><small class="note">${scnOf(z).desc}</small></label>`;
   openSheet(`<h3>Scenari di temperatura · A e B</h3><p class="note" style="margin:0 0 4px">I membri dei modelli divisi in due famiglie secondo la temperatura: più miti (A) e più freddi (B).</p>${scenChart(['A', 'B'])}
   ${CDok() ? `<h3 style="margin-top:12px">Scenari di pressione · C e D</h3><p class="note" style="margin:0 0 4px">Gli stessi membri divisi secondo la pressione sull'Italia: anticiclonici (C) e perturbati (D).</p>${scenChart(['C', 'D'])}` : `<h3 style="margin-top:12px">Scenari di pressione · C e D</h3><p class="note">In arrivo con il prossimo aggiornamento completo.</p>`}
   <h3 style="margin-top:12px">Scenari da mostrare</h3>
@@ -3819,9 +3833,9 @@ document.addEventListener('click', e => {
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
   const mk_ = T.closest('[data-mapk]'); if (mk_) { store.set('map2', Object.assign(store.get('map2', {}), { k: mk_.dataset.mapk, r: 'it' })); store.set('mapMode', 'meteo'); location.hash = 'mappe'; return; }
   const mgd = T.closest('[data-mgd]'); if (mgd) { const st = riskState(); st.d = +mgd.dataset.mgd; store.set('risk2', st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const mt = T.closest('[data-mtab]'); if (mt) { MNT.tab = mt.dataset.mtab; MNT.open = null; MNT.n = 30; render(); return; }
+  const mt = T.closest('[data-mtab]'); if (mt) { MNT.tab = mt.dataset.mtab; MNT.open = null; MNT.n = 8; render(); return; }
   const mo = T.closest('[data-mopen]'); if (mo) { const id = decodeURIComponent(mo.dataset.mopen); MNT.open = MNT.open === id ? null : id; fillMnt(); return; }
-  if (T.closest('[data-mmore]')) { MNT.n += 30; fillMnt(); return; }
+  if (T.closest('[data-mmore]')) { MNT.n += 20; fillMnt(); return; }
   const isp = T.closest('[data-indspan]'); if (isp) { store.set('indSpan', +isp.dataset.indspan); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
   const prb = T.closest('[data-prof]'); if (prb) { const P = myProf(), k = prb.dataset.prof; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
@@ -3910,7 +3924,7 @@ document.addEventListener('input', e => {
   const wgk = e.target.dataset && e.target.dataset.wg; if (wgk) { const o = store.get('wg', {}); o[wgk] = e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value; store.set('wg', o); clearTimeout(MNT.wt); MNT.wt = setTimeout(() => { const y = window.scrollY; render(); window.scrollTo(0, y); }, e.target.type === 'color' ? 400 : 0); return; }
   if (e.target.id === 'askDate') { store.set('askDate', e.target.value); fillAsk(); return; }
   if (e.target.id === 'seaZ') { SEA.st.z = e.target.value || null; store.set('sea1', SEA.st); drawSea(); return; }
-  if (e.target.id === 'mntQ') { MNT.q = e.target.value; MNT.n = 30; clearTimeout(MNT.t); MNT.t = setTimeout(fillMnt, 200); return; }
+  if (e.target.id === 'mntQ') { MNT.q = e.target.value; MNT.n = 8; clearTimeout(MNT.t); MNT.t = setTimeout(fillMnt, 200); return; }
   const wi = e.target.dataset && e.target.dataset.wi; if (wi) { WI.v[wi] = +e.target.value; const b = $('#wiv_' + wi.replace(/\W/g, '')); if (b) b.textContent = fmt(+e.target.value, 1); clearTimeout(WI.t); WI.t = setTimeout(() => { const pls = mvPlaces(); wiFill(pls[Math.min(store.get('mvPl', 0), pls.length - 1)]); }, 120); return; }
   if (e.target.id === 'pmRange') { premStep(+e.target.value); return; }
   if (e.target.id === 'beachRange') { beachStep(+e.target.value); return; }

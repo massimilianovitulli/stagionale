@@ -208,8 +208,9 @@ def indices(today, D0, NDAY, cpc, prev):
                 o.update(A=r2(v * np.exp(-t / 45) + sp), B=r2(v * np.exp(-t / 45) - sp), today=round(v, 2), auto=True, ab=False)
                 key = 'EA' if n.startswith('EA') else 'SCAND'
                 a_, b_ = proj_curve(key, 'A'), proj_curve(key, 'B')
-                if a_ is not None:   # monthly value today, then the projection from the model pressure fields
-                    w = np.clip(t / 10, 0, 1); o.update(A=r2((1 - w) * v + w * a_), B=r2((1 - w) * v + w * b_), ab=True, w='indice mensile NOAA CPC · proiezione dai campi di pressione di EC46 e SEAS5')
+                if a_ is not None:   # the index computed from the model pressure fields (scenarios A and B); the monthly CPC value is only quoted
+                    o.update(A=r2(a_), B=r2(b_), ab=True, today=round(float((a_[0] + b_[0]) / 2), 2),
+                             w=f'calcolato dai campi di pressione di EC46 e SEAS5 · ultimo valore mensile NOAA CPC {v:+.1f}'.replace('.', ','))
                 if o not in out: out.append(o)
         except Exception as e: print('tele_index non leggibile', e)
     # QBO (monthly u30)
