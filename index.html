@@ -1970,7 +1970,9 @@ async function suggest(input) {
 const MAPK0 = { z: 'Pressione', m: 'Temp a 2m · anomalia', p: 'Precipitazioni', s: 'Neve', q: 'Quota neve', f: 'Nebbia', a: 'Ristagno aria', j: 'Getto', u: 'Incertezza' };
 const isMVk = k => k === 'v' || k === 'w';
 const mvReady = () => !!(MVD && MVD.pts && GM.scales.v);
-const MAPKS = () => Object.assign({}, MAPK0, mvReady() ? { v: '♛ MV temperatura', w: '♛ MV pioggia' } : {});
+const MAPKX = { h: 'T a 850 hPa', k: 'T a 500 hPa', d: 'Suolo · siccità' };   // extra layers, shown once the data exist
+const MAPKS = () => { const o = {}; Object.entries(MAPK0).forEach(([k, n]) => { o[k] = n; if (k === 'm') Object.entries(MAPKX).filter(([x]) => x !== 'd' && GM.scales[x]).forEach(([x, nx]) => o[x] = nx); });
+  if (GM.scales.d) o.d = MAPKX.d; return Object.assign(o, mvReady() ? { v: '♛ MV temperatura', w: '♛ MV pioggia' } : {}); };
 const MV = { st: null, imgs: {}, field: null, view: { z: 1, ox: 0, oy: 0 }, timer: null, tip: null };
 function mapState() { const s0 = Object.assign({ k: 'z', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); if (s0.k === 't' || s0.k === 'n') s0.k = 'm'; if (!MAPKS()[s0.k]) s0.k = 'z'; s0.p = Math.min(s0.p, NP() - 1); if ((s0.m === 'C' || s0.m === 'D') && !CDok()) s0.m = 'W'; return s0; }
 function colorOf(sc, v) { const L = sc.lev; if (v < L[0]) return sc.col[0]; for (let i = 1; i < L.length; i++) if (v < L[i]) return sc.col[i - 1]; return sc.col[sc.col.length - 1]; }
@@ -1984,7 +1986,7 @@ function valueAt(st, g, c) {
     return Math.sqrt(SC3.reduce((t, z, j) => t + w[z] * (v[j] - m) ** 2, 0) + ((GM.slead || [])[st.p] || 1) ** 2); }
   return SC3.reduce((t, z, j) => t + w[z] * dec(st.k, g.d[c + j]), 0);
 }
-function badgeHtml(w, k) { if (isMVk(k)) return '<i style="width:100%;background:#b8860b">♛ MV Model</i>'; return SC3.filter(z => w[z] > 0.001).map(z => `<i style="width:${w[z] * 100}%;background:${SCOL[z]}">${w[z] >= 0.2 ? z + ' ' + Math.round(w[z] * 100) + '%' : ''}</i>`).join(''); }
+function badgeHtml(w, k) { if ('hkd'.includes(k) && k.length === 1) return `<i style="width:100%;background:#5a6b80">${k === 'd' ? 'ECMWF SEAS5' : 'Multi-modello C3S'}</i>`; if (isMVk(k)) return '<i style="width:100%;background:#b8860b">♛ MV Model</i>'; return SC3.filter(z => w[z] > 0.001).map(z => `<i style="width:${w[z] * 100}%;background:${SCOL[z]}">${w[z] >= 0.2 ? z + ' ' + Math.round(w[z] * 100) + '%' : ''}</i>`).join(''); }
 async function buildField(st) {
   const k = st.k === 'u' ? 't' : st.k, g = await grid(k, st.r, st.p), stat = await grid('static', st.r, 'x');
   const sc = GM.scales[st.k], b = GM.regions[st.r], cv = document.createElement('canvas'); cv.width = b.nx; cv.height = b.ny;
@@ -2055,7 +2057,7 @@ async function mapTap(cv, mx, my) {
   $('#mapTip').innerHTML = `<div class="row" style="justify-content:space-between"><b>${placeLabel(place)}</b><button class="x0" data-close-tip>✕</button></div>
     <div class="note">${com ? 'quota ' + com.elev + ' m · ' : ''}cella di 5 km${st.r === 'eu' ? ' (15 km in vista Europa)' : ''} a ${stat.d[c + 1] * 16} m</div>
     <div class="tipv"><span>${isMVk(st.k) ? 'MV Model' : st.m === 'W' ? 'Media pesata' : 'Scenario ' + st.m}</span><b>${F(w)}</b></div>
-    ${st.k !== 'u' && !isMVk(st.k) ? `<div class="tipab">${SC3.filter(av).map(z => `<span style="color:${SCOL[z]}">${z} ${F(vs[z])}</span>`).join('')}</div>` : ''}
+    ${st.k !== 'u' && !isMVk(st.k) && !'hkd'.includes(st.k) ? `<div class="tipab">${SC3.filter(av).map(z => `<span style="color:${SCOL[z]}">${z} ${F(vs[z])}</span>`).join('')}</div>` : ''}
     <div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-fav='${JSON.stringify(place).replace(/'/g, '&#39;')}'>${isFav(place) ? '★ Salvato' : '☆ Salva'}</button><button class="chip" data-openplace='${JSON.stringify(place).replace(/'/g, '&#39;')}'>Apri grafici</button></div>`;
   $('#mapTip').style.display = 'block'; drawMap();
 }
@@ -2065,7 +2067,7 @@ function mapPage() {
   const w = mapWeights(st);
   return `<div class="card"><div class="chips">${kc}</div>
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-mr="${k}">${n}</button>`).join('')}</div>
-    ${isMVk(st.k) ? '<span class="crown">♛ Premium · scenario unico</span>' : `<div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(CDok() ? [['C', 'C'], ['D', 'D']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div>`}</div>
+    ${isMVk(st.k) ? '<span class="crown">♛ Premium · scenario unico</span>' : 'hkd'.includes(st.k) ? '<span class="note" style="margin:0">' + (st.k === 'd' ? 'ECMWF SEAS5' : 'media dei modelli Copernicus') + '</span>' : `<div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(CDok() ? [['C', 'C'], ['D', 'D']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div>`}</div>
     <div class="mapbox"><canvas id="mapCv" aria-label="Mappa interattiva"></canvas>
       <div class="badge">${badgeHtml(w, st.k)}</div>
       <div class="zbtn"><button data-zoom="1.6">+</button><button data-zoom="0.625">−</button><button data-zoom="0">⟲</button></div>

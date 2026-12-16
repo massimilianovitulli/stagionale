@@ -31,13 +31,13 @@ def main():
     init = f'{y}-{m:02d}-01'
     meta_p = os.path.join(OUT, 'c3s.json')
     old = json.load(open(meta_p)) if os.path.exists(meta_p) else {}
-    if old.get('init') == init and len(old.get('centres', {})) >= len(CENTRES) and '--force' not in sys.argv: log('già scaricato', init); return
+    if old.get('init') == init and len(old.get('centres', {})) >= len(CENTRES) and len(old.get('pl', {})) >= 1 + len(old.get('centres', {})) and '--force' not in sys.argv: log('già scaricato', init); return
     pts = [tuple(p) for p in mv.grid_points(build.DENSE)] + [tuple(p) for p in build.CLUS]
     c = cdsapi.Client(url=URL, key=KEY, quiet=True)
     store, meta = {}, {'init': init, 'npts': len(pts), 'pts': [list(p) for p in pts], 'centres': {}}
     npz = os.path.join(OUT, 'c3s.npz')
     if old.get('init') == init and os.path.exists(npz):                 # resume: keep the centres already downloaded this month
-        store = dict(np.load(npz)); meta['centres'] = old.get('centres', {}); log('ripresa: già presenti', list(meta['centres']))
+        store = dict(np.load(npz)); meta['centres'] = old.get('centres', {}); meta['pl'] = old.get('pl', {}); log('ripresa: già presenti', list(meta['centres']))
     t0 = dt.datetime.now()
     def save():
         np.savez_compressed(npz, **store); json.dump(meta, open(meta_p, 'w')); log('salvati', len(meta['centres']), 'centri per', init)
@@ -77,6 +77,30 @@ def main():
                 meta['centres'][centre] = {'system': sysno, 'members': int(t.shape[1]), 'months': int(t.shape[2])}
                 log(centre, 'sistema', sysno, t.shape[1], 'membri, Italia mese 1:', round(float(np.nanmean(t[:, :, 0])), 2), '°C'); save(); break
             except Exception as e: log(centre, 'file non leggibile:', str(e)[:200])
+    # ---- temperature anomalies at 850 and 500 hPa (ensemble means), for the upper-air maps; ECMWF included here
+    meta.setdefault('pl', {})
+    for centre in ['ecmwf'] + list(meta['centres']):
+        if centre in meta['pl'] or (dt.datetime.now() - t0).total_seconds() > 200 * 60: continue
+        sysno = '51' if centre == 'ecmwf' else meta['centres'][centre]['system']; tgt = f'/tmp/c3s_pl_{centre}.grib'
+        try:
+            c.retrieve('seasonal-postprocessed-pressure-levels', {'originating_centre': centre, 'system': sysno, 'variable': ['temperature_anomaly'], 'pressure_level': ['850', '500'],
+                       'product_type': ['ensemble_mean'], 'year': [str(y)], 'month': [f'{m:02d}'], 'leadtime_month': ['1', '2', '3', '4', '5', '6'], 'data_format': 'grib', 'area': [72, -25, 33, 45]}, tgt)
+            import cfgrib
+            A = None
+            for d in cfgrib.open_datasets(tgt, backend_kwargs={'indexpath': ''}):
+                for v in d.data_vars: A = d[v]
+            lat, lon = A.latitude.values, A.longitude.values; lon = np.where(lon > 180, lon - 360, lon)
+            ii = [int(np.abs(lat - py).argmin()) for px, py in pts]; jj = [int(np.abs(lon - px).argmin()) for px, py in pts]
+            lev = 'isobaricInhPa'; lead = 'forecastMonth' if 'forecastMonth' in A.dims else 'step'
+            for dim in [d_ for d_ in A.dims if d_ not in (lev, lead, 'latitude', 'longitude')]: A = A.isel({dim: 0}) if A.sizes[dim] == 1 else A.mean(dim)
+            A = A.sel({lev: [850, 500]}).transpose(lev, lead, 'latitude', 'longitude').values           # 2 x months x lat x lon
+            store[f'pl_{centre}'] = np.stack([A[:, :, i, j] for i, j in zip(ii, jj)], 0).astype(np.float32)   # pts x 2 x months
+            meta['pl'][centre] = sysno; log(centre, 'quota 850/500 hPa: Italia mese 1', round(float(np.nanmean(store[f'pl_{centre}'][:, 0, 0])), 2), '°C'); save()
+        except Exception as e:
+            det = ''
+            try: det = e.response.text[:300]
+            except Exception: pass
+            log(centre, 'quota 850/500 hPa non disponibile:', str(e)[:200], det)
     if not store: log('nessun centro scaricato'); sys.exit(0)
     save()
 

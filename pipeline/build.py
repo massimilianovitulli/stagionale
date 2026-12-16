@@ -46,6 +46,8 @@ def main():
     log('data di riferimento', today)
     # ---------- download ----------
     an = F.cached(f'anom_{today}.json', lambda: F.anomalies(DENSE))
+    try: soil = F.cached(f'soil_{today}.json', lambda: F.soil(DENSE))
+    except Exception as e: soil = None; log('suolo non scaricato:', e)
     m46 = F.cached(f'ec46_{today}.json', lambda: F.members_ec46(CLUS))
     cpc = F.cached(f'cpc_{today}.json', F.cpc)
     try: cpc['vortex'] = F.cached(f'vortex_{today}.json', F.vortex)
@@ -264,6 +266,11 @@ def main():
         meta['scales'].update(sc_mv)
     except Exception as e:
         import traceback; traceback.print_exc(); log('MV Model non aggiornato:', e)
+    try:
+        import layers
+        meta['scales'].update(layers.run(iv, DENSE, soil, OUT_GRID)); meta['enc'] = C.ENC
+    except Exception as e:
+        import traceback; traceback.print_exc(); log('livelli extra non calcolati:', e)
     json.dump(meta, open(os.path.join(OUT_GRID, 'meta.json'), 'w'), ensure_ascii=False)
     log('budget API usato in questa esecuzione:', round(F.TOTAL[0]), 'chiamate equivalenti')
 
