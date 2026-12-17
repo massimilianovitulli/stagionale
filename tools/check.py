@@ -15,8 +15,10 @@ try:
             for i in range(N): need(f'grid/{k}_{r}_{i}.png')
         for i in range(N): need(f'grid/sc_{r}_{i}.png')
     for i in range(N):
-        t = sum(D['probs'][s][i] for s in 'ABC')
-        if abs(t - 1) > 0.02: err.append(f'probabilità che non sommano a 1 nel periodo {i}: {t:.2f}')
+        for pair in (D.get('pairs') or [['A', 'B', 'C']]):     # A+B and C+D are two ways of splitting the same members: each pair sums to 1
+            if pair[0] == 'C' and not D.get('hasC'): continue
+            t = sum(D['probs'][s][i] for s in pair if s in D['probs'])
+            if abs(t - 1) > 0.02: err.append(f'probabilità {"+".join(pair)} che non sommano a 1 nel periodo {i}: {t:.2f}')
     for s in 'ABC':
         if len(D['pDaily'][s]) != nd: err.append('pDaily incompleto')
     for k in ('CN', 'CS'):
@@ -24,7 +26,8 @@ try:
             v = D['phases'][k][s]
             if len(v) != nd or any(x is None or abs(x) > 15 for x in v): err.append(f'fasi {k} {s} anomale')
     for d in D['indices']:
-        if len(d['A']) != nd or len(d['B']) != nd: err.append('serie indice incompleta: ' + d['n'])
+        # some indices are shown only over the days a model really covers (PNA, vortex, heat flux: about 2 weeks)
+        if len(d['A']) != len(d['B']) or len(d['A']) < 7 or len(d['A']) > nd or any(v is None for v in d['A'] + d['B']): err.append('serie indice incompleta: ' + d['n'])
     if D['updated'] >= D['next']: err.append('date di aggiornamento incoerenti')
     mp = os.path.join(R, 'data/mv.json')
     if os.path.exists(mp):
