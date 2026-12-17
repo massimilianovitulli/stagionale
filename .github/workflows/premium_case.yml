@@ -19,7 +19,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install numpy scipy pillow
       - run: python -u tools/premium_case.py "${{ inputs.map }}" "${{ inputs.start }}" "${{ inputs.days }}" "${{ inputs.label }}"
-      - name: Pubblica (unisce il caso al file più recente: altri casi possono essere stati pubblicati nel frattempo)
+      - name: "Pubblica, unendo il caso al file più recente (altri casi possono essere stati pubblicati nel frattempo)"
         run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           for i in 1 2 3 4 5 6 7 8; do
