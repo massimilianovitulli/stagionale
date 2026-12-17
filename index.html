@@ -1597,7 +1597,7 @@ function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], 
   if (grid) { // professional grid: a light line every 3 days, darker every week-start label, horizontal lines at every y tick
     const d0 = new Date(D.d0 + 'T00:00:00'), step = n <= 50 ? 6 : 15;
     for (let i = 0; i < n; i += 3) { const lab = i % step === 0; s += `<line x1="${x(i)}" x2="${x(i)}" y1="${t}" y2="${H - b}" stroke="${lab ? '#d5dae2' : '#eceff3'}" stroke-width="${lab ? .8 : .6}"/>`;
-      if (lab) { const d = new Date(d0); d.setDate(d.getDate() + i); s += `<text x="${x(i)}" y="${H - 6}" font-size="8.5" text-anchor="${i === 0 ? 'start' : 'middle'}" fill="#677284">${d.getDate()}/${d.getMonth() + 1}</text>`; } }
+      if (lab) { const d = new Date(d0); d.setDate(d.getDate() + i); s += `<text x="${x(i)}" y="${live ? H - b + 11 : H - 6}" font-size="8.5" text-anchor="${i === 0 ? 'start' : 'middle'}" fill="#677284">${d.getDate()}/${d.getMonth() + 1}</text>`; } }
     niceTicks(ylo, yhi).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e7ed" stroke-width=".7"/>`);
     s += `<rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}" fill="none" stroke="#c9d0da" stroke-width=".8"/>`;
   } else { const TK = ticks(n); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${live ? H - b + 11 : H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; }); }
@@ -2069,10 +2069,10 @@ const IFAM = [['osc', 'Oscillazioni atmosferiche', ['NAO', 'AO', 'EA', 'SCAND'],
 function stratCards() {
     const S = D.strat;
     return `<div class="card"><h2>Riscaldamento della stratosfera polare</h2><p class="sub">Temperatura a 10 hPa sopra 60°N, anomalia (°C)</p>
-      ${tchart({ S: { A: S.TA, B: S.TB }, lim: 30, ylo: -15, yhi: 32, top: 'riscaldamento: vortice indebolito', bottom: 'stratosfera fredda: vortice robusto', extra: [{ S: S.TA.map(() => 15), attr: 'stroke="#8e1420" stroke-dasharray="2 3"' }] })}${legend()}
+      ${tchart({ S: { A: S.TA, B: S.TB }, lim: 30, ylo: -15, yhi: 32, top: 'riscaldamento: vortice indebolito', bottom: 'stratosfera fredda: vortice robusto', live: true, extra: [{ S: S.TA.map(() => 15), attr: 'stroke="#8e1420" stroke-dasharray="2 3"' }] })}${liveLegend()}
       <p class="note">Linea puntinata: +15 °C, riscaldamento improvviso marcato.</p></div>
       <div class="card"><h2>Forza del vortice polare</h2><p class="sub">Vento da ovest a 10 hPa, 60°N (m/s) · sotto zero il vortice si rompe</p>
-      ${tchart({ S: { A: S.UA, B: S.UB }, lim: 45, ylo: -20, yhi: 50, extra: [{ S: S.UCL, attr: 'stroke="#666" stroke-dasharray="2 3"' }], top: 'vortice forte: inverno mite', bottom: 'venti invertiti: vortice rotto' })}${legend()}
+      ${tchart({ S: { A: S.UA, B: S.UB }, lim: 45, ylo: -20, yhi: 50, extra: [{ S: S.UCL, attr: 'stroke="#666" stroke-dasharray="2 3"' }], top: 'vortice forte: inverno mite', bottom: 'venti invertiti: vortice rotto', live: true })}${liveLegend()}
       <p class="note">Puntinato grigio: media climatologica. Gli effetti al suolo arrivano di solito 1–3 settimane dopo.</p></div>`;
   }
 const liveLegend = () => `<div class="legend"><span><i style="display:inline-block;width:18px;height:4px;border-radius:2px;background:linear-gradient(90deg,#d24d36 50%,#2f74c8 50%);vertical-align:middle;margin-right:4px"></i>media pesata: rossa sopra lo zero, blu sotto</span><span>più sottile = scenari meno d'accordo</span><span><i style="display:inline-block;width:16px;border-top:2px dotted ${SCOL.A};vertical-align:middle;margin-right:4px"></i>Scenario A</span><span><i style="display:inline-block;width:16px;border-top:2px dotted ${SCOL.B};vertical-align:middle;margin-right:4px"></i>Scenario B</span></div>`;
@@ -3613,7 +3613,7 @@ const PAGES = {
         return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="${pos > 50 ? `left:${Math.min(pos, 78)}%;transform:translateX(calc(-100% - 6px))` : `left:${Math.max(pos, 2)}%;transform:translateX(6px)`}">oggi ${fmt(d.today)}${d.u ? ' ' + d.u : ''}</span></div>
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
-        ${d.ab ? tchart({ S: { A: d.A.slice(0, span), B: (d.B || d.A).slice(0, span) }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: false, eps: 0.02, grid: true, H: 190 }) + legend(false) : d.n.startsWith('MJO') ? '' : slowIdx(d)}${d.n.startsWith('MJO') ? '<h3 style="margin-top:12px">Diagramma delle fasi</h3>' + mjoDiagram() : ''}</div>`; }).join('');
+        ${d.ab ? tchart({ S: { A: d.A.slice(0, span), B: (d.B || d.A).slice(0, span) }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: false, eps: 0.02, grid: true, H: 190, live: true }) + liveLegend() : d.n.startsWith('MJO') ? '' : slowIdx(d)}${d.n.startsWith('MJO') ? '<h3 style="margin-top:12px">Diagramma delle fasi</h3>' + mjoDiagram() : ''}</div>`; }).join('');
     const extra = fam[0] === 'strat' ? `<div class="card"><h2>NAM – modo anulare dal suolo alla stratosfera</h2><p class="sub">Ultimi 30 giorni e previsione a 16 giorni, dal suolo (1000 hPa) a 30 km (10 hPa)</p><div id="namBox"><p class="note">Caricamento…</p></div></div>` + stratCards() : fam[0] === 'zonal' ? circCards() : '';
     return sel + extra + cards + '<p class="note" style="margin:0 4px 12px">● = indice aggiornato automaticamente a ogni aggiornamento. Barra: valore di oggi; grafico: proiezione con il range colorato tra gli scenari.</p>';
   },
