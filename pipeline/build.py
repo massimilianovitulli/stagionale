@@ -56,6 +56,8 @@ def main():
     cpc = F.cached(f'cpc_{today}.json', F.cpc)
     try: cpc['vortex'] = F.cached(f'vortex_{today}.json', F.vortex)
     except Exception as e: log('vortice da GFS non disponibile:', e); cpc['vortex'] = None
+    try: cpc['hflux'] = F.cached(f'hflux_{today}.json', F.heatflux)
+    except Exception as e: log('flusso di calore da GFS non disponibile:', e); cpc['hflux'] = None
     # ---------- intervals: 6 weeks + 3 fortnights ----------
     wt = [dt.date.fromisoformat(t) for t in an['weekly'][0]['weekly']['time']]
     w0 = max([t for t in wt if t <= today] or [wt[0]])

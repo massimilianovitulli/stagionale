@@ -97,6 +97,27 @@ def era5(pts, start, end, var='temperature_2m_max'):
     days = (_dt.date.fromisoformat(end) - _dt.date.fromisoformat(start)).days + 1
     return om_points('https://archive-api.open-meteo.com/v1/archive', pts, {'start_date': start, 'end_date': end, 'daily': var}, batch=1, weight=max(1.0, days / 14 / 10))
 
+def heatflux():
+    """Eddy heat flux v'T' at 100 hPa, 45-75N (K m/s), from GFS (Open-Meteo pressure levels): daily values for 16 days.
+    It is the upward push of planetary waves into the stratosphere, i.e. the driver of the Brewer-Dobson circulation."""
+    import math
+    lats = (45, 55, 65, 75); pts = [(lon, la) for la in lats for lon in range(-180, 180, 10)]
+    res = om_points('https://api.open-meteo.com/v1/gfs', pts, {'hourly': 'temperature_100hPa,wind_speed_100hPa,wind_direction_100hPa', 'forecast_days': 16, 'wind_speed_unit': 'ms'}, weight=3)
+    times = res[0]['hourly']['time']; out = {}
+    for ti in range(0, len(times), 6):                                     # every 6 hours
+        tot, wt = 0.0, 0.0
+        for la in lats:
+            V, T = [], []
+            for (lon, la2), r in zip(pts, res):
+                if la2 != la: continue
+                h = r['hourly']; s, d, t = h['wind_speed_100hPa'][ti], h['wind_direction_100hPa'][ti], h['temperature_100hPa'][ti]
+                if s is None or d is None or t is None: continue
+                V.append(-s * math.cos(math.radians(d))); T.append(t)
+            if len(V) < 30: continue
+            mv, mt = sum(V) / len(V), sum(T) / len(T); cov = sum((v - mv) * (t - mt) for v, t in zip(V, T)) / len(V)
+            w = math.cos(math.radians(la)); tot += w * cov; wt += w
+        if wt: out.setdefault(times[ti][:10], []).append(tot / wt)
+    return {k: round(sum(v) / len(v), 1) for k, v in sorted(out.items()) if len(v) >= 3}
 def vortex():
     """Zonal-mean zonal wind at 60N, 10 hPa, from GFS (Open-Meteo pressure levels): daily values for 16 days."""
     pts = [(lon, 60.0) for lon in range(-180, 180, 30)]

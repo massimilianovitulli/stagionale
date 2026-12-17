@@ -120,7 +120,7 @@ def make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, pre
     if MJOX: D['mjo'] = dict(MJOX)
     D['nh'] = next(({'A': d['A'], 'B': d['B']} for d in D['indices'] if d['n'].startswith('AO')), None)
     shift = lambda arr: carry(arr, (D0 - dt.date.fromisoformat(prev.get('d0', '2026-12-15'))).days if prev else 0, NDAY)
-    D['strat'] = {k: shift(v) for k, v in (prev or {}).get('strat', {}).items()}
+    D['strat'] = dict(STRATX)          # GFS 10 hPa wind at 60N (16 days) and its climatology; the hand-drawn curves of the first report are gone
     D['weights'] = {'periods': labels, 'sources': [
         {'n': 'ECMWF EC46 (ensemble, 50 membri)', 'col': '#1b4f8a', 'w': [90 if k == 'w' else 0 for a, b, k in iv]},
         {'n': 'ECMWF SEAS5 (stagionale)', 'col': '#2a9d8f', 'w': [0 if k == 'w' else 85 for a, b, k in iv]},
@@ -142,11 +142,12 @@ def parse_csv(txt):
     return list(csv.DictReader(io.StringIO(txt))) if txt else []
 
 MJOX = {}
+STRATX = {}
 def indices(today, D0, NDAY, cpc, prev):
     out = []
     old = {d['n']: d for d in (prev or {}).get('indices', [])}
     sh = (D0 - dt.date.fromisoformat(prev.get('d0', '2026-12-15'))).days if prev else 0
-    def from_gefs(name, key_obs, key_fc, lim, meta):
+    def from_gefs(name, key_obs, key_fc, lim, meta, trim=False):
         o = dict(meta); fc = parse_csv(cpc.get(key_fc)); ob = parse_csv(cpc.get(key_obs))
         today_v = None
         if ob:
@@ -169,6 +170,7 @@ def indices(today, D0, NDAY, cpc, prev):
                 B = np.interp(np.arange(NDAY), ks + list(tail), lo + list(lo[-1] * np.exp(-(tail - kmax) / 25.0)))
                 spread = np.clip((np.arange(NDAY) - kmax) / 30.0, 0, 1)
                 o['A'] = r2(A + spread * 0.6 * lim / 3); o['B'] = r2(B - spread * 0.6 * lim / 3)
+                if trim: o['A'], o['B'] = o['A'][:kmax + 1], o['B'][:kmax + 1]     # only the days the model really covers
                 o['today'] = round(today_v if today_v is not None else (A[0] + B[0]) / 2, 2); o['auto'] = True
                 return o
         p = old.get(meta['n'])
@@ -179,7 +181,8 @@ def indices(today, D0, NDAY, cpc, prev):
         P_ = PJ.get(name)
         if not P_ or not any(v is not None for v in P_[nm]): return None
         xs = [m for m, v in zip(P_['mid'], P_[nm]) if v is not None]; ys = [v for v in P_[nm] if v is not None]
-        return np.interp(np.arange(NDAY), xs, ys)
+        t = np.arange(NDAY); c = np.interp(t, xs, ys); last = xs[-1]
+        return np.where(t > last, ys[-1] * np.exp(-(t - last) / 25.0), c)     # beyond the last model value: back towards zero, no flat repetition
     def blend(o, name):
         """daily GEFS curve in the first 10 days, then the projection from the EC46/SEAS5 pressure fields (scenarios A and B)"""
         a_, b_ = proj_curve(name, 'A'), proj_curve(name, 'B')
@@ -192,6 +195,11 @@ def indices(today, D0, NDAY, cpc, prev):
     out.append(from_gefs('NAO', 'nao_obs', 'nao_fc', 3, dict(n='NAO – Oscillazione Nord Atlantica', u='dev. std', lim=3, ab=True, pos='Atlantico attivo, Italia mite', neg='blocchi, freddo e perturbazioni verso il Mediterraneo', w='peso 18% · verso −0,6')))
     out.append(from_gefs('AO', 'ao_obs', 'ao_fc', 4, dict(n='AO – Oscillazione Artica', u='dev. std', lim=4, ab=True, pos='freddo chiuso al polo', neg='aria artica verso le medie latitudini', w='insieme al vortice: peso 14% · verso −0,6')))
     blend(out[0], 'NAO'); blend(out[1], 'AO')
+    # PNA: daily GEFS index (NOAA CPC), only over the 2 weeks the model covers: its centres are over the Pacific and North America, outside our model grid
+    try:
+        pna = from_gefs('PNA', 'pna_obs', 'pna_fc', 3, dict(n='PNA – Pacifico-Nord America', u='dev. std', lim=3, ab=True, pos='dorsale sulle Montagne Rocciose: il getto si ondula e l\'Atlantico rallenta', neg='flusso teso sul Pacifico e sul Nord America: getto atlantico più forte', w='influenza indiretta sull\'Europa · previsione GEFS a 2 settimane'), trim=True)
+        if pna.get('A'): out.append(pna)
+    except Exception as e: print('PNA non elaborato', e)
     # PNA removed: its centres of action are over the Pacific, outside the model grid used for the projections
     # monthly CPC teleconnections: EA and Scandinavia
     tele = cpc.get('tele')
@@ -201,6 +209,10 @@ def indices(today, D0, NDAY, cpc, prev):
             rows = [[float(x) for x in NUM.findall(l)] for l in tele.splitlines() if l.strip()[:4].isdigit()]
             rows = [r for r in rows if len(r) >= 11 and r[3] > -90 and r[8] > -90]
             last = rows[-1]; ea = last[3]; sca = last[8]
+            wp = last[4]
+            o_ = next((x for x in out if x['n'].startswith('WP')), None) or dict(n='WP – Pacifico occidentale', u='dev. std', lim=2.5, ab=False, monthly=True, pos='bassa sul Kamchatka e alta a sud: getto del Pacifico più a nord', neg='alta sul Kamchatka: getto del Pacifico spostato a sud', w='indice mensile NOAA CPC · influenza indiretta sull\'Europa')
+            o_.update(today=round(wp, 2), A=[round(wp, 2)] * NDAY, B=[round(wp, 2)] * NDAY, auto=True, ab=False, monthly=True)
+            if o_ not in out: out.append(o_)
             for n, v, lim, pos, neg in (('EA – East Atlantic', ea, 2.5, 'minimi a ovest dell\'Iberia, correnti miti da sud-ovest', 'alta sull\'Atlantico orientale, correnti da nord'),
                                          ('SCAND – Scandinavia', sca, 2.5, 'alta sulla Scandinavia: blocchi e freddo da est verso l\'Europa', 'bassa sulla Scandinavia: correnti occidentali')):
                 o = next((x for x in out if x['n'] == n), None) or dict(n=n, u='dev. std', lim=lim, ab=False, pos=pos, neg=neg, w='indice mensile NOAA CPC')
@@ -316,10 +328,22 @@ def indices(today, D0, NDAY, cpc, prev):
             o = next((x for x in out if x['n'].startswith('Vortice')), None)
             if o:
                 off = (dt.date.fromisoformat(ks[0]) - D0).days; t = np.arange(NDAY)
-                base = np.interp(t, [off + i for i in range(len(anom))] + [NDAY + 30], anom + [0])
-                sp = np.clip((t - off - len(anom)) / 25, 0, 1) * 18 + 3
-                o.update(A=r2(base + sp), B=r2(base - sp), today=round(anom[0], 1), auto=True)
+                n_ = off + len(anom); base = np.interp(np.arange(n_), [off + i for i in range(len(anom))], anom)
+                o.update(A=r2(base + 1.5), B=r2(base - 1.5), today=round(anom[0], 1), auto=True, ab=True,
+                         w=(o.get('w', '').split(' · previsione')[0]) + ' · previsione GFS a 16 giorni')
+                STRATX.clear(); STRATX.update(U=[round(vx[k], 1) for k in ks], UCL=[round(UCL(dt.date.fromisoformat(k)), 1) for k in ks], d0=ks[0])
         except Exception as e: print('vortice non elaborato', e)
+    hf = cpc.get('hflux')
+    if hf:
+        try:
+            ks = sorted(hf); vals = [hf[k] for k in ks]; off = (dt.date.fromisoformat(ks[0]) - D0).days
+            o = next((x for x in out if x['n'].startswith('Circolazione di Brewer')), None)
+            if o is None: o = dict(n='Circolazione di Brewer-Dobson – flusso di calore a 100 hPa'); out.append(o)
+            o.update(n='Circolazione di Brewer-Dobson – flusso di calore a 100 hPa', u='K·m/s', lim=40, ab=True, auto=True, today=round(vals[0], 1),
+                     A=[vals[0]] * max(off, 0) + vals, B=[vals[0]] * max(off, 0) + vals,
+                     pos='spinta forte verso la stratosfera: vortice disturbato, rischio di riscaldamento improvviso', neg='spinta debole: vortice indisturbato',
+                     w='flusso di calore delle onde a 100 hPa, 45–75°N, previsione GFS a 16 giorni · picchi sopra 30–40 K·m/s precedono spesso un indebolimento del vortice')
+        except Exception as e: print('flusso di calore non elaborato', e)
     # Eurasian snow (Rutgers weekly), if reachable
     se = cpc.get('snow_eu')
     if se:
