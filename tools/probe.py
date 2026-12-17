@@ -1,11 +1,11 @@
-"""One-off: which forecast models return the variables we need."""
-import json, urllib.request, urllib.parse
-V = 'precipitation,cape,wind_speed_850hPa,wind_direction_850hPa,temperature_500hPa,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover'
-for lat, lon, ms in [(44.1, 4.1, ['meteofrance_arome_france', 'meteofrance_arome_france_hd', 'meteofrance_seamless', 'icon_eu']), (41.6, -0.9, ['meteofrance_arome_france', 'icon_eu']),
-                     (43.0, -78.5, ['ncep_hrrr_conus', 'gem_hrdps_continental', 'gfs_seamless', 'gem_seamless'])]:
-    for m in ms:
-        u = 'https://api.open-meteo.com/v1/forecast?' + urllib.parse.urlencode(dict(latitude=lat, longitude=lon, forecast_days=2, hourly=V + ',snowfall,temperature_850hPa', models=m))
-        try:
-            h = json.loads(urllib.request.urlopen(u, timeout=120).read())['hourly']
-            print(m, lat, lon, {k: sum(v is not None for v in h[k]) for k in h if k != 'time'})
-        except Exception as e: print(m, 'errore', str(e)[:150])
+"""One-off: Venice tide data sources."""
+import urllib.request, json, urllib.parse
+U = ['https://dati.venezia.it/sites/default/files/dataset/opendata/previsione.json',
+     'https://dati.venezia.it/sites/default/files/dataset/opendata/livello.json',
+     'https://www.comune.venezia.it/sites/default/files/publicCPSM2/stazioni/temporeale/Punta_Salute.html',
+     'https://marine-api.open-meteo.com/v1/marine?latitude=45.42&longitude=12.43&hourly=sea_level_height_msl&forecast_days=3']
+for u in U:
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read()
+        print('OK', u, len(r)); print(r[:900].decode('utf8', 'replace'))
+    except Exception as e: print('ERR', u, str(e)[:150])
