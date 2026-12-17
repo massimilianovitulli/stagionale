@@ -2545,7 +2545,7 @@ function profCard() {
   if (!P.length) return store.get('profAsk', true) ? `<div class="card"><h2>Che tipo di utente sei?</h2><p class="sub">Scegli uno o più profili: la Home ti mostrerà le informazioni che ti servono</p><div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button data-prof="${k}"><span>${i}</span>${n}</button>`).join('')}</div><button class="chip" data-profno style="margin-top:8px">Non ora</button></div>` : '';
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Per te</h2><button class="chip" data-go="impostazioni">Profili ›</button></div>${P.map(k => `<div class="pcard" id="pc_${k}"><span class="pic">${PROF[k][0]}</span><div><b>${PROF[k][1]}</b><div class="note" style="margin:0">…</div></div></div>`).join('')}</div>`;
 }
-function nearestCoast(C, p) { let b = null, bd = 1e9; C.comuni.forEach(c => { const d = Math.hypot((c[2] - p.lon) * Math.cos(p.lat * Math.PI / 180), c[3] - p.lat); if (d < bd) { bd = d; b = c; } }); return [b, bd * 111]; }
+function nearestCoast(C, p) { let b = null, bd = 1e9; C.comuni.forEach(c => { if (!c[4] || !c[4].some(v => v != null && v >= 0)) return;   // lake towns have no waves const d = Math.hypot((c[2] - p.lon) * Math.cos(p.lat * Math.PI / 180), c[3] - p.lat); if (d < bd) { bd = d; b = c; } }); return [b, bd * 111]; }
 async function fillProf(p) {
   const P = myProf(); if (!P.length) return; const set = (k, h) => { const e = $('#pc_' + k + ' .note'); if (e) e.innerHTML = h; };
   if (P.includes('meteo')) { const I = n => D.indices.find(o => o.n.startsWith(n)), f = (o, d = 1) => o && o.today != null ? fmt(o.today, d) : '–', nao = I('NAO'), vp = I('Vortice'), ni = I('El Niño');
@@ -2553,7 +2553,7 @@ async function fillProf(p) {
   let d = null; try { d = (await fcst(p)).daily; } catch (e) {}
   if (P.includes('surf') || P.includes('pesca')) try { const C = await beachData(); if (C) { const [c, km] = nearestCoast(C, p), tl = i => `${dayName(C.times[i].slice(0, 10))} ${C.times[i].slice(11, 13)}h`;
     const H = c[4].map(v => v == null ? -1 : v), best = H.indexOf(Math.max(...H)), calm = H.map((h, i) => h >= 0 && h < 0.5 ? i : -1).filter(i => i >= 0 && i > 0);
-    set('surf', `${c[0]}${km > 25 ? ` (${Math.round(km)} km)` : ''}: onda massima <b>${H[best].toFixed(1).replace(".", ",")} m</b> ${tl(best)}, periodo ${c[6][best]} s${H[best] >= 1 ? ' · <b style="color:var(--green)">giornata buona</b>' : ' · mare poco formato'} <button class="chip" data-short="mare">Onde ›</button>`);
+    if (H[best] < 0) set('surf', 'Dati delle onde non disponibili in questo momento.'); else set('surf', `${c[0]}${km > 25 ? ` (${Math.round(km)} km)` : ''}: onda massima <b>${H[best].toFixed(1).replace(".", ",")} m</b> ${tl(best)}, periodo ${c[6][best] != null ? c[6][best] + ' s' : 'n.d.'}${H[best] >= 1 ? ' · <b style="color:var(--green)">giornata buona</b>' : ' · mare poco formato'} <button class="chip" data-short="mare">Onde ›</button>`);
     set('pesca', `${c[0]}: ${calm.length ? `mare calmo (sotto mezzo metro) ${[...new Set(calm.map(i => dayName(C.times[i].slice(0, 10))))].join(', ')}` : 'mare mosso nei prossimi tre giorni'} · ora ${H[0] >= 0 ? H[0].toFixed(1).replace(".", ",") + " m" : "—"}`); } } catch (e) {}
   if (d) { const n = 14, fr = d.temperature_2m_min.slice(1, n).filter(v => v <= 0).length, pr = d.precipitation_sum.slice(0, n).reduce((a, b) => a + (b || 0), 0);
     set('agri', `Prossime 2 settimane: ${fr ? `<b>${fr} notti di gelo</b>` : 'nessuna gelata'} · pioggia totale ${Math.round(pr)} mm${pr < 10 ? ' (secco)' : ''} <button class="chip" data-go="agricoltura">Agricoltura ›</button>`);
@@ -3075,8 +3075,8 @@ const PAGES = {
     const row = (go, ic, t, sub) => `<button data-go="${go}"><span class="li">${ic}</span><span class="lt"><b>${t}</b><small>${sub}</small></span><span class="la">›</span></button>`;
     return `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="h3d" style="position:relative;z-index:1"></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
     <div id="hAlert"></div>
-    ${globeCard()}
     <div id="hShort"></div>
+    ${globeCard()}
     ${profCard()}
     <div class="hlist">${row('chiedi', '💬', 'Chiedi a Season Weatherz', 'weekend, neve, mare, sci, trattamenti…')}<div id="hRep"></div>${row('verifica', '🎯', 'Quanto ci abbiamo preso', avg ? `voto medio ${avg}/10 su ${H.length} settimane` : 'registro pubblico delle previsioni')}${row('mv', '♛', 'MV Model', 'il nostro modello stagionale, settimana per settimana')}</div>
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
