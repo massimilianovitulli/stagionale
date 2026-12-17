@@ -52,13 +52,15 @@ if not np.isfinite(SST): SST = 14.0
 box = {'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': PR.STEP}
 towns = [[nm, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))] for nm, x, y in PR.TOWNS['adr']]
 r1 = PR.r1
-def tlab(i): return {'fl': [None if not np.isfinite(v) else int(round(v / 50) * 50) for v in FL[i]], 'sn': r1(SN[i]), 'pr': r1(P3[i]), 't': r1(T[i])}
+CONV = np.zeros_like(T); iv = lambda a: [None if not np.isfinite(v) else int(v) for v in a]
+def tlab(i): SL, GL = PR.snow_levels(FL[i], np.full(FL.shape[1], np.nan), P3[i], CONV[i]); return {'fl': [None if not np.isfinite(v) else int(round(v / 50) * 50) for v in FL[i]], 'sl': iv(SL), 'gl': iv(GL), 'sn': r1(SN[i]), 'pr': r1(P3[i]), 't': r1(T[i])}
 if mp == 'ase':
     T85 = T - 9.0                                                      # rough: about 9 °C colder than the ground in a cold north-easterly
     dT = SST - T85; ase = (dT >= 13) * PR.dirin(D10, 330, 150)
     thick = PR.cl(CC / 100) * 0.55 + PR.cl(P3 / 4) * 0.45
-    conv = (ase * (P3 >= 1.5) * ((SN > 0.3) | (T < 3))).astype(int)
-    M = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (P3 > 0.1)).astype(int).T.tolist(),
+    conv = (ase * (P3 >= 1.5) * ((SN > 0.3) | (T < 3))).astype(int); CONV[:] = conv
+    I = PR.ase_index(SST, T85, T, D10)        # no upper-air data in the archive: instability and 850 hPa wind left neutral
+    M = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (P3 > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
              dT=np.round(dT, 1).T.tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
 else:
     RH = PR.rh(T, Td); ga = PR.dirin(D10, 200, 280) * (0.5 * PR.cl((Gu - 20) / 45) + 0.5 * PR.cl((60 - RH) / 35))

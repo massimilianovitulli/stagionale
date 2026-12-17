@@ -2209,6 +2209,10 @@ async function drawPrem() {
   x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch);
   const land = () => { if (!geo) return; x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.fillStyle = '#efeadf'; geo.forEach(f => x.fill(f.path)); x.restore(); };
   const borders = () => { if (!geo) return; x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.lineWidth = 0.5 / sx; x.strokeStyle = 'rgba(110,100,90,.28)'; geo.forEach(f => x.stroke(f.path)); x.lineWidth = 1.3 / sx; x.strokeStyle = '#6b7684'; (RK.reg || []).forEach(f => x.stroke(f.path)); x.restore(); };
+  // ASE intensity on the sea: drawn before the land, which then covers the land cells
+  if (st.m === 'ase' && M.asei) { const ac = v => v < 12 ? null : `rgba(${v < 35 ? '120,200,235' : v < 55 ? '70,120,230' : v < 75 ? '120,60,210' : '200,40,170'},${(0.45 + v / 220).toFixed(2)})`; const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
+    M.asei[i].forEach((v, k) => { const c = ac(v); if (c) { ox.fillStyle = c; ox.fillRect(k % B.nx, Math.floor(k / B.nx), 1, 1); } });
+    const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
   land();
   // clouds: bilinear upsampling x6 with a steep edge, so cloud banks look like cloud banks instead of blurred squares
   const cloudField = (CL, CV) => { const B = M.box, U = 6, W = (B.nx - 1) * U + 1, H = (B.ny - 1) * U + 1, off = document.createElement('canvas'); off.width = W; off.height = H;
@@ -2234,9 +2238,13 @@ async function drawPrem() {
     leg = `<div class="legend">${['debole', 'moderato', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}<span>🌡 temperature nei punti più caldi</span></div>`;
   } else if (st.m === 'ase') {
     cloudField(M.cloud[i], M.conv[i]); borders();
-    const B = M.box; M.conv[i].forEach((c, k) => { if (!c) return; const r = Math.floor(k / B.nx), cc = k % B.nx, [X, Y] = P(B.x0 + cc * B.step, B.y1 - r * B.step); x.font = '15px system-ui'; x.fillText('⚡', X - 7, Y + 5); });
-    M.towns.forEach(([n, lo, la, T]) => { const [X, Y] = P(lo, la), fl = T.fl[i]; dot(X, Y); if (fl != null) lab(X, Y - 13, `0° ${fl}`, (T.sn[i] || 0) > 0.1 ? 'rgba(220,235,255,.95)' : null); });
-    leg = `<div class="legend"><span><span class="sq" style="background:#d9d9de"></span>nubi sottili</span><span><span class="sq" style="background:#6d6d74"></span>nubi spesse / precipitazioni</span><span><span class="sq" style="background:#f08c28"></span>⚡ nuclei temporaleschi</span><span>0° = zero termico (m)</span></div>`;
+    const B = M.box, zp = []; x.font = '10px system-ui'; M.conv[i].forEach((c, k) => { if (!c) return; const r = Math.floor(k / B.nx), cc = k % B.nx, [X, Y] = P(B.x0 + cc * B.step, B.y1 - r * B.step); if (zp.some(([a, b2]) => Math.abs(a - X) < 13 && Math.abs(b2 - Y) < 13)) return; zp.push([X, Y]); x.fillText('⚡', X - 5, Y + 4); });
+    const lvl = (T, k, j) => { const v = T[k] && T[k][j]; if (v != null) return v; const fl = T.fl[j]; if (fl == null) return null; const sl = Math.max(0, Math.round((fl - 300 - 150 * Math.min(1, (T.pr[j] || 0) / 4)) / 50) * 50); return k === 'sl' ? sl : Math.max(0, Math.min(sl - 150, fl - 700 * ((T.pr[j] || 0) >= 1.5)) ); };
+    M.towns.forEach(([n, lo, la, T]) => { const [X, Y] = P(lo, la), fl = T.fl[i], wet = (T.pr[i] || 0) > 0.1 || (T.sn[i] || 0) > 0.05; dot(X, Y); if (fl == null) return;
+      const sl = lvl(T, 'sl', i), gl = lvl(T, 'gl', i), txt = wet && sl != null ? `❄${sl} ◦${gl} 🧊${fl}` : `🧊${fl}`; lab(X, Y - 13, txt, (T.sn[i] || 0) > 0.1 ? 'rgba(220,235,255,.95)' : null); });
+    leg = `<div class="legend">${M.asei ? `<span><span class="sq" style="background:rgba(120,200,235,.8)"></span>ASE debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span>` : ''}<span><span class="sq" style="background:#d9d9de"></span>nubi sottili</span><span><span class="sq" style="background:#6d6d74"></span>nubi spesse / precipitazioni</span><span><span class="sq" style="background:#f08c28"></span>⚡ nuclei temporaleschi</span></div>
+      <p class="note" style="margin:4px 0 0">Per le città (metri): <b>❄</b> quota neve minima · <b>◦</b> quota del nevischio (granuli di neve dei rovesci, arriva più in basso della neve) · <b>🧊</b> zero termico. Quote neve e nevischio solo dove precipita.</p>
+      ${M.asei ? `<p class="note" style="margin:4px 0 0">Intensità ASE sul mare: 45% differenza tra mare e aria a 1.500 m (da 13 °C), 20% calore ceduto dal mare all'aria, 20% instabilità (raffreddamento con la quota fino a 5.500 m o energia convettiva CAPE), 15% forza del vento da NE-E a 1.500 m; solo con flusso da NE-E.${src.ex ? ' Nella ricostruzione storica mancano i dati in quota: instabilità e vento sono stimati.' : ''}</p>` : ''}`;
   } else if (st.m === 'nwsnow') {
     const sc = v => v < 0.2 ? null : v < 1 ? 'rgba(160,205,245,.75)' : v < 3 ? 'rgba(80,140,220,.82)' : v < 6 ? 'rgba(60,70,200,.88)' : 'rgba(130,40,170,.9)';
     field(k => sc(M.snow[i][k])); borders();

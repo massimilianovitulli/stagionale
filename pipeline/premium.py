@@ -6,7 +6,7 @@ import fetch as F
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = os.path.join(ROOT, 'data', 'premium.json')
 FC = 'https://api.open-meteo.com/v1/forecast'
 ICON2I = 'italia_meteo_arpae_icon_2i'
-VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover'
+VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
 BOX = {'nw': (6.6, 10.5, 43.6, 46.6), 'adr': (11.0, 18.7, 39.8, 44.9)}
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
@@ -28,6 +28,23 @@ def rh(t, td): return 100 * np.exp(17.625 * td / (243.04 + td)) / np.exp(17.625 
 def dirin(d, a, b): return ((d - a) % 360) <= ((b - a) % 360)
 cl = lambda x: np.clip(x, 0, 1)
 def lev(s): return np.where(s >= 0.75, 3, np.where(s >= 0.5, 2, np.where(s >= 0.25, 1, 0)))
+def ase_index(SST, T85, T2, D85, W85=None, LR=None, CAPE=None):
+    """Adriatic Snow Effect intensity 0..1 per cell: needs a cold north-easterly flow over the warm sea.
+    45 % sea-air contrast SST - T850 (13 °C = start, 20 °C = full), 20 % heat flux from the sea SST - T2m,
+    20 % instability (lapse rate 850-500 hPa or CAPE), 15 % wind at 850 hPa (longer fetch, stronger bands)."""
+    nz = lambda a, d=0.5: np.nan_to_num(a, nan=d) if a is not None else d
+    dT = SST - T85
+    inst = cl((nz(LR, 25) - 24) / 8) if LR is not None else 0.5
+    if CAPE is not None: inst = np.maximum(inst, cl(nz(CAPE, 0) / 400))
+    I = (0.45 * cl((dT - 12) / 8) + 0.2 * cl((SST - T2 - 6) / 10) + 0.2 * inst + 0.15 * (cl((nz(W85, 25) - 10) / 40) if W85 is not None else 0.4))
+    return np.nan_to_num(I * (dT >= 11) * dirin(D85, 330, 120))
+def snow_levels(FL, SH, P3, conv):
+    """minimum snow level (model snowfall limit when available, otherwise freezing level - 300 m, lower with heavy precipitation)
+    and graupel / sleet level ('nevischio'): in convective showers the pellets reach about 700 m below the freezing level"""
+    SL = np.where(np.isfinite(SH), SH, FL - 300 - 150 * cl(np.nan_to_num(P3) / 4))
+    GL = np.minimum(np.where(conv > 0, FL - 700, SL - 150), SL)
+    q = lambda a: np.where(np.isfinite(a), np.clip(np.round(a / 50) * 50, 0, None), np.nan)
+    return q(SL), q(GL)
 def r1(a): return [None if not np.isfinite(v) else round(float(v), 1) for v in a]
 
 def run(today, start=None, only=None):
@@ -48,10 +65,12 @@ def run(today, start=None, only=None):
         G = {k: np.array([f3(arr(r, k), 'max' if k in ('wind_gusts_10m', 'precipitation', 'snowfall') else 'mean') for r in res]) for k in VA.split(',')}   # pts x 24
         # 3-hour totals for precipitation and snowfall
         G['precipitation'] = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res]); G['snowfall'] = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res])
-        T, Td, D10, Gu, PR, SN, FL, T85, D85, CC = (G[k] for k in VA.split(','))
+        T, Td, D10, Gu, PR, SN, FL, T85, D85, CC, SH, T5, W85, CAPE = (G[k] for k in VA.split(','))
         RH = rh(T, Td); box = {'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': STEP}
         towns = [[n, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))] for n, x, y in TOWNS[reg]]
-        def tlab(i): return {'fl': [None if not np.isfinite(v) else int(round(v / 50) * 50) for v in FL[i]], 'sn': r1(SN[i]), 'pr': r1(PR[i]), 't': r1(T[i])}
+        iv = lambda a: [None if not np.isfinite(v) else int(v) for v in a]
+        CONV = np.zeros_like(T)
+        def tlab(i): SL, GL = snow_levels(FL[i], SH[i], PR[i], CONV[i]); return {'fl': [None if not np.isfinite(v) else int(round(v / 50) * 50) for v in FL[i]], 'sl': iv(SL), 'gl': iv(GL), 'sn': r1(SN[i]), 'pr': r1(PR[i]), 't': r1(T[i])}
         if reg == 'nw':
             # föhn: north-westerly downslope wind on the Italian side, gusts, dry and warm air, pressure higher north of the Alps
             fo = dirin(D10, 290, 40) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((55 - RH) / 35) + 0.3 * cl((dP_alps[None, :] - 2) / 6))
@@ -67,8 +86,9 @@ def run(today, start=None, only=None):
             out['maps']['garbino'] = dict(box=box, lev=lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
             dT = SST - T85; ase = (dT >= 13) * dirin(D85, 330, 120)
             thick = cl(CC / 100) * 0.55 + cl(PR / 4) * 0.45
-            conv = (ase * (dT >= 16) * (PR >= 1.5)).astype(int)
-            out['maps']['ase'] = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(),
+            LR = T85 - T5; I = ase_index(SST, T85, T, D85, W85, LR, CAPE)
+            conv = (ase * (PR >= 1.5) * ((dT >= 16) | (LR >= 27) | (np.nan_to_num(CAPE) >= 150))).astype(int); CONV[:] = conv
+            out['maps']['ase'] = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
                                       dT=np.round(dT, 1).T.tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
         log(reg, len(pts), 'punti')
     # hail risk over Italy (ICON seamless, which provides convective energy)
