@@ -1966,12 +1966,20 @@ async function drawSea() {
   const b = GM.regions[st.r], V = seaView(st, b), cw = cv.clientWidth, s0 = cw / V.w, ch = V.h * s0, dpr = window.devicePixelRatio || 1, zoom = V.w < b.w;
   SEA.vw = { V, s0 };
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const img = (im, k) => x.drawImage(im, V.x0 * k, V.y0 * k, V.w * k, V.h * k, 0, 0, cw, ch);
+  const img = (im, k, ky = k) => x.drawImage(im, V.x0 * k, V.y0 * ky, V.w * k, V.h * ky, 0, 0, cw, ch);   /* grids have their own vertical scale (Europe: not square cells) */
   img(base, base.width / b.w);
   const off = document.createElement('canvas'); off.width = g.w; off.height = g.h; const ox = off.getContext('2d'), im = ox.createImageData(g.w, g.h);
   const cache = {};
   for (let p = 0; p < g.w * g.h; p++) { const v = g.d[p * 4]; if (!v) continue; const c = cache[v] || (cache[v] = hexOrRgb(seaCol(st.l, seaVal(L, v)))); im.data.set([c[0], c[1], c[2], 235], p * 4); }
-  ox.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; img(off, g.w / b.w); img(lines, lines.width / b.w);
+  ox.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; img(off, g.w / b.w, g.h / b.h); img(lines, lines.width / b.w, lines.height / b.h);
+  if (st.l === 'sst' || st.l === 'ssta') {   // numeric grid: the value every ~40 px over the sea, one decimal
+    x.font = '600 9.5px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 2.6; x.strokeStyle = 'rgba(255,255,255,.85)'; x.fillStyle = '#13202f';
+    const dxp = zoom ? 38 : 34, dyp = zoom ? 26 : 22;
+    for (let yy = dyp / 2; yy < ch; yy += dyp) for (let xx = dxp / 2 + ((yy / dyp | 0) % 2) * dxp / 2; xx < cw; xx += dxp) {
+      const bx = V.x0 + xx / s0, by = V.y0 + yy / s0, gx = Math.floor(bx * g.w / b.w), gy = Math.floor(by * g.h / b.h); if (gx < 0 || gy < 0 || gx >= g.w || gy >= g.h) continue;
+      const raw = g.d[(gy * g.w + gx) * 4]; if (!raw) continue; const v = seaVal(L, raw), t = st.l === 'ssta' ? (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') : v.toFixed(1).replace('.', ',');
+      x.strokeText(t, xx, yy); x.fillText(t, xx, yy); }
+    x.textAlign = 'start'; }
   const P = (lo, la) => { const [px, py] = lonlatToPx(b, lo, la); return [(px - V.x0) * s0, (py - V.y0) * s0]; };
   const arrow = (px, py, deg, len, col) => { const a = deg * Math.PI / 180, dx = Math.sin(a) * len, dy = -Math.cos(a) * len; x.strokeStyle = col; x.fillStyle = col;
     x.beginPath(); x.moveTo(px - dx / 2, py - dy / 2); x.lineTo(px + dx / 2, py + dy / 2); x.stroke();
