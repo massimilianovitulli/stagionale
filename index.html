@@ -31,6 +31,15 @@ svg text{font-family:inherit}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#chatTab{position:fixed;right:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:35;border:0;border-radius:22px 0 0 22px;background:var(--navy,#1b2f4e);color:#fff;padding:10px 14px 10px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;transition:transform .25s}#chatTab span{font-size:22px;display:block;line-height:1}#chatTab i{position:absolute;top:7px;left:9px;width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 0 2px var(--navy,#1b2f4e)}#chatTab.on{transform:translateX(100%)}
+#chatBox{position:fixed;right:8px;left:8px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:36;max-width:460px;margin-left:auto;height:min(72vh,620px);background:var(--card,#fff);color:var(--ink);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;transform:translateX(110%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}#chatBox.on{transform:none}
+.chH{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--navy,#1b2f4e);color:#fff}.chH small{display:block;opacity:.75;font-size:12px}.chAv{width:34px;height:34px;border-radius:50%;background:#fff;color:#1b2f4e;font:800 13px system-ui;display:flex;align-items:center;justify-content:center}.chX{background:none;border:0;color:#fff;font-size:28px;line-height:1;cursor:pointer}
+#chLog{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}.cb{max-width:86%;padding:9px 12px;border-radius:16px;font-size:14.5px;line-height:1.4;animation:cbIn .25s ease}.cb.bot{align-self:flex-start;background:var(--bg,#eef2f6);border-bottom-left-radius:4px}.cb.me{align-self:flex-end;background:#2a66c9;color:#fff;border-bottom-right-radius:4px}
+.cb.ans{max-width:94%}.cb .card{background:none;box-shadow:none;border:0;padding:0;margin:0}.cb h3{margin:0 0 4px;font-size:14.5px}.cb .big{font-size:15px;margin:2px 0 6px}.cb .tbl{font-size:12.5px}
+.cb.typing{display:flex;gap:4px;padding:12px 14px}.cb.typing i{width:7px;height:7px;border-radius:50%;background:var(--mute,#8a94a3);animation:cbDot 1s infinite}.cb.typing i:nth-child(2){animation-delay:.15s}.cb.typing i:nth-child(3){animation-delay:.3s}
+@keyframes cbDot{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}@keyframes cbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chQ{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;scrollbar-width:none;border-top:1px solid var(--line)}.chQ::-webkit-scrollbar{display:none}.chQ button{flex:none;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:16px;padding:6px 10px;font-size:13px;cursor:pointer}
+#chF{display:flex;gap:6px;padding:8px 10px 10px}#chF input{flex:1;min-width:0;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font-size:15px;background:var(--bg,#fff);color:var(--ink)}#chF button{border:0;border-radius:50%;width:40px;height:40px;background:#2a66c9;color:#fff;font-size:16px;cursor:pointer}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:env(safe-area-inset-bottom)}nav::-webkit-scrollbar{display:none}nav button{flex:0 0 auto!important;min-width:21%}nav button.mv{color:#a07400}nav button.mv.on{color:#7a5600}
 nav button{flex:1;border:0;background:none;padding:8px 0 7px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
 nav button svg{width:22px;height:22px}
@@ -2949,6 +2958,26 @@ function onbApply() {
 // ================= Guided questions (answers built on the app's own data) =================
 const ASKQ = [['weekend', '☀ Che tempo farà nel weekend?'], ['sole', '🌤 Quando torna il sole?'], ['pioggia', '☔ Pioverà il giorno…?'], ['neve', '❄ Nevicherà nelle prossime settimane?'],
   ['inverno', '🧥 Che inverno sarà?'], ['sci', '⛷ Dove sciare tra 2 settimane?'], ['barca', '⛵ Il mare sarà calmo per uscire?'], ['campi', '🚜 Quando posso fare i trattamenti?']];
+// ---- chat drawer: a tab on the right edge that opens a chat with the same answers as the Chiedi page
+const ASKW = { neve: /nev(e|ic)|fiocchi/, barca: /mare|barca|onde|calmo/, campi: /tratt|campi|irror|agricol|vigna/, sci: /\bsci|sciare|piste|impiant/, inverno: /inverno|stagion|natale|gennaio|febbraio/, weekend: /weekend|sabato|domenica|fine settimana/, sole: /sole|sereno|bel tempo/, pioggia: /piov|pioggia|ombrello|domani|giorno/ };
+function chatTab() { if ($('#chatTab')) return; const b = document.createElement('div'); b.innerHTML = `<button id="chatTab" aria-label="Chiedi a Season Weatherz"><span>💬</span><i></i></button>
+  <div id="chatBox" aria-hidden="true"><div class="chH"><div class="chAv">SW</div><div style="flex:1;min-width:0"><b>Season Weatherz</b><small id="chPl"></small></div><button class="chX" data-chatx aria-label="Chiudi">×</button></div>
+  <div id="chLog"></div><div class="chQ" id="chQ"></div><form id="chF"><input id="chIn" placeholder="Scrivi una domanda…" autocomplete="off"><button aria-label="Invia">➤</button></form></div>`;
+  document.body.append(...b.children);
+  $('#chF').addEventListener('submit', e => { e.preventDefault(); const t = $('#chIn').value.trim(); if (!t) return; $('#chIn').value = ''; const lt = t.toLowerCase(), k = Object.keys(ASKW).find(k => ASKW[k].test(lt)); chatAsk(k, t); }); }
+function chatBub(who, html) { const d = document.createElement('div'); d.className = 'cb ' + who; d.innerHTML = html; $('#chLog').append(d); $('#chLog').scrollTop = 1e6; return d; }
+function chatQuick() { $('#chQ').innerHTML = ASKQ.map(([k, t]) => `<button data-chq="${k}">${t}</button>`).join(''); }
+function openChat() { chatTab(); const B = $('#chatBox'); B.classList.add('on'); B.setAttribute('aria-hidden', 'false'); $('#chatTab').classList.add('on'); $('#chPl').textContent = 'risponde per ' + getPlace().name;
+  if (!$('#chLog').children.length) { chatBub('bot', `Ciao! 👋 Chiedimi del tempo a <b>${getPlace().name}</b>: uso le previsioni dei prossimi giorni e le tendenze delle prossime settimane. Tocca una domanda qui sotto o scrivila.`); chatQuick(); } }
+function closeChat() { const B = $('#chatBox'); if (!B) return; B.classList.remove('on'); B.setAttribute('aria-hidden', 'true'); $('#chatTab').classList.remove('on'); }
+async function chatAsk(k, txt) {
+  chatBub('me', txt || (ASKQ.find(q => q[0] === k) || [, ''])[1].replace(/^\S+\s/, ''));
+  const t = chatBub('bot typing', '<i></i><i></i><i></i>');
+  if (!k) { await new Promise(r => setTimeout(r, 500)); t.className = 'cb bot'; t.innerHTML = 'Per ora so rispondere a queste domande: sceglila tra quelle qui sotto 👇'; return; }
+  if (k === 'pioggia' && !txt?.match(/\d/)) { await new Promise(r => setTimeout(r, 400)); t.className = 'cb bot'; t.innerHTML = `Quale giorno? <input type="date" class="chDate" min="${new Date().toISOString().slice(0, 10)}">`; return; }
+  const out = document.createElement('div'); out.style.display = 'none'; document.body.append(out);
+  try { await Promise.all([fillAsk(out, k), new Promise(r => setTimeout(r, 600))]); } catch (e) { out.innerHTML = '<p>Non riesco a leggere i dati adesso: riprova tra poco.</p>'; }
+  t.className = 'cb bot ans'; t.innerHTML = out.innerHTML; out.remove(); $('#chLog').scrollTop = 1e6; }
 function askPage() {
   const p = getPlace(), q = store.get('askQ', null);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>💬 Chiedi a Season Weatherz</h2><button class="chip" data-go="citta">${p.name} ›</button></div>
@@ -2956,8 +2985,8 @@ function askPage() {
     ${q === 'pioggia' ? `<label class="note" style="display:block;margin-top:10px">Giorno <input type="date" id="askDate" value="${store.get('askDate', '')}" min="${new Date().toISOString().slice(0, 10)}"></label>` : ''}</div>
     <div id="askOut">${q ? '<div class="card"><p class="note">Sto guardando i dati…</p></div>' : ''}</div>`;
 }
-async function fillAsk() {
-  const el = $('#askOut'), q = store.get('askQ', null); if (!el || !q) return; const p = getPlace(); let a = '';
+async function fillAsk(elT, qT) {
+  const el = elT || $('#askOut'), q = qT || store.get('askQ', null); if (!el || !q) return; const p = getPlace(); let a = '';
   const card = (t, body) => `<div class="card ans"><h3>${t}</h3>${body}</div>`;
   let d = null; try { d = (await fcst(p)).daily; } catch (e) {}
   const per = k => { const S_ = SS, w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1, m = x => on.reduce((t, z) => t + w[z] * x[z][k], 0) / tw; return { t: (m(S_.tmax) + m(S_.tmin)) / 2, p: m(S_.prec), s: m(S_.snow), sc: S_.snowClim[k] }; };
@@ -3078,7 +3107,7 @@ const PAGES = {
     <div id="hShort"></div>
     ${globeCard()}
     ${profCard()}
-    <div class="hlist">${row('chiedi', '💬', 'Chiedi a Season Weatherz', 'weekend, neve, mare, sci, trattamenti…')}<div id="hRep"></div>${row('verifica', '🎯', 'Quanto ci abbiamo preso', avg ? `voto medio ${avg}/10 su ${H.length} settimane` : 'registro pubblico delle previsioni')}${row('mv', '♛', 'MV Model', 'il nostro modello stagionale, settimana per settimana')}</div>
+    <div class="hlist"><div id="hRep"></div>${row('verifica', '🎯', 'Quanto ci abbiamo preso', avg ? `voto medio ${avg}/10 su ${H.length} settimane` : 'registro pubblico delle previsioni')}${row('mv', '♛', 'MV Model', 'il nostro modello stagionale, settimana per settimana')}</div>
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
   },
   citta() {
@@ -3944,6 +3973,8 @@ function navHtml() {
 }
 function render() {
   gid = 0;
+  if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
+  render.last = page; chatTab();
   if (!PAGES[page]) page = 'home';
   if (page !== 'home') countUse(page === 'mappe' ? (store.get('mapMode', 'meteo') === 'meteo' ? 'mappe' : store.get('mapMode')) : page);
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
@@ -4052,6 +4083,9 @@ document.addEventListener('click', e => {
   const snz = T.closest('[data-snz]'); if (snz) { SNW.z = snz.dataset.snz; document.querySelectorAll('[data-snz]').forEach(e => e.classList.toggle('on', e === snz)); fillSnow(); return; }
   const snd = T.closest('[data-snd]'); if (snd) { SNW.d = +snd.dataset.snd; document.querySelectorAll('[data-snd]').forEach(e => e.classList.toggle('on', e === snd)); fillSnow(); return; }
   if (T.id === 'snwPh') { SNW.ph = T.checked; fillSnow(); return; }
+  if (T.closest('#chatTab')) { $('#chatBox').classList.contains('on') ? closeChat() : openChat(); return; }
+  if (T.closest('[data-chatx]')) { closeChat(); return; }
+  const chq = T.closest('[data-chq]'); if (chq) { chatAsk(chq.dataset.chq); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
@@ -4084,6 +4118,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'q') suggest(e.target);
 });
 document.addEventListener('change', e => {
+  if (e.target.classList && e.target.classList.contains('chDate') && e.target.value) { store.set('askDate', e.target.value); const b = e.target.closest('.cb'); if (b) b.innerHTML = 'Quale giorno? <b>' + dayName(e.target.value, true) + '</b>'; const t = chatBub('bot typing', '<i></i><i></i><i></i>'), out = document.createElement('div'); out.style.display = 'none'; document.body.append(out); fillAsk(out, 'pioggia').then(() => { t.className = 'cb bot ans'; t.innerHTML = out.innerHTML; out.remove(); $('#chLog').scrollTop = 1e6; }); return; }
   if (e.target.id === 'bCity') { store.set('city', e.target.value); render(); }
   if (['bM2', 'bCls', 'bSys', 'bPrice', 'bTin', 'bHours', 'bPos'].includes(e.target.id)) { const B = billCfg(), v = e.target.value;
     if (e.target.id === 'bM2') B.m2 = Math.max(20, +v || 90); if (e.target.id === 'bCls') B.cls = v; if (e.target.id === 'bSys') B.sys = v; if (e.target.id === 'bPrice') B.price[B.sys] = Math.max(0, +v || 0);
