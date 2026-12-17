@@ -101,7 +101,7 @@ WINDS = {
                            ('Montpellier', 3.88, 43.61), ('Narbonne', 3.0, 43.18), ('Perpignan', 2.9, 42.7), ('Nizza', 7.26, 43.7), ('Carcassonne', 2.35, 43.21)]),
     # cierzo down the Ebro valley (W-NW, Bilbao high vs Mediterranean low) and tramontana over Empordà and the Balearics (N-NE)
     'cierzo': dict(box=(-2.6, 4.6, 38.8, 43.4), st=0.15, model='meteofrance_arome_france', tz='Europe/Madrid',
-                   parts=[(-99, 0.8, -99, 99, 265, 335, ((-2.93, 43.26), (2.17, 41.39))), (0.8, 99, -99, 99, 330, 60, ((1.44, 43.6), (2.17, 41.39)))],
+                   parts=[(-99, 0.8, -99, 99, 260, 335, ((-2.93, 43.26), (2.17, 41.39))), (0.8, 99, -99, 99, 310, 60, ((1.44, 43.6), (2.17, 41.39)))],
                    towns=[('Saragozza', -0.88, 41.65), ('Logroño', -2.45, 42.47), ('Huesca', -0.41, 42.14), ('Lleida', 0.62, 41.62), ('Tortosa', 0.52, 40.81), ('Figueres', 2.96, 42.27),
                           ('Girona', 2.82, 41.98), ('Barcellona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Maó', 4.26, 39.89), ('Tarragona', 1.25, 41.12)])}
 def wind_map(out, FCU, TP, key, model=None):
@@ -118,12 +118,13 @@ def wind_map(out, FCU, TP, key, model=None):
         w, d = arr(r, 'wind_speed_10m') / 3.6, np.radians(arr(r, 'wind_direction_10m'))
         with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d))[:72].reshape(24, 3), 1)); V.append(np.nanmean((-w * np.cos(d))[:72].reshape(24, 3), 1))
     U, V = np.array(U), np.array(V); D10 = (np.degrees(np.arctan2(-U, -V)) + 360) % 360
-    lv = np.zeros_like(Gu); done = np.zeros(len(pts), bool)
+    # each wind is scored everywhere with its own direction and pressure push, full weight in its home area and 60% outside it; the map keeps the stronger one,
+    # so there is no hard edge between the two winds; gusts under 45 km/h never count (hills and coasts are gusty anyway)
+    lv = np.zeros_like(Gu)
     for j, (x0, x1, y0, y1, da, db, _) in enumerate(W_['parts']):
-        m = np.array([(x0 <= x < x1) and (y0 <= y < y1) for x, y in pts]) & ~done; done |= m
-        dP = PP[2 * j] - PP[2 * j + 1]
-        s = dirin(D10, da, db) * (0.45 * cl((np.nan_to_num(Gu) - 30) / 60) + 0.2 * cl((np.nan_to_num(W10) - 20) / 45) + 0.35 * cl((dP[None, :] - 3) / 10))
-        lv[m] = s[m]
+        home = np.array([(x0 <= x < x1) and (y0 <= y < y1) for x, y in pts], float)[:, None]; dP = PP[2 * j] - PP[2 * j + 1]
+        s = dirin(D10, da, db) * (np.nan_to_num(Gu) >= 45) * (0.45 * cl((np.nan_to_num(Gu) - 40) / 60) + 0.2 * cl((np.nan_to_num(W10) - 25) / 45) + 0.35 * cl((dP[None, :] - 3) / 10))
+        lv = np.maximum(lv, s * (0.6 + 0.4 * home))
     out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, u10=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v10=np.round(np.nan_to_num(V)).astype(int).T.tolist(),
                             lev=lev(lv).T.tolist(), g=np.round(np.nan_to_num(Gu)).astype(int).T.tolist(), dark=((np.nan_to_num(CC) >= 60) | (PR >= 0.2)).astype(int).T.tolist(), towns=[[n, x, y] for n, x, y in W_['towns']])
     log(key, len(pts), 'punti · raffica max', int(np.nanmax(Gu)), 'km/h · celle', int((lev(lv) > 0).sum()))
