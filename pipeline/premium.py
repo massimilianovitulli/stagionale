@@ -60,10 +60,10 @@ def adriatic_side(pts):
     """1 east of the Apennine watershed (garbino = downslope wind on the Adriatic side), 0 elsewhere"""
     la_, lo_ = zip(*CREST); return np.array([1.0 if x > np.interp(y, la_, lo_) else 0.0 for x, y in pts])
 VT = 'cape,lifted_index,precipitation,temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,temperature_850hPa'
-def tornado_map(out, FCU, TP, model='icon_seamless'):
+def tornado_map(out, FCU, TP, model='icon_seamless', box=(6.6, 18.8, 36.6, 47.0), st=0.4, key='tornado'):
     """tornado / landspout risk: convective energy, low-level wind shear (10 m to about 1.500 m), low cloud base and showers;
     waterspout risk (sea): warm sea under cold air (sea - 850 hPa temperature, Szilagyi), light winds and showers"""
-    st = 0.4; xs = np.round(np.arange(6.6, 18.8 + 1e-6, st), 2); ys = np.round(np.arange(36.6, 47.0 + 1e-6, st), 2)
+    xs = np.round(np.arange(box[0], box[1] + 1e-6, st), 2); ys = np.round(np.arange(box[2], box[3] + 1e-6, st), 2)
     pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
     res = F.om_points(FCU, pts, {'models': model, 'hourly': VT, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VT))
     G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation') else 'mean') for r in res]) for k in VT.split(',')}
@@ -87,9 +87,9 @@ def tornado_map(out, FCU, TP, model='icon_seamless'):
             with np.errstate(all='ignore'): SST[k] = np.nanmean(arr(r, 'sea_surface_temperature'))
     dTs = SST[:, None] - T85
     wsp = SEA[:, None] * np.nan_to_num(cl((dTs - 10) / 8) * cl((45 - W10) / 30) * ((PR >= 0.2) | (CAPE >= 50)) * (0.6 + 0.4 * cl(CAPE / 800)))
-    out['maps']['tornado'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, tl=lev(tor).T.tolist(), wl=lev(wsp).T.tolist(),
+    out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, tl=lev(tor).T.tolist(), wl=lev(wsp).T.tolist(),
                                   cape=np.round(CAPE).astype(int).T.tolist(), shear=np.round(shear).astype(int).T.tolist())
-    log('trombe:', len(pts), 'punti · celle tornado', int((lev(tor) > 0).sum()), '· trombe marine', int((lev(wsp) > 0).sum()))
+    log(key, len(pts), 'punti · celle tornado', int((lev(tor) > 0).sum()), '· trombe marine', int((lev(wsp) > 0).sum()))
 AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
                      towns=[('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Reggio Calabria', 15.65, 38.11), ('Bari', 16.87, 41.12), ('Napoli', 14.27, 40.85),
@@ -97,6 +97,30 @@ DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
         'calima': dict(box=(-18.6, 4.4, 26.8, 44.0), step=0.4, sub=[(-9.8, 4.4, 35.8, 44.0), (-18.6, -11.8, 26.8, 30.6)],
                        towns=[('Santa Cruz de Tenerife', -16.25, 28.47), ('Las Palmas', -15.42, 28.12), ('Arrecife', -13.55, 28.96), ('Puerto del Rosario', -13.86, 28.5), ('Sevilla', -5.98, 37.39), ('Málaga', -4.42, 36.72),
                               ('Almería', -2.46, 36.84), ('Murcia', -1.13, 37.99), ('Valencia', -0.38, 39.47), ('Madrid', -3.7, 40.42), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Bilbao', -2.93, 43.26), ('Lisboa', -9.14, 38.72)])}
+VD = 'precipitation,cape,wind_speed_850hPa,wind_direction_850hPa,temperature_500hPa,wind_speed_10m,wind_direction_10m,temperature_2m'
+DANA_TOWNS = [('Valencia', -0.38, 39.47), ('Castellón', -0.04, 39.99), ('Alicante', -0.49, 38.35), ('Murcia', -1.13, 37.99), ('Cartagena', -0.99, 37.6), ('Almería', -2.46, 36.84),
+              ('Málaga', -4.42, 36.72), ('Granada', -3.6, 37.18), ('Albacete', -1.86, 38.99), ('Tarragona', 1.25, 41.12), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Ibiza', 1.43, 38.91)]
+def dana_map(out, FCU, TP, model='icon_eu'):
+    """DANA / gota fría on the Spanish Mediterranean side: torrential rain from moist easterly flow (levante) under a cut-off cold pool aloft.
+    Risk = 40% rain in 3 hours, 25% convective energy, 20% onshore E-NE flow at 1.500 m, 15% cold air at 5.500 m."""
+    st = 0.15; xs = np.round(np.arange(-5.4, 4.6 + 1e-6, st), 2); ys = np.round(np.arange(36.0, 42.6 + 1e-6, st), 2)
+    pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
+    res = F.om_points(FCU, pts, {'models': model, 'hourly': VD, **TP, 'timezone': 'Europe/Madrid'}, weight=wt(VD))
+    P3 = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res])
+    G = {k: np.array([f3(arr(r, k), 'max' if k == 'cape' else 'mean') for r in res]) for k in ('cape', 'temperature_500hPa', 'wind_speed_850hPa')}
+    U, V = [], []
+    for r in res:
+        w, d = arr(r, 'wind_speed_850hPa'), np.radians(arr(r, 'wind_direction_850hPa'))
+        with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d))[:72].reshape(24, 3), 1)); V.append(np.nanmean((-w * np.cos(d))[:72].reshape(24, 3), 1))
+    U, V = np.array(U), np.array(V); D85 = (np.degrees(np.arctan2(-U, -V)) + 360) % 360; W85 = np.hypot(U, V)
+    CAPE, T5 = np.nan_to_num(G['cape']), np.nan_to_num(G['temperature_500hPa'], nan=-10)
+    onshore = dirin(D85, 30, 150) * cl((W85 - 15) / 35)
+    risk = (P3 >= 2) * (0.4 * cl(P3 / 30) + 0.25 * cl(CAPE / 800) + 0.2 * onshore + 0.15 * cl((-T5 - 16) / 8))
+    ix = lambda x, y: int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))
+    towns = [[n, x, y, [round(float(v), 1) for v in P3[ix(x, y)]]] for n, x, y in DANA_TOWNS]
+    out['maps']['dana'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, prec=np.round(P3, 1).T.tolist(), lev=lev(risk).T.tolist(),
+                               cold=(T5 <= -20).astype(int).T.tolist(), t500=int(np.floor(np.nanmin(T5))), u85=np.round(U / 3.6).astype(int).T.tolist(), v85=np.round(V / 3.6).astype(int).T.tolist(), towns=towns)   # m/s
+    log('dana', len(pts), 'punti · pioggia max', round(float(P3.max()), 1), 'mm/3h · celle a rischio', int((lev(risk) > 0).sum()), '· T500 min', int(np.nanmin(T5)))
 def dust_maps(out, TP, start):
     """desert dust near the ground (µg/m³) and aerosol optical depth, 3-hour means, from the CAMS forecast"""
     for name, D in DUST.items():
@@ -198,6 +222,13 @@ def run(today, start=None, only=None):
     if not only or 'tornado' in only:
         try: tornado_map(out, FCU, TP)
         except Exception as e: log('trombe non disponibili:', str(e)[:200])
+    if not only or 'dana' in only:
+        try: dana_map(out, FCU, TP)
+        except Exception as e: log('dana non disponibile:', str(e)[:200])
+    # northern Italy at high resolution (ICON-2I, about 11 km grid of a 2 km model): Po Valley supercells and tornadoes
+    if not only or 'tornado_n' in only:
+        try: tornado_map(out, FCU, TP, ICON2I, (6.6, 14.2, 43.8, 46.8), 0.1, 'tornado_n')
+        except Exception as e: log('tornado nord non disponibile:', str(e)[:200])
     # Saharan dust (CAMS via Open-Meteo Air Quality): Italy, and Spain with the Canary Islands (calima)
     if not only or 'dust' in only or 'calima' in only:
         try: dust_maps(out, TP, start)
@@ -231,7 +262,7 @@ def hail_map(out, FCU, TP, model='icon_seamless'):
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
     hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
     out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
-GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'bora'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}}
+GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'bora'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n'}, 'spagna': {'dana'}}
 if __name__ == '__main__':
     import sys
     run(dt.date.today(), only=GROUPS.get(sys.argv[1]) if len(sys.argv) > 1 else None)
