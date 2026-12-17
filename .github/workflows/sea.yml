@@ -36,10 +36,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
-      max-parallel: 6
+      max-parallel: 7
       fail-fast: false
       matrix:
-        group: [venti, extra, nord, spagna, iberia, francia]
+        group: [venti, extra, nord, spagna, iberia, francia, na]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

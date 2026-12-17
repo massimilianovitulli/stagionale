@@ -128,6 +128,43 @@ def wind_map(out, FCU, TP, key, model=None):
     out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, u10=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v10=np.round(np.nan_to_num(V)).astype(int).T.tolist(),
                             lev=lev(lv).T.tolist(), g=np.round(np.nan_to_num(Gu)).astype(int).T.tolist(), dark=((np.nan_to_num(CC) >= 60) | (PR >= 0.2)).astype(int).T.tolist(), towns=[[n, x, y] for n, x, y in W_['towns']])
     log(key, len(pts), 'punti · raffica max', int(np.nanmax(Gu)), 'km/h · celle', int((lev(lv) > 0).sum()))
+VL = 'snowfall,precipitation,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_2m,surface_temperature,cape'
+LES_TOWNS = [('Buffalo', -78.88, 42.89), ('Erie', -80.09, 42.13), ('Cleveland', -81.69, 41.5), ('Rochester', -77.61, 43.16), ('Syracuse', -76.15, 43.05), ('Watertown', -75.91, 43.97),
+             ('Toronto', -79.38, 43.65), ('Detroit', -83.05, 42.33), ('Chicago', -87.63, 41.88), ('Grand Rapids', -85.67, 42.96), ('Traverse City', -85.62, 44.76),
+             ('Marquette', -87.4, 46.54), ('Sault Ste. Marie', -84.35, 46.5), ('Duluth', -92.1, 46.79), ('Barrie', -79.69, 44.39), ('Owen Sound', -80.94, 44.57)]
+def _inpoly(x, y, ring):
+    ins = False; n = len(ring); j = n - 1
+    for i in range(n):
+        xi, yi = ring[i]; xj, yj = ring[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi: ins = not ins
+        j = i
+    return ins
+def les_map(out, FCU, TP, model='gfs_seamless'):
+    """Lake-effect snow on the Great Lakes: cold air (850 hPa) crossing much warmer lake water. Like the Adriatic snow effect:
+    intensity on the lakes = 50% lake-air difference at 1,500 m (from 13 °C), 20% heat from the lake to the air, 15% convective energy, 15% wind at 1,500 m."""
+    st = 0.2; xs = np.round(np.arange(-92.4, -75.0 + 1e-6, st), 2); ys = np.round(np.arange(41.0, 49.0 + 1e-6, st), 2)
+    pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
+    lakes = [r for r in json.load(open(os.path.join(ROOT, 'data', 'geo', 'na_lakes.json')))['lakes'] if len(r) > 60]
+    bb = [(min(q[0] for q in r), max(q[0] for q in r), min(q[1] for q in r), max(q[1] for q in r)) for r in lakes]
+    LAKE = np.array([any(b[0] <= x <= b[1] and b[2] <= y <= b[3] and _inpoly(x, y, r) for r, b in zip(lakes, bb)) for x, y in pts], float)[:, None]
+    res = F.om_points(FCU, pts, {'models': model, 'hourly': VL, **TP, 'timezone': 'America/New_York'}, weight=wt(VL))
+    times = res[0]['hourly']['time'][:72:3]
+    SN = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res]); PR = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res])
+    G = {k: np.array([f3(arr(r, k), 'max' if k == 'cape' else 'mean') for r in res]) for k in ('temperature_850hPa', 'temperature_2m', 'surface_temperature', 'cape', 'wind_speed_850hPa')}
+    U, V = [], []
+    for r in res:
+        w, d = arr(r, 'wind_speed_850hPa') / 3.6, np.radians(arr(r, 'wind_direction_850hPa'))
+        with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d))[:72].reshape(24, 3), 1)); V.append(np.nanmean((-w * np.cos(d))[:72].reshape(24, 3), 1))
+    U, V = np.array(U), np.array(V)
+    TL = G['surface_temperature']; TL = np.where(np.isfinite(TL), TL, np.nanmean(TL[LAKE[:, 0] > 0]) if (LAKE > 0).any() else 4.0)
+    dT = TL - G['temperature_850hPa']
+    I = (dT >= 13) * (0.5 * cl((dT - 13) / 12) + 0.2 * cl((TL - G['temperature_2m']) / 10) + 0.15 * cl(np.nan_to_num(G['cape']) / 300) + 0.15 * cl((np.nan_to_num(G['wind_speed_850hPa']) - 15) / 40)) * LAKE
+    ix = lambda x, y: int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))
+    towns = [[n, x, y, [round(float(v), 1) for v in SN[ix(x, y)]]] for n, x, y in LES_TOWNS]
+    out['maps']['les'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=times, lesi=np.round(np.nan_to_num(I) * 100).astype(int).T.tolist(),
+                              snow=np.round(np.nan_to_num(SN), 1).T.tolist(), prec=np.round(np.clip(np.nan_to_num(PR) - np.nan_to_num(SN) * 0.7, 0, None), 1).T.tolist(),
+                              u85=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v85=np.round(np.nan_to_num(V)).astype(int).T.tolist(), towns=towns)
+    log('les', len(pts), 'punti · laghi', int(LAKE.sum()), '· neve max', round(float(np.nanmax(SN)), 1), 'cm/3h · intensità max', int(np.nanmax(I) * 100), '· acqua dei laghi', round(float(np.nanmean(TL[LAKE[:, 0] > 0])), 1), '°C')
 AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
                      towns=[('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Reggio Calabria', 15.65, 38.11), ('Bari', 16.87, 41.12), ('Napoli', 14.27, 40.85),
@@ -270,6 +307,9 @@ def run(today, start=None, only=None):
         if not only or k in only:
             try: wind_map(out, FCU, TP, k)
             except Exception as e: log(k, 'non disponibile:', str(e)[:200])
+    if not only or 'les' in only:
+        try: les_map(out, FCU, TP)
+        except Exception as e: log('neve da effetto lago non disponibile:', str(e)[:200])
     # northern Italy at high resolution (ICON-2I, about 11 km grid of a 2 km model): Po Valley supercells and tornadoes
     if not only or 'tornado_n' in only:
         try: tornado_map(out, FCU, TP, ICON2I, (6.6, 14.2, 43.8, 46.8), 0.1, 'tornado_n')
@@ -307,7 +347,7 @@ def hail_map(out, FCU, TP, model='icon_seamless'):
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
     hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
     out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
-GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}}
+GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}}
 if __name__ == '__main__':
     import sys
     run(dt.date.today(), only=GROUPS.get(sys.argv[1]) if len(sys.argv) > 1 else None)
