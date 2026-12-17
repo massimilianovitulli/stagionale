@@ -137,6 +137,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .dcol{flex:0 0 50px;display:flex;flex-direction:column;align-items:center;font-size:12px;padding:6px 0;border-radius:12px}.dcol.now{background:#f1f5fa}
 .dcol .dn{font-weight:650;text-transform:capitalize}.dcol .dd{color:var(--mute);font-size:11px;margin-bottom:2px}.dcol .mx{color:var(--red);font-weight:650;margin-top:2px}.dcol .mn{color:var(--blue);font-weight:650}
 .dcol .rng{width:10px;height:74px;margin:2px 0}.dcol .pr{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:44px;font-size:10.5px;color:#3b78c3}.dcol .pr i{display:block;width:8px;border-radius:3px 3px 0 0;margin-bottom:2px}
+.rkd{display:flex;gap:4px;font-size:11.5px}.rkl{flex:none;width:112px}.rkl>div{height:22px;display:flex;align-items:center;white-space:nowrap}.rkl .rkh{height:44px}.rks{position:relative;overflow-x:auto;scrollbar-width:none;flex:1}.rks::-webkit-scrollbar{display:none}.rkr{display:flex;height:22px;align-items:center}.rkr.rkh{height:44px;align-items:flex-end;padding-bottom:4px}.rkc{flex:none;width:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2px}.rkc i{display:block;width:100%;height:14px;border-radius:7px}.rkh .rkc{line-height:1.1}.rkh small{font-size:9px;color:var(--mute)}.rkh b{font-size:11px;font-weight:600}.rkh em{font-style:normal;font-size:9px;color:var(--mute);height:11px}.rkw i{opacity:.55}.rkm{border-left:1px solid var(--line)}.rkt{position:absolute;top:34px;bottom:0;border-left:2px dashed var(--mute);pointer-events:none}.rkte{color:var(--blue)!important;font-weight:600}
 table.rk{border-collapse:separate;border-spacing:3px 4px;width:100%;font-size:11.5px;table-layout:fixed}table.rk th:first-child{width:118px}table.rk th{font-weight:500;text-align:left;white-space:nowrap;color:var(--ink)}table.rk thead th{font-size:10px;color:var(--mute);text-align:center;font-weight:500}
 table.rk td{text-align:center}table.rk td i{display:block;height:14px;border-radius:7px}.sq{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-2px}
 ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.trend li{margin-bottom:3px}
@@ -1359,6 +1360,7 @@ Object.assign(EN, {"🟫 Il terreno": "🟫 The soil", "Umidità (% del volume) 
 Object.assign(EN, {"Ricostruzione del": "Reconstruction of", "· fonte:": "· source:", "Nuvole, precipitazioni e neve vengono dal modello di rianalisi; l'aria fredda in quota è stimata dal suolo.": "Clouds, precipitation and snow come from the reanalysis model; the cold air aloft is estimated from the ground.", "Mare Adriatico": "Adriatic Sea", "rianalisi CERRA (Copernicus, 5 km)": "CERRA reanalysis (Copernicus, 5 km)", "analisi ECMWF IFS (9 km)": "ECMWF IFS analysis (9 km)", "rianalisi ERA5 (Copernicus, 25 km)": "ERA5 reanalysis (Copernicus, 25 km)", "CAMS, servizio atmosfera Copernicus": "CAMS, Copernicus atmosphere service", "previsioni ICON archiviate (DWD)": "archived ICON forecasts (DWD)", "neve debole": "light snow", "neve moderata": "moderate snow", "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "heavy snow (on land, cm in 3 hours: <1 · 1–6 · over 6)"});
 Object.assign(EN, {"previsioni GFS archiviate (NOAA)": "archived GFS forecasts (NOAA)"});
 Object.assign(EN, {"Penisola iberica": "Iberian Peninsula", "Isole Canarie": "Canary Islands"});
+Object.assign(EN, {"Giorno per giorno · previsione del tempo, poi proiezione stagionale": "Day by day · weather forecast, then seasonal outlook", "tend.": "trend", "Scorri verso destra · primi 16 giorni: previsione del tempo giorno per giorno; poi, più chiaro, il livello della settimana dalla proiezione stagionale.": "Scroll right · first 16 days: day-by-day weather forecast; then, lighter, the weekly level from the seasonal outlook."});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -1784,6 +1786,39 @@ function riskTable(R, n) {
   return `<table class="rk"><thead><tr><th></th>${D.periods.slice(0, n).map((p, k) => `<th>${perPart(k)}</th>`).join('')}</tr></thead><tbody>${RISKS.map(([k, nm]) => `<tr><th>${nm}</th>${R.slice(0, n).map(r => `<td><i class="lv${r[k]}" title="${LVN[r[k]]}"></i></td>`).join('')}</tr>`).join('')}</tbody></table>
     <div class="legend" style="margin-top:6px">${LVN.map((x, i) => `<span><span class="sq lv${i}"></span>${x}</span>`).join('')}</div>`;
 }
+// ---- daily risks: the first 16 days from the weather forecast, then the weekly level of the seasonal outlook repeated day by day
+async function riskFc(p) {
+  const key = 'rkf:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2), c = store.get(key, null); if (c && Date.now() - c.t < 36e5) return c.d;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&daily=temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean,precipitation_sum,snowfall_sum,wind_speed_10m_max&hourly=visibility&timezone=auto&forecast_days=16`;
+  const d = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); store.set(key, { t: Date.now(), d }); return d;
+}
+function dailyRisks(F, W, susc) {
+  // F: Open-Meteo answer (or null); W: weekly levels per period. Returns [{date, src:'f'|'w', levels}]
+  const out = [], d0 = new Date(D.d0 + 'T12:00:00'), n = D.edges[Math.min(6, NP())], fd = F && F.daily ? F.daily : null, vis = {};
+  if (F && F.hourly && F.hourly.visibility) F.hourly.time.forEach((t, i) => { const v = F.hourly.visibility[i]; if (v != null && v < 1000) vis[t.slice(0, 10)] = (vis[t.slice(0, 10)] || 0) + 1; });
+  let calm = 0;
+  const today = new Date().toISOString().slice(0, 10);
+  for (let k = 0; k < n; k++) {
+    const date = new Date(d0.getTime() + k * 864e5).toISOString().slice(0, 10); if (date < today) continue;
+    const j = fd ? fd.time.indexOf(date) : -1, per = D.edges.findIndex((e, q) => k >= e && k < D.edges[q + 1]);
+    if (j >= 0) {
+      const tx = fd.temperature_2m_max[j], tn = fd.temperature_2m_min[j], pr = fd.precipitation_sum[j] || 0, p48 = pr + (fd.precipitation_sum[j + 1] || 0), sn = fd.snowfall_sum[j] || 0, w = fd.wind_speed_10m_max[j] ?? 20;
+      calm = w < 12 && pr < 1 ? calm + 1 : 0; const pioggia = lvl(pr, 20, 40, 70), idro = Math.max(0, Math.min(3, Math.max(pioggia, lvl(p48, 35, 60, 100)) + (susc ?? 1) - 1));
+      out.push({ date, src: 'f', L: { calore: lvl(heatIndex(tx, fd.relative_humidity_2m_mean[j] ?? 50), 27, 32, 41), freddo: lvl(-tn, 3, 7, 11), neve: lvl(sn, 1, 5, 15), pioggia, idro: pioggia || p48 >= 35 ? idro : 0, nebbia: lvl(vis[date] || 0, 2, 5, 9), smog: calm >= 5 ? 3 : calm >= 3 ? 2 : calm >= 2 ? 1 : 0 } });
+    } else if (per >= 0 && W[per]) out.push({ date, src: 'w', L: W[per] });
+  }
+  return out;
+}
+function riskDaily(R) {
+  const wd = d => new Date(d + 'T12:00:00'), first = R.findIndex(r => r.src === 'w');
+  const col = r => `<div class="rkc${r.src === 'w' ? ' rkw' : ''}${wd(r.date).getDay() === 1 ? ' rkm' : ''}">`;
+  const head = R.map(r => { const t = wd(r.date); return `${col(r)}<small>${t.toLocaleDateString(LOC, { weekday: 'narrow' })}</small><b>${t.getDate()}</b>${t.getDate() === 1 || r === R[0] ? `<em>${t.toLocaleDateString(LOC, { month: 'short' }).replace('.', '')}</em>` : r === R[first] ? '<em class="rkte">tend.</em>' : '<em></em>'}</div>`; }).join('');
+  return `<div class="rkd"><div class="rkl"><div class="rkh"></div>${RISKS.map(([, nm]) => `<div>${nm}</div>`).join('')}</div>
+    <div class="rks"><div class="rkr rkh">${head}</div>${RISKS.map(([k]) => `<div class="rkr">${R.map(r => `${col(r)}<i class="lv${r.L[k]}" title="${LVN[r.L[k]]}"></i></div>`).join('')}</div>`).join('')}
+    ${first > 0 ? `<div class="rkt" style="left:${first * 26}px"></div>` : ''}</div></div>
+    <div class="legend" style="margin-top:6px">${LVN.map((x, i) => `<span><span class="sq lv${i}"></span>${x}</span>`).join('')}</div>
+    <p class="note" style="margin:4px 0 0">Scorri verso destra · primi 16 giorni: previsione del tempo giorno per giorno; poi, più chiaro, il livello della settimana dalla proiezione stagionale.</p>`;
+}
 function weeksStrip(S) {
   const per = k => { const w = pPer(k), on = SC3.filter(z => w[z] > 0), tw = on.reduce((t, z) => t + w[z], 0) || 1; return { t: on.reduce((t, z) => t + w[z] * (S.tmax[z][k] + S.tmin[z][k]) / 2, 0) / tw, p: on.reduce((t, z) => t + w[z] * S.prec[z][k], 0) / tw }; };
   const n = Math.min(6, NP()), W = [...Array(n).keys()].map(per), first = (trendSentence(S).match(/<li>(.*?)<\/li>/) || [])[1] || '';
@@ -1809,7 +1844,8 @@ async function fillCityTop(p) {
   const el = $('#hRisk'); fillToday(p);
   const S = await pointSeries(p.lat, p.lon); if (!el || !el.isConnected) return;
   if (!S) { el.innerHTML = '<p class="note">Località fuori dall\'area coperta.</p>'; return; }
-  S.lat = p.lat; S.lon = p.lon; el.innerHTML = riskTable(placeRisks(S, p.elev, await suscOf(p), await heatData()), Math.min(6, NP())); decorate($('#main'));
+  S.lat = p.lat; S.lon = p.lon; const susc = await suscOf(p), W = placeRisks(S, p.elev, susc, await heatData()); let F = null; try { F = await riskFc(p); } catch (e) {}
+  if (!el.isConnected) return; el.innerHTML = riskDaily(dailyRisks(F, W, susc)); decorate($('#main'));
 }
 // ================= MV Model (grid) =================
 function mvAt(p) { // inverse-distance weighting of the 4 nearest grid points
@@ -2018,7 +2054,7 @@ function stratCards() {
   }
 function circCards() {
     return `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ S: { A: D.nh.A, B: D.nh.B }, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 })}${legend()}</div>` +
-      Object.entries(D.jet).map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
+      Object.entries(D.jet).filter(([k]) => k !== 'Italia').map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
   }
 // ================= sea maps =================
 const SEA = { d: null, st: null, img: {}, timer: null };
@@ -3536,7 +3572,7 @@ const PAGES = {
       <div class="card"><h2>Oggi e domani</h2><div id="hToday" class="todaybox"><p class="note">Caricamento…</p></div></div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><p class="note">Caricamento…</p></div></div>
       <div class="card"><h2>Linea del tempo</h2><div id="tLine"><p class="note">Caricamento…</p></div></div>
-      <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Prossime settimane · media pesata degli scenari</p><div id="hRisk"><p class="note">Caricamento…</p></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><p class="note">Caricamento…</p></div></div>
       <div id="placeFull"><div class="card"><p class="note">Caricamento…</p></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div><p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div></div>`;
   },
