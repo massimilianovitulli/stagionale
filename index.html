@@ -2294,7 +2294,7 @@ const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'r
 async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
 function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
 function premCases(m) { return [...(PM.ex && PM.ex[m] ? [Object.assign({ id: 'auto', label: 'Esempio scelto automaticamente' }, PM.ex[m])] : []), ...((PM.cases || {})[m] || [])]; }
-function premSrc() { const st = PM.st; if (!st) return null; const C = premCases(st.m); if (st.ex && C.length) { const c = C.find(x => x.id === st.cid) || C[C.length - 1]; return { times: c.times, map: c.map, ex: c }; } return PM.d && PM.d.maps[st.m] ? { times: PM.d.times, map: PM.d.maps[st.m] } : null; }
+function premSrc() { const st = PM.st; if (!st) return null; const C = premCases(st.m); if (st.ex && C.length) { const c = C.find(x => x.id === st.cid) || C[C.length - 1]; return { times: c.times, map: c.map, ex: c }; } return PM.d && PM.d.maps[st.m] ? { times: PM.d.maps[st.m].times || PM.d.times, map: PM.d.maps[st.m] } : null; }
 function premPage() {
   PM.st = premState();
   if (!PM.d && !PM.loaded) { PM.loaded = true; premData().then(() => { if (page === 'mappe') render(); }); return '<div class="card"><p class="note">Caricamento…</p></div>'; }

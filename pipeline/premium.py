@@ -9,6 +9,11 @@ ICON2I = 'italia_meteo_arpae_icon_2i'
 VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m,rain'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
 BOX = {'sar': (7.6, 10.4, 38.6, 43.3), 'fvg': (12.2, 15.2, 44.8, 46.7), 'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.0, 18.7, 39.8, 44.9)}
+VR = {'sar': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
+      'fvg': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
+      'nw': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
+      'adr': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m'}
+def wt(v): return max(1.0, len(v.split(',')) / 10)      # Open-Meteo weight per location: more than 10 variables count as several calls
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
 TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
                  ('Asti', 8.21, 44.9), ('Torino', 7.69, 45.07), ('Savona', 8.48, 44.31), ('Genova', 8.93, 44.41), ('Passo dei Giovi', 8.95, 44.55),
@@ -60,7 +65,7 @@ def tornado_map(out, FCU, TP):
     waterspout risk (sea): warm sea under cold air (sea - 850 hPa temperature, Szilagyi), light winds and showers"""
     st = 0.4; xs = np.round(np.arange(6.6, 18.8 + 1e-6, st), 2); ys = np.round(np.arange(36.6, 47.0 + 1e-6, st), 2)
     pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
-    res = F.om_points(FCU, pts, {'models': 'icon_seamless', 'hourly': VT, **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+    res = F.om_points(FCU, pts, {'models': 'icon_seamless', 'hourly': VT, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VT))
     G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation') else 'mean') for r in res]) for k in VT.split(',')}
     def uv(sk, dk):
         U, V = [], []
@@ -121,10 +126,12 @@ def run(today, start=None, only=None):
     times = P[0]['hourly']['time'][:72:3]; out['times'] = times
     sst = F.om_points('https://marine-api.open-meteo.com/v1/marine', [(13.8, 43.8), (14.6, 42.8), (15.6, 42.2), (16.6, 41.6), (17.6, 41.0), (13.0, 44.6)], {'hourly': 'sea_surface_temperature', **TP}, weight=1.0)
     SST = float(np.nanmean([np.nanmean(arr(r, 'sea_surface_temperature')) for r in sst])); out['sst_adriatico'] = round(SST, 1)
-    for reg in ('nw', 'adr', 'sar', 'fvg'):
+    failed = []
+    for reg in ('sar', 'fvg', 'nw', 'adr'):
         if only and not any(m in only for m in ({'nw': ('foehn', 'nwsnow'), 'adr': ('garbino', 'ase'), 'sar': ('maestrale',), 'fvg': ('bora',)}[reg])): continue
         xs, ys, pts = grid(BOX[reg])
-        res = F.om_points(FCU, pts, {'models': ICON2I, 'hourly': VA, **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+        try: res = F.om_points(FCU, pts, {'models': ICON2I, 'hourly': VR[reg], **TP, 'timezone': 'Europe/Rome'}, weight=wt(VR[reg]))
+        except Exception as e: log(reg, 'non disponibile:', str(e)[:160]); failed.append(reg); continue
         G = {k: np.array([f3(arr(r, k), 'max' if k in ('wind_gusts_10m', 'precipitation', 'snowfall') else 'mean') for r in res]) for k in VA.split(',')}   # pts x 24
         # 3-hour totals for precipitation and snowfall
         G['precipitation'] = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res]); G['snowfall'] = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res]); G['rain'] = np.array([np.nansum(arr(r, 'rain')[:72].reshape(24, 3), 1) for r in res])
@@ -193,16 +200,35 @@ def run(today, start=None, only=None):
         try: dust_maps(out, TP, start)
         except Exception as e: log('polvere non disponibile:', str(e)[:200])
     # hail risk over Italy (ICON seamless, which provides convective energy)
-    if only and 'hail' not in only:
-        json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':')); return out
+    if not only or 'hail' in only:
+        try: hail_map(out, FCU, TP)
+        except Exception as e: log('grandine non disponibile:', str(e)[:200])
+    return save(out, start)
+def save(out, start):
+    out['mine'] = list(out['maps'])
+    for v in out['maps'].values(): v.setdefault('times', out.get('times'))
+    # maps not produced in this run (other job, or a region that failed) are kept from the previous file, with their own time axis
+    if not start and os.path.exists(OUT):
+        try:
+            old = json.load(open(OUT)); keep = {k: v for k, v in old.get('maps', {}).items() if k not in out['maps']}
+            for k, v in keep.items():
+                if 'times' not in v and old.get('times'): v['times'] = old['times']
+            out['maps'] = dict(keep, **out['maps'])
+            for k in ('times', 'sst_adriatico'):
+                if k not in out and k in old: out[k] = old[k]
+        except Exception as e: log('file precedente illeggibile:', e)
+    json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+    log('mappe premium scritte:', list(out['maps']), '· mare Adriatico', out.get('sst_adriatico'), '°C')
+    return out
+def hail_map(out, FCU, TP):
     import heat; sel = heat.points()                                              # 0.75° over Italy
-    res = F.om_points(FCU, sel, {'models': 'icon_seamless', 'hourly': VB, **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+    res = F.om_points(FCU, sel, {'models': 'icon_seamless', 'hourly': VB, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VB))
     G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation', 'wind_speed_500hPa') else 'mean') for r in res]) for k in VB.split(',')}
     shear = np.abs(G['wind_speed_500hPa'] - G['wind_speed_10m']) / 3.6
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
     hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
     out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
-    json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
-    log('mappe premium scritte:', list(out['maps']), '· mare Adriatico', out['sst_adriatico'], '°C')
-    return out
-if __name__ == '__main__': run(dt.date.today())
+GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'bora'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}}
+if __name__ == '__main__':
+    import sys
+    run(dt.date.today(), only=GROUPS.get(sys.argv[1]) if len(sys.argv) > 1 else None)

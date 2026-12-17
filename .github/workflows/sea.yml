@@ -24,13 +24,46 @@ jobs:
       - name: Globo (getto e vortice polare)
         working-directory: pipeline
         run: python globe.py || echo "globo non aggiornato"
-      - name: Mappe premium (ICON-2I, 72 ore ogni 3 ore)
-        working-directory: pipeline
-        run: python premium.py || echo "mappe premium non aggiornate"
       - name: Pubblica
         run: |
           sed -i "s/const VERSION = '[^']*'/const VERSION = 'v$(date +%Y%m%d%H%M)'/" sw.js
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add grid/sea_* data/sea.json sw.js; git add data/heat.json data/coast.json data/premium.json data/globe.json data/geo/land110.json 2>/dev/null || true; git add data/geo/land50.json 2>/dev/null || true
+          git add grid/sea_* data/sea.json sw.js; git add data/heat.json data/coast.json data/globe.json data/geo/land110.json 2>/dev/null || true; git add data/geo/land50.json 2>/dev/null || true
           git commit -m "Mare e calore $(date +%Y-%m-%d)" || echo "nessuna modifica"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done
+  premium:
+    # separate runner (and network address): the premium maps alone use most of Open-Meteo's free hourly quota
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        group: [venti, extra]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - name: Mappe premium ${{ matrix.group }} (ICON-2I, 72 ore ogni 3 ore)
+        working-directory: pipeline
+        run: python premium.py ${{ matrix.group }}
+      - name: Pubblica
+        run: |
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          cp data/premium.json /tmp/new.json
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            # merge with what the other job may have published meanwhile: maps from this run win
+            python - <<'PY'
+          import json
+          new = json.load(open('/tmp/new.json')); cur = json.load(open('data/premium.json'))
+          mine = set(json.load(open('/tmp/new.json')).get('mine', []))
+          for k, v in cur.get('maps', {}).items():
+              if k not in mine: new['maps'][k] = v
+          json.dump(new, open('data/premium.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+          PY
+            sed -i "s/const VERSION = '[^']*'/const VERSION = 'v$(date +%Y%m%d%H%M)'/" sw.js
+            git add data/premium.json sw.js; git commit -qm "Mappe premium ${{ matrix.group }} $(date +%Y-%m-%d)" || break
+            git push -q && break; sleep 15
+          done
