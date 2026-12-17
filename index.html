@@ -2238,8 +2238,8 @@ function gPaint(x, A, clip, w, h, R, cx, cy, key) {
 // ---- temperatures right now (Open-Meteo current conditions), asked from the device, cached 30 minutes
 const RT_STOPS = [[-30, '#3b1c6e'], [-20, '#3d4fb0'], [-10, '#3f8fd2'], [-3, '#8ccbe8'], [0, '#e8f4fa'], [5, '#bfe3b4'], [10, '#7cc47a'], [15, '#d9e36a'], [20, '#f6c344'], [25, '#f08c2e'], [30, '#d9472b'], [38, '#8c1530']];
 function rtCol(v) { const S = RT_STOPS; if (v <= S[0][0]) return hexRgb(S[0][1]); for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return a.map((c, j) => c + f * (b[j] - c)); } return hexRgb(S[S.length - 1][1]); }
-async function rtGrid(nm = 't2m', dec = v => (v - 1) / 2 - 70, maxAge = 4) {   // world grid 0.5° from NOAA GFS on the 'live' branch (t2m every hour, sst 4 times a day)
-  const m = await fetch(LIVE_URL + nm + '.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json());
+async function rtGrid(nm = 't2m', dec = v => (v - 1) / 2 - 70, maxAge = 4, meta = null) {   // world grid 0.5° from NOAA GFS on the 'live' branch (t2m every hour, sst 4 times a day)
+  const m = meta || await fetch(LIVE_URL + nm + '.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json());
   if (Date.now() - new Date(m.time) > maxAge * 36e5) throw 0;
   const im = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = LIVE_URL + nm + '.png?v=' + encodeURIComponent(m.time); });
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, im.width, im.height).data;
@@ -2287,11 +2287,11 @@ function idxCalc(k) {
 function idxList() { const L = (D && D.indices) || []; return IDXG.map(g => { const o = g.calc ? idxCalc(g.calc) : L.find(x => x.n.startsWith(g.p)); return o && o.today != null ? { ...g, o, v: g.calc === 'itcz' ? 0 : o.today / (o.lim || 3) * 3 } : null; }).filter(Boolean); }
 async function idxLoad() {
   if (GL.ixReq) return; GL.ixReq = 1; const meta = await fetch(LIVE_URL + 'idx.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json()).catch(() => null); if (!meta) { GL.ixReq = 0; return; }
-  const one = async (nm, dec) => { try { return (await rtGrid(nm, dec, 60)).f; } catch (e) { return null; } };
+  const one = async (nm, dec) => { try { return (await rtGrid(nm, dec, 60, meta)).f; } catch (e) { return null; } };
   [GL.ixP, GL.ixO, GL.ixS] = await Promise.all([meta.slpa ? one('slpa', v => (v - 1) / 3 - 42) : null, meta.olr ? one('olr', v => v + 79) : null, meta.ssta ? one('ssta', v => (v - 1) / 25 - 5) : null]);
   GL.ixMeta = meta; GL.itcz = null;
-  if (GL.ixO) { const P = []; for (let lo = -180; lo < 180; lo += 2) { let best = 1e9, bl = null; for (let la = -15; la <= 22; la += 1) { let t = 0, n = 0; for (let dl = -6; dl <= 6; dl += 3) for (let dy = -2; dy <= 2; dy++) { const v = gSample(GL.ixO, lo + dl, la + dy); if (v != null) { t += v; n++; } } if (n && t / n < best) { best = t / n; bl = la; } } P.push([lo, bl]); }
-    GL.itcz = P.map((q, i) => { const w = [-3, -2, -1, 0, 1, 2, 3].map(d => P[(i + d + P.length) % P.length][1]).filter(v => v != null); return [q[0], w.reduce((a, b) => a + b, 0) / w.length]; }); }
+  if (GL.ixO) { const P = []; for (let lo = -180; lo < 180; lo += 2) { let best = 1e9, bl = null; for (let la = -14; la <= 14; la += 1) { let t = 0, n = 0; for (let dl = -15; dl <= 15; dl += 3) for (let dy = -2; dy <= 2; dy++) { const v = gSample(GL.ixO, lo + dl, la + dy); if (v != null) { t += v; n++; } } if (n && t / n < best) { best = t / n; bl = la; } } P.push([lo, bl]); }
+    GL.itcz = P.map((q, i) => { const w = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(d => P[(i + d + P.length) % P.length][1]).filter(v => v != null); return [q[0], w.reduce((a, b) => a + b, 0) / w.length]; }); }
   GL.tex = null; const n = $('#ixNote'); if (n) n.textContent = `Pressione e nubi: NOAA GFS (${new Date(meta.time).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}) rispetto alla media 1991–2020 · mare: NOAA OISST${meta.ssta ? ' del ' + new Date(meta.ssta).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) : ''}`;
   const lst = $('.glidx'); if (lst) lst.innerHTML = idxList().map(g => `<button class="chip ${g.p === GL.idxSel ? 'on' : ''}" data-glidx="${g.p}">${g.s}</button>`).join('');
 }
