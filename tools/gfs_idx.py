@@ -22,7 +22,7 @@ except Exception: pass
 grib = None
 for back in range(4, 30, 6):
     cyc = now - dt.timedelta(hours=back); cyc = cyc.replace(hour=cyc.hour // 6 * 6)
-    if old.get('run') == cyc.strftime('%Y-%m-%dT%HZ') and os.path.exists(P('ssta.png')): log('già aggiornati', old['run']); sys.exit(0)
+    if old.get('run') == cyc.strftime('%Y-%m-%dT%HZ') and old.get('slpa') and old.get('olr') and os.path.exists(P('ssta.png')): log('già aggiornati', old['run']); sys.exit(0)
     url = ('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + cyc.strftime('%Y%m%d') + '%2F' + cyc.strftime('%H') + '%2Fatmos'
            f'&file=gfs.t{cyc:%H}z.pgrb2.0p25.f006&var_PRMSL=on&var_ULWRF=on&lev_mean_sea_level=on&lev_top_of_atmosphere=on')
     try:
@@ -34,9 +34,14 @@ if not grib: log('nessun file GFS: tengo i precedenti'); sys.exit(0)
 open('/tmp/idx.grib2', 'wb').write(grib)
 import xarray as xr
 from scipy import ndimage
-def field(short):
-    d = xr.open_dataset('/tmp/idx.grib2', engine='cfgrib', backend_kwargs={'indexpath': '', 'filter_by_keys': {'shortName': short}})
-    return d[list(d.data_vars)[0]].values.astype(np.float32)[::4, ::4]          # 0.25° -> 1°: 181 x 360, 90..-90, 0..359
+import cfgrib
+_DS = cfgrib.open_datasets('/tmp/idx.grib2', backend_kwargs={'indexpath': ''})
+log('variabili nel file', [v for d in _DS for v in d.data_vars])
+def field(key):
+    for d in _DS:
+        for v in d.data_vars:
+            if key in v.lower() or key in str(d[v].attrs.get('GRIB_shortName', '')).lower(): return d[v].values.astype(np.float32)[::4, ::4]   # 0.25° -> 1°
+    raise KeyError(key)
 def save(name, v): Image.fromarray(np.clip(v, 0, 255).astype(np.uint8), 'L').save(P(name))
 valid = cyc + dt.timedelta(hours=6)
 meta = {'time': valid.strftime('%Y-%m-%dT%H:00Z'), 'run': cyc.strftime('%Y-%m-%dT%HZ'), 'w': 360, 'h': 181, 'st': 1, 'lat0': 90, 'lon0': 0}
@@ -68,9 +73,13 @@ try:
 except Exception as e: log('anomalia di pressione non disponibile', e)
 # --- sea surface temperature anomaly (OISST, about two days old)
 try:
-    u = ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.json?'
-         'anom%5B(last)%5D%5B(0.0)%5D%5B(-89.875):4:(89.875)%5D%5B(-179.875):4:(179.875)%5D')
-    J = json.loads(get(u, 240))['table']; rows = J['rows']; cols = J['columnNames']
+    J = None
+    for ds in ('ncdcOisst21NrtAgg_LonPM180', 'ncdcOisst21Agg_LonPM180'):   # near-real-time first (1-2 days old), then the final series
+        u = (f'https://coastwatch.pfeg.noaa.gov/erddap/griddap/{ds}.json?'
+             'anom%5B(last)%5D%5B(0.0)%5D%5B(-89.875):4:(89.875)%5D%5B(-179.875):4:(179.875)%5D')
+        try: J = json.loads(get(u, 200))['table']; break
+        except Exception as e: log('OISST', ds, e)
+    rows = J['rows']; cols = J['columnNames']
     it_, ila, ilo, ia = cols.index('time'), cols.index('latitude'), cols.index('longitude'), cols.index('anom')
     A = np.full((181, 360), np.nan, np.float32)
     for r in rows:

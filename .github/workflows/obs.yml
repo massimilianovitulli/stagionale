@@ -16,7 +16,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: git clone -q --depth 1 -b live "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/live || mkdir -p /tmp/live
       - run: OBS_OUT=/tmp/live/obs.json python -u tools/obs.py
-      - run: pip install -q numpy scipy pillow xarray cfgrib eccodes && python -u tools/gfs_t2m.py /tmp/live || echo 'temperature mondo non aggiornate'
+      - run: pip install -q numpy scipy pillow xarray cfgrib eccodes netCDF4 && python -u tools/gfs_t2m.py /tmp/live || echo 'temperature mondo non aggiornate'
       - run: python -u tools/gfs_sst.py /tmp/live || echo 'temperatura del mare non aggiornata'
       - run: timeout 360 python -u tools/gfs_idx.py /tmp/live || echo 'campi degli indici non aggiornati'
       - run: tools/live_publish.sh "Osservazioni $(date -u +%H:%M)"

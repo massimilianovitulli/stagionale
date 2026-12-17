@@ -165,7 +165,7 @@ main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .gltiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gltile{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e6eef7;font:600 12.5px/1.2 system-ui;text-align:center;padding:6px;cursor:pointer}.gltile span{font-size:28px;line-height:1}.gltile.on{background:#fff;color:#1c2430;border-color:#fff}
 .glpager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -2px}.glpager::-webkit-scrollbar{display:none}.glpage{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:0 2px;box-sizing:border-box}
 .gldots{display:flex;justify-content:center;gap:6px;margin-top:8px}.gldots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.gldots i.on{background:#fff}
-.glseg{margin-top:8px;position:relative;z-index:1}.glidx{display:flex;flex-wrap:wrap;gap:6px}.glidx .chip{padding:5px 10px;font-size:12.5px}.glidx .chip.on{background:#fff;color:#1c2430}
+.glseg{margin-top:8px;position:relative;z-index:1}.ixleg{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px}.ixleg small{color:#c8d6e6;font-size:11.5px}.glidx{display:flex;flex-wrap:wrap;gap:6px}.glidx .chip{padding:5px 10px;font-size:12.5px}.glidx .chip.on{background:#fff;color:#1c2430}
 .glchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;overflow:visible;margin-top:6px}.glchips .chip{flex:0 0 auto;padding:6px 10px;font-size:12.5px}
 .globe{background:radial-gradient(circle at 50% 30%,#1c3a63,#0a1626 75%);color:#fff}.globe .chip{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}.globe .chip.on{background:#fff;color:#0a1626}
 .hero.mini{padding:12px 14px;cursor:pointer}.hero.mini .hname{font-size:17px}.todaybox .today .mx{color:var(--red)}.todaybox .today .mn{color:var(--blue)}.todaybox .tdesc{color:var(--mute)}.todaybox .tom{background:#f1f5fa}
@@ -2262,21 +2262,39 @@ async function snowLoad() {
   } catch (e) { GL.snReq = 0; const n = $('#snNote'); if (n) n.textContent = 'Copertura nevosa in arrivo con il prossimo aggiornamento (entro qualche ora).'; }
 }
 // ---- teleconnection indices drawn where they are measured (second page of the globe card)
-const IDXG = [
-  { p: 'NAO', s: 'NAO', a: [{ t: 'c', lo: -22, la: 65, r: 7, sg: -1 }, { t: 'c', lo: -28, la: 38, r: 7 }], at: [-46, 51], link: 1, where: "differenza di pressione tra Azzorre e Islanda" },
-  { p: 'AO', s: 'AO', a: [{ t: 'cap', la: 66 }], at: [-40, 80], where: "pressione sulla calotta artica rispetto alle medie latitudini" },
-  { p: 'PNA', s: 'PNA', a: [{ t: 'c', lo: -115, la: 50, r: 8 }, { t: 'c', lo: -165, la: 45, r: 7, sg: -1 }], at: [-140, 58], link: 1, where: "Pacifico settentrionale e Nord America" },
-  { p: 'EA', s: 'EA', a: [{ t: 'c', lo: -25, la: 53, r: 6 }], at: [-25, 53], where: "Atlantico orientale, a sud-ovest dell'Irlanda" },
-  { p: 'SCAND', s: 'SCAND', a: [{ t: 'c', lo: 25, la: 62, r: 8 }], at: [25, 62], where: "Scandinavia" },
-  { p: 'QBO', s: 'QBO', a: [{ t: 'band', la0: -6, la1: 6 }], at: [-20, -4], strato: 1, where: "venti a 30 hPa (circa 24 km) sopra l'equatore" },
+const IDXG = [   // f: shading inside the area — p = sea-level pressure anomaly, s = sea temperature anomaly; fa = area to shade if wider than the outline
+  { p: 'NAO', s: 'NAO', f: 'p', a: [{ t: 'c', lo: -22, la: 65, r: 12, sg: -1 }, { t: 'c', lo: -28, la: 38, r: 11 }], at: [-48, 51], link: 1, where: "differenza di pressione tra Azzorre e Islanda" },
+  { p: 'AO', s: 'AO', f: 'p', a: [{ t: 'cap', la: 66 }], at: [-40, 80], where: "pressione sulla calotta artica rispetto alle medie latitudini" },
+  { p: 'PNA', s: 'PNA', f: 'p', a: [{ t: 'c', lo: -115, la: 50, r: 10 }, { t: 'c', lo: -165, la: 45, r: 10, sg: -1 }], at: [-140, 60], link: 1, where: "Pacifico settentrionale e Nord America" },
+  { p: 'EA', s: 'EA', f: 'p', a: [{ t: 'c', lo: -25, la: 52, r: 8 }], at: [-25, 52], where: "Atlantico orientale, a sud-ovest dell'Irlanda" },
+  { p: 'SCAND', s: 'SCAND', f: 'p', a: [{ t: 'c', lo: 25, la: 62, r: 10 }], at: [25, 62], where: "Scandinavia" },
+  { p: 'QBO', s: 'QBO', a: [{ t: 'band', la0: -6, la1: 6 }], at: [-20, -9], strato: 1, qbo: 1, where: "venti a 30 hPa (circa 24 km) sopra l'equatore; le frecce indicano dove soffiano" },
   { p: 'Vortice', s: 'Vortice', a: [{ t: 'ring', la: 60 }], at: [90, 64], strato: 1, where: "venti a 10 hPa (circa 30 km) lungo il 60° parallelo" },
-  { p: 'Circolazione', s: 'Brewer-Dobson', a: [], at: null, strato: 1, where: "flusso di calore a 100 hPa tra 45° e 75° nord" },
-  { p: 'El Niño', s: 'Niño 3.4', a: [{ t: 'box', lo0: -170, lo1: -120, la0: -5, la1: 5 }], at: [-145, 0], where: "Pacifico equatoriale centrale (5°S–5°N, 170°–120°O)" },
-  { p: 'PDO', s: 'PDO', a: [{ t: 'box', lo0: 150, lo1: 220, la0: 25, la1: 55 }], at: [-175, 38], where: "Pacifico settentrionale" },
-  { p: 'MJO', s: 'MJO', a: [{ t: 'box', lo0: 60, lo1: 180, la0: -15, la1: 15, o: 1 }], at: [120, -11], where: "fascia tropicale tra Oceano Indiano e Pacifico occidentale" },
-  { p: 'Neve', s: 'Neve Eurasia', a: [{ t: 'box', lo0: 15, lo1: 140, la0: 45, la1: 72, o: 1 }], at: [95, 55], where: "estensione della neve in Eurasia" },
-  { p: 'Atlantico e Mediterraneo', s: 'Mari', a: [{ t: 'box', lo0: -6, lo1: 36, la0: 30, la1: 46 }], at: [18, 35], where: "temperatura del mare nel Mediterraneo e nell'Atlantico vicino" }];
-function idxList() { const L = (D && D.indices) || []; return IDXG.map(g => { const o = L.find(x => x.n.startsWith(g.p)); return o && o.today != null ? { ...g, o, v: o.today / (o.lim || 3) * 3 } : null; }).filter(Boolean); }
+  { p: 'Circolazione', s: 'Brewer-Dobson', a: [], at: null, strato: 1, where: "flusso di calore a 100 hPa tra 45° e 75° nord, su tutto l'emisfero" },
+  { p: 'El Niño', s: 'Niño 3.4', f: 's', a: [{ t: 'box', lo0: -170, lo1: -120, la0: -5, la1: 5 }], fa: [{ t: 'box', lo0: 120, lo1: 285, la0: -25, la1: 25 }], at: [-145, 0], where: "Pacifico equatoriale centrale (riquadro 5°S–5°N, 170°–120°O); il colore del mare intorno è l'anomalia di temperatura di adesso" },
+  { p: 'PDO', s: 'PDO', f: 's', a: [{ t: 'box', lo0: 120, lo1: 250, la0: 20, la1: 62 }], at: [-175, 40], where: "Pacifico settentrionale (anomalia del mare: fase positiva con mare freddo al centro e caldo lungo la costa americana)" },
+  { calc: 'amo', p: 'AMO', s: 'AMO', f: 's', a: [{ t: 'box', lo0: -80, lo1: 0, la0: 0, la1: 65 }], at: [-45, 22], where: "Atlantico settentrionale, 0°–65°N (valore: media dell'anomalia del mare di adesso nel riquadro, senza togliere la tendenza al riscaldamento)" },
+  { p: 'Atlantico e Mediterraneo', s: 'Mari', f: 's', a: [{ t: 'box', lo0: -6, lo1: 36, la0: 30, la1: 46 }], at: [18, 34], where: "temperatura del mare nel Mediterraneo e nell'Atlantico vicino" },
+  { p: 'MJO', s: 'MJO', a: [{ t: 'box', lo0: 60, lo1: 180, la0: -15, la1: 15, o: 1 }], at: [120, -13], where: "un'onda di temporali che viaggia lungo l'equatore da ovest a est in 30–60 giorni, di solito tra Oceano Indiano e Pacifico (riquadro). Le macchie bianche e viola sono le nubi temporalesche di adesso: dove si ammassano c'è la fase attiva" },
+  { calc: 'itcz', p: 'ITCZ', s: 'ITCZ', a: [], at: null, where: "la fascia dei temporali equatoriali dove si incontrano gli alisei dei due emisferi (linea gialla), ricavata dalle nubi alte di adesso" },
+  { p: 'Neve', s: 'Neve Eurasia', a: [{ t: 'box', lo0: 15, lo1: 140, la0: 45, la1: 72, o: 1 }], at: [95, 55], where: "estensione della neve in Eurasia" }];
+const DLUT = Array.from({ length: 121 }, (_, i) => hexOrRgb(divColor((i - 60) / 20, 3)));
+const dCol = v => DLUT[Math.max(0, Math.min(120, Math.round(v * 20 + 60)))];
+function idxCalc(k) {
+  if (k === 'amo') { const S = GL.ixS; if (!S) return null; let t = 0, w = 0; for (let la = 1; la <= 64; la += 2) for (let lo = -79; lo < 0; lo += 2) { const v = gSample(S, lo, la); if (v == null) continue; const c = Math.cos(la * Math.PI / 180); t += v * c; w += c; } return w ? { n: 'AMO – Oscillazione Atlantica Multidecennale (stima di adesso)', today: t / w, lim: 1, u: '°C', pos: 'Atlantico caldo: estati più calde e secche in Europa, uragani più attivi', neg: 'Atlantico freddo', w: 'calcolata dall\'anomalia giornaliera del mare (NOAA OISST)' } : null; }
+  if (k === 'itcz') { if (!GL.itcz) return null; const A = GL.itcz.filter(([lo]) => lo > -45 && lo < -10), m = A.reduce((t, q) => t + q[1], 0) / Math.max(1, A.length); return { n: 'ITCZ – Zona di convergenza intertropicale', today: m, lim: 99, u: 'lat', pos: '', neg: '', w: 'posizione media sull\'Atlantico; d\'inverno sta più a sud (0–5°N), d\'estate sale fino a 10–15°N e porta il caldo africano più vicino all\'Europa' }; }
+}
+function idxList() { const L = (D && D.indices) || []; return IDXG.map(g => { const o = g.calc ? idxCalc(g.calc) : L.find(x => x.n.startsWith(g.p)); return o && o.today != null ? { ...g, o, v: g.calc === 'itcz' ? 0 : o.today / (o.lim || 3) * 3 } : null; }).filter(Boolean); }
+async function idxLoad() {
+  if (GL.ixReq) return; GL.ixReq = 1; const meta = await fetch(LIVE_URL + 'idx.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json()).catch(() => null); if (!meta) { GL.ixReq = 0; return; }
+  const one = async (nm, dec) => { try { return (await rtGrid(nm, dec, 60)).f; } catch (e) { return null; } };
+  [GL.ixP, GL.ixO, GL.ixS] = await Promise.all([meta.slpa ? one('slpa', v => (v - 1) / 3 - 42) : null, meta.olr ? one('olr', v => v + 79) : null, meta.ssta ? one('ssta', v => (v - 1) / 25 - 5) : null]);
+  GL.ixMeta = meta; GL.itcz = null;
+  if (GL.ixO) { const P = []; for (let lo = -180; lo < 180; lo += 2) { let best = 1e9, bl = null; for (let la = -15; la <= 22; la += 1) { let t = 0, n = 0; for (let dl = -6; dl <= 6; dl += 3) for (let dy = -2; dy <= 2; dy++) { const v = gSample(GL.ixO, lo + dl, la + dy); if (v != null) { t += v; n++; } } if (n && t / n < best) { best = t / n; bl = la; } } P.push([lo, bl]); }
+    GL.itcz = P.map((q, i) => { const w = [-3, -2, -1, 0, 1, 2, 3].map(d => P[(i + d + P.length) % P.length][1]).filter(v => v != null); return [q[0], w.reduce((a, b) => a + b, 0) / w.length]; }); }
+  GL.tex = null; const n = $('#ixNote'); if (n) n.textContent = `Pressione e nubi: NOAA GFS (${new Date(meta.time).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}) rispetto alla media 1991–2020 · mare: NOAA OISST${meta.ssta ? ' del ' + new Date(meta.ssta).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) : ''}`;
+  const lst = $('.glidx'); if (lst) lst.innerHTML = idxList().map(g => `<button class="chip ${g.p === GL.idxSel ? 'on' : ''}" data-glidx="${g.p}">${g.s}</button>`).join('');
+}
 function inReg(a, lo, la) {
   if (a.t === 'c') { const dl = ((lo - a.lo + 540) % 360) - 180, x = dl * Math.cos(la * Math.PI / 180), y = la - a.la; return x * x + y * y <= a.r * a.r; }
   if (a.t === 'box') { if (la < a.la0 || la > a.la1) return false; const l = ((lo - a.lo0) % 360 + 360) % 360; return l <= a.lo1 - a.lo0; }
@@ -2299,7 +2317,7 @@ async function rtLoad() {
   const n = $('#rtNote'); if (n && GL.rtTime) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(GL.rtTime + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, modelli Open-Meteo)`;
 }
 function gTexture(LAND) {
-  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.rtF, GL.layers.m && !!GL.sstF, GL.layers.s && !!GL.snF, GL.mode].join();
+  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.rtF, GL.layers.m && !!GL.sstF, GL.layers.s && !!GL.snF, GL.mode, !!GL.ixP, !!GL.ixS, !!GL.ixO].join();
   if (GL.tex && GL.tex.key === key) return GL.tex;
   const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
@@ -2309,10 +2327,13 @@ function gTexture(LAND) {
   if (GL.layers.t && MVD && MVD.pts && !GL.anom) GL.anom = gField(MVD.pts.map(([lo, la], k) => [lo, la, MVD.t[k][0]]), -30, 45, 30, 72, 0.5, 2.2, 5, false);
   let zt = 0; if (GL.d && GL.zr == null) { const zs = GL.d.z10.filter(v => v > 0); GL.zr = [Math.min(...zs), Math.max(...zs)]; } if (GL.zr) zt = GL.zr[0] + 0.4 * (GL.zr[1] - GL.zr[0]);
   const zrow = new Float32Array(W);
-  if (GL.mode === 'idx') { const IL = idxList().map(g => ({ g, col: hexOrRgb(divColor(g.v, 3)), colN: hexOrRgb(divColor(-g.v, 3)) }));
-    for (let j = 0; j < H; j++) { const la = 90 - (j + 0.5) / H * 180; for (let i = 0; i < W; i++) { const k = j * W + i, lo = -180 + (i + 0.5) / W * 360, land = m[k * 4] > 127, dpt = 0.5 + 0.5 * Math.cos(la * Math.PI / 180);
+  if (GL.mode === 'idx') { const IL = idxList().filter(g => g.f), PF = GL.ixP, SF = GL.ixS, OF = GL.ixO;
+    for (let j = 0; j < H; j++) { const la = 90 - (j + 0.5) / H * 180, trop = Math.abs(la) < 32; for (let i = 0; i < W; i++) { const k = j * W + i, lo = -180 + (i + 0.5) / W * 360, land = m[k * 4] > 127, dpt = 0.5 + 0.5 * Math.cos(la * Math.PI / 180);
       let r = land ? 150 : 24 + 10 * dpt, g = land ? 150 : 52 + 30 * dpt, b = land ? 146 : 92 + 40 * dpt;
-      for (const { g: G, col, colN } of IL) for (const a of G.a) { if (a.o || a.t === 'band' || a.t === 'ring' || !inReg(a, lo, la)) continue; const cc = a.sg < 0 ? colN : col, al = a.t === 'cap' ? 0.35 : 0.72; r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; }
+      reg: for (const G of IL) for (const a of (G.fa || G.a)) { if (a.o || !inReg(a, lo, la)) continue;
+        if (G.f === 's') { if (land) break reg; const v = SF ? gSample(SF, lo, la) : null; if (v == null) break reg; const cc = dCol(v), al = 0.88; r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; break reg; }
+        const v = PF ? gSample(PF, lo, la) : null, cc = v == null ? dCol(a.sg < 0 ? -G.v : G.v) : dCol(v / 4), al = a.t === 'cap' ? 0.55 : 0.75; r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; break reg; }
+      if (trop && OF) { const ol = gSample(OF, lo, la); if (ol != null && ol < 235) { const al = Math.min(0.9, (235 - ol) / 70), deep = ol < 185, cr = deep ? 205 : 246, cg = deep ? 175 : 248, cb = 255; r += (cr - r) * al; g += (cg - g) * al; b += (cb - b) * al; } }
       T[k * 3] = r; T[k * 3 + 1] = g; T[k * 3 + 2] = b; } }
     GL.tex = { key, T, W, H }; GL.geo = null; return GL.tex; }
   for (let j = 0; j < H; j++) { const la = 90 - (j + 0.5) / H * 180, vz = GL.layers.v && GL.d && la > 45;
@@ -2384,31 +2405,35 @@ function drawGlobe(t) {
 function idxOverlay(x, R, cx, cy, line) {
   const L = idxList(); GL.lbls = [];
   L.forEach(G => { const col = divColor(G.v, 3);
-    x.setLineDash(G.strato ? [5, 4] : []); x.lineWidth = G.strato ? 2.2 : 1.6; x.strokeStyle = G.strato ? `rgba(${hexOrRgb(col).join(',')},.95)` : 'rgba(255,255,255,.75)';
+    x.setLineDash(G.strato ? [4, 4] : []); x.lineWidth = G.strato ? 1.1 : 0.8; x.strokeStyle = G.strato ? `rgba(${hexOrRgb(col).join(',')},.9)` : 'rgba(255,255,255,.6)';
     G.a.forEach(a => {
       if (a.t === 'c') line([...Array(49).keys()].map(i => { const t = i / 48 * 2 * Math.PI; return [a.lo + a.r * Math.cos(t) / Math.cos(a.la * Math.PI / 180), a.la + a.r * Math.sin(t)]; }));
-      else if (a.t === 'box') { const n = 40, e = []; for (let i = 0; i <= n; i++) e.push([a.lo0 + (a.lo1 - a.lo0) * i / n, a.la0]); for (let i = 0; i <= n; i++) e.push([a.lo1 - (a.lo1 - a.lo0) * i / n, a.la1]); e.push([a.lo0, a.la0]); if (a.o) x.strokeStyle = 'rgba(255,255,255,.6)'; line(e); }
+      else if (a.t === 'box') { const n = 40, e = []; for (let i = 0; i <= n; i++) e.push([a.lo0 + (a.lo1 - a.lo0) * i / n, a.la0]); for (let i = 0; i <= n; i++) e.push([a.lo1 - (a.lo1 - a.lo0) * i / n, a.la1]); e.push([a.lo0, a.la0]); if (a.o) x.strokeStyle = 'rgba(255,255,255,.45)'; line(e); }
       else if (a.t === 'ring' || a.t === 'cap') line([...Array(181).keys()].map(i => [-180 + i * 2, a.la]));
       else if (a.t === 'band') { line([...Array(181).keys()].map(i => [-180 + i * 2, a.la0])); line([...Array(181).keys()].map(i => [-180 + i * 2, a.la1])); } });
+    if (G.qbo) { const sp = G.o.today, dir = Math.sign(sp) || 1, len = 4 + 8 * Math.min(1, Math.abs(sp) / 25); x.setLineDash([]); x.lineWidth = 1.6; x.strokeStyle = x.fillStyle = 'rgba(255,236,170,.95)';
+      for (let lo0 = -180; lo0 < 180; lo0 += 30) for (const la of [-3, 3]) { const l1 = lo0 + (la > 0 ? 15 : 0), p1 = gProj(l1 - dir * len / 2, la, R, cx, cy), p2 = gProj(l1 + dir * len / 2, la, R, cx, cy); if (!p1 || !p2) continue;
+        x.beginPath(); x.moveTo(p1[0], p1[1]); x.lineTo(p2[0], p2[1]); x.stroke(); const an = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]); x.beginPath(); x.moveTo(p2[0], p2[1]); x.lineTo(p2[0] - 6 * Math.cos(an - 0.45), p2[1] - 6 * Math.sin(an - 0.45)); x.lineTo(p2[0] - 6 * Math.cos(an + 0.45), p2[1] - 6 * Math.sin(an + 0.45)); x.closePath(); x.fill(); } }
     if (G.link) { x.setLineDash([3, 4]); x.strokeStyle = 'rgba(255,255,255,.55)'; const [p, q] = G.a; line([...Array(21).keys()].map(i => [p.lo + (q.lo - p.lo) * i / 20, p.la + (q.la - p.la) * i / 20])); }
     x.setLineDash([]); });
+  if (GL.itcz) { x.setLineDash([6, 4]); x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,214,64,.95)'; line(GL.itcz.concat([[180, GL.itcz[0][1]]])); x.setLineDash([]); }
   x.font = '700 11px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
   const boxes = [], free = (bx, by, w) => !boxes.some(q => Math.abs(q[0] - bx) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - by) < 22);
-  L.slice().sort((a, b) => (b.p === GL.idxSel) - (a.p === GL.idxSel)).forEach(G => { if (!G.at) return; let P = gProj(G.at[0], G.at[1], R, cx, cy); if (!P) return; const u = G.o.u === 'dev. std' ? '' : G.o.u === '°C' ? '°' : G.o.u === 'm/s' ? ' m/s' : '', txt = `${G.s} ${fmt(G.o.today, 1)}${u}`;
-    const w = x.measureText(txt).width + 12, c = hexOrRgb(divColor(G.v, 3)), sel = GL.idxSel === G.p;
+  L.slice().sort((a, b) => (b.p === GL.idxSel) - (a.p === GL.idxSel)).forEach(G => { const at = G.calc === 'itcz' && GL.itcz ? [-30, GL.itcz[75][1]] : G.at; if (!at) return; let P = gProj(at[0], at[1], R, cx, cy); if (!P) return; const u = G.o.u === 'dev. std' ? '' : G.o.u === '°C' ? '°' : G.o.u === 'm/s' ? ' m/s' : '', txt = G.calc === 'itcz' ? `ITCZ ${Math.abs(Math.round(G.o.today))}°${G.o.today >= 0 ? 'N' : 'S'}` : `${G.calc ? '≈ ' : ''}${G.s} ${fmt(G.o.today, 1)}${u}`;
+    const w = x.measureText(txt).width + 12, c = G.calc === 'itcz' ? [255, 214, 64] : hexOrRgb(divColor(G.v, 3)), sel = GL.idxSel === G.p;
     const dy = [0, 22, -22, 44, -44].find(d => free(P[0], P[1] + d, w)); if (dy == null) return; P = [P[0], P[1] + dy]; boxes.push([P[0], P[1], w]);
     x.fillStyle = `rgba(${c.join(',')},.95)`; x.strokeStyle = sel ? '#fff' : 'rgba(10,20,35,.6)'; x.lineWidth = sel ? 2.5 : 1; x.beginPath(); x.roundRect ? x.roundRect(P[0] - w / 2, P[1] - 10, w, 20, 10) : x.rect(P[0] - w / 2, P[1] - 10, w, 20); x.fill(); x.stroke();
     x.fillStyle = Math.abs(G.v) > 2.2 ? '#fff' : '#111'; x.fillText(txt, P[0], P[1] + 0.5); GL.lbls.push({ p: G.p, x: P[0], y: P[1], w }); });
 }
 function idxInfo(pk) { const G = idxList().find(g => g.p === pk), el = $('#glIdxInfo'); if (!G || !el) return; GL.idxSel = pk;
-  const o = G.o, ph = o.today >= 0 ? o.pos : o.neg, u = o.u === 'dev. std' ? '' : ' ' + o.u;
-  el.innerHTML = `<p style="margin:8px 0 2px"><b>${o.n}</b></p><p class="note" style="color:#c8d6e6;margin:0">Dove si misura: ${G.where}${G.strato ? ' (stratosfera, linea tratteggiata)' : ''}.</p><p style="margin:6px 0 0">Oggi <b>${fmt(o.today, 1)}${u}</b> → ${ph}.</p>${o.w ? `<p class="note" style="color:#c8d6e6;margin:2px 0 0">${o.w}</p>` : ''}`;
+  const o = G.o, ph = o.today >= 0 ? o.pos : o.neg, u = o.u === 'dev. std' ? '' : ' ' + o.u, shade = G.f === 'p' ? ' Il colore nella zona è l\'anomalia di pressione di adesso (rosso alta, blu bassa).' : G.f === 's' ? ' Il colore del mare è l\'anomalia di temperatura di adesso.' : '';
+  el.innerHTML = `<p style="margin:8px 0 2px"><b>${o.n}</b></p><p class="note" style="color:#c8d6e6;margin:0">Dove si misura: ${G.where}${G.strato ? ' (stratosfera, linea tratteggiata)' : ''}.${shade}</p>${G.calc === 'itcz' ? `<p style="margin:6px 0 0">Adesso sull'Atlantico è intorno a <b>${Math.abs(Math.round(o.today))}° ${o.today >= 0 ? 'nord' : 'sud'}</b>.</p>` : `<p style="margin:6px 0 0">Oggi <b>${fmt(o.today, 1)}${u}</b> → ${ph}.</p>`}${o.w ? `<p class="note" style="color:#c8d6e6;margin:2px 0 0">${o.w}</p>` : ''}`;
   document.querySelectorAll('[data-glidx]').forEach(b => b.classList.toggle('on', b.dataset.glidx === pk)); }
 function glMode(m, scroll) { if (GL.mode === m) return; GL.mode = m; GL.tex = null; const t = $('#glTitle'); if (t) t.textContent = m === 'idx' ? 'Gli indici sul globo' : "L'atmosfera adesso";
   document.querySelectorAll('[data-glmode]').forEach(b => b.classList.toggle('on', b.dataset.glmode === m));
   document.querySelectorAll('.gldots i').forEach((d, i) => d.classList.toggle('on', (i === 1) === (m === 'idx')));
   if (scroll) { const pg = $('#glPager'); if (pg) pg.scrollTo({ left: m === 'idx' ? pg.clientWidth : 0, behavior: 'smooth' }); }
-  if (m === 'idx' && !GL.idxSel) { const L = idxList(); if (L[0]) idxInfo(L[0].p); } }
+  if (m === 'idx') { idxLoad(); if (!GL.idxSel) { const L = idxList(); if (L[0]) idxInfo(L[0].p); } } }
 async function setupGlobe() {
   const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return; if (GL.layers.r) rtLoad(); if (GL.layers.m) sstLoad(); if (GL.layers.s) snowLoad();
   GL.mode = 'now'; const pg = $('#glPager'); if (pg) pg.addEventListener('scroll', () => { clearTimeout(pg._t); pg._t = setTimeout(() => glMode(pg.scrollLeft > pg.clientWidth / 2 ? 'idx' : 'now'), 80); }, { passive: true });
@@ -2445,7 +2470,10 @@ function globeCard() {
     <label class="glw"><input type="checkbox" data-glw ${GL.layers.w ? 'checked' : ''}> <div>🌍 Anomalie di temperatura anche sugli altri continenti <span>(prossimi 7 giorni)</span></div></label>
     <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>
     <div class="glpage"><p class="note" style="color:#c8d6e6;margin:8px 0 6px">Gli indici che guidano le nostre proiezioni, disegnati dove vengono misurati. Rosso: valore positivo · blu: negativo · più intenso il colore, più forte l'indice. Tratteggio: stratosfera. Tocca un'etichetta o un nome.</p>
-    <div class="glidx">${IL.map(g => `<button class="chip" data-glidx="${g.p}">${g.s}</button>`).join('')}</div><div id="glIdxInfo"></div></div></div>
+    <div class="glidx">${IL.map(g => `<button class="chip" data-glidx="${g.p}">${g.s}</button>`).join('')}</div><div id="glIdxInfo"></div>
+    <div class="ixleg">${[['Pressione (anomalia)', '−12 hPa', '+12 hPa'], ['Mare (anomalia)', '−3 °C', '+3 °C']].map(([t, a, b]) => `<div><small>${t}</small><div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${[-3, -2, -1, -0.3, 0, 0.3, 1, 2, 3].map((v, i) => `${divColor(v, 3)} ${i / 8 * 100}%`).join(',')})"></div><div class="gscale" style="color:#c8d6e6"><span>${a}</span><span>${b}</span></div></div>`).join('')}
+    <div><small>Temporali tropicali</small><div style="height:8px;border-radius:4px;background:linear-gradient(90deg,#1d3c64,#f6f8ff 55%,#cdb0ff)"></div><div class="gscale" style="color:#c8d6e6"><span>nubi basse</span><span>cumulonembi</span></div></div><div><small>ITCZ</small><div style="height:0;border-top:2px dashed #ffd640;margin:8px 0 6px"></div><div class="gscale" style="color:#c8d6e6"><span>convergenza equatoriale</span></div></div></div>
+    <p class="note" id="ixNote" style="color:#c8d6e6;margin:4px 0 0"></p></div></div>
     <div class="gldots"><i class="on"></i><i></i></div></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
