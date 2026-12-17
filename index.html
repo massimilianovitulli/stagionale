@@ -2232,8 +2232,9 @@ function aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch) {
     x.beginPath(); x.ellipse(h.X, h.Y, r * 1.5, r, 0, 0, 7); x.fill(); x.stroke(); x.font = '700 9.5px system-ui'; x.fillStyle = '#1b1b4a'; x.fillText(`▼ ${lv}`, h.X + r * 1.5 + 3, h.Y + 3); });
   PM.hits = hits; }
 // ---- land outside Italy (Natural Earth 1:50m) in a light grey, so the Balkans, Switzerland and France are not drawn as sea
-let L50 = null; const land50 = () => L50 || (L50 = fetch('data/geo/land50.json').then(r => r.ok ? r.json() : null).catch(() => null));
-async function foreignLand(x, P, bx) { const L = await land50(); if (!L) return; x.save(); x.fillStyle = '#f1f1ee'; x.strokeStyle = 'rgba(120,125,135,.55)'; x.lineWidth = 0.8;
+let L50 = null, L10 = null; const land50 = () => L50 || (L50 = fetch('data/geo/land50.json').then(r => r.ok ? r.json() : null).catch(() => null));
+const land10 = () => L10 || (L10 = fetch('data/geo/land10_med.json').then(r => r.ok ? r.json() : null).catch(() => null));   /* Natural Earth 1:10m, Mediterranean, Iberia and Canaries */
+async function foreignLand(x, P, bx) { const in10 = bx[0] >= -19 && bx[1] <= 21.5 && bx[2] >= 27 && bx[3] <= 48.5, L = (in10 ? await land10() : null) || await land50(); if (!L) return; x.save(); x.fillStyle = '#f1f1ee'; x.strokeStyle = 'rgba(120,125,135,.55)'; x.lineWidth = 0.8;
   L.forEach(rg => { let hit = false; for (let k = 0; k < rg.length; k += 4) { const [lo, la] = rg[k]; if (lo > bx[0] - 1.5 && lo < bx[1] + 1.5 && la > bx[2] - 1.5 && la < bx[3] + 1.5) { hit = true; break; } } if (!hit) return;
     x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill(); x.stroke(); }); x.restore(); }
 function windArrows(x, M, i, P, cw) {   // 10 m wind, coloured by speed, on a thinned grid
