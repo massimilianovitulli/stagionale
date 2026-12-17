@@ -1,5 +1,8 @@
 name: Cerca casi storici (una tantum)
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch:
+    inputs:
+      script: { description: "script in tools/", default: "find_cases.py" }
 jobs:
   find:
     runs-on: ubuntu-latest
@@ -9,4 +12,4 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install numpy
-      - run: python -u tools/find_cases.py
+      - run: python -u tools/${{ inputs.script }}
