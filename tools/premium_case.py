@@ -18,10 +18,19 @@ TP = {'start_date': start.isoformat(), 'end_date': end.isoformat(), 'timezone': 
 V = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,cloud_cover'
 xs, ys, pts = PR.grid(PR.BOX['adr'])
 print('[case]', mp, start, days, 'giorni ·', model, '·', len(pts), 'punti', flush=True)
-try: res = F.om_points(ARCH, pts, {'models': model, 'hourly': V, **TP}, weight=1.0)
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+def fetch_par(pts, q, bs=40, par=4):   # the archive answers slowly (minutes per big request): small batches in parallel
+    chunks = [pts[i:i + bs] for i in range(0, len(pts), bs)]
+    def one(b):
+        u = ARCH + '?' + urllib.parse.urlencode(dict(q, latitude=','.join(f'{y:.3f}' for x, y in b), longitude=','.join(f'{x:.3f}' for x, y in b)))
+        d = json.loads(F.get(u, tries=5, timeout=600)); return d if isinstance(d, list) else [d]
+    with ThreadPoolExecutor(par) as ex: parts = list(ex.map(one, chunks))
+    return [r for p in parts for r in p]
+try: res = fetch_par(pts, {'models': model, 'hourly': V, **TP})
 except Exception as e:
     print('[case]', model, 'non disponibile:', str(e)[:150], '→ ERA5'); model = 'era5'; PR.STEP = 0.25; xs, ys, pts = PR.grid(PR.BOX['adr'])
-    res = F.om_points(ARCH, pts, {'models': model, 'hourly': V, **TP}, weight=1.0)
+    res = fetch_par(pts, {'models': model, 'hourly': V, **TP})
 def a(r, k): x = [np.nan if v is None else v for v in (r['hourly'].get(k) or [])][:n]; return np.array(x + [np.nan] * (n - len(x)), float)
 def g3(k, how='mean'):
     out = []
