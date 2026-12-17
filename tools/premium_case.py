@@ -1,5 +1,5 @@
 """Rebuild a premium map for a chosen past date from reanalysis, to see how a real event looked.
-Usage: python tools/premium_case.py ase 2018-01-06 [days=3] [label]
+Usage: python tools/premium_case.py ase 2017-01-05 [days=3] [label]
 Source: Open-Meteo historical weather API — CERRA (5 km, Europe, 1985–6/2021) or ECMWF IFS (9 km, 2017–) or ERA5 (25 km).
 Result appended to data/premium_cases.json: {map: [{id, start, label, src, times, sst_adriatico, map}]}.
 Reanalyses have no 850 hPa fields here: the cold air aloft is estimated from the 2 m temperature and the freezing level
@@ -12,7 +12,7 @@ mp, start = sys.argv[1], dt.date.fromisoformat(sys.argv[2]); days = int(sys.argv
 label = sys.argv[4] if len(sys.argv) > 4 else ''
 if mp not in ('ase', 'garbino'): raise SystemExit('per ora: ase, garbino')
 model = 'cerra' if start < dt.date(2021, 6, 1) else 'ecmwf_ifs'
-PR.STEP = 0.1 if model == 'cerra' else 0.15
+PR.STEP = 0.15
 end = start + dt.timedelta(days=days - 1); n = 24 * days
 TP = {'start_date': start.isoformat(), 'end_date': end.isoformat(), 'timezone': 'Europe/Rome'}
 V = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,cloud_cover'
