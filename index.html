@@ -2200,6 +2200,33 @@ function premPage() {
     <p class="note" style="font-size:10.5px">${PM.d ? PM.d.credits : ''} · griglia di ${PM.d && PM.d.step ? String(PM.d.step).replace('.', ',') : '0,3'}° (circa ${PM.d && PM.d.step ? Math.round(PM.d.step * 100) : 30} km).</p></div>`;
 }
 const pmLab = t => { const d = new Date(t), h = +t.slice(11, 13); return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + ` · ore ${String(h).padStart(2, '0')}–${String((h + 3) % 24).padStart(2, '0')}`; };
+// ---- ASE bands ("trenini"): paths of the 850 hPa wind from the Balkan gaps across the sea, loaded with ASE intensity, until they reach Italy
+const ASE_SRC = [['Bora di Senj', 14.7, 44.82], ['Velebit', 15.15, 44.2], ['Spalato', 16.2, 43.4], ['Narenta', 17.25, 42.95], ['Dubrovnik', 18.05, 42.5], ['Montenegro', 18.6, 41.95]];
+function aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch) {
+  const B = M.box, at = (A, lo, la) => { const fc = (lo - B.x0) / B.step, fr = (B.y1 - la) / B.step, c0 = Math.floor(fc), r0 = Math.floor(fr), tx = fc - c0, ty = fr - r0;
+    if (c0 < 0 || r0 < 0 || c0 >= B.nx - 1 || r0 >= B.ny - 1) return null; const g = (r, c) => A[r * B.nx + c] || 0;
+    return (g(r0, c0) * (1 - tx) + g(r0, c0 + 1) * tx) * (1 - ty) + (g(r0 + 1, c0) * (1 - tx) + g(r0 + 1, c0 + 1) * tx) * ty; };
+  // Italian land raster in canvas pixels (from the comuni): a band "lands" when it enters it
+  const lc = document.createElement('canvas'); lc.width = Math.ceil(cw); lc.height = Math.ceil(ch); const lx = lc.getContext('2d', { willReadFrequently: true });
+  if (geo) { lx.setTransform(sx, 0, 0, sy, -px0 * sx, -py0 * sy); lx.fillStyle = '#000'; geo.forEach(f => lx.fill(f.path)); }
+  const LD = lx.getImageData(0, 0, lc.width, lc.height).data, isLand = (X, Y) => { const a = Math.round(X), b = Math.round(Y); return a >= 0 && b >= 0 && a < lc.width && b < lc.height && LD[(b * lc.width + a) * 4 + 3] > 100; };
+  // convergence of the 10 m wind (where bands stop): small teal dots
+  if (M.cvg) { x.fillStyle = 'rgba(0,120,140,.75)'; M.cvg[i].forEach((v, k) => { if (v < 6 || !(M.asei && M.asei[i][k] >= 12)) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); x.beginPath(); x.arc(X, Y, 1.2 + Math.min(2, v / 10), 0, 7); x.fill(); }); }
+  const U = M.u85[i], V = M.v85[i], A = M.asei[i], hits = [];
+  ASE_SRC.forEach(([nm, lo0, la0]) => { let lo = lo0, la = la0, mass = 0, pts = [[lo, la, 0]];
+    for (let s = 0; s < 160; s++) { const u = at(U, lo, la), v = at(V, lo, la); if (u == null || Math.hypot(u, v) < 2) break; const sp = Math.hypot(u, v), km = 6;
+      lo += u / sp * km / (111 * Math.cos(la * Math.PI / 180)); la += v / sp * km / 111; const a = at(A, lo, la) || 0; mass += a / 100 * km; pts.push([lo, la, a]);
+      const [X, Y] = P(lo, la); if (lo < 18.2 && isLand(X, Y)) { hits.push({ nm, lo, la, mass, X, Y }); break; } }
+    if (mass < 8 || pts.length < 4) return;
+    x.lineCap = 'round'; for (let k = 1; k < pts.length; k++) { const [a0, b0] = P(pts[k - 1][0], pts[k - 1][1]), [a1, b1] = P(pts[k][0], pts[k][1]), a = pts[k][2];
+      x.strokeStyle = a < 12 ? 'rgba(255,255,255,.55)' : a < 35 ? 'rgba(120,200,235,.95)' : a < 55 ? 'rgba(70,120,230,.95)' : a < 75 ? 'rgba(120,60,210,.95)' : 'rgba(200,40,170,.95)'; x.lineWidth = 1.5 + Math.min(4, mass / 40) * k / pts.length; x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.stroke(); }
+    const [e0, f0] = P(pts[pts.length - 2][0], pts[pts.length - 2][1]), [e1, f1] = P(pts[pts.length - 1][0], pts[pts.length - 1][1]), an = Math.atan2(f1 - f0, e1 - e0);
+    x.fillStyle = 'rgba(40,40,90,.85)'; x.beginPath(); x.moveTo(e1 + 6 * Math.cos(an), f1 + 6 * Math.sin(an)); x.lineTo(e1 - 4 * Math.cos(an - 1.2), f1 - 4 * Math.sin(an - 1.2)); x.lineTo(e1 - 4 * Math.cos(an + 1.2), f1 - 4 * Math.sin(an + 1.2)); x.fill(); });
+  // landing zones: ellipse sized by the load collected over the sea
+  hits.filter(h => h.mass >= 8).forEach(h => { const r = 5 + Math.min(14, h.mass / 10), lv = h.mass < 40 ? 'debole' : h.mass < 90 ? 'moderato' : h.mass < 150 ? 'forte' : 'molto forte';
+    x.fillStyle = h.mass < 40 ? 'rgba(120,200,235,.35)' : h.mass < 90 ? 'rgba(70,120,230,.38)' : h.mass < 150 ? 'rgba(120,60,210,.42)' : 'rgba(200,40,170,.45)'; x.strokeStyle = 'rgba(30,30,80,.8)'; x.lineWidth = 1.2;
+    x.beginPath(); x.ellipse(h.X, h.Y, r * 1.5, r, 0, 0, 7); x.fill(); x.stroke(); x.font = '700 9.5px system-ui'; x.fillStyle = '#1b1b4a'; x.fillText(`▼ ${lv}`, h.X + r * 1.5 + 3, h.Y + 3); });
+  PM.hits = hits; }
 async function drawPrem() {
   const cv = $('#pmCv'), src = premSrc(); if (!cv || !src) return; const st = PM.st, M = src.map, i = st.i, geo = await riskGeo(); if (!cv.isConnected) return;
   let bx; if (M.box) { const B = M.box; bx = [B.x0 - B.step / 2, B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step, B.y1 + B.step / 2]; } else bx = [6.3, 18.9, 36.3, 47.4];
@@ -2238,11 +2265,13 @@ async function drawPrem() {
     leg = `<div class="legend">${['debole', 'moderato', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}<span>🌡 temperature nei punti più caldi</span></div>`;
   } else if (st.m === 'ase') {
     cloudField(M.cloud[i], M.conv[i]); borders();
+    if (M.u85) aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch);
     const B = M.box, zp = []; x.font = '10px system-ui'; M.conv[i].forEach((c, k) => { if (!c) return; const r = Math.floor(k / B.nx), cc = k % B.nx, [X, Y] = P(B.x0 + cc * B.step, B.y1 - r * B.step); if (zp.some(([a, b2]) => Math.abs(a - X) < 13 && Math.abs(b2 - Y) < 13)) return; zp.push([X, Y]); x.fillText('⚡', X - 5, Y + 4); });
     const lvl = (T, k, j) => { const v = T[k] && T[k][j]; if (v != null) return v; const fl = T.fl[j]; if (fl == null) return null; const sl = Math.max(0, Math.round((fl - 300 - 150 * Math.min(1, (T.pr[j] || 0) / 4)) / 50) * 50); return k === 'sl' ? sl : Math.max(0, Math.min(sl - 150, fl - 700 * ((T.pr[j] || 0) >= 1.5)) ); };
     M.towns.forEach(([n, lo, la, T]) => { const [X, Y] = P(lo, la), fl = T.fl[i], wet = (T.pr[i] || 0) > 0.1 || (T.sn[i] || 0) > 0.05; dot(X, Y); if (fl == null) return;
       const sl = lvl(T, 'sl', i), gl = lvl(T, 'gl', i), txt = wet && sl != null ? `❄${sl} ◦${gl} 🧊${fl}` : `🧊${fl}`; lab(X, Y - 13, txt, (T.sn[i] || 0) > 0.1 ? 'rgba(220,235,255,.95)' : null); });
     leg = `<div class="legend">${M.asei ? `<span><span class="sq" style="background:rgba(120,200,235,.8)"></span>ASE debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span>` : ''}<span><span class="sq" style="background:#d9d9de"></span>nubi sottili</span><span><span class="sq" style="background:#6d6d74"></span>nubi spesse / precipitazioni</span><span><span class="sq" style="background:#f08c28"></span>⚡ nuclei temporaleschi</span></div>
+      ${M.u85 ? `<p class="note" style="margin:4px 0 0"><b>Trenini</b>: linee dalle "porte" della costa croata e montenegrina (Senj, Velebit, Spalato, Narenta, Dubrovnik) che seguono il vento a 1.500 m; il colore è l'intensità ASE che incontrano, lo spessore cresce con il carico raccolto sul mare. L'ellisse ▼ è la zona d'arrivo in Italia, grande quanto il carico (debole → molto forte). <b>Puntini verde acqua</b>: convergenza del vento al suolo, dove le bande rallentano e scaricano. Corridoio indicativo: la posizione reale può spostarsi di 20–30 km.</p>` : ''}
       <p class="note" style="margin:4px 0 0">Per le città (metri): <b>❄</b> quota neve minima · <b>◦</b> quota del nevischio (granuli di neve dei rovesci, arriva più in basso della neve) · <b>🧊</b> zero termico. Quote neve e nevischio solo dove precipita.</p>
       ${M.asei ? `<p class="note" style="margin:4px 0 0">Intensità ASE sul mare: 45% differenza tra mare e aria a 1.500 m (da 13 °C), 20% calore ceduto dal mare all'aria, 20% instabilità (raffreddamento con la quota fino a 5.500 m o energia convettiva CAPE), 15% forza del vento da NE-E a 1.500 m; solo con flusso da NE-E.${src.ex ? ' Nella ricostruzione storica mancano i dati in quota: instabilità e vento sono stimati.' : ''}</p>` : ''}`;
   } else if (st.m === 'nwsnow') {

@@ -6,7 +6,7 @@ import fetch as F
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = os.path.join(ROOT, 'data', 'premium.json')
 FC = 'https://api.open-meteo.com/v1/forecast'
 ICON2I = 'italia_meteo_arpae_icon_2i'
-VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape'
+VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
 BOX = {'nw': (6.6, 10.5, 43.6, 46.6), 'adr': (11.0, 18.7, 39.8, 44.9)}
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
@@ -65,7 +65,16 @@ def run(today, start=None, only=None):
         G = {k: np.array([f3(arr(r, k), 'max' if k in ('wind_gusts_10m', 'precipitation', 'snowfall') else 'mean') for r in res]) for k in VA.split(',')}   # pts x 24
         # 3-hour totals for precipitation and snowfall
         G['precipitation'] = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res]); G['snowfall'] = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res])
-        T, Td, D10, Gu, PR, SN, FL, T85, D85, CC, SH, T5, W85, CAPE = (G[k] for k in VA.split(','))
+        T, Td, D10, Gu, PR, SN, FL, T85, D85, CC, SH, T5, W85, CAPE, W10 = (G[k] for k in VA.split(','))
+        def uv3(sk, dk):   # 3-hour mean wind as u, v (m/s, towards east / north) from hourly speed and direction: no averaging of angles
+            U, V = [], []
+            for r in res:
+                w, d = arr(r, sk) / 3.6, np.radians(arr(r, dk))
+                with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d))[:72].reshape(24, 3), 1)); V.append(np.nanmean((-w * np.cos(d))[:72].reshape(24, 3), 1))
+            return np.array(U), np.array(V)
+        U85, V85 = uv3('wind_speed_850hPa', 'wind_direction_850hPa'); U10, V10 = uv3('wind_speed_10m', 'wind_direction_10m')
+        D85 = np.where(np.isfinite(U85), (np.degrees(np.arctan2(-U85, -V85)) + 360) % 360, D85)   # direction the wind comes from
+        D10 = np.where(np.isfinite(U10), (np.degrees(np.arctan2(-U10, -V10)) + 360) % 360, D10)
         RH = rh(T, Td); box = {'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': STEP}
         towns = [[n, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))] for n, x, y in TOWNS[reg]]
         iv = lambda a: [None if not np.isfinite(v) else int(v) for v in a]
@@ -88,7 +97,14 @@ def run(today, start=None, only=None):
             thick = cl(CC / 100) * 0.55 + cl(PR / 4) * 0.45
             LR = T85 - T5; I = ase_index(SST, T85, T, D85, W85, LR, CAPE)
             conv = (ase * (PR >= 1.5) * ((dT >= 16) | (LR >= 27) | (np.nan_to_num(CAPE) >= 150))).astype(int); CONV[:] = conv
-            out['maps']['ase'] = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
+            # 10 m wind convergence (1e-5 1/s): where the flow slows down and piles up near the coast, the bands stop and unload
+            ny_, nx_ = len(ys), len(xs); lat = np.array([y for x, y in pts]).reshape(ny_, nx_)
+            dx = STEP * 111e3 * np.cos(np.radians(lat)); dy = STEP * 111e3
+            u = U10.reshape(ny_, nx_, 24); v = V10.reshape(ny_, nx_, 24)
+            dudx = np.gradient(u, axis=1) / dx[:, :, None]; dvdy = -np.gradient(v, axis=0) / dy        # rows go from north to south
+            cvg = np.clip(np.nan_to_num(-(dudx + dvdy) * 1e5), 0, 99).reshape(-1, 24)
+            q = lambda a: np.round(np.nan_to_num(a)).astype(int).T.tolist()
+            out['maps']['ase'] = dict(box=box, u85=q(U85), v85=q(V85), cvg=np.round(cvg).astype(int).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
                                       dT=np.round(dT, 1).T.tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
         log(reg, len(pts), 'punti')
     # hail risk over Italy (ICON seamless, which provides convective energy)
