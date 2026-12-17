@@ -243,7 +243,9 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 let D = null;
 // ================= language (IT / EN) =================
 let LANG = store.get('lang', null) || 'it';
-let LOC = LANG === 'en' ? 'en-GB' : 'it-IT';
+const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES' }; let LOC = LOCS[LANG] || 'it-IT';
+let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
+const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
  "Caldo afoso": "Muggy heat",
  "Meteo": "Weather",
@@ -1348,30 +1350,58 @@ EN_RX.push(
  [/^Invia comunque su (.+)$/, 'Send anyway for $1'],
  [/^Grazie! Segnalazione inviata vicino a (.+)\.$/, 'Thank you! Report sent near $1.'],
 );
+Object.assign(EN, {"🌍 Adesso":"🌍 Now","🧭 Indici":"🧭 Indices","Gli indici sul globo":"Indices on the globe","Temperatura ora":"Temperature now","Mare ora":"Sea now","Neve al suolo":"Snow on the ground","Anomalie MV":"MV anomalies","🌊 Mari italiani e onde ›":"🌊 Italian seas and waves ›","⛰ Neve sulle Alpi dal satellite ›":"⛰ Alpine snow from satellite ›","Temperatura della superficie del mare":"Sea surface temperature","Gli indici che guidano le nostre proiezioni, disegnati dove vengono misurati. Rosso: valore positivo · blu: negativo · più intenso il colore, più forte l'indice. Tratteggio: stratosfera. Tocca un'etichetta o un nome.":"The indices that drive our outlooks, drawn where they are measured. Red: positive · blue: negative · the stronger the colour, the stronger the index. Dashed: stratosphere. Tap a label or a name.","Pressione (anomalia)":"Pressure (anomaly)","Mare (anomalia)":"Sea (anomaly)","Temporali tropicali":"Tropical thunderstorms","nubi basse":"low cloud","cumulonembi":"cumulonimbus","convergenza equatoriale":"equatorial convergence","poca":"little","40 cm e oltre":"40 cm or more","Costa: onde sotto riva":"Coast: nearshore waves","Vento sul mare (km/h)":"Wind over the sea (km/h)","calma":"calm","Maestrale":"Mistral","Bora":"Bora","Sabbia dal Sahara":"Saharan dust","Calima (Spagna e Canarie)":"Calima (Spain and Canary Islands)","Trombe d'aria e marine":"Tornadoes and waterspouts","Nessun rischio di trombe in queste ore":"No tornado risk in these hours","🌪 / 🌊 rischio probabile o alto":"🌪 / 🌊 likely or high risk","numeri: raffiche (km/h)":"numbers: gusts (km/h)","Polvere desertica al suolo (µg/m³)":"Desert dust near the ground (µg/m³)","Pioggia (mm in 3 ore)":"Rain (mm in 3 hours)","Neve (cm in 3 ore)":"Snow (cm in 3 hours)","Frecce: vento a 10 m, verso dove soffia (km/h)":"Arrows: 10 m wind, direction it blows towards (km/h)","Ciao! 👋 Chiedimi del tempo a":"Hi! 👋 Ask me about the weather in","Scrivi una domanda…":"Write a question…","Per ora so rispondere a queste domande: sceglila tra quelle qui sotto 👇":"For now I can answer these questions: pick one below 👇","Quale giorno?":"Which day?","Non riesco a leggere i dati adesso: riprova tra poco.":"I can't read the data right now: try again shortly.","Giorno per giorno (previsione del tempo, 16 giorni)":"Day by day (weather forecast, 16 days)","Settimana per settimana":"Week by week","Pioggia ora per ora in mm (azzurro chiaro: neve) · sotto, la probabilità quando supera il 20%.":"Rain hour by hour in mm (light blue: snow) · below, the probability when above 20%.","Corrente a getto: vista Europa e Atlantico":"Jet stream: Europe and Atlantic view","ASE debole":"weak ASE","moderata":"moderate","Temperatura del mare non disponibile in questo momento.":"Sea temperature not available right now.","Copertura nevosa in arrivo con il prossimo aggiornamento (entro qualche ora).":"Snow cover coming with the next update (within a few hours).","Neve fresca cumulata nel periodo alla quota della città.":"Accumulated fresh snow in the period at the city's elevation.","Rischio di trombe d'aria e tornado (giallo → rosso): energia convettiva (CAPE), forte cambio del vento tra il suolo e 1.500 m, base delle nubi bassa e rovesci in corso. Trombe marine (azzurro → viola, sul mare): mare molto più caldo dell'aria a 1.500 m (oltre 10 °C), vento debole e rovesci. Sono condizioni favorevoli, non la previsione di un singolo vortice.":"Tornado risk (yellow → red): convective energy (CAPE), strong wind change between the ground and 1,500 m, low cloud base and showers. Waterspouts (light blue → purple, over the sea): sea much warmer than the air at 1,500 m (over 10 °C), light wind and showers. These are favourable conditions, not the forecast of a single vortex.","Polvere desertica vicino al suolo (µg/m³) prevista dal servizio europeo Copernicus CAMS, ogni 3 ore. Oltre 50 µg/m³ il cielo diventa lattiginoso e le piogge possono essere \"sporche\"; oltre 200 la visibilità cala. Per le città: polvere prevista nelle 3 ore.":"Desert dust near the ground (µg/m³) forecast by the European Copernicus CAMS service, every 3 hours. Above 50 µg/m³ the sky turns milky and rain can be \"dirty\"; above 200 visibility drops. For towns: dust expected in the 3 hours.","Calima: polvere del Sahara su Canarie e Penisola Iberica (µg/m³, Copernicus CAMS, ogni 3 ore). Sulle Canarie arriva con i venti da est-sud-est e può far crollare la visibilità; in Spagna colora il cielo e le piogge. Per le città: polvere prevista nelle 3 ore.":"Calima: Saharan dust over the Canary Islands and the Iberian Peninsula (µg/m³, Copernicus CAMS, every 3 hours). On the Canaries it arrives with east-south-easterly winds and can make visibility collapse; in Spain it colours the sky and the rain. For towns: dust expected in the 3 hours."});
 // ---- end EN extension ----
+const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
+  es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
+const TRW = s => { const D_ = TRD(); return D_[s] || D_[s.charAt(0).toUpperCase() + s.slice(1)] ? (D_[s] || D_[s.charAt(0).toUpperCase() + s.slice(1)].toLowerCase()) : s; };
+const RXL = L => { const W = WORDS[L]; return [
+  [/^(\d+) segnalazioni$/, '$1 ' + W.segn], [/^(\d+) segnalazioni in Italia/, '$1 ' + W.segnIt],
+  [/^(Gelo|Neve|Pioggia forte|Vento|Caldo|Sole|Rischi|Weekend|L'inverno|Previsione MV) a (.+)$/, (m, a, b) => W[a] + ' ' + W.a + ' ' + b],
+  [/^Mare a (.+)$/, (m, a) => TRD()['Mare a'] + ' ' + a],
+  [/^(oggi|domani): /, (m, a) => W[a] + ' : '.slice(L === 'fr' ? 0 : 1)],
+  [/(\d+) notti di gelo/, '$1 ' + W.notti],
+  [/(^|· |Pollini oggi: )(ontano|betulla|graminacee|artemisia|olivo|ambrosia)(?= |$)/g, (m, a, b) => a + W[b]],
+  [/^(.+?), massima ([^,]+), minima (.+)$/, (m, a, b, c) => TRW(a) + ', ' + W.high + ' ' + b + ', ' + W.low + ' ' + c],
+  [/^: ([^,]+), (-?\d+°) \/ (-?\d+°)/, (m, a, b, c) => ': ' + TRW(a) + ', ' + b + ' / ' + c],
+  [/Mostra altri \((\d+)\)/, W.altri + ' ($1)'],
+  [/(\d+) cm di neve nuova in 3 giorni/g, '$1 ' + W.neve3],
+  [/^Mare calmo (.+)\.$/, W.mare + ' : $1.'.slice(L === 'fr' ? 0 : 1).replace(/^:/, ':')],
+  [/^(\d+) settimane$/, '$1 ' + W.settimane],
+  [/^Inverno (\S+)$/, W.inverno + ' $1'],
+  [/^(.+): (basso|moderato|elevato|alto)$/, (m, a, b) => TRW(a) + (L === 'fr' ? ' : ' : ': ') + W[b]],
+  [/(^|\s)(basso|moderato|elevato|alto) \((\d+%)\)/, (m, a, b, c) => a + W[b] + ' (' + c + ')'],
+  [/(^|\s)(oggi|domani) (?=[+−\-\d])/g, (m, a, b) => a + W[b] + ' '],
+  [/^Oggi · ([^·]+?)(?= · |$)/, (m, a) => TRD()['Oggi'] + ' · ' + TRW(a)],
+  [/^per ([A-ZÀ-Ý].*)$/, W.per + ' $1'],
+  [/(^|· )(Italia|Europa)(?= ·|$)/g, (m, a, b) => a + TRD()[b]],
+  [/ · rischio (.+)$/, (m, a) => (L === 'fr' ? ' · risque : ' : ' · riesgo: ') + a.split(', ').map(x => TRW(x)).join(', ')],
+  [/(^|\s)da ([\d.,]+) m$/, '$1' + W.da + ' $2 m']]; };
+const XRX = { fr: RXL('fr'), es: RXL('es') };
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const PHR = Object.keys(EN).filter(k => /[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8).sort((a, b) => b.length - a.length);
 const PHR_RE = new RegExp(PHR.map(k => (/^[A-Za-zÀ-ÿ]/.test(k) ? '(?<![A-Za-zÀ-ÿ])' : '') + esc(k) + (/[A-Za-zÀ-ÿ]$/.test(k) ? '(?![A-Za-zÀ-ÿ])' : '')).join('|'), 'g');
 const MONTH_RE = /(?<![A-Za-zÀ-ÿ])(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)(?![A-Za-zÀ-ÿ])/g;
 function trText(t) {
-  if (LANG !== 'en' || !t || !/[a-zàèéìòù]/i.test(t)) return t;
-  let k = t.trim(); if (EN[k]) return t.replace(k, EN[k]);
-  for (const [r, f] of EN_RX) t = t.replace(r, f);
-  k = t.trim(); if (EN[k]) return t.replace(k, EN[k]);
-  return t.replace(PHR_RE, m => EN[m]).replace(MONTH_RE, m => EN[m]).replace(/(\d),(\d)/g, '$1.$2');
+  if (LANG === 'it' || !t || !/[a-zàèéìòù]/i.test(t)) return t;
+  const D_ = TRD(); let k = t.trim(); if (D_[k]) return t.replace(k, D_[k]);
+  for (const [r, f] of (LANG === 'en' ? EN_RX : XRX[LANG] || [])) t = t.replace(r, f);
+  k = t.trim(); if (D_[k]) return t.replace(k, D_[k]);
+  t = t.replace(PHR_RE, m => D_[m] || m).replace(MONTH_RE, m => D_[m] || m);
+  return LANG === 'en' ? t.replace(/(\d),(\d)/g, '$1.$2') : t;
 }
-if (LANG === 'en') { ['fillText', 'strokeText', 'measureText'].forEach(f => { const o = CanvasRenderingContext2D.prototype[f]; CanvasRenderingContext2D.prototype[f] = function (t, ...a) { return o.call(this, typeof t === 'string' ? trText(t) : t, ...a); }; });
+if (LANG !== 'it') { ['fillText', 'strokeText', 'measureText'].forEach(f => { const o = CanvasRenderingContext2D.prototype[f]; CanvasRenderingContext2D.prototype[f] = function (t, ...a) { return o.call(this, typeof t === 'string' ? trText(t) : t, ...a); }; });
   const al = window.alert.bind(window); window.alert = m => al(trText(String(m))); }
 function trNode(root) {
-  if (LANG !== 'en' || !root) return;
+  if (LANG === 'it' || !root) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) { if (n.parentNode && /SCRIPT|STYLE/.test(n.parentNode.nodeName)) continue; const v = trText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
   if (root.querySelectorAll) [root, ...root.querySelectorAll('[placeholder],[aria-label],[data-tip],[title]')].forEach(e => ['placeholder', 'aria-label', 'data-tip', 'title'].forEach(a => { if (e.hasAttribute(a)) e.setAttribute(a, trText(e.getAttribute(a))); }));
 }
-new MutationObserver(ms => { if (LANG === 'en') ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? trNode(x) : x.nodeType === 3 && (x.nodeValue = trText(x.nodeValue)))); }).observe(document.body, { childList: true, subtree: true });
-function setLang(l) { LANG = l; LOC = l === 'en' ? 'en-GB' : 'it-IT'; store.set('lang', l); document.documentElement.lang = l; location.reload(); }
+new MutationObserver(ms => { if (LANG !== 'it') ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? trNode(x) : x.nodeType === 3 && (x.nodeValue = trText(x.nodeValue)))); }).observe(document.body, { childList: true, subtree: true });
+function setLang(l) { LANG = l; LOC = LOCS[l] || 'it-IT'; store.set('lang', l); document.documentElement.lang = l; location.reload(); }
 function langSheet(first) {
-  openSheet(`<h3>Lingua · Language</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button></div>`);
+  openSheet(`<h3>Lingua · Language · Langue · Idioma</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button><button data-lang="fr"><span>🇫🇷 Français</span><span>${LANG === 'fr' && !first ? '✓' : ''}</span></button><button data-lang="es"><span>🇪🇸 Español</span><span>${LANG === 'es' && !first ? '✓' : ''}</span></button></div>`);
 }
 // ================= first-run tutorial =================
 const TUT = [
@@ -1389,11 +1419,11 @@ const TUT_EN = [
   ['🎚️', 'Scenarios A, B and C', 'Use the Scenarios button at the top to choose which scenarios to see. The black line is always the most likely value; the coloured area is the uncertainty.']
 ];
 function tutorial(k = 0) {
-  const T = LANG === 'en' ? TUT_EN : TUT, [ic, t, d] = T[k];
+  const T = LANG === 'en' ? TUT_EN : LANG === 'it' ? TUT : TUT.map(([i, a, b]) => [i, TRD()[a] || a, TRD()[b] || b]), [ic, t, d] = T[k];
   openSheet(`<div style="text-align:center;font-size:44px;margin:4px 0">${ic}</div><h3 style="text-align:center">${t}</h3><p style="text-align:center">${d}</p>
     <div style="display:flex;justify-content:center;gap:6px;margin:10px 0">${T.map((_, i) => `<span class="dot" style="background:${i === k ? 'var(--navy)' : '#ccd3dd'}"></span>`).join('')}</div>
-    <div class="row" style="justify-content:space-between"><button class="chip" data-tut="end">${LANG === 'en' ? 'Skip' : 'Salta'}</button>
-    <button class="btn" style="width:auto;padding:10px 22px;margin:0" data-tut="${k + 1 < T.length ? k + 1 : 'end'}">${k + 1 < T.length ? (LANG === 'en' ? 'Next' : 'Avanti') : (LANG === 'en' ? 'Start' : 'Inizia')}</button></div>`);
+    <div class="row" style="justify-content:space-between"><button class="chip" data-tut="end">${LANG === 'it' ? 'Salta' : TRD()['Salta'] || 'Skip'}</button>
+    <button class="btn" style="width:auto;padding:10px 22px;margin:0" data-tut="${k + 1 < T.length ? k + 1 : 'end'}">${k + 1 < T.length ? (LANG === 'it' ? 'Avanti' : TRD()['Avanti'] || 'Next') : (LANG === 'it' ? 'Inizia' : TRD()['Inizia'] || 'Start')}</button></div>`);
 }
 const INFO_EN = {
   'La mia città': 'Maximum temperature departure from the 1991–2020 normal at the chosen place, period by period. The coloured bar is the most likely value, the grey bar the range between scenarios.',
@@ -2899,7 +2929,7 @@ async function fillMntDet(r) {
   el.innerHTML = h; decorate(el);
 }
 // ---------- avalanche danger (estimate) for a mountain place ----------
-const AVC = ['#ccff66', '#ffff00', '#ff9900', '#ff0000', '#7a0010'], AVN = LANG === 'en' ? ['low', 'moderate', 'considerable', 'high', 'very high'] : ['debole', 'moderato', 'marcato', 'forte', 'molto forte'];
+const AVC = ['#ccff66', '#ffff00', '#ff9900', '#ff0000', '#7a0010'], AVN = LANG === 'en' ? ['low', 'moderate', 'considerable', 'high', 'very high'] : LANG === 'fr' ? ['faible', 'limité', 'marqué', 'fort', 'très fort'] : LANG === 'es' ? ['débil', 'limitado', 'notable', 'fuerte', 'muy fuerte'] : ['debole', 'moderato', 'marcato', 'forte', 'molto forte'];
 async function avalancheBox(lat, lon, elev, fc) {
   let past = null; try { const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${elev}&daily=snowfall_sum&past_days=3&forecast_days=1&timezone=auto`; past = (await fetch(u).then(r => r.json())).daily.snowfall_sum.slice(0, 3); } catch (e) {}
   const d = fc.daily, hs = (() => { const v = fc.hourly.snow_depth; return v[Math.min(v.length - 1, new Date().getHours())] * 100; })(), sn = [...(past || [0, 0, 0]), ...d.snowfall_sum];
@@ -3744,7 +3774,7 @@ async function suggest(input) {
   if (q.length < 2) { box.innerHTML = ''; return; }
   if (store.get('zone', 'it') === 'eu') {
     if (!EUROPA) EUROPA = await fetch('data/europa.json').then(r => r.json()).catch(() => []);
-    const nm = c => LANG === 'en' ? c[7] : c[0], st0 = c => norm(c[0]).startsWith(q) || norm(c[7]).startsWith(q), hits = EUROPA.filter(st0).concat(EUROPA.filter(c => !st0(c) && (norm(c[0]).includes(q) || norm(c[7]).includes(q)))).slice(0, 8);
+    const nm = c => LANG === 'it' ? c[0] : c[7], st0 = c => norm(c[0]).startsWith(q) || norm(c[7]).startsWith(q), hits = EUROPA.filter(st0).concat(EUROPA.filter(c => !st0(c) && (norm(c[0]).includes(q) || norm(c[7]).includes(q)))).slice(0, 8);
     box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
     return;
   }
@@ -4327,11 +4357,12 @@ async function toggleNotify(on) {
 // ---------- start ----------
 Promise.all([
   fetch('data/data.json', { cache: 'no-cache' }).then(r => r.json()),
+  LANG === 'fr' || LANG === 'es' ? fetch(`data/i18n/${LANG}.json`).then(r => r.ok ? r.json() : null).then(j => { TRX = j; }).catch(() => {}) : null,
   fetch('grid/meta.json', { cache: 'no-cache' }).then(r => r.json()),
   fetch('data/config.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({})),
   fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/mv.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
-]).then(([d, gm, cfg, prev, mvd]) => {
+]).then(([d, , gm, cfg, prev, mvd]) => {
   D = d; GM = gm; CFG = Object.assign(CFG, cfg); PREV = prev; MVD = mvd;
   if (GM && GM.enc && GM.scales) { GM.enc.m = GM.enc.t; GM.scales.f = { lev: [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8], col: ['#eef0f3', '#dde2e7', '#c9d0d8', '#b4bdc8', '#9ba7b5', '#8291a1', '#6b7b8d', '#556476', '#3a4757'], label: 'Nebbia: ore al giorno in media nel periodo (nebbia o forte inversione termica)', land: true };
     GM.scales.m = Object.assign({}, GM.scales.t, { label: 'Temperatura a 2 m: scostamento della media giornaliera (tra massima e minima) dalla media 1991–2020 (°C) · bianco = entro ±0,25 °C' }); }   // virtual layer: mean of max and min
