@@ -77,8 +77,9 @@ try:
     sv = np.array(Image.open(P('sst.png'))).astype(np.float32); sst = np.where(sv > 0, (sv - 1) / 6 - 3, np.nan)[::2, ::2]   # 181 x 360
     cp = '/tmp/sst_ltm.nc'
     if not os.path.exists(cp):
-        for url in ('https://psl.noaa.gov/thredds/fileServer/Datasets/noaa.oisst.v2/sst.mon.ltm.1991-2020.nc',
-                    'https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2/sst.mon.ltm.1991-2020.nc'):
+        for url in ('https://psl.noaa.gov/thredds/fileServer/Datasets/noaa.oisst.v2/sst.ltm.1991-2020.nc',
+                    'https://psl.noaa.gov/thredds/fileServer/Datasets/noaa.oisst.v2/new/sst.oisst.mon.ltm.1991-2020.nc',
+                    'https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2/sst.ltm.1991-2020.nc'):
             try: open(cp, 'wb').write(get(url)); break
             except Exception as e: log('clima mare', url.split('/')[2], e)
     ds = xr.open_dataset(cp, decode_times=False); c = ds['sst'].values.astype(np.float32)          # 12 x 180 x 360, 89.5..-89.5, 0.5..359.5
