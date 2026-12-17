@@ -2270,7 +2270,7 @@ const IDXG = [
   { p: 'SCAND', s: 'SCAND', a: [{ t: 'c', lo: 25, la: 62, r: 8 }], at: [25, 62], where: "Scandinavia" },
   { p: 'QBO', s: 'QBO', a: [{ t: 'band', la0: -6, la1: 6 }], at: [-20, -4], strato: 1, where: "venti a 30 hPa (circa 24 km) sopra l'equatore" },
   { p: 'Vortice', s: 'Vortice', a: [{ t: 'ring', la: 60 }], at: [90, 64], strato: 1, where: "venti a 10 hPa (circa 30 km) lungo il 60° parallelo" },
-  { p: 'Circolazione', s: 'Brewer-Dobson', a: [{ t: 'ring', la: 45 }, { t: 'ring', la: 75 }], at: [150, 46], strato: 1, where: "flusso di calore a 100 hPa tra 45° e 75° nord" },
+  { p: 'Circolazione', s: 'Brewer-Dobson', a: [], at: null, strato: 1, where: "flusso di calore a 100 hPa tra 45° e 75° nord" },
   { p: 'El Niño', s: 'Niño 3.4', a: [{ t: 'box', lo0: -170, lo1: -120, la0: -5, la1: 5 }], at: [-145, 0], where: "Pacifico equatoriale centrale (5°S–5°N, 170°–120°O)" },
   { p: 'PDO', s: 'PDO', a: [{ t: 'box', lo0: 150, lo1: 220, la0: 25, la1: 55 }], at: [-175, 38], where: "Pacifico settentrionale" },
   { p: 'MJO', s: 'MJO', a: [{ t: 'box', lo0: 60, lo1: 180, la0: -15, la1: 15, o: 1 }], at: [120, -11], where: "fascia tropicale tra Oceano Indiano e Pacifico occidentale" },
@@ -2393,14 +2393,16 @@ function idxOverlay(x, R, cx, cy, line) {
     if (G.link) { x.setLineDash([3, 4]); x.strokeStyle = 'rgba(255,255,255,.55)'; const [p, q] = G.a; line([...Array(21).keys()].map(i => [p.lo + (q.lo - p.lo) * i / 20, p.la + (q.la - p.la) * i / 20])); }
     x.setLineDash([]); });
   x.font = '700 11px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  L.forEach(G => { const P = gProj(G.at[0], G.at[1], R, cx, cy); if (!P) return; const u = G.o.u === 'dev. std' ? '' : G.o.u === '°C' ? '°' : G.o.u === 'm/s' ? ' m/s' : '', txt = `${G.s} ${G.o.today > 0 ? '+' : ''}${fmt(G.o.today, 1)}${u}`;
+  const boxes = [], free = (bx, by, w) => !boxes.some(q => Math.abs(q[0] - bx) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - by) < 22);
+  L.slice().sort((a, b) => (b.p === GL.idxSel) - (a.p === GL.idxSel)).forEach(G => { if (!G.at) return; let P = gProj(G.at[0], G.at[1], R, cx, cy); if (!P) return; const u = G.o.u === 'dev. std' ? '' : G.o.u === '°C' ? '°' : G.o.u === 'm/s' ? ' m/s' : '', txt = `${G.s} ${fmt(G.o.today, 1)}${u}`;
     const w = x.measureText(txt).width + 12, c = hexOrRgb(divColor(G.v, 3)), sel = GL.idxSel === G.p;
+    const dy = [0, 22, -22, 44, -44].find(d => free(P[0], P[1] + d, w)); if (dy == null) return; P = [P[0], P[1] + dy]; boxes.push([P[0], P[1], w]);
     x.fillStyle = `rgba(${c.join(',')},.95)`; x.strokeStyle = sel ? '#fff' : 'rgba(10,20,35,.6)'; x.lineWidth = sel ? 2.5 : 1; x.beginPath(); x.roundRect ? x.roundRect(P[0] - w / 2, P[1] - 10, w, 20, 10) : x.rect(P[0] - w / 2, P[1] - 10, w, 20); x.fill(); x.stroke();
     x.fillStyle = Math.abs(G.v) > 2.2 ? '#fff' : '#111'; x.fillText(txt, P[0], P[1] + 0.5); GL.lbls.push({ p: G.p, x: P[0], y: P[1], w }); });
 }
 function idxInfo(pk) { const G = idxList().find(g => g.p === pk), el = $('#glIdxInfo'); if (!G || !el) return; GL.idxSel = pk;
   const o = G.o, ph = o.today >= 0 ? o.pos : o.neg, u = o.u === 'dev. std' ? '' : ' ' + o.u;
-  el.innerHTML = `<p style="margin:8px 0 2px"><b>${o.n}</b></p><p class="note" style="color:#c8d6e6;margin:0">Dove si misura: ${G.where}${G.strato ? ' (stratosfera, linea tratteggiata)' : ''}.</p><p style="margin:6px 0 0">Oggi <b>${o.today > 0 ? '+' : ''}${fmt(o.today, 1)}${u}</b> → ${ph}.</p>${o.w ? `<p class="note" style="color:#c8d6e6;margin:2px 0 0">${o.w}</p>` : ''}`;
+  el.innerHTML = `<p style="margin:8px 0 2px"><b>${o.n}</b></p><p class="note" style="color:#c8d6e6;margin:0">Dove si misura: ${G.where}${G.strato ? ' (stratosfera, linea tratteggiata)' : ''}.</p><p style="margin:6px 0 0">Oggi <b>${fmt(o.today, 1)}${u}</b> → ${ph}.</p>${o.w ? `<p class="note" style="color:#c8d6e6;margin:2px 0 0">${o.w}</p>` : ''}`;
   document.querySelectorAll('[data-glidx]').forEach(b => b.classList.toggle('on', b.dataset.glidx === pk)); }
 function glMode(m, scroll) { if (GL.mode === m) return; GL.mode = m; GL.tex = null; const t = $('#glTitle'); if (t) t.textContent = m === 'idx' ? 'Gli indici sul globo' : "L'atmosfera adesso";
   document.querySelectorAll('[data-glmode]').forEach(b => b.classList.toggle('on', b.dataset.glmode === m));
