@@ -10,8 +10,8 @@ import fetch as F, premium as PR
 ARCH = 'https://archive-api.open-meteo.com/v1/archive'
 mp, start = sys.argv[1], dt.date.fromisoformat(sys.argv[2]); days = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 label = sys.argv[4] if len(sys.argv) > 4 else ''
-if mp not in ('ase', 'garbino', 'foehn'): raise SystemExit('per ora: ase, garbino, foehn')
-REG = 'nw' if mp == 'foehn' else 'adr'
+if mp not in ('ase', 'garbino', 'foehn', 'nwsnow'): raise SystemExit('per ora: ase, garbino, foehn, nwsnow')
+REG = 'nw' if mp in ('foehn', 'nwsnow') else 'adr'
 model = 'cerra' if start < dt.date(2021, 6, 1) else 'ecmwf_ifs'
 PR.STEP = 0.15
 end = start + dt.timedelta(days=days - 1); n = 24 * days
@@ -73,6 +73,11 @@ if mp == 'ase':
     I = PR.ase_index(SST, T85, T, D10)        # no upper-air data in the archive: instability and 850 hPa wind left neutral
     M = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (P3 > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
              dT=np.round(dT, 1).T.tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
+elif mp == 'nwsnow':   # snow observed by the reanalysis; the cold cushion is recognised from the cold ground and an E-NE surface wind
+    cushion = (T <= 1.5) * PR.dirin(D10, 20, 130)
+    M = dict(box=box, snow=np.round(SN, 1).T.tolist(), lev=PR.lev(PR.cl(SN / 4) * 0.6 + 0.4 * (cushion * (P3 > 0.2))).T.tolist(),
+             fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
+    print('[case] neve max', round(float(SN.max()), 1), 'cm/3h', flush=True)
 elif mp == 'garbino':
     RH = PR.rh(T, Td); ga = PR.dirin(D10, 200, 280) * (0.5 * PR.cl((Gu - 20) / 45) + 0.5 * PR.cl((60 - RH) / 35))
     ga = ga * LAND * (0.25 + 0.75 * PR.adriatic_side(pts)[:, None])
