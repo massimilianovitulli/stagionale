@@ -2478,6 +2478,18 @@ function sharpField(x, M, A, col, P) {   // bilinear x5 upsampling of the values
   ox.putImageData(im, 0, 0); const [a0, b0] = P(B.x0, B.y1), [a1, b1] = P(B.x0 + (B.nx - 1) * B.step, B.y1 - (B.ny - 1) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
 const ramp = (S, v) => { if (v < S[0][0]) return null; for (let k = 1; k < S.length; k++) if (v <= S[k][0]) { const f = (v - S[k - 1][0]) / (S[k][0] - S[k - 1][0]); return S[k - 1][1].map((c, j) => c + f * (S[k][1][j] - c)); } return S[S.length - 1][1]; };
 const RAIN_S = [[0.2, [175, 210, 250, 120]], [1, [95, 145, 235, 175]], [3, [60, 85, 215, 205]], [6, [110, 60, 205, 220]], [12, [165, 40, 175, 235]], [25, [110, 20, 110, 245]]];
+// precipitation-type palettes (as on synoptic charts): rain green → yellow → red, snow light blue → blue → violet, so snow never looks like the grey land
+const RAIN_G = [[0.2, [178, 230, 170, 150]], [1, [110, 200, 110, 195]], [3, [40, 150, 60, 220]], [6, [250, 215, 60, 232]], [12, [245, 145, 40, 242]], [25, [210, 45, 40, 250]]];
+const SNOW_B = [[0.2, [205, 238, 252, 185]], [1, [150, 210, 250, 210]], [3, [90, 160, 240, 228]], [6, [60, 100, 225, 238]], [10, [115, 70, 210, 246]], [18, [165, 50, 190, 252]]];
+// one precipitation type per pixel: rain and snow are interpolated separately and the larger one (1 cm of snow is about 1 mm of water) decides the colour, so there is no blend between them
+function ptypeField(x, M, R, S, Z, P) {
+  const B = M.box, U = 6, W = (B.nx - 1) * U + 1, H = (B.ny - 1) * U + 1, off = document.createElement('canvas'); off.width = W; off.height = H;
+  const ox = off.getContext('2d'), im = ox.createImageData(W, H), bil = (A, r0, c0, tx, ty) => { const g = (r, c) => +(A[r * B.nx + c] || 0); return (g(r0, c0) * (1 - tx) + g(r0, c0 + 1) * tx) * (1 - ty) + (g(r0 + 1, c0) * (1 - tx) + g(r0 + 1, c0 + 1) * tx) * ty; };
+  for (let y = 0; y < H; y++) { const fy = y / U, r0 = Math.min(B.ny - 2, fy | 0), ty = fy - r0; for (let xx = 0; xx < W; xx++) { const fx = xx / U, c0 = Math.min(B.nx - 2, fx | 0), tx = fx - c0;
+    const r = R ? bil(R, r0, c0, tx, ty) : 0, s = bil(S, r0, c0, tx, ty), zr = Z ? bil(Z, r0, c0, tx, ty) : 0;
+    let q = null; if (zr >= 0.5 && r >= 0.2) q = [235, 60, 150, 235]; else if (s >= r) q = ramp(SNOW_B, s); else q = ramp(RAIN_G, r); if (!q) continue;
+    const k = (y * W + xx) * 4; im.data[k] = q[0]; im.data[k + 1] = q[1]; im.data[k + 2] = q[2]; im.data[k + 3] = q[3]; } }
+  ox.putImageData(im, 0, 0); const [a0, b0] = P(B.x0, B.y1), [a1, b1] = P(B.x0 + (B.nx - 1) * B.step, B.y1 - (B.ny - 1) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
 const SNOW_S = [[0.2, [190, 235, 200, 150]], [1, [222, 245, 226, 200]], [3, [252, 252, 252, 235]], [6, [210, 213, 220, 240]], [10, [160, 165, 176, 245]], [18, [115, 120, 135, 250]]];
 const DUST_S = [[20, [250, 235, 180, 90]], [50, [240, 205, 120, 150]], [100, [225, 160, 75, 190]], [200, [195, 110, 50, 215]], [400, [150, 65, 40, 235]], [800, [100, 35, 30, 245]]];
 const legRamp = (S, labels) => `<div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${S.map((q, j) => `rgba(${q[1].slice(0, 3).join(',')},${(q[1][3] / 255).toFixed(2)}) ${j / (S.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></div><div class="gscale">${labels.map(t => `<span>${t}</span>`).join('')}</div>`;
@@ -2548,13 +2560,12 @@ async function drawPrem() {
       <p class="note" style="margin:4px 0 0">Per le città (metri): <b>❄</b> quota neve minima · <b>◦</b> quota del nevischio (granuli di neve dei rovesci, arriva più in basso della neve) · <b>🧊</b> zero termico. Quote neve e nevischio solo dove precipita.</p>
       ${M.asei ? `<p class="note" style="margin:4px 0 0">Intensità ASE sul mare: 45% differenza tra mare e aria a 1.500 m (da 13 °C), 20% calore ceduto dal mare all'aria, 20% instabilità (raffreddamento con la quota fino a 5.500 m o energia convettiva CAPE), 15% forza del vento da NE-E a 1.500 m; solo con flusso da NE-E.${src.ex ? ' Nella ricostruzione storica mancano i dati in quota: instabilità e vento sono stimati.' : ''}</p>` : ''}`;
   } else if (st.m === 'nwsnow') {
-    if (M.prec) sharpField(x, M, M.prec[i], v => ramp(RAIN_S, v), P);
-    sharpField(x, M, M.snow[i], v => ramp(SNOW_S, v), P);
+    ptypeField(x, M, M.prec ? M.prec[i] : null, M.snow[i], M.fzr ? M.fzr[i] : null, P);
     if (M.fzr) { const B = M.box; x.fillStyle = 'rgba(225,30,90,.85)'; x.font = '700 11px system-ui'; M.fzr[i].forEach((f, k) => { if (!f) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); x.fillText('≋', X - 4, Y + 4); }); }
     borders();
     M.towns.forEach(([n, lo, la, T]) => { const [X, Y] = P(lo, la), fl = T.fl[i]; dot(X, Y); if (fl == null) return; const wet = (T.pr[i] || 0) > 0.1 || (T.sn[i] || 0) > 0.05, sl = T.sl ? T.sl[i] : null;
       lab(X, Y - 13, `${n.split(' ')[0]} ${wet && sl != null ? `❄${sl} ` : ''}🧊${fl}`, (T.sn[i] || 0) > 0.1 ? 'rgba(220,235,255,.95)' : null); });
-    leg = `<div class="ixleg" style="grid-template-columns:1fr 1fr;color:inherit">${M.prec ? `<div><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_S, ['0,2', '3', '12', '25+'])}</div>` : ''}<div><small class="note">Neve (cm in 3 ore)</small>${legRamp(SNOW_S, ['0,2', '3', '10', '18+'])}</div></div>
+    leg = `<div class="ixleg" style="grid-template-columns:1fr 1fr;color:inherit">${M.prec ? `<div><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_G, ['0,2', '3', '12', '25+'])}</div>` : ''}<div><small class="note">Neve (cm in 3 ore)</small>${legRamp(SNOW_B, ['0,2', '3', '10', '18+'])}</div></div>
       ${M.fzr ? '<p class="note" style="margin:4px 0 0"><b style="color:#e11e5a">≋ gelicidio</b>: pioggia che cade con 0 °C o meno al suolo e congela a contatto (aria più mite sopra, verso 1.500 m).</p>' : ''}<p class="note" style="margin:2px 0 0">Per le città (metri): ❄ quota neve minima quando precipita · 🧊 zero termico.</p>`;
   } else if (st.m === 'maestrale' || st.m === 'bora' || st.m === 'mistral' || st.m === 'cierzo') {
     const BC = M.dark ? null : null, colB = (l, dk) => dk ? ['', 'rgba(175,175,188,.78)', 'rgba(120,122,138,.84)', 'rgba(70,72,90,.88)'][l] : ['', 'rgba(150,215,245,.72)', 'rgba(70,165,230,.8)', 'rgba(25,95,200,.86)'][l];
@@ -2575,14 +2586,14 @@ async function drawPrem() {
     const ring = r => r.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); });
     if (NA) { x.fillStyle = '#cfe3ee'; x.beginPath(); NA.lakes.forEach(r => { ring(r); x.closePath(); }); x.fill(); }
     // snow on land (the lakes are cut out), then the lake-effect intensity on the water only
-    x.save(); if (NA) { x.beginPath(); x.rect(0, 0, cw, ch); NA.lakes.forEach(r => { ring(r); x.closePath(); }); x.clip('evenodd'); } sharpField(x, M, M.snow[i], v => ramp(SNOW_S, v), P); x.restore();
+    x.save(); if (NA) { x.beginPath(); x.rect(0, 0, cw, ch); NA.lakes.forEach(r => { ring(r); x.closePath(); }); x.clip('evenodd'); } sharpField(x, M, M.snow[i], v => ramp(SNOW_B, v), P); x.restore();
     if (NA) { const ac = v => v < 12 ? null : `rgba(${v < 35 ? '120,200,235' : v < 55 ? '70,120,230' : v < 75 ? '120,60,210' : '200,40,170'},${(0.45 + v / 220).toFixed(2)})`;
       x.save(); x.beginPath(); NA.lakes.forEach(r => { ring(r); x.closePath(); }); x.clip(); field(k => ac(M.lesi[i][k])); x.restore();
       x.strokeStyle = 'rgba(70,90,110,.55)'; x.lineWidth = 0.8; NA.lakes.forEach(r => { x.beginPath(); ring(r); x.closePath(); x.stroke(); });
       x.strokeStyle = 'rgba(110,100,90,.45)'; x.lineWidth = 0.7; x.setLineDash([3, 3]); NA.lines.forEach(l => { x.beginPath(); ring(l); x.stroke(); }); x.setLineDash([]); }
     windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.lesi }, i, P, cw);
     M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 2 ? 'rgba(220,235,255,.95)' : null); });
-    leg = `<div class="legend"><span><span class="sq" style="background:rgba(120,200,235,.8)"></span>effetto lago debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span></div><div style="max-width:320px;margin-top:4px"><small class="note">Neve sulla terraferma (cm in 3 ore)</small>${legRamp(SNOW_S, ['0,2', '3', '10', '20+'])}</div>`;
+    leg = `<div class="legend"><span><span class="sq" style="background:rgba(120,200,235,.8)"></span>effetto lago debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span></div><div style="max-width:320px;margin-top:4px"><small class="note">Neve sulla terraferma (cm in 3 ore)</small>${legRamp(SNOW_B, ['0,2', '3', '10', '20+'])}</div>`;
   } else if (st.m === 'dana' || st.m === 'cevenol') {
     if (M.cold) field(k => M.cold[i][k] ? 'rgba(150,110,220,.22)' : null);
     sharpField(x, M, M.prec[i], v => ramp(RAIN_S, v), P); borders(); windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.lev }, i, P, cw);
