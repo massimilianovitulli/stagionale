@@ -194,7 +194,7 @@ def dana_map(out, FCU, TP, model='icon_eu', key='dana', box=(-5.4, 4.6, 36.0, 42
     ix = lambda x, y: int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))
     towns = [[n, x, y, [round(float(v), 1) for v in P3[ix(x, y)]]] for n, x, y in (towns or DANA_TOWNS)]
     out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, prec=np.round(P3, 1).T.tolist(), lev=lev(risk).T.tolist(),
-                               cold=((T5 <= -20) & (T5 <= np.nanmean(T5, 0)[None, :] - 3)).astype(int).T.tolist(), t500=int(np.floor(np.nanmin(T5))), u85=np.round(U / 3.6).astype(int).T.tolist(), v85=np.round(V / 3.6).astype(int).T.tolist(), towns=towns)   # m/s
+                               cold=((T5 <= -20) & (T5 <= np.nanmean(T5, 0)[None, :] - 3) & (T5 <= np.nanpercentile(T5, 15, axis=0)[None, :])).astype(int).T.tolist(), t500=int(np.floor(np.nanmin(T5))), u85=np.round(U / 3.6).astype(int).T.tolist(), v85=np.round(V / 3.6).astype(int).T.tolist(), towns=towns)   # m/s
     log(key, len(pts), 'punti · pioggia max', round(float(P3.max()), 1), 'mm/3h · celle a rischio', int((lev(risk) > 0).sum()), '· T500 min', int(np.nanmin(T5)))
 def dust_maps(out, TP, start):
     """desert dust near the ground (µg/m³) and aerosol optical depth, 3-hour means, from the CAMS forecast"""
