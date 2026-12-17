@@ -1,5 +1,5 @@
 """Premium high-resolution maps for the next 72 hours, every 3 hours (ItaliaMeteo-ARPAE ICON-2I via Open-Meteo; reduced
-grid of 0.3° for now): föhn (north-west), garbino (Emilia–Puglia), Adriatic snow effect, north-west snow, hail risk.
+grid of 0.15°): föhn (north-west), garbino (Emilia–Puglia), Adriatic snow effect, north-west snow, hail risk.
 Writes data/premium.json."""
 import os, json, math, datetime as dt, numpy as np
 import fetch as F
@@ -9,7 +9,7 @@ ICON2I = 'italia_meteo_arpae_icon_2i'
 VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
 BOX = {'nw': (6.6, 10.5, 43.6, 46.6), 'adr': (11.0, 18.7, 39.8, 44.9)}
-STEP = 0.3
+STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
 TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
                  ('Asti', 8.21, 44.9), ('Torino', 7.69, 45.07), ('Savona', 8.48, 44.31), ('Genova', 8.93, 44.41), ('Passo dei Giovi', 8.95, 44.55)],
          'adr': [('Urbino', 12.64, 43.73), ('Ancona', 13.52, 43.62), ('Perugia', 12.39, 43.11), ('Macerata', 13.45, 43.3), ('Ascoli Piceno', 13.58, 42.85), ('Teramo', 13.7, 42.66), ('L\'Aquila', 13.4, 42.35),
