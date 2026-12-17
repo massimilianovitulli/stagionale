@@ -2788,14 +2788,14 @@ function adsWin() { const b = ADS.draw.b, V = ADS.v, w = b.w / V.z, h = b.h / V.
 function adsDraw() {
   const cv = $('#adsCv'); if (!cv || !ADS.draw) return; const { base, lines, off, S, b, age } = ADS.draw, [wx, wy, ww, wh] = adsWin();
   const cw = cv.clientWidth, ch = b.h * cw / b.w, dpr = window.devicePixelRatio || 1, k = cw / ww;
-  if (cv.width !== Math.round(cw * dpr)) { cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; }
+  if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
   x.drawImage(base, wx * base.width / b.w, wy * base.height / b.h, ww * base.width / b.w, wh * base.height / b.h, 0, 0, cw, ch);
   if (off) { x.imageSmoothingEnabled = true; x.drawImage(off, wx / b.w * b.nx, wy / b.h * b.ny, ww / b.w * b.nx, wh / b.h * b.ny, 0, 0, cw, ch); }
   x.drawImage(lines, wx * lines.width / b.w, wy * lines.height / b.h, ww * lines.width / b.w, wh * lines.height / b.h, 0, 0, cw, ch);
   const P = S.map(o => ({ ...o, px: (o.X - wx) * k, py: (o.Y - wy) * k })).filter(o => o.px > -10 && o.py > -10 && o.px < cw + 10 && o.py < ch + 10); ADS.pts = P;
   if (ADS.st) { const boxes = []; x.font = '600 10px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    P.slice().sort((a, b2) => (a.s[7] === 'm' ? 0 : 1) - (b2.s[7] === 'm' ? 0 : 1) || a.s[8] - b2.s[8]).forEach(o => { const old = o.s[8] + age > 150; if (old && ADS.v.z < 2.5) return; const txt = String(Math.round(o.v)), w = x.measureText(txt).width + 7, bx = [o.px - w / 2, o.py - 7, o.px + w / 2, o.py + 7];
+    P.slice().sort((a, b2) => (a.s[7] === 'm' ? 0 : 1) - (b2.s[7] === 'm' ? 0 : 1) || a.s[8] - b2.s[8]).forEach(o => { const old = o.s[8] + age > 150; if (old && ADS.v.z < 2.5) return; const txt = ADS.k === 't' && o.s[7] !== 'm' ? fmtN(Math.round(o.v * 10) / 10 + 0, 1) : fmtN(Math.round(o.v) + 0), w = x.measureText(txt).width + 7, bx = [o.px - w / 2, o.py - 7, o.px + w / 2, o.py + 7];
       const free = !boxes.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]); const c = old ? [175, 180, 190] : adsCol(o.v);
       if (free) { boxes.push(bx); x.globalAlpha = old ? 0.75 : 0.95; x.fillStyle = `rgb(${c})`; x.strokeStyle = 'rgba(20,30,50,.45)'; x.lineWidth = 0.8; x.beginPath(); x.roundRect ? x.roundRect(bx[0], bx[1], w, 14, 7) : x.rect(bx[0], bx[1], w, 14); x.fill(); x.stroke(); x.globalAlpha = 1; x.fillStyle = (ADS.k === 't' ? (o.v > 30 || o.v < -12) : o.v > 90) ? '#fff' : '#111'; x.fillText(txt, o.px, o.py + 0.5); }
       else { x.beginPath(); x.arc(o.px, o.py, 1.6, 0, 7); x.fillStyle = 'rgba(20,30,50,.55)'; x.fill(); } }); }
