@@ -25,8 +25,8 @@ if mp in ('dust', 'calima', 'tornado', 'hail'):
     out = {'maps': {}}; HF = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
     if mp in ('dust', 'calima'):
         PR.DUST = {mp: PR.DUST[mp]}; PR.dust_maps(out, TP0, None); src = 'CAMS, servizio atmosfera Copernicus'
-    elif mp == 'tornado': PR.tornado_map(out, HF, TP0); src = 'previsioni ICON archiviate (DWD)'
-    else: PR.hail_map(out, HF, TP0); src = 'previsioni ICON archiviate (DWD)'
+    elif mp == 'tornado': PR.tornado_map(out, HF, TP0, 'gfs_seamless'); src = 'previsioni GFS archiviate (NOAA)'     # the archived ICON runs have no upper-air wind
+    else: PR.hail_map(out, HF, TP0, 'gfs_seamless'); src = 'previsioni GFS archiviate (NOAA)'
     M = out['maps'][mp]; M.pop('times', None)
     times = [(dt.datetime.combine(start, dt.time()) + dt.timedelta(hours=3 * j)).strftime('%Y-%m-%dT%H:%M') for j in range(24)]
     save_case(M, times, src); raise SystemExit(0)

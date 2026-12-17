@@ -60,12 +60,12 @@ def adriatic_side(pts):
     """1 east of the Apennine watershed (garbino = downslope wind on the Adriatic side), 0 elsewhere"""
     la_, lo_ = zip(*CREST); return np.array([1.0 if x > np.interp(y, la_, lo_) else 0.0 for x, y in pts])
 VT = 'cape,lifted_index,precipitation,temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,temperature_850hPa'
-def tornado_map(out, FCU, TP):
+def tornado_map(out, FCU, TP, model='icon_seamless'):
     """tornado / landspout risk: convective energy, low-level wind shear (10 m to about 1.500 m), low cloud base and showers;
     waterspout risk (sea): warm sea under cold air (sea - 850 hPa temperature, Szilagyi), light winds and showers"""
     st = 0.4; xs = np.round(np.arange(6.6, 18.8 + 1e-6, st), 2); ys = np.round(np.arange(36.6, 47.0 + 1e-6, st), 2)
     pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
-    res = F.om_points(FCU, pts, {'models': 'icon_seamless', 'hourly': VT, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VT))
+    res = F.om_points(FCU, pts, {'models': model, 'hourly': VT, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VT))
     G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation') else 'mean') for r in res]) for k in VT.split(',')}
     def uv(sk, dk):
         U, V = [], []
@@ -223,9 +223,9 @@ def save(out, start):
     json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
     log('mappe premium scritte:', list(out['maps']), '· mare Adriatico', out.get('sst_adriatico'), '°C')
     return out
-def hail_map(out, FCU, TP):
+def hail_map(out, FCU, TP, model='icon_seamless'):
     import heat; sel = heat.points()                                              # 0.75° over Italy
-    res = F.om_points(FCU, sel, {'models': 'icon_seamless', 'hourly': VB, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VB))
+    res = F.om_points(FCU, sel, {'models': model, 'hourly': VB, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VB))
     G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation', 'wind_speed_500hPa') else 'mean') for r in res]) for k in VB.split(',')}
     shear = np.abs(G['wind_speed_500hPa'] - G['wind_speed_10m']) / 3.6
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
