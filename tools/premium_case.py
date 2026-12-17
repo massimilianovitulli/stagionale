@@ -16,7 +16,7 @@ model = 'cerra' if start < dt.date(2021, 6, 1) else 'ecmwf_ifs'
 PR.STEP = 0.15
 end = start + dt.timedelta(days=days - 1); n = 24 * days
 TP = {'start_date': start.isoformat(), 'end_date': end.isoformat(), 'timezone': 'Europe/Rome'}
-V = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,cloud_cover,wind_speed_10m'
+V = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,cloud_cover,wind_speed_10m,rain'
 xs, ys, pts = PR.grid(PR.BOX[REG])
 print('[case]', mp, start, days, 'giorni ·', model, '·', len(pts), 'punti', flush=True)
 import urllib.parse
@@ -75,7 +75,8 @@ if mp == 'ase':
              dT=np.round(dT, 1).T.tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
 elif mp == 'nwsnow':   # snow observed by the reanalysis; the cold cushion is recognised from the cold ground and an E-NE surface wind
     cushion = (T <= 1.5) * PR.dirin(D10, 20, 130)
-    M = dict(box=box, snow=np.round(SN, 1).T.tolist(), lev=PR.lev(PR.cl(SN / 4) * 0.6 + 0.4 * (cushion * (P3 > 0.2))).T.tolist(),
+    RA = np.nan_to_num(g3('rain', 'sum')); FZR = ((RA >= 0.2) & (T <= 0.3)).astype(int)
+    M = dict(box=box, snow=np.round(SN, 1).T.tolist(), prec=np.round(np.clip(P3 - SN * 0.7, 0, None), 1).T.tolist(), fzr=FZR.T.tolist(), lev=PR.lev(PR.cl(SN / 4) * 0.6 + 0.4 * (cushion * (P3 > 0.2))).T.tolist(),
              fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
     print('[case] neve max', round(float(SN.max()), 1), 'cm/3h', flush=True)
 elif mp == 'garbino':

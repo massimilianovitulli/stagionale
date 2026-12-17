@@ -6,13 +6,17 @@ import fetch as F
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); OUT = os.path.join(ROOT, 'data', 'premium.json')
 FC = 'https://api.open-meteo.com/v1/forecast'
 ICON2I = 'italia_meteo_arpae_icon_2i'
-VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m'
+VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m,rain'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
-BOX = {'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.0, 18.7, 39.8, 44.9)}
+BOX = {'sar': (7.6, 10.4, 38.6, 43.3), 'fvg': (12.2, 15.2, 44.8, 46.7), 'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.0, 18.7, 39.8, 44.9)}
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
 TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
                  ('Asti', 8.21, 44.9), ('Torino', 7.69, 45.07), ('Savona', 8.48, 44.31), ('Genova', 8.93, 44.41), ('Passo dei Giovi', 8.95, 44.55),
                  ('Domodossola', 8.29, 46.12), ('Verbania', 8.55, 45.92), ('Locarno', 8.79, 46.17), ('Bellinzona', 9.02, 46.19), ('Lugano', 8.95, 46.0), ('Varese', 8.83, 45.82), ('Como', 9.08, 45.81), ('Novara', 8.62, 45.45), ('Milano', 9.19, 45.46), ('Biella', 8.05, 45.57), ('Aosta', 7.32, 45.74)],
+         'sar': [('Cagliari', 9.11, 39.22), ('Oristano', 8.59, 39.9), ('Alghero', 8.32, 40.56), ('Sassari', 8.56, 40.73), ('Olbia', 9.5, 40.92), ('Nuoro', 9.33, 40.32), ('Carloforte', 8.31, 39.14),
+                  ('Santa Teresa Gallura', 9.19, 41.24), ('Bonifacio', 9.16, 41.39), ('Ajaccio', 8.74, 41.92), ('Calvi', 8.76, 42.57), ('Bastia', 9.45, 42.7)],
+         'fvg': [('Trieste', 13.77, 45.65), ('Monfalcone', 13.53, 45.81), ('Gorizia', 13.62, 45.94), ('Udine', 13.23, 46.06), ('Grado', 13.39, 45.68), ('Lignano', 13.14, 45.68), ('Pordenone', 12.66, 45.96),
+                  ('Venezia', 12.33, 45.44), ('Capodistria', 13.73, 45.55), ('Pola', 13.85, 44.87), ('Fiume', 14.44, 45.33), ('Senj', 14.9, 44.99)],
          'adr': [('Urbino', 12.64, 43.73), ('Ancona', 13.52, 43.62), ('Perugia', 12.39, 43.11), ('Macerata', 13.45, 43.3), ('Ascoli Piceno', 13.58, 42.85), ('Teramo', 13.7, 42.66), ('L\'Aquila', 13.4, 42.35),
                  ('Pescara', 14.21, 42.46), ('Chieti', 14.17, 42.35), ('Campobasso', 14.66, 41.56), ('Isernia', 14.23, 41.59), ('Foggia', 15.54, 41.46), ('Bari', 16.87, 41.12), ('Potenza', 15.8, 40.64), ('Matera', 16.6, 40.67), ('Lecce', 18.17, 40.35)]}
 def log(*a): print('[premium]', *a, flush=True)
@@ -50,6 +54,29 @@ CREST = [(39.8, 16.25), (40.2, 16.0), (40.7, 15.6), (41.2, 15.0), (41.7, 14.25),
 def adriatic_side(pts):
     """1 east of the Apennine watershed (garbino = downslope wind on the Adriatic side), 0 elsewhere"""
     la_, lo_ = zip(*CREST); return np.array([1.0 if x > np.interp(y, la_, lo_) else 0.0 for x, y in pts])
+AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality'
+DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
+                     towns=[('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Reggio Calabria', 15.65, 38.11), ('Bari', 16.87, 41.12), ('Napoli', 14.27, 40.85),
+                            ('Roma', 12.5, 41.9), ('Pescara', 14.21, 42.46), ('Firenze', 11.25, 43.77), ('Bologna', 11.34, 44.49), ('Venezia', 12.33, 45.44), ('Milano', 9.19, 45.46), ('Torino', 7.69, 45.07), ('Genova', 8.93, 44.41)]),
+        'calima': dict(box=(-18.4, 4.4, 27.4, 44.0), step=0.4, sub=[(-9.8, 4.4, 35.8, 44.0), (-18.4, -13.2, 27.4, 29.6)],
+                       towns=[('Santa Cruz de Tenerife', -16.25, 28.47), ('Las Palmas', -15.42, 28.12), ('Arrecife', -13.55, 28.96), ('Puerto del Rosario', -13.86, 28.5), ('Sevilla', -5.98, 37.39), ('Málaga', -4.42, 36.72),
+                              ('Almería', -2.46, 36.84), ('Murcia', -1.13, 37.99), ('Valencia', -0.38, 39.47), ('Madrid', -3.7, 40.42), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Bilbao', -2.93, 43.26), ('Lisboa', -9.14, 38.72)])}
+def dust_maps(out, TP, start):
+    """desert dust near the ground (µg/m³) and aerosol optical depth, 3-hour means, from the CAMS forecast"""
+    if start: return                                            # no archive for past dates here
+    for name, D in DUST.items():
+        x0, x1, y0, y1 = D['box']; st = D['step']
+        xs = np.round(np.arange(x0, x1 + 1e-6, st), 2); ys = np.round(np.arange(y0, y1 + 1e-6, st), 2)
+        cells = [(float(x), float(y)) for y in ys[::-1] for x in xs]
+        keep = [k for k, (x, y) in enumerate(cells) if not D['sub'] or any(a <= x <= b and c <= y <= d for a, b, c, d in D['sub'])]
+        res = F.om_points(AQ, [cells[k] for k in keep], {'hourly': 'dust,aerosol_optical_depth', 'forecast_days': 3, 'timezone': 'Europe/Rome'}, weight=1.0)
+        DU = np.full((len(cells), 24), np.nan); AO = np.full((len(cells), 24), np.nan)
+        for k, r in zip(keep, res): DU[k] = f3(arr(r, 'dust')); AO[k] = f3(arr(r, 'aerosol_optical_depth'))
+        towns = [[n, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 if not np.isnan(DU[k, 0]) else 1e9 for k, (px, py) in enumerate(cells)]))] for n, x, y in D['towns']]
+        iv = lambda a: [None if not np.isfinite(v) else int(round(v)) for v in a]
+        out['maps'][name] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, dust=[iv(DU[:, j]) for j in range(24)],
+                                 aod=[[None if not np.isfinite(v) else round(float(v), 2) for v in AO[:, j]] for j in range(24)], towns=[[n, x, y, iv(DU[i])] for n, x, y, i in towns])
+        log(name, len(keep), 'punti · polvere max', int(np.nanmax(DU)) if np.isfinite(DU).any() else None, 'µg/m³')
 def r1(a): return [None if not np.isfinite(v) else round(float(v), 1) for v in a]
 
 def run(today, start=None, only=None):
@@ -58,19 +85,22 @@ def run(today, start=None, only=None):
     TP = ({'start_date': start.isoformat(), 'end_date': (start + dt.timedelta(days=2)).isoformat()} if start else {'forecast_days': 3})
     out = {'updated': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'step': STEP, 'maps': {}, 'credits': 'ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Season Weatherz'}
     # pressure differences across the Alps and the Apennines (ICON seamless)
-    P = F.om_points(FCU, [(8.55, 47.38), (9.0, 45.6), (11.25, 43.77), (13.5, 43.6)], {'hourly': 'pressure_msl', **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+    P = F.om_points(FCU, [(8.55, 47.38), (9.0, 45.6), (11.25, 43.77), (13.5, 43.6), (4.85, 45.76), (9.11, 39.22), (15.98, 45.81), (13.77, 45.65)], {'hourly': 'pressure_msl', **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
     p = [f3(arr(r, 'pressure_msl')) for r in P]; dP_alps = p[0] - p[1]; dP_app = p[2] - p[3]
+    dP_mis = p[4] - p[5]; dP_bora = p[6] - p[7]          # Lyon - Cagliari (mistral), Zagreb - Trieste (bora)
     times = P[0]['hourly']['time'][:72:3]; out['times'] = times
     sst = F.om_points('https://marine-api.open-meteo.com/v1/marine', [(13.8, 43.8), (14.6, 42.8), (15.6, 42.2), (16.6, 41.6), (17.6, 41.0), (13.0, 44.6)], {'hourly': 'sea_surface_temperature', **TP}, weight=1.0)
     SST = float(np.nanmean([np.nanmean(arr(r, 'sea_surface_temperature')) for r in sst])); out['sst_adriatico'] = round(SST, 1)
-    for reg in ('nw', 'adr'):
-        if only and not any(m in only for m in ({'nw': ('foehn', 'nwsnow'), 'adr': ('garbino', 'ase')}[reg])): continue
+    for reg in ('nw', 'adr', 'sar', 'fvg'):
+        if only and not any(m in only for m in ({'nw': ('foehn', 'nwsnow'), 'adr': ('garbino', 'ase'), 'sar': ('maestrale',), 'fvg': ('bora',)}[reg])): continue
         xs, ys, pts = grid(BOX[reg])
         res = F.om_points(FCU, pts, {'models': ICON2I, 'hourly': VA, **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
         G = {k: np.array([f3(arr(r, k), 'max' if k in ('wind_gusts_10m', 'precipitation', 'snowfall') else 'mean') for r in res]) for k in VA.split(',')}   # pts x 24
         # 3-hour totals for precipitation and snowfall
-        G['precipitation'] = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res]); G['snowfall'] = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res])
-        T, Td, D10, Gu, PR, SN, FL, T85, D85, CC, SH, T5, W85, CAPE, W10 = (G[k] for k in VA.split(','))
+        G['precipitation'] = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res]); G['snowfall'] = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res]); G['rain'] = np.array([np.nansum(arr(r, 'rain')[:72].reshape(24, 3), 1) for r in res])
+        T, Td, D10, Gu, PR, SN, FL, T85, D85, CC, SH, T5, W85, CAPE, W10, RA = (G[k] for k in VA.split(','))
+        # freezing rain: liquid rain on frozen ground air (warm layer above, about 1.500 m, and the air at 2 m at or below 0 °C)
+        FZR = ((RA >= 0.2) & (T <= 0.3) & ((T85 > 0) | (FL > 300))).astype(int)
         def uv3(sk, dk):   # 3-hour mean wind as u, v (m/s, towards east / north) from hourly speed and direction: no averaging of angles
             U, V = [], []
             for r in res:
@@ -94,8 +124,17 @@ def run(today, start=None, only=None):
             sw = dirin(D85, 180, 260)    # moist south-westerly flow aloft
             cushion = (T <= 1.5) * dirin(D10, 20, 130)
             out['maps']['foehn'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(fo).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
-            out['maps']['nwsnow'] = dict(box=box, snow=np.round(SN, 1).T.tolist(), lev=lev(cl(SN / 4) * 0.6 + 0.4 * (cushion * sw * (PR > 0.2))).T.tolist(),
+            out['maps']['nwsnow'] = dict(box=box, snow=np.round(SN, 1).T.tolist(), prec=np.round(np.clip(PR - SN * 0.7, 0, None), 1).T.tolist(), fzr=FZR.T.tolist(), lev=lev(cl(SN / 4) * 0.6 + 0.4 * (cushion * sw * (PR > 0.2))).T.tolist(),
                                          fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
+        elif reg == 'sar':
+            # mistral: north-westerly wind from the Gulf of Lion over the sea and Sardinia/Corsica, driven by high pressure over France
+            ma = dirin(D10, 265, 350) * (0.45 * cl((Gu - 30) / 60) + 0.2 * cl((W10 - 20) / 45) + 0.35 * cl((dP_mis[None, :] - 3) / 10))
+            out['maps']['maestrale'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(ma).T.tolist(), g=np.round(np.nan_to_num(Gu)).astype(int).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
+        elif reg == 'fvg':
+            # bora: east-north-easterly fall wind through the Karst gaps, driven by high pressure over the Balkans; clear (anticyclonic, no clouds) or dark (cyclonic, clouds and rain/snow)
+            bo = dirin(D10, 20, 110) * (0.45 * cl((Gu - 30) / 70) + 0.2 * cl((W10 - 20) / 50) + 0.35 * cl((dP_bora[None, :] - 1) / 8))
+            dark = ((CC >= 60) | (PR >= 0.2)).astype(int)
+            out['maps']['bora'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(bo).T.tolist(), dark=dark.T.tolist(), g=np.round(np.nan_to_num(Gu)).astype(int).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
         else:
             ga = dirin(D10, 200, 280) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((60 - RH) / 35) + 0.3 * cl((dP_app[None, :] - 1) / 5))
             ADR = adriatic_side(pts)[:, None]
@@ -115,6 +154,10 @@ def run(today, start=None, only=None):
             out['maps']['ase'] = dict(box=box, u85=q(U85), v85=q(V85), cvg=np.round(cvg).astype(int).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
                                       dT=np.round(dT, 1).T.tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
         log(reg, len(pts), 'punti')
+    # Saharan dust (CAMS via Open-Meteo Air Quality): Italy, and Spain with the Canary Islands (calima)
+    if not only or 'dust' in only or 'calima' in only:
+        try: dust_maps(out, TP, start)
+        except Exception as e: log('polvere non disponibile:', str(e)[:200])
     # hail risk over Italy (ICON seamless, which provides convective energy)
     if only and 'hail' not in only:
         json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':')); return out
