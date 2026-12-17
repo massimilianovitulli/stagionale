@@ -1361,6 +1361,7 @@ Object.assign(EN, {"Ricostruzione del": "Reconstruction of", "· fonte:": "· so
 Object.assign(EN, {"previsioni GFS archiviate (NOAA)": "archived GFS forecasts (NOAA)"});
 Object.assign(EN, {"Penisola iberica": "Iberian Peninsula", "Isole Canarie": "Canary Islands"});
 Object.assign(EN, {"Giorno per giorno · previsione del tempo, poi proiezione stagionale": "Day by day · weather forecast, then seasonal outlook", "tend.": "trend", "Scorri verso destra · primi 16 giorni: previsione del tempo giorno per giorno; poi, più chiaro, il livello della settimana dalla proiezione stagionale.": "Scroll right · first 16 days: day-by-day weather forecast; then, lighter, the weekly level from the seasonal outlook."});
+Object.assign(EN, {"incert.": "uncert.", "chiaro: scenari vicini": "light: scenarios close", "scuro: scenari distanti": "dark: scenarios far apart", "media pesata: rossa sopra lo zero, blu sotto": "weighted mean: red above zero, blue below", "più sottile = scenari meno d'accordo": "thinner = scenarios agree less"});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -1580,8 +1581,9 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
   return out;
 }
-function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null, grid = false }) {
-  const W = 340, l = 34, r = 6, t = 8, b = 20, n = S.A.length;
+function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null, grid = false, live = false }) {
+  if (live) H += 18;
+  const W = 340, l = 34, r = 6, t = 8, b = live ? 38 : 20, n = S.A.length;
   const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
   const id = 'g' + (++gid), on = single ? ['A'] : shown(S), M = single ? S.A : mean(S);
   const e = i => (eps + 0.08 * i / Math.max(n, 1)) * lim * (on.length < 2 ? 2 : 1);
@@ -1598,8 +1600,29 @@ function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], 
       if (lab) { const d = new Date(d0); d.setDate(d.getDate() + i); s += `<text x="${x(i)}" y="${H - 6}" font-size="8.5" text-anchor="${i === 0 ? 'start' : 'middle'}" fill="#677284">${d.getDate()}/${d.getMonth() + 1}</text>`; } }
     niceTicks(ylo, yhi).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e7ed" stroke-width=".7"/>`);
     s += `<rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}" fill="none" stroke="#c9d0da" stroke-width=".8"/>`;
-  } else { const TK = ticks(n); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; }); }
+  } else { const TK = ticks(n); TK.forEach(([d, lb], k) => { s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${live ? H - b + 11 : H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`; }); }
   niceTicks(ylo, yhi).forEach(v => s += `<text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#333'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−').replace('.', ',')}</text>`);
+  if (live) {
+    // "live line": the weighted mean is one smooth line, red above zero and blue below, thick where the scenarios agree and thin where they diverge;
+    // scenarios as light dotted lines over a neutral band; below the axis, a strip with the overall uncertainty day by day
+    const sm = a => a.map((v, i) => { let q = 0, c = 0; for (let k = -2; k <= 2; k++) { const z = a[i + k]; if (z != null) { q += z; c++; } } return q / c; });
+    const Ms = sm(M), sp = S.A.map((_, i) => Math.max(...on.map(k => S[k][i])) - Math.min(...on.map(k => S[k][i]))), U = sm(sp).map(v => Math.max(0, Math.min(1, v / (lim * 0.9))));
+    const lo2 = sm(S.A.map((_, i) => Math.min(...on.map(k => S[k][i])))), hi2 = sm(S.A.map((_, i) => Math.max(...on.map(k => S[k][i]))));
+    s += `<g clip-path="url(#c${id})"><polygon points="${hi2.map((v, i) => P(v, i)).concat(lo2.map((v, i) => [i, v]).reverse().map(([i, v]) => P(v, i))).join(' ')}" fill="#8a94a6" opacity=".16"/>`;
+    s += `<line x1="${l}" x2="${W - r}" y1="${y(0)}" y2="${y(0)}" stroke="#9aa3b0" stroke-width="1"/>`;
+    extra.forEach(ex => s += line(ex.S, ex.attr));
+    if (!single) on.forEach(k => s += `<polyline fill="none" points="${sm(S[k]).map((v, i) => P(v, i)).join(' ')}" stroke="${SCOL[k]}" stroke-width="1.1" stroke-dasharray="1.5 3" stroke-linecap="round" opacity=".85"/>`);
+    for (let i = 1; i < n; i++) { const v = (Ms[i] + Ms[i - 1]) / 2, w = 5.6 - 4.2 * (U[i] + U[i - 1]) / 2;
+      s += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(Ms[i - 1]).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(Ms[i]).toFixed(1)}" stroke="${v >= 0 ? '#d24d36' : '#2f74c8'}" stroke-width="${w.toFixed(2)}" stroke-linecap="round"/>`; }
+    s += '</g>';
+    const sy = H - b + 16, cw = (W - l - r) / n;
+    s += `<text x="${l - 4}" y="${sy + 7}" font-size="8.5" text-anchor="end" fill="#677284">incert.</text>` + U.map((u, i) => `<rect x="${(l + i * cw).toFixed(1)}" y="${sy}" width="${(cw + 0.3).toFixed(1)}" height="8" fill="rgb(${[[236, 240, 245], [124, 93, 180]][0].map((c, j) => Math.round(c + ([124, 93, 180][j] - c) * u)).join(',')})"/>`).join('')
+      + `<text x="${l}" y="${H - 3}" font-size="8" fill="#677284">chiaro: scenari vicini</text><text x="${W - r}" y="${H - 3}" font-size="8" text-anchor="end" fill="#677284">scuro: scenari distanti</text>`;
+    if (top) s += `<text x="${W - r - 2}" y="${t + 10}" font-size="9" text-anchor="end" fill="#b2182b">${top}</text>`;
+    if (bottom) s += `<text x="${W - r - 2}" y="${H - b - 4}" font-size="9" text-anchor="end" fill="#2166ac">${bottom}</text>`;
+    regChart(id, { S, on, M, W, H, l, r, t, b, n, unit: unit && unit.length < 6 ? ' ' + unit : '', single, dec: lim >= 20 ? 0 : 1 });
+    return `<div class="chart" data-cid="${id}">` + s + '</svg></div>';
+  }
   s += `<g clip-path="url(#c${id})"><polygon points="${poly}" fill="${fill || `url(#${id})`}" opacity="${fill ? .55 : .92}"/>`;
   s += line(hi, 'stroke="#8d8d8d" stroke-width=".5"') + line(lo, 'stroke="#8d8d8d" stroke-width=".5"');
   s += `<line x1="${l}" x2="${W - r}" y1="${y(0)}" y2="${y(0)}" stroke="#444" stroke-width="1"/>`;
@@ -2052,9 +2075,10 @@ function stratCards() {
       ${tchart({ S: { A: S.UA, B: S.UB }, lim: 45, ylo: -20, yhi: 50, extra: [{ S: S.UCL, attr: 'stroke="#666" stroke-dasharray="2 3"' }], top: 'vortice forte: inverno mite', bottom: 'venti invertiti: vortice rotto' })}${legend()}
       <p class="note">Puntinato grigio: media climatologica. Gli effetti al suolo arrivano di solito 1–3 settimane dopo.</p></div>`;
   }
+const liveLegend = () => `<div class="legend"><span><i style="display:inline-block;width:18px;height:4px;border-radius:2px;background:linear-gradient(90deg,#d24d36 50%,#2f74c8 50%);vertical-align:middle;margin-right:4px"></i>media pesata: rossa sopra lo zero, blu sotto</span><span>più sottile = scenari meno d'accordo</span><span><i style="display:inline-block;width:16px;border-top:2px dotted ${SCOL.A};vertical-align:middle;margin-right:4px"></i>Scenario A</span><span><i style="display:inline-block;width:16px;border-top:2px dotted ${SCOL.B};vertical-align:middle;margin-right:4px"></i>Scenario B</span></div>`;
 function circCards() {
-    return `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ S: { A: D.nh.A, B: D.nh.B }, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 })}${legend()}</div>` +
-      Object.entries(D.jet).filter(([k]) => k !== 'Italia').map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 })}${legend()}</div>`).join('');
+    return `<div class="card"><h2>Flusso zonale dell'emisfero nord</h2><p class="sub">500 hPa, 45–65°N (dev. std)</p>${tchart({ S: { A: D.nh.A, B: D.nh.B }, lim: 3, ylo: -3, yhi: 2.5, top: 'fase positiva: correnti occidentali', bottom: 'fase negativa: blocchi', eps: 0.05 , live: true })}${liveLegend()}</div>` +
+      Object.entries(D.jet).filter(([k]) => k !== 'Italia').map(([k, v]) => `<div class="card"><h2>Corrente a getto · ${k}</h2><p class="sub">Anomalia del vento da ovest a 250 hPa (m/s)</p>${tchart({ S: v, lim: 12, ylo: -12, yhi: 12, top: 'getto più forte', bottom: 'getto debole o deviato', eps: 0.05 , live: true })}${liveLegend()}</div>`).join('');
   }
 // ================= sea maps =================
 const SEA = { d: null, st: null, img: {}, timer: null };
