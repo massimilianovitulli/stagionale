@@ -194,7 +194,11 @@ def run(today):
     except Exception as e: log('onde non disponibili:', str(e)[:200])
     # ---- wind at 10 m over the Italian seas (every 0.5°), for the coastal close-ups: mean speed and direction per 6-hour frame
     try:
-        wp = [p for p in sea_points() if 6.5 <= p[0] <= 19.5 and 36.5 <= p[1] <= 45.5]
+        wp = []                                                        # 0.25° over the Italian seas (denser arrows); open sea only
+        for x_ in np.arange(6.5, 19.5 + 1e-6, 0.25):
+            for y_ in np.arange(36.5, 45.5 + 1e-6, 0.25):
+                i, j = C.cell(y_, x_)
+                if 0 <= i < C.LAND.shape[0] and 0 <= j < C.LAND.shape[1] and not C.LAND[i, j]: wp.append((round(float(x_), 2), round(float(y_), 2)))
         res = F.om_points('https://api.open-meteo.com/v1/forecast', wp, {'hourly': 'wind_speed_10m,wind_direction_10m,wind_gusts_10m', 'forecast_days': 3, 'timezone': 'Europe/Rome'}, weight=1.0)
         times = res[0]['hourly']['time'][:72:6]; n = len(times); W = np.full((len(wp), n), np.nan); Wd = np.full((len(wp), n), np.nan); G = np.full((len(wp), n), np.nan)
         for i, r in enumerate(res):
