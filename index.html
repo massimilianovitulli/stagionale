@@ -3843,11 +3843,11 @@ async function mapTap(cv, mx, my) {
   $('#mapTip').style.display = 'block'; drawMap();
 }
 function mapPage() {
-  const st = MV.st = mapState(); MV.field = null;
+  const st = MV.st = mapState(); MV.field = null; if (st.k === 'j') st.r = 'eu';   /* the jet stream only makes sense on the scale of Europe and the Atlantic */
   const kc = Object.entries(MAPKS()).map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('');
   const w = mapWeights(st);
   return `<div class="card"><div class="chips">${kc}</div>
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-mr="${k}">${n}</button>`).join('')}</div>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">${st.k === 'j' ? '<span class="note" style="align-self:center">Corrente a getto: vista Europa e Atlantico</span>' : `<div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-mr="${k}">${n}</button>`).join('')}</div>`}
     ${isMVk(st.k) ? '<span class="crown">♛ Premium · scenario unico</span>' : 'hkdo'.includes(st.k) ? '<span class="note" style="margin:0">' + (st.k === 'd' ? 'ECMWF SEAS5' : st.k === 'o' ? 'ECMWF EC46 e SEAS5' : 'media dei modelli Copernicus') + '</span>' : `<div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(CDok() ? [['C', 'C'], ['D', 'D']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div>`}</div>
     <div class="mapbox"><canvas id="mapCv" aria-label="Mappa interattiva"></canvas>
       <div class="badge">${badgeHtml(w, st.k)}</div>
