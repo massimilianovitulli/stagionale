@@ -162,6 +162,10 @@ main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .hlist{background:var(--card);border-radius:var(--r);margin:0 0 12px;overflow:hidden}.hlist>button,.hlist .vstrip{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;background:none;color:var(--ink);padding:12px 14px;text-align:left;cursor:pointer;font:inherit}.hlist>button:last-child{border-bottom:0}.hlist .li{font-size:20px;width:26px;text-align:center}.hlist .lt{flex:1;display:flex;flex-direction:column}.hlist .lt b{font-size:14.5px}.hlist .lt small{color:var(--mute);font-size:12px}.hlist .la{color:var(--mute);font-size:18px}.shorts button{background:var(--card);border:0;border-radius:12px;padding:10px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,30,50,.06);cursor:pointer}.shorts span{font-size:20px}
 .glzb{position:absolute;right:4px;top:10px;display:flex;flex-direction:column;gap:6px}.glzb button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,22,38,.6);color:#fff;font-size:18px;line-height:1;cursor:pointer}.glzl{position:absolute;left:6px;top:12px;font-size:12px;color:#c8d6e6}
 .glw{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;margin-top:8px;color:#e6eef7}.glw span{color:#9fb3c8;font-size:12px}.glw input{width:18px;height:18px}
+.gltiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gltile{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e6eef7;font:600 12.5px/1.2 system-ui;text-align:center;padding:6px;cursor:pointer}.gltile span{font-size:28px;line-height:1}.gltile.on{background:#fff;color:#1c2430;border-color:#fff}
+.glpager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -2px}.glpager::-webkit-scrollbar{display:none}.glpage{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:0 2px;box-sizing:border-box}
+.gldots{display:flex;justify-content:center;gap:6px;margin-top:8px}.gldots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.gldots i.on{background:#fff}
+.glseg{margin-top:8px;position:relative;z-index:1}.glidx{display:flex;flex-wrap:wrap;gap:6px}.glidx .chip{padding:5px 10px;font-size:12.5px}.glidx .chip.on{background:#fff;color:#1c2430}
 .glchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;overflow:visible;margin-top:6px}.glchips .chip{flex:0 0 auto;padding:6px 10px;font-size:12.5px}
 .globe{background:radial-gradient(circle at 50% 30%,#1c3a63,#0a1626 75%);color:#fff}.globe .chip{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.2)}.globe .chip.on{background:#fff;color:#0a1626}
 .hero.mini{padding:12px 14px;cursor:pointer}.hero.mini .hname{font-size:17px}.todaybox .today .mx{color:var(--red)}.todaybox .today .mn{color:var(--blue)}.todaybox .tdesc{color:var(--mute)}.todaybox .tom{background:#f1f5fa}
@@ -2197,7 +2201,7 @@ async function drawPrem() {
 }
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
 // ================= 3-D globe (orthographic projection on canvas) =================
-const GL = { wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, layers: { r: store.get('glR', false), m: store.get('glM', false), t: true, j: true, v: true, w: store.get('glW', false) }, drag: null, last: 0 };
+const GL = { wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, mode: 'now', layers: { r: store.get('glR', false), m: store.get('glM', false), s: store.get('glS', false), t: true, j: true, v: true, w: store.get('glW', false) }, drag: null, last: 0 };
 async function globeData() { if (!GL.d) [GL.d, GL.land] = await Promise.all(['data/globe.json', 'data/geo/land110.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))); return GL.d; }
 function gProj(lon, lat, R, cx, cy) { const l = (lon - GL.lon0) * Math.PI / 180, p = lat * Math.PI / 180, p0 = GL.lat0 * Math.PI / 180;
   const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l); if (cosc < 0) return null;
@@ -2240,7 +2244,7 @@ async function rtGrid(nm = 't2m', dec = v => (v - 1) / 2 - 70, maxAge = 4) {   /
   const im = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = LIVE_URL + nm + '.png?v=' + encodeURIComponent(m.time); });
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, im.width, im.height).data;
   const W = im.width, H = im.height, NX = W + 1, F = new Float32Array(NX * H);
-  for (let j = 0; j < H; j++) { const row = H - 1 - j; for (let i = 0; i < NX; i++) { const col = (Math.round((i * m.st - 180 - m.lon0) / m.st) % W + W) % W, v = px[(row * W + col) * 4]; F[j * NX + i] = v ? dec(v) : NaN; } }
+  for (let j = 0; j < H; j++) { const row = H - 1 - j; for (let i = 0; i < NX; i++) { const col = (Math.round((i * m.st - 180 - m.lon0) / m.st) % W + W) % W, v = px[(row * W + col) * 4]; F[j * NX + i] = v ? dec(v) : nm === 'snow' ? 0 : NaN; } }
   return { f: { F, NX, NY: H, lo0: -180, la0: -90, st: m.st, wrap: true }, time: m.time.replace('Z', '').replace(':00', ':00'), src: m.src };
 }
 const SST_STOPS = [[-2, '#5a3d8a'], [4, '#3d4fb0'], [9, '#3f8fd2'], [13, '#5fc0d0'], [16, '#9fdcb0'], [19, '#e2e38a'], [22, '#f6c344'], [25, '#f08c2e'], [28, '#d9472b'], [31, '#8c1530']];
@@ -2251,6 +2255,32 @@ async function sstLoad() {
     const n = $('#sstNote'); if (n) n.textContent = `Temperatura della superficie del mare (analisi del ${new Date(g.time.endsWith('Z') ? g.time : g.time + 'Z').toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, NOAA GFS)`;
   } catch (e) { GL.sstReq = 0; const n = $('#sstNote'); if (n) n.textContent = 'Temperatura del mare non disponibile in questo momento.'; }
 }
+async function snowLoad() {
+  if (GL.snReq) return; GL.snReq = 1;
+  try { const g = await rtGrid('snow', v => v - 1, 40); GL.snF = g.f; GL.tex = null;
+    const n = $('#snNote'); if (n) n.textContent = `Neve al suolo (analisi del ${new Date(g.time.endsWith('Z') ? g.time : g.time + 'Z').toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, NOAA GFS)`;
+  } catch (e) { GL.snReq = 0; const n = $('#snNote'); if (n) n.textContent = 'Copertura nevosa in arrivo con il prossimo aggiornamento (entro qualche ora).'; }
+}
+// ---- teleconnection indices drawn where they are measured (second page of the globe card)
+const IDXG = [
+  { p: 'NAO', s: 'NAO', a: [{ t: 'c', lo: -22, la: 65, r: 7, sg: -1 }, { t: 'c', lo: -28, la: 38, r: 7 }], at: [-46, 51], link: 1, where: "differenza di pressione tra Azzorre e Islanda" },
+  { p: 'AO', s: 'AO', a: [{ t: 'cap', la: 66 }], at: [-40, 80], where: "pressione sulla calotta artica rispetto alle medie latitudini" },
+  { p: 'PNA', s: 'PNA', a: [{ t: 'c', lo: -115, la: 50, r: 8 }, { t: 'c', lo: -165, la: 45, r: 7, sg: -1 }], at: [-140, 58], link: 1, where: "Pacifico settentrionale e Nord America" },
+  { p: 'EA', s: 'EA', a: [{ t: 'c', lo: -25, la: 53, r: 6 }], at: [-25, 53], where: "Atlantico orientale, a sud-ovest dell'Irlanda" },
+  { p: 'SCAND', s: 'SCAND', a: [{ t: 'c', lo: 25, la: 62, r: 8 }], at: [25, 62], where: "Scandinavia" },
+  { p: 'QBO', s: 'QBO', a: [{ t: 'band', la0: -6, la1: 6 }], at: [-20, -4], strato: 1, where: "venti a 30 hPa (circa 24 km) sopra l'equatore" },
+  { p: 'Vortice', s: 'Vortice', a: [{ t: 'ring', la: 60 }], at: [90, 64], strato: 1, where: "venti a 10 hPa (circa 30 km) lungo il 60° parallelo" },
+  { p: 'Circolazione', s: 'Brewer-Dobson', a: [{ t: 'ring', la: 45 }, { t: 'ring', la: 75 }], at: [150, 46], strato: 1, where: "flusso di calore a 100 hPa tra 45° e 75° nord" },
+  { p: 'El Niño', s: 'Niño 3.4', a: [{ t: 'box', lo0: -170, lo1: -120, la0: -5, la1: 5 }], at: [-145, 0], where: "Pacifico equatoriale centrale (5°S–5°N, 170°–120°O)" },
+  { p: 'PDO', s: 'PDO', a: [{ t: 'box', lo0: 150, lo1: 220, la0: 25, la1: 55 }], at: [-175, 38], where: "Pacifico settentrionale" },
+  { p: 'MJO', s: 'MJO', a: [{ t: 'box', lo0: 60, lo1: 180, la0: -15, la1: 15, o: 1 }], at: [120, -11], where: "fascia tropicale tra Oceano Indiano e Pacifico occidentale" },
+  { p: 'Neve', s: 'Neve Eurasia', a: [{ t: 'box', lo0: 15, lo1: 140, la0: 45, la1: 72, o: 1 }], at: [95, 55], where: "estensione della neve in Eurasia" },
+  { p: 'Atlantico e Mediterraneo', s: 'Mari', a: [{ t: 'box', lo0: -6, lo1: 36, la0: 30, la1: 46 }], at: [18, 35], where: "temperatura del mare nel Mediterraneo e nell'Atlantico vicino" }];
+function idxList() { const L = (D && D.indices) || []; return IDXG.map(g => { const o = L.find(x => x.n.startsWith(g.p)); return o && o.today != null ? { ...g, o, v: o.today / (o.lim || 3) * 3 } : null; }).filter(Boolean); }
+function inReg(a, lo, la) {
+  if (a.t === 'c') { const dl = ((lo - a.lo + 540) % 360) - 180, x = dl * Math.cos(la * Math.PI / 180), y = la - a.la; return x * x + y * y <= a.r * a.r; }
+  if (a.t === 'box') { if (la < a.la0 || la > a.la1) return false; const l = ((lo - a.lo0) % 360 + 360) % 360; return l <= a.lo1 - a.lo0; }
+  if (a.t === 'cap') return la >= a.la; return false; }
 async function rtLoad() {
   if (GL.rtReq) return; GL.rtReq = 1;
   try { const g = await rtGrid(); GL.rtF = g.f; GL.rtTime = g.time; GL.tex = null;
@@ -2269,7 +2299,7 @@ async function rtLoad() {
   const n = $('#rtNote'); if (n && GL.rtTime) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(GL.rtTime + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, modelli Open-Meteo)`;
 }
 function gTexture(LAND) {
-  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.rtF, GL.layers.m && !!GL.sstF].join();
+  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.rtF, GL.layers.m && !!GL.sstF, GL.layers.s && !!GL.snF, GL.mode].join();
   if (GL.tex && GL.tex.key === key) return GL.tex;
   const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
@@ -2279,6 +2309,12 @@ function gTexture(LAND) {
   if (GL.layers.t && MVD && MVD.pts && !GL.anom) GL.anom = gField(MVD.pts.map(([lo, la], k) => [lo, la, MVD.t[k][0]]), -30, 45, 30, 72, 0.5, 2.2, 5, false);
   let zt = 0; if (GL.d && GL.zr == null) { const zs = GL.d.z10.filter(v => v > 0); GL.zr = [Math.min(...zs), Math.max(...zs)]; } if (GL.zr) zt = GL.zr[0] + 0.4 * (GL.zr[1] - GL.zr[0]);
   const zrow = new Float32Array(W);
+  if (GL.mode === 'idx') { const IL = idxList().map(g => ({ g, col: hexOrRgb(divColor(g.v, 3)), colN: hexOrRgb(divColor(-g.v, 3)) }));
+    for (let j = 0; j < H; j++) { const la = 90 - (j + 0.5) / H * 180; for (let i = 0; i < W; i++) { const k = j * W + i, lo = -180 + (i + 0.5) / W * 360, land = m[k * 4] > 127, dpt = 0.5 + 0.5 * Math.cos(la * Math.PI / 180);
+      let r = land ? 150 : 24 + 10 * dpt, g = land ? 150 : 52 + 30 * dpt, b = land ? 146 : 92 + 40 * dpt;
+      for (const { g: G, col, colN } of IL) for (const a of G.a) { if (a.o || a.t === 'band' || a.t === 'ring' || !inReg(a, lo, la)) continue; const cc = a.sg < 0 ? colN : col, al = a.t === 'cap' ? 0.35 : 0.72; r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; }
+      T[k * 3] = r; T[k * 3 + 1] = g; T[k * 3 + 2] = b; } }
+    GL.tex = { key, T, W, H }; GL.geo = null; return GL.tex; }
   for (let j = 0; j < H; j++) { const la = 90 - (j + 0.5) / H * 180, vz = GL.layers.v && GL.d && la > 45;
     if (vz) for (let i = 0; i < W; i += 4) { const z = gZ(-180 + (i + 0.5) / W * 360, Math.min(la, 79.9)); zrow[i] = zrow[i + 1] = zrow[i + 2] = zrow[i + 3] = z == null ? 1e9 : z; }
     for (let i = 0; i < W; i++) { const k = j * W + i, lo = -180 + (i + 0.5) / W * 360, land = m[k * 4] > 127; let r, g, b;
@@ -2289,6 +2325,7 @@ function gTexture(LAND) {
         if (GL.layers.m && GL.sstF) { const sv = gSample(GL.sstF, lo, la); if (sv != null) { const cc = sstCol(sv); r += (cc[0] - r) * 0.9; g += (cc[1] - g) * 0.9; b += (cc[2] - b) * 0.9; } } }
       if (vz) { const al = Math.max(0, Math.min(0.55, (zt - zrow[i]) / (zt - GL.zr[0] + 1) * 0.6)) * Math.min(1, (la - 45) / 8); if (al > 0.02) { r += (125 - r) * al; g += (45 - g) * al; b += (175 - b) * al; } }
       if (GL.layers.r && GL.rtF && (land || !(GL.layers.m && GL.sstF))) { const tv = gSample(GL.rtF, lo, la); if (tv != null) { const cc = rtCol(tv), al = land ? 0.82 : 0.6; r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; } }
+      if (GL.layers.s && GL.snF && land) { const sd = gSample(GL.snF, lo, la); if (sd != null && sd >= 1) { const al = 0.45 + 0.5 * Math.min(1, sd / 40); r += (250 - r) * al; g += (252 - g) * al; b += (255 - b) * al; } }
       T[k * 3] = r; T[k * 3 + 1] = g; T[k * 3 + 2] = b; } }
   GL.tex = { key, T, W, H }; GL.geo = null; return GL.tex;
 }
@@ -2330,7 +2367,8 @@ function drawGlobe(t) {
   for (let lo = -180; lo < 180; lo += 30) line([...Array(42).keys()].map(i => [lo, -80 + i * 4]));
   if (LAND && GL.z > 1.3) { x.strokeStyle = 'rgba(30,30,25,.5)'; x.lineWidth = 0.7; LAND.forEach(line); }   // crisp coasts when zoomed (lines only, never filled)
   // jet stream particles at 250 hPa
-  if (GL.layers.j && GL.d) {
+  if (GL.mode === 'idx') idxOverlay(x, R, cx, cy, line);
+  else if (GL.layers.j && GL.d) {
     if (!GL.parts) GL.parts = Array.from({ length: 900 }, () => ({ lo: Math.random() * 360 - 180, la: 22 + Math.random() * 58, age: Math.random() * 80 }));
     x.lineWidth = 1.2 + 0.2 * (GL.z - 1);
     GL.parts.forEach(q => { const [u, v] = gWind(q.lo, q.la), sp = Math.hypot(u, v);
@@ -2343,8 +2381,36 @@ function drawGlobe(t) {
   const glow = x.createRadialGradient(cx, cy, R * 0.93, cx, cy, R * 1.08); glow.addColorStop(0, 'rgba(120,180,255,0)'); glow.addColorStop(0.35, 'rgba(120,180,255,.4)'); glow.addColorStop(1, 'rgba(120,180,255,0)'); x.fillStyle = glow; x.beginPath(); x.arc(cx, cy, R * 1.08, 0, 7); x.fill();
   GL.raf = requestAnimationFrame(drawGlobe);
 }
+function idxOverlay(x, R, cx, cy, line) {
+  const L = idxList(); GL.lbls = [];
+  L.forEach(G => { const col = divColor(G.v, 3);
+    x.setLineDash(G.strato ? [5, 4] : []); x.lineWidth = G.strato ? 2.2 : 1.6; x.strokeStyle = G.strato ? `rgba(${hexOrRgb(col).join(',')},.95)` : 'rgba(255,255,255,.75)';
+    G.a.forEach(a => {
+      if (a.t === 'c') line([...Array(49).keys()].map(i => { const t = i / 48 * 2 * Math.PI; return [a.lo + a.r * Math.cos(t) / Math.cos(a.la * Math.PI / 180), a.la + a.r * Math.sin(t)]; }));
+      else if (a.t === 'box') { const n = 40, e = []; for (let i = 0; i <= n; i++) e.push([a.lo0 + (a.lo1 - a.lo0) * i / n, a.la0]); for (let i = 0; i <= n; i++) e.push([a.lo1 - (a.lo1 - a.lo0) * i / n, a.la1]); e.push([a.lo0, a.la0]); if (a.o) x.strokeStyle = 'rgba(255,255,255,.6)'; line(e); }
+      else if (a.t === 'ring' || a.t === 'cap') line([...Array(181).keys()].map(i => [-180 + i * 2, a.la]));
+      else if (a.t === 'band') { line([...Array(181).keys()].map(i => [-180 + i * 2, a.la0])); line([...Array(181).keys()].map(i => [-180 + i * 2, a.la1])); } });
+    if (G.link) { x.setLineDash([3, 4]); x.strokeStyle = 'rgba(255,255,255,.55)'; const [p, q] = G.a; line([...Array(21).keys()].map(i => [p.lo + (q.lo - p.lo) * i / 20, p.la + (q.la - p.la) * i / 20])); }
+    x.setLineDash([]); });
+  x.font = '700 11px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  L.forEach(G => { const P = gProj(G.at[0], G.at[1], R, cx, cy); if (!P) return; const u = G.o.u === 'dev. std' ? '' : G.o.u === '°C' ? '°' : G.o.u === 'm/s' ? ' m/s' : '', txt = `${G.s} ${G.o.today > 0 ? '+' : ''}${fmt(G.o.today, 1)}${u}`;
+    const w = x.measureText(txt).width + 12, c = hexOrRgb(divColor(G.v, 3)), sel = GL.idxSel === G.p;
+    x.fillStyle = `rgba(${c.join(',')},.95)`; x.strokeStyle = sel ? '#fff' : 'rgba(10,20,35,.6)'; x.lineWidth = sel ? 2.5 : 1; x.beginPath(); x.roundRect ? x.roundRect(P[0] - w / 2, P[1] - 10, w, 20, 10) : x.rect(P[0] - w / 2, P[1] - 10, w, 20); x.fill(); x.stroke();
+    x.fillStyle = Math.abs(G.v) > 2.2 ? '#fff' : '#111'; x.fillText(txt, P[0], P[1] + 0.5); GL.lbls.push({ p: G.p, x: P[0], y: P[1], w }); });
+}
+function idxInfo(pk) { const G = idxList().find(g => g.p === pk), el = $('#glIdxInfo'); if (!G || !el) return; GL.idxSel = pk;
+  const o = G.o, ph = o.today >= 0 ? o.pos : o.neg, u = o.u === 'dev. std' ? '' : ' ' + o.u;
+  el.innerHTML = `<p style="margin:8px 0 2px"><b>${o.n}</b></p><p class="note" style="color:#c8d6e6;margin:0">Dove si misura: ${G.where}${G.strato ? ' (stratosfera, linea tratteggiata)' : ''}.</p><p style="margin:6px 0 0">Oggi <b>${o.today > 0 ? '+' : ''}${fmt(o.today, 1)}${u}</b> → ${ph}.</p>${o.w ? `<p class="note" style="color:#c8d6e6;margin:2px 0 0">${o.w}</p>` : ''}`;
+  document.querySelectorAll('[data-glidx]').forEach(b => b.classList.toggle('on', b.dataset.glidx === pk)); }
+function glMode(m, scroll) { if (GL.mode === m) return; GL.mode = m; GL.tex = null; const t = $('#glTitle'); if (t) t.textContent = m === 'idx' ? 'Gli indici sul globo' : "L'atmosfera adesso";
+  document.querySelectorAll('[data-glmode]').forEach(b => b.classList.toggle('on', b.dataset.glmode === m));
+  document.querySelectorAll('.gldots i').forEach((d, i) => d.classList.toggle('on', (i === 1) === (m === 'idx')));
+  if (scroll) { const pg = $('#glPager'); if (pg) pg.scrollTo({ left: m === 'idx' ? pg.clientWidth : 0, behavior: 'smooth' }); }
+  if (m === 'idx' && !GL.idxSel) { const L = idxList(); if (L[0]) idxInfo(L[0].p); } }
 async function setupGlobe() {
-  const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return; if (GL.layers.r) rtLoad(); if (GL.layers.m) sstLoad();
+  const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return; if (GL.layers.r) rtLoad(); if (GL.layers.m) sstLoad(); if (GL.layers.s) snowLoad();
+  GL.mode = 'now'; const pg = $('#glPager'); if (pg) pg.addEventListener('scroll', () => { clearTimeout(pg._t); pg._t = setTimeout(() => glMode(pg.scrollLeft > pg.clientWidth / 2 ? 'idx' : 'now'), 80); }, { passive: true });
+  cv.addEventListener('click', e => { if (GL.mode !== 'idx' || !GL.lbls) return; const rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top, h = GL.lbls.find(l => Math.abs(l.x - px) < l.w / 2 + 4 && Math.abs(l.y - py) < 14); if (h) idxInfo(h.p); });
   if (!GL.d) $('#globeNote').textContent = 'Il getto e il vortice compaiono con il prossimo aggiornamento.';
   const zoomTo = z => { GL.z = Math.max(1, Math.min(8, z)); const b = $('#glZ'); if (b) b.textContent = GL.z < 1.05 ? '' : '×' + GL.z.toFixed(1).replace('.', ','); };
   const pinch = () => { const [a, b] = [...GL.ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -2362,14 +2428,23 @@ async function setupGlobe() {
   cancelAnimationFrame(GL.raf); GL.raf = requestAnimationFrame(drawGlobe);
 }
 function globeCard() {
-  return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare · due dita o +/− per ingrandire</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
+  const tile = (k, ic, n) => `<button class="gltile ${GL.layers[k] ? 'on' : ''}" data-gl="${k}"><span>${ic}</span>${n}</button>`;
+  const leg = (id, on, stops, l, nid, nt, extra = '') => `<div id="${id}" style="display:${on ? 'block' : 'none'};margin-top:8px"><div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${stops.map(([v, c], i) => `${c} ${i / (stops.length - 1) * 100}%`).join(',')})"></div><div class="gscale" style="color:#c8d6e6">${l.map(t => `<span>${t}</span>`).join('')}</div><p class="note" id="${nid}" style="color:#c8d6e6;margin:2px 0 0">${nt}</p>${extra}</div>`;
+  const IL = idxList();
+  return `<div class="card globe"><div class="row" style="justify-content:space-between;position:relative;z-index:1"><div><b style="font-size:17px" id="glTitle">L'atmosfera adesso</b><div class="note" style="color:#c8d6e6">trascina per ruotare · due dita o +/− per ingrandire</div></div><button class="chip" data-go="mv">MV Model ›</button></div>
+    <div class="seg glseg"><button class="on" data-glmode="now">🌍 Adesso</button><button data-glmode="idx">🧭 Indici</button></div>
     <div style="position:relative"><canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
     <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button>${mshareBtn('globe')}</div><span id="glZ" class="glzl"></span></div>
-    <div class="chips glchips">${[['r', '🌡 Temperatura ora'], ['m', '🌊 Mare ora'], ['t', '📈 Anomalie MV'], ['j', '💨 Corrente a getto'], ['v', '🌀 Vortice polare']].map(([k, n]) => `<button class="chip ${GL.layers[k] ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
-    <div id="rtLeg" style="display:${GL.layers.r ? 'block' : 'none'};margin-top:6px"><div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${RT_STOPS.map(([v, c], i) => `${c} ${i / (RT_STOPS.length - 1) * 100}%`).join(',')})"></div><div class="gscale" style="color:#c8d6e6"><span>−30 °C</span><span>0</span><span>+38 °C</span></div><p class="note" id="rtNote" style="color:#c8d6e6;margin:2px 0 0">Temperatura dell'aria a 2 m adesso</p><button class="chip" data-go="adesso" style="margin-top:6px">🌡 Mappa per comune e stazioni ›</button></div>
-    <div id="sstLeg" style="display:${GL.layers.m ? 'block' : 'none'};margin-top:6px"><div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${SST_STOPS.map(([v, c], i) => `${c} ${i / (SST_STOPS.length - 1) * 100}%`).join(',')})"></div><div class="gscale" style="color:#c8d6e6"><span>−2 °C</span><span>+15</span><span>+31 °C</span></div><p class="note" id="sstNote" style="color:#c8d6e6;margin:2px 0 0">Temperatura della superficie del mare</p><button class="chip" data-go="mare" style="margin-top:6px">🌊 Mari italiani e onde ›</button></div>
+    <div class="glpager" id="glPager"><div class="glpage">
+    <div class="gltiles">${tile('r', '🌡', 'Temperatura ora')}${tile('m', '🌊', 'Mare ora')}${tile('s', '❄', 'Neve al suolo')}${tile('t', '📈', 'Anomalie MV')}${tile('j', '💨', 'Corrente a getto')}${tile('v', '🌀', 'Vortice polare')}</div>
+    ${leg('rtLeg', GL.layers.r, RT_STOPS, ['−30 °C', '0', '+38 °C'], 'rtNote', "Temperatura dell'aria a 2 m adesso", '<button class="chip" data-go="adesso" style="margin-top:6px">🌡 Mappa per comune e stazioni ›</button>')}
+    ${leg('sstLeg', GL.layers.m, SST_STOPS, ['−2 °C', '+15', '+31 °C'], 'sstNote', 'Temperatura della superficie del mare', '<button class="chip" data-go="mare" style="margin-top:6px">🌊 Mari italiani e onde ›</button>')}
+    ${leg('snLeg', GL.layers.s, [[0, '#9fb0c4'], [1, '#e9eef5'], [2, '#ffffff']], ['poca', '', '40 cm e oltre'], 'snNote', 'Neve al suolo', '<button class="chip" data-go="montagna" style="margin-top:6px">⛰ Neve sulle Alpi dal satellite ›</button>')}
     <label class="glw"><input type="checkbox" data-glw ${GL.layers.w ? 'checked' : ''}> <div>🌍 Anomalie di temperatura anche sugli altri continenti <span>(prossimi 7 giorni)</span></div></label>
-    <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>`;
+    <p class="note" id="globeNote" style="color:#c8d6e6;margin:6px 0 0">Rosso/blu: temperatura della settimana rispetto alla media (MV Model) · scie: venti a 10 km di quota (gialle oltre 200 km/h) · viola: vortice polare a 30 km</p></div>
+    <div class="glpage"><p class="note" style="color:#c8d6e6;margin:8px 0 6px">Gli indici che guidano le nostre proiezioni, disegnati dove vengono misurati. Rosso: valore positivo · blu: negativo · più intenso il colore, più forte l'indice. Tratteggio: stratosfera. Tocca un'etichetta o un nome.</p>
+    <div class="glidx">${IL.map(g => `<button class="chip" data-glidx="${g.p}">${g.s}</button>`).join('')}</div><div id="glIdxInfo"></div></div></div>
+    <div class="gldots"><i class="on"></i><i></i></div></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
 const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], verifica: ['🎯', 'Quanto ci abbiamo preso'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'], agricoltura: ['🚜', 'Agricoltura'], adesso: ['🌡', 'Adesso'], radar: ['🌧', 'Radar'], chiedi: ['💬', 'Chiedi'] };
@@ -3885,8 +3960,11 @@ document.addEventListener('click', e => {
   const skb = T.closest('[data-ski]'); if (skb) { [SK.k0, SK.k1] = skb.dataset.ski.split(',').map(Number); render(); return; }
   if (T.closest('[data-wireset]')) { WI.v = null; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const wip = T.closest('[data-wipreset]'); if (wip) { WI.v = Object.fromEntries(MVD.pred.map(p => [p.k, p.today])); Object.entries(WIPRE[wip.dataset.wipreset]).forEach(([k, v]) => { if (k in WI.v) WI.v[k] = v; }); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const glm = T.closest('[data-glmode]'); if (glm) { glMode(glm.dataset.glmode, true); return; }
+  const gli = T.closest('[data-glidx]'); if (gli) { const G = idxList().find(g => g.p === gli.dataset.glidx); if (G) { GL.lon0 = G.at[0]; GL.lat0 = Math.max(-10, Math.min(75, G.at[1])); GL.z = 1; } idxInfo(gli.dataset.glidx); return; }
   const glb = T.closest('[data-gl]'); if (glb) { const k = glb.dataset.gl; GL.layers[k] = !GL.layers[k]; glb.classList.toggle('on');
     if (k === 'r') { store.set('glR', GL.layers.r); if (GL.layers.r) rtLoad(); const lg = $('#rtLeg'); if (lg) lg.style.display = GL.layers.r ? 'block' : 'none'; }
+    if (k === 's') { store.set('glS', GL.layers.s); if (GL.layers.s) snowLoad(); else GL.tex = null; const lg = $('#snLeg'); if (lg) lg.style.display = GL.layers.s ? 'block' : 'none'; }
     if (k === 'm') { store.set('glM', GL.layers.m); if (GL.layers.m) sstLoad(); else GL.tex = null; const lg = $('#sstLeg'); if (lg) lg.style.display = GL.layers.m ? 'block' : 'none'; } return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); render(); return; }
   const sl = T.closest('[data-sl]'); if (sl) { if (BEACH.timer) { clearInterval(BEACH.timer); BEACH.timer = null; } SEA.st.l = sl.dataset.sl; SEA.st.i = 0; store.set('sea1', SEA.st); render(); return; }
