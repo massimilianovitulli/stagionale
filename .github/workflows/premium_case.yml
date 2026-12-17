@@ -2,7 +2,7 @@ name: Mappa premium per una data passata
 on:
   workflow_dispatch:
     inputs:
-      map: { description: 'mappa (ase, garbino)', default: 'ase' }
+      map: { description: 'mappa (ase, garbino, foehn)', default: 'ase' }
       start: { description: 'primo giorno AAAA-MM-GG', default: '2017-01-05' }
       days: { description: 'giorni (1-3)', default: '3' }
       label: { description: 'nome del caso', default: '' }
