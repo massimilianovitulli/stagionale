@@ -2092,7 +2092,7 @@ async function drawBeach() {
   if (g) { const off = document.createElement('canvas'); off.width = g.w; off.height = g.h; const ox = off.getContext('2d'), im = ox.createImageData(g.w, g.h), L = SEA.d.layers.wave, cache = {};
     for (let p = 0; p < g.w * g.h; p++) { const v = g.d[p * 4]; if (!v) continue; const c = cache[v] || (cache[v] = hexOrRgb(seaCol('wave', seaVal(L, v)))); im.data.set([c[0], c[1], c[2], 200], p * 4); }
     ox.putImageData(im, 0, 0); const kx = g.w / b.w, ky = g.h / b.h; x.drawImage(off, px0 * kx, py0 * ky, (px1 - px0) * kx, (py1 - py0) * ky, 0, 0, cw, ch); }   /* grid cells -> map pixels */
-  const geo = await riskGeo(); if (!cv.isConnected) return;
+  const geo = await riskGeo(); if (!cv.isConnected) return; await foreignLand(x, P, [x0, x1, y0, y1]); if (!cv.isConnected) return;
   if (geo) { x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.fillStyle = '#efeadf'; x.strokeStyle = 'rgba(120,110,95,.35)'; x.lineWidth = 0.6 / sx;
     geo.forEach(f => { x.fill(f.path); }); geo.forEach(f => x.stroke(f.path)); x.restore(); }
   else x.drawImage(base, px0, py0, px1 - px0, py1 - py0, 0, 0, cw, ch);
@@ -2227,6 +2227,18 @@ function aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch) {
     x.fillStyle = h.mass < 40 ? 'rgba(120,200,235,.35)' : h.mass < 90 ? 'rgba(70,120,230,.38)' : h.mass < 150 ? 'rgba(120,60,210,.42)' : 'rgba(200,40,170,.45)'; x.strokeStyle = 'rgba(30,30,80,.8)'; x.lineWidth = 1.2;
     x.beginPath(); x.ellipse(h.X, h.Y, r * 1.5, r, 0, 0, 7); x.fill(); x.stroke(); x.font = '700 9.5px system-ui'; x.fillStyle = '#1b1b4a'; x.fillText(`▼ ${lv}`, h.X + r * 1.5 + 3, h.Y + 3); });
   PM.hits = hits; }
+// ---- land outside Italy (Natural Earth 1:50m) in a light grey, so the Balkans, Switzerland and France are not drawn as sea
+let L50 = null; const land50 = () => L50 || (L50 = fetch('data/geo/land50.json').then(r => r.ok ? r.json() : null).catch(() => null));
+async function foreignLand(x, P, bx) { const L = await land50(); if (!L) return; x.save(); x.fillStyle = '#f1f1ee'; x.strokeStyle = 'rgba(120,125,135,.55)'; x.lineWidth = 0.8;
+  L.forEach(rg => { let hit = false; for (let k = 0; k < rg.length; k += 4) { const [lo, la] = rg[k]; if (lo > bx[0] - 1.5 && lo < bx[1] + 1.5 && la > bx[2] - 1.5 && la < bx[3] + 1.5) { hit = true; break; } } if (!hit) return;
+    x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill(); x.stroke(); }); x.restore(); }
+function windArrows(x, M, i, P, cw) {   // 10 m wind, coloured by speed, on a thinned grid
+  if (!M.u10) return; const B = M.box, U = M.u10[i], V = M.v10[i], placed = [], act = k => M.lev && M.lev[i][k] > 0;
+  const order = U.map((u, k) => k).sort((a, b) => act(b) - act(a));   /* first the cells where the wind is active, dense; then the rest, sparse */
+  order.forEach(k => { const u = U[k], v = V[k], sp = Math.hypot(u, v) * 3.6, gap = act(k) ? Math.max(18, cw / 18) : Math.max(34, cw / 9); if (sp < 8) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step);
+    if (placed.some(([a, b]) => Math.abs(a - X) < gap && Math.abs(b - Y) < gap)) return; placed.push([X, Y]);
+    const L = 6 + Math.min(5, sp / 12), ax = u / Math.hypot(u, v), ay = -v / Math.hypot(u, v), tx = X + ax * L, ty = Y + ay * L, bx_ = X - ax * L, by_ = Y - ay * L;
+    x.lineCap = 'round'; for (const [w, c] of [[3.2, 'rgba(19,32,47,.6)'], [1.5, windCol(sp)]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(bx_, by_); x.lineTo(tx, ty); x.lineTo(tx - ax * 5 + ay * 3.5, ty - ay * 5 - ax * 3.5); x.moveTo(tx, ty); x.lineTo(tx - ax * 5 - ay * 3.5, ty - ay * 5 + ax * 3.5); x.stroke(); } }); }
 async function drawPrem() {
   const cv = $('#pmCv'), src = premSrc(); if (!cv || !src) return; const st = PM.st, M = src.map, i = st.i, geo = await riskGeo(); if (!cv.isConnected) return;
   let bx; if (M.box) { const B = M.box; bx = [B.x0 - B.step / 2, B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step, B.y1 + B.step / 2]; } else bx = [6.3, 18.9, 36.3, 47.4];
@@ -2240,6 +2252,7 @@ async function drawPrem() {
   if (st.m === 'ase' && M.asei) { const ac = v => v < 12 ? null : `rgba(${v < 35 ? '120,200,235' : v < 55 ? '70,120,230' : v < 75 ? '120,60,210' : '200,40,170'},${(0.45 + v / 220).toFixed(2)})`; const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
     M.asei[i].forEach((v, k) => { const c = ac(v); if (c) { ox.fillStyle = c; ox.fillRect(k % B.nx, Math.floor(k / B.nx), 1, 1); } });
     const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
+  await foreignLand(x, P, bx); if (!cv.isConnected) return;
   land();
   // clouds: bilinear upsampling x6 with a steep edge, so cloud banks look like cloud banks instead of blurred squares
   const cloudField = (CL, CV) => { const B = M.box, U = 6, W = (B.nx - 1) * U + 1, H = (B.ny - 1) * U + 1, off = document.createElement('canvas'); off.width = W; off.height = H;
@@ -2258,11 +2271,11 @@ async function drawPrem() {
   const dot = (X, Y) => { x.beginPath(); x.arc(X, Y, 3, 0, 7); x.fillStyle = '#13202f'; x.fill(); };
   let leg = '';
   if (st.m === 'foehn' || st.m === 'garbino') {
-    field(k => M.lev[i][k] ? PLV[M.lev[i][k]] : null); borders();
+    field(k => M.lev[i][k] ? PLV[M.lev[i][k]] : null); borders(); windArrows(x, M, i, P, cw);
     const B = M.box, hot = M.t[i].map((t, k) => [t, k]).filter(([t, k]) => t != null && M.lev[i][k] > 0).sort((a, c) => c[0] - a[0]).slice(0, 6);
     hot.forEach(([t, k]) => { const r = Math.floor(k / B.nx), c = k % B.nx, [X, Y] = P(B.x0 + c * B.step, B.y1 - r * B.step); lab(X, Y, Math.round(t) + '°', 'rgba(255,240,220,.95)'); });
     (M.towns || []).forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#13202f'; x.fillText(n, labX(x, n, X, 5), Y - 5); });
-    leg = `<div class="legend">${['debole', 'moderato', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}<span>🌡 temperature nei punti più caldi</span></div>`;
+    leg = `<div class="legend">${['debole', 'moderato', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}<span>🌡 temperature nei punti più caldi</span></div>${M.u10 ? `<div style="max-width:260px;margin-top:6px"><small class="note">Frecce: vento a 10 m, verso dove soffia (km/h)</small><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,${WST.map(([v, c], j) => `${c} ${j / (WST.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></div><div class="gscale"><span>0</span><span>22</span><span>65+</span></div></div>` : ''}`;
   } else if (st.m === 'ase') {
     cloudField(M.cloud[i], M.conv[i]); borders();
     if (M.u85) aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch);

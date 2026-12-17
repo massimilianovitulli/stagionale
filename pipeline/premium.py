@@ -8,10 +8,11 @@ FC = 'https://api.open-meteo.com/v1/forecast'
 ICON2I = 'italia_meteo_arpae_icon_2i'
 VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
-BOX = {'nw': (6.6, 10.5, 43.6, 46.6), 'adr': (11.0, 18.7, 39.8, 44.9)}
+BOX = {'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.0, 18.7, 39.8, 44.9)}
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
 TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
-                 ('Asti', 8.21, 44.9), ('Torino', 7.69, 45.07), ('Savona', 8.48, 44.31), ('Genova', 8.93, 44.41), ('Passo dei Giovi', 8.95, 44.55)],
+                 ('Asti', 8.21, 44.9), ('Torino', 7.69, 45.07), ('Savona', 8.48, 44.31), ('Genova', 8.93, 44.41), ('Passo dei Giovi', 8.95, 44.55),
+                 ('Domodossola', 8.29, 46.12), ('Verbania', 8.55, 45.92), ('Locarno', 8.79, 46.17), ('Bellinzona', 9.02, 46.19), ('Lugano', 8.95, 46.0), ('Varese', 8.83, 45.82), ('Como', 9.08, 45.81), ('Novara', 8.62, 45.45), ('Milano', 9.19, 45.46), ('Biella', 8.05, 45.57), ('Aosta', 7.32, 45.74)],
          'adr': [('Urbino', 12.64, 43.73), ('Ancona', 13.52, 43.62), ('Perugia', 12.39, 43.11), ('Macerata', 13.45, 43.3), ('Ascoli Piceno', 13.58, 42.85), ('Teramo', 13.7, 42.66), ('L\'Aquila', 13.4, 42.35),
                  ('Pescara', 14.21, 42.46), ('Chieti', 14.17, 42.35), ('Campobasso', 14.66, 41.56), ('Isernia', 14.23, 41.59), ('Foggia', 15.54, 41.46), ('Bari', 16.87, 41.12), ('Potenza', 15.8, 40.64), ('Matera', 16.6, 40.67), ('Lecce', 18.17, 40.35)]}
 def log(*a): print('[premium]', *a, flush=True)
@@ -45,6 +46,10 @@ def snow_levels(FL, SH, P3, conv):
     GL = np.minimum(np.where(conv > 0, FL - 700, SL - 150), SL)
     q = lambda a: np.where(np.isfinite(a), np.clip(np.round(a / 50) * 50, 0, None), np.nan)
     return q(SL), q(GL)
+CREST = [(39.8, 16.25), (40.2, 16.0), (40.7, 15.6), (41.2, 15.0), (41.7, 14.25), (42.2, 13.75), (42.8, 13.2), (43.4, 12.55), (43.9, 11.7), (44.4, 10.0), (45.0, 9.0)]   # Apennine watershed (lat, lon)
+def adriatic_side(pts):
+    """1 east of the Apennine watershed (garbino = downslope wind on the Adriatic side), 0 elsewhere"""
+    la_, lo_ = zip(*CREST); return np.array([1.0 if x > np.interp(y, la_, lo_) else 0.0 for x, y in pts])
 def r1(a): return [None if not np.isfinite(v) else round(float(v), 1) for v in a]
 
 def run(today, start=None, only=None):
@@ -73,6 +78,8 @@ def run(today, start=None, only=None):
                 with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d))[:72].reshape(24, 3), 1)); V.append(np.nanmean((-w * np.cos(d))[:72].reshape(24, 3), 1))
             return np.array(U), np.array(V)
         U85, V85 = uv3('wind_speed_850hPa', 'wind_direction_850hPa'); U10, V10 = uv3('wind_speed_10m', 'wind_direction_10m')
+        EL = np.array([r.get('elevation') if r.get('elevation') is not None else 0 for r in res], float); LAND = (EL > 0.5).astype(float)[:, None]   # Open-Meteo gives 0 m over the sea
+        qi = lambda a: np.round(np.nan_to_num(a)).astype(int).T.tolist()
         D85 = np.where(np.isfinite(U85), (np.degrees(np.arctan2(-U85, -V85)) + 360) % 360, D85)   # direction the wind comes from
         D10 = np.where(np.isfinite(U10), (np.degrees(np.arctan2(-U10, -V10)) + 360) % 360, D10)
         RH = rh(T, Td); box = {'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': STEP}
@@ -83,16 +90,17 @@ def run(today, start=None, only=None):
         if reg == 'nw':
             # föhn: north-westerly downslope wind on the Italian side, gusts, dry and warm air, pressure higher north of the Alps
             fo = dirin(D10, 290, 40) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((55 - RH) / 35) + 0.3 * cl((dP_alps[None, :] - 2) / 6))
-            fo = fo * (np.array([y for x, y in pts])[:, None] < 46.5)
+            fo = fo * (np.array([y for x, y in pts])[:, None] < 46.55) * LAND
             sw = dirin(D85, 180, 260)    # moist south-westerly flow aloft
             cushion = (T <= 1.5) * dirin(D10, 20, 130)
-            out['maps']['foehn'] = dict(box=box, lev=lev(fo).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
+            out['maps']['foehn'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(fo).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
             out['maps']['nwsnow'] = dict(box=box, snow=np.round(SN, 1).T.tolist(), lev=lev(cl(SN / 4) * 0.6 + 0.4 * (cushion * sw * (PR > 0.2))).T.tolist(),
                                          fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
         else:
             ga = dirin(D10, 200, 280) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((60 - RH) / 35) + 0.3 * cl((dP_app[None, :] - 1) / 5))
-            ga = ga * (np.array([x for x, y in pts])[:, None] > 12.0)
-            out['maps']['garbino'] = dict(box=box, lev=lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
+            ADR = adriatic_side(pts)[:, None]
+            ga = ga * LAND * (0.25 + 0.75 * ADR)          # the Adriatic slopes get the full downslope effect, the Tyrrhenian side only a weak signal
+            out['maps']['garbino'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
             dT = SST - T85; ase = (dT >= 13) * dirin(D85, 330, 120)
             thick = cl(CC / 100) * 0.55 + cl(PR / 4) * 0.45
             LR = T85 - T5; I = ase_index(SST, T85, T, D85, W85, LR, CAPE)

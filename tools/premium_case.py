@@ -10,13 +10,14 @@ import fetch as F, premium as PR
 ARCH = 'https://archive-api.open-meteo.com/v1/archive'
 mp, start = sys.argv[1], dt.date.fromisoformat(sys.argv[2]); days = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 label = sys.argv[4] if len(sys.argv) > 4 else ''
-if mp not in ('ase', 'garbino'): raise SystemExit('per ora: ase, garbino')
+if mp not in ('ase', 'garbino', 'foehn'): raise SystemExit('per ora: ase, garbino, foehn')
+REG = 'nw' if mp == 'foehn' else 'adr'
 model = 'cerra' if start < dt.date(2021, 6, 1) else 'ecmwf_ifs'
 PR.STEP = 0.15
 end = start + dt.timedelta(days=days - 1); n = 24 * days
 TP = {'start_date': start.isoformat(), 'end_date': end.isoformat(), 'timezone': 'Europe/Rome'}
-V = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,cloud_cover'
-xs, ys, pts = PR.grid(PR.BOX['adr'])
+V = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,cloud_cover,wind_speed_10m'
+xs, ys, pts = PR.grid(PR.BOX[REG])
 print('[case]', mp, start, days, 'giorni ·', model, '·', len(pts), 'punti', flush=True)
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -29,7 +30,7 @@ def fetch_par(pts, q, bs=40, par=4):   # the archive answers slowly (minutes per
     return [r for p in parts for r in p]
 try: res = fetch_par(pts, {'models': model, 'hourly': V, **TP})
 except Exception as e:
-    print('[case]', model, 'non disponibile:', str(e)[:150], '→ ERA5'); model = 'era5'; PR.STEP = 0.25; xs, ys, pts = PR.grid(PR.BOX['adr'])
+    print('[case]', model, 'non disponibile:', str(e)[:150], '→ ERA5'); model = 'era5'; PR.STEP = 0.25; xs, ys, pts = PR.grid(PR.BOX[REG])
     res = fetch_par(pts, {'models': model, 'hourly': V, **TP})
 def a(r, k): x = [np.nan if v is None else v for v in (r['hourly'].get(k) or [])][:n]; return np.array(x + [np.nan] * (n - len(x)), float)
 def g3(k, how='mean'):
@@ -50,7 +51,17 @@ sst = F.om_points('https://marine-api.open-meteo.com/v1/marine', [(13.8, 43.8), 
 SST = float(np.nanmean([np.nanmean(a(r, 'sea_surface_temperature')) for r in sst])) if sst else 14.0
 if not np.isfinite(SST): SST = 14.0
 box = {'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': PR.STEP}
-towns = [[nm, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))] for nm, x, y in PR.TOWNS['adr']]
+towns = [[nm, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))] for nm, x, y in PR.TOWNS[REG]]
+LAND = (EL > 0.5).astype(float)
+def uv(sk, dk):
+    U, Vv = [], []
+    for r in res:
+        w, d = a(r, sk) / 3.6, np.radians(a(r, dk))
+        with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d)).reshape(-1, 3), 1)); Vv.append(np.nanmean((-w * np.cos(d)).reshape(-1, 3), 1))
+    return np.array(U), np.array(Vv)
+U10, V10 = uv('wind_speed_10m', 'wind_direction_10m')
+D10 = np.where(np.isfinite(U10), (np.degrees(np.arctan2(-U10, -V10)) + 360) % 360, D10)
+qi = lambda x: np.round(np.nan_to_num(x)).astype(int).T.tolist()
 r1 = PR.r1
 CONV = np.zeros_like(T); iv = lambda a: [None if not np.isfinite(v) else int(v) for v in a]
 def tlab(i): SL, GL = PR.snow_levels(FL[i], np.full(FL.shape[1], np.nan), P3[i], CONV[i]); return {'fl': [None if not np.isfinite(v) else int(round(v / 50) * 50) for v in FL[i]], 'sl': iv(SL), 'gl': iv(GL), 'sn': r1(SN[i]), 'pr': r1(P3[i]), 't': r1(T[i])}
@@ -62,9 +73,17 @@ if mp == 'ase':
     I = PR.ase_index(SST, T85, T, D10)        # no upper-air data in the archive: instability and 850 hPa wind left neutral
     M = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (P3 > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
              dT=np.round(dT, 1).T.tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
-else:
+elif mp == 'garbino':
     RH = PR.rh(T, Td); ga = PR.dirin(D10, 200, 280) * (0.5 * PR.cl((Gu - 20) / 45) + 0.5 * PR.cl((60 - RH) / 35))
-    M = dict(box=box, lev=PR.lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[nm, x, y] for nm, x, y, i in towns])
+    ga = ga * LAND * (0.25 + 0.75 * PR.adriatic_side(pts)[:, None])
+    M = dict(box=box, u10=qi(U10), v10=qi(V10), lev=PR.lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[nm, x, y] for nm, x, y, i in towns])
+else:   # föhn: pressure difference across the Alps (Zurich - Lugano/Milan) from the same archive
+    pp = F.om_points(ARCH, [(8.55, 47.38), (9.0, 45.6)], {'models': model, 'hourly': 'pressure_msl', **TP}, weight=1.0)
+    p3 = [np.nanmean(a(r, 'pressure_msl').reshape(-1, 3), 1) for r in pp]; dP = p3[0] - p3[1]
+    RH = PR.rh(T, Td); fo = PR.dirin(D10, 290, 40) * (0.35 * PR.cl((Gu - 20) / 45) + 0.35 * PR.cl((55 - RH) / 35) + 0.3 * PR.cl((dP[None, :] - 2) / 6))
+    fo = fo * LAND * (np.array([y for x, y in pts])[:, None] < 46.55)
+    M = dict(box=box, u10=qi(U10), v10=qi(V10), lev=PR.lev(fo).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[nm, x, y] for nm, x, y, i in towns])
+    print('[case] differenza di pressione nord-sud delle Alpi max', round(float(np.nanmax(dP)), 1), 'hPa · celle con föhn', int((fo > 0.25).sum()), flush=True)
 src = {'cerra': 'rianalisi CERRA (Copernicus, 5 km)', 'ecmwf_ifs': 'analisi ECMWF IFS (9 km)', 'era5': 'rianalisi ERA5 (Copernicus, 25 km)'}[model]
 P = os.path.join(HERE, '..', 'data', 'premium_cases.json'); D = json.load(open(P)) if os.path.exists(P) else {}
 cid = f'{mp}_{start.isoformat()}'; D[mp] = [c for c in D.get(mp, []) if c['id'] != cid] + [{'id': cid, 'start': start.isoformat(), 'label': label, 'src': src, 'times': times, 'sst_adriatico': round(SST, 1), 'map': M}]
