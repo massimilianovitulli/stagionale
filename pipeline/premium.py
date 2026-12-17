@@ -94,7 +94,7 @@ AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
                      towns=[('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Reggio Calabria', 15.65, 38.11), ('Bari', 16.87, 41.12), ('Napoli', 14.27, 40.85),
                             ('Roma', 12.5, 41.9), ('Pescara', 14.21, 42.46), ('Firenze', 11.25, 43.77), ('Bologna', 11.34, 44.49), ('Venezia', 12.33, 45.44), ('Milano', 9.19, 45.46), ('Torino', 7.69, 45.07), ('Genova', 8.93, 44.41)]),
-        'calima': dict(box=(-18.4, 4.4, 27.4, 44.0), step=0.4, sub=[(-9.8, 4.4, 35.8, 44.0), (-18.4, -13.2, 27.4, 29.6)],
+        'calima': dict(box=(-18.6, 4.4, 26.8, 44.0), step=0.4, sub=[(-9.8, 4.4, 35.8, 44.0), (-18.6, -11.8, 26.8, 30.6)],
                        towns=[('Santa Cruz de Tenerife', -16.25, 28.47), ('Las Palmas', -15.42, 28.12), ('Arrecife', -13.55, 28.96), ('Puerto del Rosario', -13.86, 28.5), ('Sevilla', -5.98, 37.39), ('Málaga', -4.42, 36.72),
                               ('Almería', -2.46, 36.84), ('Murcia', -1.13, 37.99), ('Valencia', -0.38, 39.47), ('Madrid', -3.7, 40.42), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Bilbao', -2.93, 43.26), ('Lisboa', -9.14, 38.72)])}
 def dust_maps(out, TP, start):
