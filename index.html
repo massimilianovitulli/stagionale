@@ -1808,7 +1808,7 @@ async function riskGeo() {
   const mk = list => list.map(f => { const path = new Path2D(); let sx = 0, sy = 0, n = 0;
     f.rings.forEach(rg => { rg.forEach((q, i) => { const [x, y] = P(q); i ? path.lineTo(x, y) : path.moveTo(x, y); if (rg === f.rings[0]) { sx += q[0]; sy += q[1]; n++; } }); path.closePath(); });
     return { path, name: f.props.name, prov: f.props.prov_acr, istat: f.props.com_istat_code, lon: sx / n, lat: sy / n }; });
-  RK.geo = mk(topoDecode(c)); RK.reg = r ? mk(topoDecode(r)) : []; return RK.geo;
+  RK.topo = c; RK.geo = mk(topoDecode(c)); RK.reg = r ? mk(topoDecode(r)) : []; return RK.geo;
 }
 async function riskLevelsAll(k) { // level per comune for period k, all risk types
   if (RK.lv[k]) return RK.lv[k];
@@ -2037,6 +2037,7 @@ const DIRN = d => { const r = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
 const MARE = h => h == null ? '—' : h < 0.1 ? 'calmo' : h < 0.5 ? 'quasi calmo' : h < 1.25 ? 'poco mosso' : h < 2.5 ? 'mosso' : h < 4 ? 'molto mosso' : h < 6 ? 'agitato' : 'molto agitato';
 function frameLab(t, short) { const d = new Date(t.length === 10 ? t + 'T12:00:00' : t), h = t.length > 10 ? +t.slice(11, 13) : null;
   return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', ...(short ? {} : { month: 'short' }) }) + (h == null ? '' : ` · ${String(h).padStart(2, '0')}–${String(h + 6).padStart(2, '0')}`); }
+const frameEnd = t => { const d = new Date(t); d.setHours(d.getHours() + 6); const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:00`; };
 function beachState() { return Object.assign({ prov: null, i: 0 }, store.get('beach1', {})); }
 function beachPage() {
   const B = BEACH.d; if (!B) { beachData().then(() => { if (page === 'mappe') render(); }); return '<p class="note">Caricamento…</p>'; }
@@ -2050,10 +2051,34 @@ function beachPage() {
     <div class="mapbox" style="margin-top:10px"><canvas id="beachCv" style="display:block;width:100%"></canvas>${mshareBtn('mare')}<div id="beachTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="beachPlay" aria-label="Animazione">${BEACH.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="beachLab">${frameLab(B.times[st.i])}</b><input type="range" min="0" max="${B.times.length - 1}" value="${st.i}" id="beachRange" aria-label="Ora"><div class="plabels">${days.map(d => `<span>${frameLab(d, true)}</span>`).join('')}</div></div></div>
     <div style="height:10px;border-radius:5px;background:linear-gradient(90deg,${SEAL.wave[2].map(([v, c], i) => `${c} ${i / (SEAL.wave[2].length - 1) * 100}%`).join(',')});margin-top:10px"></div><div class="gscale"><span>0 m</span><span>calmo → mosso → agitato</span><span>8 m</span></div>
+    <div class="row" style="gap:14px;margin-top:8px;align-items:flex-start"><div style="flex:1"><small class="note">Costa: onde sotto riva</small><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,${CST.map(([v, c], i) => `${c} ${i / (CST.length - 1) * 100}%`).join(',')})"></div><div class="gscale"><span>calma</span><span>4 m</span></div></div><div style="flex:1"><small class="note">Vento sul mare (km/h)</small><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,${WST.map(([v, c], i) => `${c} ${i / (WST.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></div><div class="gscale"><span>0</span><span>22</span><span>65+</span></div></div></div><p class="note" id="bwNote" style="margin:2px 0 0"></p>
     <div style="overflow-x:auto;margin-top:12px"><table class="tbl beach"><tr><th>Comune</th>${days.map((d, k) => `<th>${k === 0 ? 'Oggi' : k === 1 ? 'Domani' : frameLab(d, true)}</th>`).join('')}</tr>
     ${list.sort((a, b) => a[0].localeCompare(b[0])).map((c, i) => `<tr data-bc="${B.comuni.indexOf(c)}"><td><b>${c[0]}</b><br><small class="note">${MARE(dayMax(c, days[0]))}</small></td>${days.map(d => cell(dayMax(c, d), dayDir(c, d))).join('')}</tr>`).join('')}</table></div>
     <p class="note">Altezza massima delle onde sotto costa nel giorno (m) · freccia = direzione verso cui vanno le onde · tocca un comune per i dettagli ogni 6 ore. Il valore tiene conto del riparo di golfi e promontori: se le onde arrivano da un lato chiuso da terra l'altezza viene ridotta in base alla distanza di mare libero (fetch) in quella direzione.</p>`;
 }
+function coastArcs() {   // the coastline exactly as the comuni draw it: topology arcs used by one comune only (coast and national border)
+  if (RK.coast || !RK.topo) return RK.coast; const T = RK.topo, tr = T.transform, n = new Uint16Array(T.arcs.length);
+  const cnt = a => a.forEach(i => n[i < 0 ? ~i : i]++);
+  (Object.values(T.objects)[0].geometries).forEach(g => g.type === 'Polygon' ? g.arcs.forEach(cnt) : g.type === 'MultiPolygon' ? g.arcs.forEach(p => p.forEach(cnt)) : 0);
+  RK.coast = []; T.arcs.forEach((a, k) => { if (n[k] !== 1) return; let x = 0, y = 0; RK.coast.push(a.map(([dx, dy]) => { x += dx; y += dy; return tr ? [x * tr.scale[0] + tr.translate[0], y * tr.scale[1] + tr.translate[1]] : [dx, dy]; })); });
+  return RK.coast; }
+const CST = [[0, '#1d4f9c'], [0.75, '#3f8fd2'], [1.5, '#8e6bbf'], [2.5, '#e0533d'], [4, '#a50f15']];
+const coastCol = h => { if (h <= CST[0][0]) return CST[0][1]; for (let i = 1; i < CST.length; i++) if (h <= CST[i][0]) { const f = (h - CST[i - 1][0]) / (CST[i][0] - CST[i - 1][0]), a = hexRgb(CST[i - 1][1]), b = hexRgb(CST[i][1]); return `rgb(${a.map((q, j) => Math.round(q + f * (b[j] - q))).join(',')})`; } return CST[CST.length - 1][1]; };
+const WST = [[0, '#ffffff'], [12, '#d7f5b0'], [22, '#ffe14d'], [32, '#ff9f1c'], [45, '#ff3b30'], [65, '#c51bff']];
+const windCol = v => { if (v <= WST[0][0]) return WST[0][1]; for (let i = 1; i < WST.length; i++) if (v <= WST[i][0]) { const f = (v - WST[i - 1][0]) / (WST[i][0] - WST[i - 1][0]), a = hexRgb(WST[i - 1][1]), b = hexRgb(WST[i][1]); return `rgb(${a.map((q, j) => Math.round(q + f * (b[j] - q))).join(',')})`; } return WST[WST.length - 1][1]; };
+const BW = {};
+async function beachWind(prov, bx, isSea) {   // 10 m wind over the sea on a fine grid (ICON-2I 2,2 km via Open-Meteo), cached one hour per province
+  const o = BW[prov]; if (o && (o.pts || o.p) && Date.now() - o.t < 36e5) return o.p || o; if (o && o.p) return o.p;
+  const [x0, x1, y0, y1] = bx; let st = 0.035, pts = [];
+  for (let k = 0; k < 12; k++) { pts = []; for (let la = y0 + st / 2; la < y1; la += st) for (let lo = x0 + st / 2; lo < x1; lo += st) if (isSea(lo, la)) pts.push([lo, la]); if (pts.length <= 170) break; st *= 1.18; }
+  if (!pts.length) return null;
+  const get = async (ch, model) => { const u = `https://api.open-meteo.com/v1/forecast?latitude=${ch.map(q => q[1].toFixed(3)).join(',')}&longitude=${ch.map(q => q[0].toFixed(3)).join(',')}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m${model ? '&models=' + model : ''}&forecast_days=4&timezone=auto`;
+    const r = await fetch(u); if (!r.ok) throw new Error(r.status); const j = await r.json(); return Array.isArray(j) ? j : [j]; };
+  const p = (async () => { const out = []; let model = 'italia_meteo_arpae_icon_2i';
+    for (let i = 0; i < pts.length; i += 85) { const ch = pts.slice(i, i + 85); let J; try { J = await get(ch, model); if (!J[0].hourly || J[0].hourly.wind_speed_10m.every(v => v == null)) throw 0; } catch (e) { model = ''; J = await get(ch, ''); }
+      J.forEach((j, k) => out.push({ lo: ch[k][0], la: ch[k][1], h: j.hourly })); }
+    BW[prov] = { t: Date.now(), pts: out, st, model: model ? 'ICON-2I' : 'Open-Meteo' }; return BW[prov]; })().catch(() => { delete BW[prov]; return null; });
+  BW[prov] = { t: Date.now(), p }; return p; }
 async function drawBeach() {
   const cv = $('#beachCv'), B = BEACH.d; if (!cv || !B) return; const st = BEACH.st, list = B.comuni.filter(c => c[1] === st.prov); if (!list.length) return;
   const [base] = await mapImgs('it'), g = SEA.d && SEA.d.layers.wave ? await seaGrid('wave', 'it', Math.min(st.i, SEA.d.layers.wave.n - 1)) : null; if (!cv.isConnected) return;
@@ -2066,11 +2091,28 @@ async function drawBeach() {
   x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch); x.imageSmoothingEnabled = true;
   if (g) { const off = document.createElement('canvas'); off.width = g.w; off.height = g.h; const ox = off.getContext('2d'), im = ox.createImageData(g.w, g.h), L = SEA.d.layers.wave, cache = {};
     for (let p = 0; p < g.w * g.h; p++) { const v = g.d[p * 4]; if (!v) continue; const c = cache[v] || (cache[v] = hexOrRgb(seaCol('wave', seaVal(L, v)))); im.data.set([c[0], c[1], c[2], 200], p * 4); }
-    ox.putImageData(im, 0, 0); x.drawImage(off, px0, py0, px1 - px0, py1 - py0, 0, 0, cw, ch); }
+    ox.putImageData(im, 0, 0); const kx = g.w / b.w, ky = g.h / b.h; x.drawImage(off, px0 * kx, py0 * ky, (px1 - px0) * kx, (py1 - py0) * ky, 0, 0, cw, ch); }   /* grid cells -> map pixels */
   const geo = await riskGeo(); if (!cv.isConnected) return;
   if (geo) { x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.fillStyle = '#efeadf'; x.strokeStyle = 'rgba(120,110,95,.35)'; x.lineWidth = 0.6 / sx;
-    geo.forEach(f => { x.fill(f.path); }); geo.forEach(f => x.stroke(f.path)); x.lineWidth = 1.4 / sx; x.strokeStyle = '#7b8794'; (RK.reg || []).forEach(f => x.stroke(f.path)); x.restore(); }
+    geo.forEach(f => { x.fill(f.path); }); geo.forEach(f => x.stroke(f.path)); x.restore(); }
   else x.drawImage(base, px0, py0, px1 - px0, py1 - py0, 0, 0, cw, ch);
+  // coastline coloured by the waves of the nearest coastal comune at this time step
+  const AC = coastArcs(), CW = B.comuni.filter(c => c[4].some(v => v != null) && c[2] > x0 - 0.6 && c[2] < x1 + 0.6 && c[3] > y0 - 0.6 && c[3] < y1 + 0.6);
+  if (AC && CW.length) { x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 3.2;
+    const near = (lo, la) => { let b2 = null, bd = 1e9; CW.forEach(c => { const d = (c[2] - lo) ** 2 * 0.55 + (c[3] - la) ** 2; if (d < bd) { bd = d; b2 = c; } }); return bd < 0.09 ? b2 : null; };
+    AC.forEach(a => { if (!a.some(([lo, la]) => lo > x0 && lo < x1 && la > y0 && la < y1)) return; let cur = null, pth = null;
+      const flush = () => { if (pth && cur) { const h = cur[4][st.i]; x.strokeStyle = h == null ? '#8a94a3' : coastCol(h); x.stroke(pth); } };
+      a.forEach(([lo, la], k) => { const c = near(lo, la), [X, Y] = P(lo, la); if (c !== cur || !pth) { if (pth) { pth.lineTo(X, Y); flush(); } cur = c; pth = c ? new Path2D() : null; if (pth) pth.moveTo(X, Y); } else pth.lineTo(X, Y); }); flush(); }); }
+  // wind over the sea
+  if (g) { const isSea = (lo, la) => { const i = Math.floor((b.lat0 - la) / b.dlat), j = Math.floor((lo - b.lon0) / b.dlon); return i >= 0 && j >= 0 && i < g.h && j < g.w && g.d[(i * g.w + j) * 4] > 0; };
+    const W = await beachWind(st.prov, [x0, x1, y0, y1], isSea); if (!cv.isConnected) return;
+    if (W && W.pts) { const t0 = B.times[st.i], placed = []; BEACH.wind = W;
+      W.pts.forEach(q => { const H = q.h, I = H.time.map((t, k) => t >= t0 && t < frameEnd(t0) ? k : -1).filter(k => k >= 0); if (!I.length) return;
+        let u = 0, v = 0, sp = 0, gu = 0; I.forEach(k => { const s_ = H.wind_speed_10m[k] || 0, d = (H.wind_direction_10m[k] || 0) * Math.PI / 180; u += s_ * Math.sin(d); v += s_ * Math.cos(d); sp += s_; gu = Math.max(gu, H.wind_gusts_10m[k] || 0); });
+        sp /= I.length; const dir = Math.atan2(u, v), [X, Y] = P(q.lo, q.la); if (placed.some(([a2, b2]) => Math.abs(a2 - X) < 18 && Math.abs(b2 - Y) < 18)) return; placed.push([X, Y]);
+        const L = 6 + Math.min(5, sp / 9), ax = Math.sin(dir + Math.PI), ay = -Math.cos(dir + Math.PI), tx = X + ax * L, ty = Y + ay * L, bx_ = X - ax * L, by_ = Y - ay * L;
+        x.lineCap = 'round'; for (const [w, c] of [[3.2, 'rgba(19,32,47,.6)'], [1.5, windCol(sp)]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(bx_, by_); x.lineTo(tx, ty); x.moveTo(tx, ty); x.lineTo(tx - ax * 5 + ay * 3.5, ty - ay * 5 - ax * 3.5); x.moveTo(tx, ty); x.lineTo(tx - ax * 5 - ay * 3.5, ty - ay * 5 + ax * 3.5); x.stroke(); } });
+      const n = $('#bwNote'); if (n) n.textContent = `Frecce: vento medio a 10 m nelle 6 ore, verso dove soffia (${W.model}, punti ogni ${Math.round(W.st * 111)} km circa).`; } }
   BEACH.pts = list.map(c => { const [X, Y] = P(c[2], c[3]), h = c[4][st.i]; return { c, X, Y, h }; });
   BEACH.pts.forEach(({ c, X, Y, h }) => { x.beginPath(); x.arc(X, Y, 7, 0, 7); x.fillStyle = h == null ? '#bbb' : seaCol('wave', h); x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#13202f'; x.stroke();
     const d = c[5][st.i]; if (d != null && h) { const a = (d + 180) * Math.PI / 180, L2 = 9 + Math.min(12, h * 3); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.sin(a) * L2, Y - Math.cos(a) * L2); x.strokeStyle = 'rgba(19,32,47,.8)'; x.stroke(); } });
