@@ -1,0 +1,28 @@
+name: Archivio previsioni a 16 giorni (per correggere gli estremi dei modelli)
+on:
+  schedule:
+    - cron: '37 7 * * *'      # corse delle 00 UTC
+    - cron: '37 19 * * *'     # corse delle 12 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: fc-archive
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy
+      - name: Ramo archive (solo dati, separato dall'app)
+        run: git clone -q --depth 1 -b archive "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/arc || (mkdir -p /tmp/arc && cd /tmp/arc && git init -q -b archive)
+      - run: mkdir -p /tmp/arc/fc && python -u tools/fc_archive.py /tmp/arc/fc
+      - name: Pubblica
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/arc
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Previsioni $(date -u +%Y-%m-%d_%H)" || exit 0
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:archive
