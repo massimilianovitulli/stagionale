@@ -10,7 +10,7 @@ import fetch as F, premium as PR
 ARCH = 'https://archive-api.open-meteo.com/v1/archive'
 mp, start = sys.argv[1], dt.date.fromisoformat(sys.argv[2]); days = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 label = sys.argv[4] if len(sys.argv) > 4 else ''
-MAPS = ('ase', 'garbino', 'foehn', 'nwsnow', 'maestrale', 'bora', 'dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana')
+MAPS = ('ase', 'garbino', 'foehn', 'nwsnow', 'maestrale', 'bora', 'dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana', 'cevenol', 'mistral', 'cierzo')
 if mp not in MAPS: raise SystemExit('mappe: ' + ', '.join(MAPS))
 def save_case(M, times, src, sst=None):
     P = os.path.join(HERE, '..', 'data', 'premium_cases.json'); D = json.load(open(P)) if os.path.exists(P) else {}
@@ -19,7 +19,7 @@ def save_case(M, times, src, sst=None):
     D[mp] = sorted([x for x in D.get(mp, []) if x['id'] != cid] + [c], key=lambda x: x['start'])
     json.dump(D, open(P, 'w'), ensure_ascii=False, separators=(',', ':')); print('[case] scritto', cid, flush=True)
     json.dump({'map': mp, 'case': c}, open('/tmp/case.json', 'w'), ensure_ascii=False)          # for the publish step, which merges into the latest file
-if mp in ('dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana'):
+if mp in ('dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana', 'cevenol', 'mistral', 'cierzo'):
     # same code as the daily maps, fed with past data: CAMS (Copernicus atmosphere) for dust, archived ICON forecasts for tornadoes and hail
     TP0 = {'start_date': start.isoformat(), 'end_date': (start + dt.timedelta(days=2)).isoformat()}
     out = {'maps': {}}; HF = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
@@ -28,6 +28,13 @@ if mp in ('dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana'):
     elif mp == 'tornado': PR.tornado_map(out, HF, TP0, 'gfs_seamless'); src = 'previsioni GFS archiviate (NOAA)'     # the archived ICON runs have no upper-air wind
     elif mp == 'tornado_n': PR.tornado_map(out, HF, TP0, 'gfs_seamless', (6.6, 14.2, 43.8, 46.8), 0.25, 'tornado_n'); src = 'previsioni GFS archiviate (NOAA)'
     elif mp == 'dana': PR.dana_map(out, HF, TP0, 'gfs_seamless'); src = 'previsioni GFS archiviate (NOAA)'
+    elif mp == 'cevenol': PR.dana_map(out, HF, TP0, 'gfs_seamless', 'cevenol', (1.6, 7.4, 42.8, 45.6), 0.25, (110, 200), PR.CEV_TOWNS, 'Europe/Paris'); src = 'previsioni GFS archiviate (NOAA)'
+    elif mp in ('mistral', 'cierzo'):
+        for m_, s_ in (('meteofrance_arome_france', 'previsioni AROME archiviate (Météo-France)'), ('icon_eu', 'previsioni ICON-EU archiviate (DWD)'), ('gfs_seamless', 'previsioni GFS archiviate (NOAA)')):
+            try:
+                PR.wind_map(out, HF, TP0, mp, m_); g_ = np.array(out['maps'][mp]['g'])
+                if g_.max() > 0: src = s_; break
+            except Exception as e: print('[case]', m_, 'non disponibile:', str(e)[:120], flush=True)
     else: PR.hail_map(out, HF, TP0, 'gfs_seamless'); src = 'previsioni GFS archiviate (NOAA)'
     M = out['maps'][mp]; M.pop('times', None)
     times = [(dt.datetime.combine(start, dt.time()) + dt.timedelta(hours=3 * j)).strftime('%Y-%m-%dT%H:%M') for j in range(24)]

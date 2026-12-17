@@ -14,16 +14,18 @@ def top(name, D, score, mask, extra, k=10):
         out.append(i)
         if len(out) >= k: break
     print('==', name); [print('  ', D['time'][i], round(float(s[i]), 1), extra(i)) for i in out]
-V = 'wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_max'
-for nm, lat, lon, a, b in [('maestrale Alghero', 40.56, 8.32, 280, 340), ('maestrale Capo Carbonara', 39.1, 9.52, 280, 340), ('bora Trieste', 45.65, 13.77, 30, 100)]:
-    D = arch(lat, lon, V); g = np.array(D['wind_gusts_10m_max'], float); d = np.array(D['wind_direction_10m_dominant'], float)
-    top(nm, D, g, dirin(d, a, b), lambda i: f"dir {D['wind_direction_10m_dominant'][i]}")
-D = arch(42.46, 14.21, V); t = np.array(D['temperature_2m_max'], float); d = np.array(D['wind_direction_10m_dominant'], float); m = np.array([int(x[5:7]) for x in D['time']])
-top('garbino Pescara (nov-mar, Tmax)', D, t, dirin(d, 190, 280) & np.isin(m, [11, 12, 1, 2, 3]), lambda i: f"dir {D['wind_direction_10m_dominant'][i]} raffica {D['wind_gusts_10m_max'][i]}")
-AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality?'
-for nm, lat, lon, a in [('sabbia Catania', 37.5, 15.09, '2013-01-01'), ('sabbia Palermo', 38.12, 13.36, '2013-01-01'), ('sabbia Roma', 41.9, 12.5, '2013-01-01'), ('calima Las Palmas', 28.12, -15.42, '2022-08-01'), ('calima Madrid', 40.42, -3.7, '2013-01-01')]:
-    H = get(AQ + urllib.parse.urlencode(dict(latitude=lat, longitude=lon, hourly='dust', start_date=a, end_date='2026-12-15', timezone='UTC')))
-    if not H or 'hourly' not in H: print('==', nm, 'nessun dato', str(H)[:200]); continue
-    v = np.array([np.nan if x is None else x for x in H['hourly']['dust']], float); n = len(v) // 24; dm = np.nanmax(v[:n * 24].reshape(n, 24), 1)
-    D = {'time': H['hourly']['time'][::24][:n]}; print('  primi dati', D['time'][int(np.argmax(np.isfinite(dm)))])
-    top(nm, D, np.nan_to_num(dm, nan=-1), np.isfinite(dm), lambda i: 'µg/m³')
+if __name__ == '__main__':
+    V = 'wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_max'
+    for nm, lat, lon, a, b in [('maestrale Alghero', 40.56, 8.32, 280, 340), ('maestrale Capo Carbonara', 39.1, 9.52, 280, 340), ('bora Trieste', 45.65, 13.77, 30, 100)]:
+        D = arch(lat, lon, V); g = np.array(D['wind_gusts_10m_max'], float); d = np.array(D['wind_direction_10m_dominant'], float)
+        top(nm, D, g, dirin(d, a, b), lambda i: f"dir {D['wind_direction_10m_dominant'][i]}")
+    D = arch(42.46, 14.21, V); t = np.array(D['temperature_2m_max'], float); d = np.array(D['wind_direction_10m_dominant'], float); m = np.array([int(x[5:7]) for x in D['time']])
+    top('garbino Pescara (nov-mar, Tmax)', D, t, dirin(d, 190, 280) & np.isin(m, [11, 12, 1, 2, 3]), lambda i: f"dir {D['wind_direction_10m_dominant'][i]} raffica {D['wind_gusts_10m_max'][i]}")
+    AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality?'
+    for nm, lat, lon, a in [('sabbia Catania', 37.5, 15.09, '2013-01-01'), ('sabbia Palermo', 38.12, 13.36, '2013-01-01'), ('sabbia Roma', 41.9, 12.5, '2013-01-01'), ('calima Las Palmas', 28.12, -15.42, '2022-08-01'), ('calima Madrid', 40.42, -3.7, '2013-01-01')]:
+        H = get(AQ + urllib.parse.urlencode(dict(latitude=lat, longitude=lon, hourly='dust', start_date=a, end_date='2026-12-15', timezone='UTC')))
+        if not H or 'hourly' not in H: print('==', nm, 'nessun dato', str(H)[:200]); continue
+        v = np.array([np.nan if x is None else x for x in H['hourly']['dust']], float); n = len(v) // 24; dm = np.nanmax(v[:n * 24].reshape(n, 24), 1)
+        D = {'time': H['hourly']['time'][::24][:n]}; print('  primi dati', D['time'][int(np.argmax(np.isfinite(dm)))])
+        top(nm, D, np.nan_to_num(dm, nan=-1), np.isfinite(dm), lambda i: 'µg/m³')
+    
