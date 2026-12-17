@@ -2048,7 +2048,7 @@ function beachPage() {
   const dayDir = (c, d) => { let best = -1, dir = null; B.times.forEach((t, k) => { if (t.startsWith(d) && c[4][k] != null && c[4][k] > best) { best = c[4][k]; dir = c[5][k]; } }); return dir; };
   const cell = (h, dir) => `<td><span class="wv" style="background:${h == null ? '#eee' : seaCol('wave', h)};color:${h != null && h >= 2 ? '#fff' : '#12202f'}">${h == null ? '—' : fmt(h, 1).replace('+', '') + ' m'}</span>${dir != null ? `<i class="wd" style="transform:rotate(${dir + 180}deg)">↑</i>` : ''}</td>`;
   return `<label class="famsel"><span class="note">Provincia</span><select id="beachProv">${provs.map(p => `<option value="${p}" ${p === st.prov ? 'selected' : ''}>${PROVN[p] || p}</option>`).join('')}</select></label>
-    <div class="mapbox" style="margin-top:10px"><canvas id="beachCv" style="display:block;width:100%"></canvas>${mshareBtn('mare')}<div id="beachTip" class="maptip"></div></div>
+    <div class="mapbox" style="margin-top:10px"><canvas id="beachCv" style="display:block;width:100%;touch-action:none"></canvas>${mshareBtn('mare')}${zoomBtns('b')}<div id="beachTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="beachPlay" aria-label="Animazione">${BEACH.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="beachLab">${frameLab(B.times[st.i])}</b><input type="range" min="0" max="${B.times.length - 1}" value="${st.i}" id="beachRange" aria-label="Ora"><div class="plabels">${days.map(d => `<span>${frameLab(d, true)}</span>`).join('')}</div></div></div>
     <div style="height:10px;border-radius:5px;background:linear-gradient(90deg,${SEAL.wave[2].map(([v, c], i) => `${c} ${i / (SEAL.wave[2].length - 1) * 100}%`).join(',')});margin-top:10px"></div><div class="gscale"><span>0 m</span><span>calmo → mosso → agitato</span><span>8 m</span></div>
     <div class="row" style="gap:14px;margin-top:8px;align-items:flex-start"><div style="flex:1"><small class="note">Costa: onde sotto riva</small><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,${CST.map(([v, c], i) => `${c} ${i / (CST.length - 1) * 100}%`).join(',')})"></div><div class="gscale"><span>calma</span><span>4 m</span></div></div><div style="flex:1"><small class="note">Vento sul mare (km/h)</small><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,${WST.map(([v, c], i) => `${c} ${i / (WST.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></div><div class="gscale"><span>0</span><span>22</span><span>65+</span></div></div></div><p class="note" id="bwNote" style="margin:2px 0 0"></p>
@@ -2086,7 +2086,7 @@ async function drawBeach() {
   const pad = Math.max(0.25, (x1 - x0) * 0.25, (y1 - y0) * 0.25); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
   const cw = cv.clientWidth, asp = (y1 - y0) / ((x1 - x0) * Math.cos((y0 + y1) / 2 * Math.PI / 180)), ch = Math.min(520, Math.max(240, cw * asp)), dpr = window.devicePixelRatio || 1;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const [px0, py1] = lonlatToPx(b, x0, y0), [px1, py0] = lonlatToPx(b, x1, y1), sx = cw / (px1 - px0), sy = ch / (py1 - py0);
+  const [qx0, qy1] = lonlatToPx(b, x0, y0), [qx1, qy0] = lonlatToPx(b, x1, y1), [px0, px1, py0, py1] = BZ.win(qx0, qx1, qy0, qy1), sx = cw / (px1 - px0), sy = ch / (py1 - py0); BZ.bind(cv);
   const P = (lo, la) => { const [px, py] = lonlatToPx(b, lo, la); return [(px - px0) * sx, (py - py0) * sy]; };
   x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch); x.imageSmoothingEnabled = true;
   if (g) { const off = document.createElement('canvas'); off.width = g.w; off.height = g.h; const ox = off.getContext('2d'), im = ox.createImageData(g.w, g.h), L = SEA.d.layers.wave, cache = {};
@@ -2194,7 +2194,7 @@ function premPage() {
   st.i = Math.min(st.i, src.times.length - 1);
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}${exb}
     ${src.ex ? `<p class="note" style="margin:8px 0 0">${src.ex.src ? `Ricostruzione del ${new Date(src.ex.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })} dalla ${src.ex.src}: nuvole, precipitazioni e neve osservate dal modello di rianalisi; l'aria fredda in quota è stimata dal suolo. Mare Adriatico ${String(src.ex.sst_adriatico).replace('.', ',')} °C.` : `Esempio: caso reale del ${new Date(src.ex.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}, ricostruito con le previsioni di allora.`}</p>` : ''}
-    <div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%;touch-action:none"></canvas>${mshareBtn('prem')}<div style="position:absolute;left:6px;top:6px;display:flex;flex-direction:column;gap:4px">${['+', '−', '⌂'].map(t => `<button class="chip" data-pmz="${t}" style="width:34px;height:34px;padding:0;font-size:18px;background:rgba(255,255,255,.92);color:#1c2430">${t}</button>`).join('')}</div><div id="pmTip" class="maptip"></div></div>
+    <div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%;touch-action:none"></canvas>${mshareBtn('prem')}${zoomBtns('pm')}<div id="pmTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="pmPlay" aria-label="Animazione">${PM.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="pmLab">${pmLab(src.times[st.i])}</b><input type="range" min="0" max="${src.times.length - 1}" value="${st.i}" id="pmRange" aria-label="Ora"><div class="plabels">${src.times.map((t, i) => `<span>${i % 8 === 0 ? frameLab(t.slice(0, 10), true) : ''}</span>`).join('')}</div></div></div>
     <div id="pmLeg" style="margin-top:8px"></div><p class="note">${PMAPS[st.m][1]}</p><div id="pmTbl"></div>
     <p class="note" style="font-size:10.5px">${PM.d ? PM.d.credits : ''} · griglia di ${PM.d && PM.d.step ? String(PM.d.step).replace('.', ',') : '0,3'}° (circa ${PM.d && PM.d.step ? Math.round(PM.d.step * 100) : 30} km).</p></div>`;
@@ -2244,10 +2244,7 @@ async function drawPrem() {
   let bx; if (M.box) { const B = M.box; bx = [B.x0 - B.step / 2, B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step, B.y1 + B.step / 2]; } else bx = [6.3, 18.9, 36.3, 47.4];
   const b = GM.regions.it, cw = cv.clientWidth, [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]), ch = Math.min(560, cw * (qy1 - qy0) / (qx1 - qx0)), dpr = window.devicePixelRatio || 1;
   // zoom window (pinch, wheel, +/−): a smaller piece of the same map, so lines and labels stay the same size
-  const V = PM.vw || (PM.vw = { z: 1, fx: 0.5, fy: 0.5 }), vw = (qx1 - qx0) / V.z, vh = (qy1 - qy0) / V.z;
-  V.fx = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fx)); V.fy = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fy));
-  const px0 = qx0 + V.fx * (qx1 - qx0) - vw / 2, px1 = px0 + vw, py0 = qy0 + V.fy * (qy1 - qy0) - vh / 2, py1 = py0 + vh;
-  if (!cv._g) { cv._g = 1; pmGestures(cv); }
+  const [px0, px1, py0, py1] = PMZ.win(qx0, qx1, qy0, qy1); PMZ.bind(cv);
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const sx = cw / (px1 - px0), sy = ch / (py1 - py0), P = (lo, la) => { const [px, py] = lonlatToPx(b, lo, la); return [(px - px0) * sx, (py - py0) * sy]; };
   x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch);
@@ -2307,18 +2304,25 @@ async function drawPrem() {
     const rows = M.towns.map(([n, lo, la, T]) => { const fl = T.fl[i]; return `<tr><td><b>${n}</b></td><td>${fl == null ? '—' : fl + ' m'}</td><td>${fl == null ? '—' : Math.max(0, fl - 450) + '–' + Math.max(0, fl - 150) + ' m'}</td><td>${T.sn[i] > 0.05 ? '<b>' + fmt(T.sn[i], 1).replace('+', '') + ' cm</b>' : '—'}</td></tr>`; }).join('');
     tb.innerHTML = `<details ${now ? 'open' : ''} class="ptbl"><summary>${any ? (now ? `Neve prevista in ${now} città in questa fascia oraria` : 'Tabella per città · nessuna neve in questa fascia oraria') : 'Tabella per città · nessuna neve prevista nei prossimi giorni'}</summary><table class="tbl" style="font-size:12px;margin-top:6px"><tr><th>Città</th><th>Zero termico</th><th>Quota neve</th><th>Neve in 3 h</th></tr>${rows}</table><p class="note" style="margin:4px 0 0">Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.</p></details>`; } else tb.innerHTML = ''; }
 }
-function pmRedraw() { if (PM._rq) return; PM._rq = requestAnimationFrame(async () => { await drawPrem(); PM._rq = 0; }); }
-function pmZoom(f, ax = 0.5, ay = 0.5) { const V = PM.vw || (PM.vw = { z: 1, fx: 0.5, fy: 0.5 }), z1 = Math.max(1, Math.min(8, V.z * f));
-  V.fx += (ax - 0.5) * (1 / V.z - 1 / z1); V.fy += (ay - 0.5) * (1 / V.z - 1 / z1); V.z = z1; pmRedraw(); }   /* keeps the point under the fingers still */
-function pmGestures(cv) { const pt = new Map(); let d0 = 0, moved = 0;
-  cv.addEventListener('pointerdown', e => { pt.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pt.size === 2) { const [a, b2] = [...pt.values()]; d0 = Math.hypot(a[0] - b2[0], a[1] - b2[1]); } });
-  cv.addEventListener('pointermove', e => { if (!pt.has(e.pointerId)) return; const p0 = pt.get(e.pointerId), V = PM.vw, r = cv.getBoundingClientRect(); pt.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pt.size === 1 && V && V.z > 1) { const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; if (Math.abs(dx) + Math.abs(dy) > 0) moved = 1; V.fx -= dx / (r.width * V.z); V.fy -= dy / (r.height * V.z); pmRedraw(); }
-    else if (pt.size === 2) { const [a, b2] = [...pt.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]); if (d0) { moved = 1; pmZoom(d / d0, ((a[0] + b2[0]) / 2 - r.left) / r.width, ((a[1] + b2[1]) / 2 - r.top) / r.height); } d0 = d; } });
-  const up = e => { pt.delete(e.pointerId); d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); moved = 0; } }, true);
-  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); pmZoom(e.deltaY < 0 ? 1.25 : 0.8, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
-  cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(); pmZoom(2, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }); }
+// ---- zoom window shared by the premium maps and the beach map: S.vw = {z, fx, fy}, fx/fy = centre as a fraction of the full map
+function zoomCtl(S, draw) {
+  let rq = 0; const redraw = () => { if (rq) return; rq = requestAnimationFrame(async () => { await draw(); rq = 0; }); };
+  const zoom = (f, ax = 0.5, ay = 0.5) => { const V = S.vw || (S.vw = { z: 1, fx: 0.5, fy: 0.5 }), z1 = Math.max(1, Math.min(8, V.z * f)); V.fx += (ax - 0.5) * (1 / V.z - 1 / z1); V.fy += (ay - 0.5) * (1 / V.z - 1 / z1); V.z = z1; redraw(); };
+  const bind = cv => { if (cv._g) return; cv._g = 1; const pt = new Map(); let d0 = 0, moved = 0;
+    cv.addEventListener('pointerdown', e => { pt.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pt.size === 2) { const [a, b2] = [...pt.values()]; d0 = Math.hypot(a[0] - b2[0], a[1] - b2[1]); } });
+    cv.addEventListener('pointermove', e => { if (!pt.has(e.pointerId)) return; const p0 = pt.get(e.pointerId), V = S.vw, r = cv.getBoundingClientRect(); pt.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pt.size === 1 && V && V.z > 1) { const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; if (Math.abs(dx) + Math.abs(dy) > 2) moved = 1; V.fx -= dx / (r.width * V.z); V.fy -= dy / (r.height * V.z); redraw(); }
+      else if (pt.size === 2) { const [a, b2] = [...pt.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]); if (d0) { moved = 1; zoom(d / d0, ((a[0] + b2[0]) / 2 - r.left) / r.width, ((a[1] + b2[1]) / 2 - r.top) / r.height); } d0 = d; } });
+    const up = e => { pt.delete(e.pointerId); d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); moved = 0; } }, true);
+    cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.25 : 0.8, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
+    cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(); zoom(2, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }); };
+  const win = (x0, x1, y0, y1) => { const V = S.vw || (S.vw = { z: 1, fx: 0.5, fy: 0.5 }), w = (x1 - x0) / V.z, h = (y1 - y0) / V.z;   // view window inside [x0..x1] × [y0..y1]
+    V.fx = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fx)); V.fy = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fy)); const a = x0 + V.fx * (x1 - x0) - w / 2, b = y0 + V.fy * (y1 - y0) - h / 2; return [a, a + w, b, b + h]; };
+  return { zoom, bind, redraw, win, reset: () => { S.vw = { z: 1, fx: 0.5, fy: 0.5 }; redraw(); } };
+}
+const PMZ = zoomCtl(PM, () => drawPrem()), BZ = zoomCtl(BEACH, () => drawBeach());
+const zoomBtns = k => `<div style="position:absolute;left:6px;top:6px;display:flex;flex-direction:column;gap:4px;z-index:2">${['+', '−', '⌂'].map(t => `<button class="chip" data-zm="${k}" data-zt="${t}" style="width:34px;height:34px;padding:0;font-size:18px;background:rgba(255,255,255,.92);color:#1c2430">${t}</button>`).join('')}</div>`;
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
 // ================= 3-D globe (orthographic projection on canvas) =================
 const GL = { wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, mode: 'now', layers: { r: store.get('glR', false), m: store.get('glM', false), s: store.get('glS', false), t: true, j: true, v: true, w: store.get('glW', false) }, drag: null, last: 0 };
@@ -4199,7 +4203,7 @@ document.addEventListener('click', e => {
   const adk = T.closest('[data-adk]'); if (adk) { ADS.k = adk.dataset.adk; document.querySelectorAll('[data-adk]').forEach(e => e.classList.toggle('on', e === adk)); fillAds(); return; }
   if (T.id === 'adsSt') { ADS.st = T.checked; fillAds(); return; }
   if (T.closest('[data-radplay]')) { radToggle(); return; }
-  const pmz = T.closest('[data-pmz]'); if (pmz) { const t = pmz.dataset.pmz; if (t === '⌂') { PM.vw = { z: 1, fx: 0.5, fy: 0.5 }; pmRedraw(); } else pmZoom(t === '+' ? 1.6 : 1 / 1.6); return; }
+  const zm = T.closest('[data-zm]'); if (zm) { const Z = zm.dataset.zm === 'pm' ? PMZ : BZ, t = zm.dataset.zt; if (t === '⌂') Z.reset(); else Z.zoom(t === '+' ? 1.6 : 1 / 1.6); return; }
   const adz = T.closest('[data-adz]'); if (adz) { const t = adz.dataset.adz; if (ADS.k === 'r' || !ADS.v) return; if (t === '⌂') { ADS.v.z = 1; adsDraw(); } else adsZoom(t === '+' ? 1.6 : 1 / 1.6); return; }
   const snz = T.closest('[data-snz]'); if (snz) { SNW.z = snz.dataset.snz; document.querySelectorAll('[data-snz]').forEach(e => e.classList.toggle('on', e === snz)); fillSnow(); return; }
   const snd = T.closest('[data-snd]'); if (snd) { SNW.d = +snd.dataset.snd; document.querySelectorAll('[data-snd]').forEach(e => e.classList.toggle('on', e === snd)); fillSnow(); return; }
@@ -4234,7 +4238,7 @@ document.addEventListener('input', e => {
   const wi = e.target.dataset && e.target.dataset.wi; if (wi) { WI.v[wi] = +e.target.value; const b = $('#wiv_' + wi.replace(/\W/g, '')); if (b) b.textContent = fmt(+e.target.value, 1); clearTimeout(WI.t); WI.t = setTimeout(() => { const pls = mvPlaces(); wiFill(pls[Math.min(store.get('mvPl', 0), pls.length - 1)]); }, 120); return; }
   if (e.target.id === 'pmRange') { premStep(+e.target.value); return; }
   if (e.target.id === 'beachRange') { beachStep(+e.target.value); return; }
-  if (e.target.id === 'beachProv') { BEACH.st.prov = e.target.value; store.set('beach1', BEACH.st); render(); return; }
+  if (e.target.id === 'beachProv') { BEACH.st.prov = e.target.value; BEACH.vw = null; store.set('beach1', BEACH.st); render(); return; }
   if (e.target.id === 'indFam') { store.set('indFam', e.target.value); render(); window.scrollTo(0, 0); return; }
   if (e.target.id === 'q') suggest(e.target);
 });

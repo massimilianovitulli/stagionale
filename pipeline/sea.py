@@ -87,6 +87,9 @@ def fetch_len(x, y, deg, maxkm=400):
 def near_sea(x, y):
     i, j = C.cell(y, x)
     return bool((~C.LAND[max(0, i - 1):i + 2, max(0, j - 1):j + 2]).any())
+def near_sea2(x, y):   # wider: the land mask is ~5 km, the real coast test is the point-in-comune check
+    i, j = C.cell(y, x)
+    return bool((~C.LAND[max(0, i - 3):i + 4, max(0, j - 3):j + 4]).any())
 def coast_points():
     """coastal comuni: boundary arcs used by one comune only (coast or national border) that lie next to the sea"""
     if os.path.exists(COAST): return json.load(open(COAST))
@@ -102,16 +105,54 @@ def coast_points():
         return [i if i >= 0 else ~i for r in (g['arcs'] if g['type'] == 'Polygon' else [r for poly in g['arcs'] for r in poly]) for i in r]
     for g in obj['geometries']:
         for i in arcids(g): use[i] = use.get(i, 0) + 1
+    # polygons for the point-in-comune test: an arc used once is coast only if, a few hundred metres to one side, there is no comune
+    # (the simplified topology also has small gaps between neighbours, which are not coast)
+    rings = []
+    def ring(idx):
+        out = []
+        for i in idx: a = arcs[i] if i >= 0 else arcs[~i][::-1]; out += a if not out else a[1:]
+        return np.array(out)
+    for g in obj['geometries']:
+        for poly in ([g['arcs']] if g['type'] == 'Polygon' else g.get('arcs', []) if g['type'] == 'MultiPolygon' else []):
+            r = ring(poly[0]); rings.append((r[:, 0].min(), r[:, 0].max(), r[:, 1].min(), r[:, 1].max(), r))
+    def inside(x, y):
+        for x0, x1, y0, y1, r in rings:
+            if x < x0 or x > x1 or y < y0 or y > y1: continue
+            xs, ys = r[:, 0], r[:, 1]; c = ((ys > y) != (np.roll(ys, 1) > y)) & (x < (np.roll(xs, 1) - xs) * (y - ys) / (np.roll(ys, 1) - ys + 1e-12) + xs)
+            if c.sum() % 2: return True
+        return False
+    L50 = []
+    for r in json.load(open(os.path.join(ROOT, 'data', 'geo', 'land50.json'))):
+        r = np.array(r, float)
+        if r[:, 0].max() < 5 or r[:, 0].min() > 20 or r[:, 1].max() < 35 or r[:, 1].min() > 48: continue
+        L50.append((r[:, 0].min(), r[:, 0].max(), r[:, 1].min(), r[:, 1].max(), r))
+    def on_land50(x, y):
+        for x0, x1, y0, y1, r in L50:
+            if x < x0 or x > x1 or y < y0 or y > y1: continue
+            xs, ys = r[:, 0], r[:, 1]; c = ((ys > y) != (np.roll(ys, 1) > y)) & (x < (np.roll(xs, 1) - xs) * (y - ys) / (np.roll(ys, 1) - ys + 1e-12) + xs)
+            if c.sum() % 2: return True
+        return False
+    coast = {}
+    def is_coast(i):
+        if i in coast: return coast[i]
+        a = arcs[i]; ok = 0; n = 0
+        for (x0, y0), (x1, y1) in zip(a[:-1], a[1:]):
+            mx, my, L = (x0 + x1) / 2, (y0 + y1) / 2, math.hypot(x1 - x0, y1 - y0) or 1e-9
+            nx, ny = -(y1 - y0) / L * 0.006, (x1 - x0) / L * 0.006; n += 1
+            if near_sea2(mx, my) and any(not inside(mx + k * nx, my + k * ny) and (any(not on_land50(mx + d * k * nx, my + d * k * ny) for d in (3, 6, 10)) or near_sea(mx + 4 * k * nx, my + 4 * k * ny)) for k in (1, -1)): ok += 1   # outside every comune, and sea beyond (Natural Earth or the land mask): not a gap, not a foreign border
+        coast[i] = n > 0 and ok / n >= 0.5
+        return coast[i]
     out = []
     for g in obj['geometries']:
         if g['type'] not in ('Polygon', 'MultiPolygon'): continue
-        cv = [p for i in arcids(g) if use[i] == 1 for p in arcs[i] if near_sea(*p)]
+        cv = [p for i in arcids(g) if use[i] == 1 and is_coast(i) for p in arcs[i]]
         if len(cv) < 2: continue
         # coastal point: the coast vertex closest to the open sea (most sea cells around it)
         def seaness(p):
             i, j = C.cell(p[1], p[0]); return float((~C.LAND[max(0, i - 2):i + 3, max(0, j - 2):j + 3]).mean())
         px, py = max(cv[::max(1, len(cv) // 40)], key=seaness)
         fet = [fetch_len(px, py, d) for d in np.arange(0, 360, 22.5)]                 # 16 directions
+        if py > 45.5 and px < 12.2: continue          # northern lake shores (Maggiore, Lugano): no sea
         out.append([g['properties']['name'], g['properties']['prov_acr'], round(px, 4), round(py, 4), fet])
     json.dump(out, open(COAST, 'w'), ensure_ascii=False, separators=(',', ':')); log('comuni costieri', len(out)); return out
 def shelter(fet, deg):
