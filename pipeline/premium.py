@@ -81,7 +81,8 @@ def tornado_map(out, FCU, TP):
     EL = np.array([r.get('elevation') if r.get('elevation') is not None else 0 for r in res], float); SEA = EL < 0.5
     SST = np.full(len(pts), np.nan); si = [k for k in range(len(pts)) if SEA[k]]
     if si:
-        sr = F.om_points('https://marine-api.open-meteo.com/v1/marine', [pts[k] for k in si], {'hourly': 'sea_surface_temperature', **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+        try: sr = F.om_points('https://marine-api.open-meteo.com/v1/marine', [pts[k] for k in si], {'hourly': 'sea_surface_temperature', **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+        except Exception as e: log('mare non disponibile:', str(e)[:120]); sr = []
         for k, r in zip(si, sr):
             with np.errstate(all='ignore'): SST[k] = np.nanmean(arr(r, 'sea_surface_temperature'))
     dTs = SST[:, None] - T85
@@ -98,13 +99,12 @@ DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
                               ('Almería', -2.46, 36.84), ('Murcia', -1.13, 37.99), ('Valencia', -0.38, 39.47), ('Madrid', -3.7, 40.42), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Bilbao', -2.93, 43.26), ('Lisboa', -9.14, 38.72)])}
 def dust_maps(out, TP, start):
     """desert dust near the ground (µg/m³) and aerosol optical depth, 3-hour means, from the CAMS forecast"""
-    if start: return                                            # no archive for past dates here
     for name, D in DUST.items():
         x0, x1, y0, y1 = D['box']; st = D['step']
         xs = np.round(np.arange(x0, x1 + 1e-6, st), 2); ys = np.round(np.arange(y0, y1 + 1e-6, st), 2)
         cells = [(float(x), float(y)) for y in ys[::-1] for x in xs]
         keep = [k for k, (x, y) in enumerate(cells) if not D['sub'] or any(a <= x <= b and c <= y <= d for a, b, c, d in D['sub'])]
-        res = F.om_points(AQ, [cells[k] for k in keep], {'hourly': 'dust,aerosol_optical_depth', 'forecast_days': 3, 'timezone': 'Europe/Rome'}, weight=1.0)
+        res = F.om_points(AQ, [cells[k] for k in keep], {'hourly': 'dust,aerosol_optical_depth', **({k: TP[k] for k in ('start_date', 'end_date')} if 'start_date' in TP else {'forecast_days': 3}), 'timezone': 'Europe/Rome'}, weight=1.0)
         DU = np.full((len(cells), 24), np.nan); AO = np.full((len(cells), 24), np.nan)
         for k, r in zip(keep, res): DU[k] = f3(arr(r, 'dust')); AO[k] = f3(arr(r, 'aerosol_optical_depth'))
         towns = [[n, x, y, int(np.argmin([(px - x) ** 2 + (py - y) ** 2 if not np.isnan(DU[k, 0]) else 1e9 for k, (px, py) in enumerate(cells)]))] for n, x, y in D['towns']]
@@ -188,7 +188,10 @@ def run(today, start=None, only=None):
             dudx = np.gradient(u, axis=1) / dx[:, :, None]; dvdy = -np.gradient(v, axis=0) / dy        # rows go from north to south
             cvg = np.clip(np.nan_to_num(-(dudx + dvdy) * 1e5), 0, 99).reshape(-1, 24)
             q = lambda a: np.round(np.nan_to_num(a)).astype(int).T.tolist()
-            out['maps']['ase'] = dict(box=box, u85=q(U85), v85=q(V85), cvg=np.round(cvg).astype(int).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
+            # snow from the ASE on land: Adriatic side, only in the 3 hours when ASE is active somewhere over the sea
+            act = ((I >= 0.12) & (LAND == 0)).any(0)[None, :]
+            asn = np.clip(np.nan_to_num(SN), 0, None) * LAND * (0.35 + 0.65 * ADR) * act * (ADR > 0.2)
+            out['maps']['ase'] = dict(box=box, asn=np.round(asn, 1).T.tolist(), u85=q(U85), v85=q(V85), cvg=np.round(cvg).astype(int).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
                                       dT=np.round(dT, 1).T.tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
         log(reg, len(pts), 'punti')
     # tornadoes and waterspouts, next 72 hours (ICON seamless, which has convective energy; sea temperature from the marine API)

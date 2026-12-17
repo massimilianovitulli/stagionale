@@ -2,13 +2,13 @@ name: Mappa premium per una data passata
 on:
   workflow_dispatch:
     inputs:
-      map: { description: 'mappa (ase, garbino, foehn, nwsnow)', default: 'ase' }
+      map: { description: 'mappa (ase, garbino, foehn, nwsnow, maestrale, bora, dust, calima, tornado, hail)', default: 'ase' }
       start: { description: 'primo giorno AAAA-MM-GG', default: '2017-01-05' }
       days: { description: 'giorni (1-3)', default: '3' }
       label: { description: 'nome del caso', default: '' }
 permissions:
   contents: write
-concurrency: premium-case
+concurrency: premium-case-${{ inputs.map }}-${{ inputs.start }}
 jobs:
   case:
     runs-on: ubuntu-latest
@@ -19,7 +19,18 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install numpy scipy pillow
       - run: python -u tools/premium_case.py "${{ inputs.map }}" "${{ inputs.start }}" "${{ inputs.days }}" "${{ inputs.label }}"
-      - run: |
+      - name: Pubblica (unisce il caso al file più recente: altri casi possono essere stati pubblicati nel frattempo)
+        run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add data/premium_cases.json && git commit -m "Caso premium ${{ inputs.map }} ${{ inputs.start }}" || echo "nessuna modifica"
-          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done
+          for i in 1 2 3 4 5 6 7 8; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python - <<'PY'
+          import json, os
+          new = json.load(open('/tmp/case.json')); P = 'data/premium_cases.json'
+          D = json.load(open(P)) if os.path.exists(P) else {}; m, c = new['map'], new['case']
+          D[m] = sorted([x for x in D.get(m, []) if x['id'] != c['id']] + [c], key=lambda x: x['start'])
+          json.dump(D, open(P, 'w'), ensure_ascii=False, separators=(',', ':'))
+          PY
+            git add data/premium_cases.json; git commit -qm "Caso premium ${{ inputs.map }} ${{ inputs.start }}" || break
+            git push -q && break; sleep $((10 + RANDOM % 20))
+          done

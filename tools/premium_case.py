@@ -10,8 +10,27 @@ import fetch as F, premium as PR
 ARCH = 'https://archive-api.open-meteo.com/v1/archive'
 mp, start = sys.argv[1], dt.date.fromisoformat(sys.argv[2]); days = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 label = sys.argv[4] if len(sys.argv) > 4 else ''
-if mp not in ('ase', 'garbino', 'foehn', 'nwsnow'): raise SystemExit('per ora: ase, garbino, foehn, nwsnow')
-REG = 'nw' if mp in ('foehn', 'nwsnow') else 'adr'
+MAPS = ('ase', 'garbino', 'foehn', 'nwsnow', 'maestrale', 'bora', 'dust', 'calima', 'tornado', 'hail')
+if mp not in MAPS: raise SystemExit('mappe: ' + ', '.join(MAPS))
+def save_case(M, times, src, sst=None):
+    P = os.path.join(HERE, '..', 'data', 'premium_cases.json'); D = json.load(open(P)) if os.path.exists(P) else {}
+    cid = f'{mp}_{start.isoformat()}'; c = {'id': cid, 'start': start.isoformat(), 'label': label, 'src': src, 'times': times, 'map': M}
+    if sst is not None: c['sst_adriatico'] = round(sst, 1)
+    D[mp] = sorted([x for x in D.get(mp, []) if x['id'] != cid] + [c], key=lambda x: x['start'])
+    json.dump(D, open(P, 'w'), ensure_ascii=False, separators=(',', ':')); print('[case] scritto', cid, flush=True)
+    json.dump({'map': mp, 'case': c}, open('/tmp/case.json', 'w'), ensure_ascii=False)          # for the publish step, which merges into the latest file
+if mp in ('dust', 'calima', 'tornado', 'hail'):
+    # same code as the daily maps, fed with past data: CAMS (Copernicus atmosphere) for dust, archived ICON forecasts for tornadoes and hail
+    TP0 = {'start_date': start.isoformat(), 'end_date': (start + dt.timedelta(days=2)).isoformat()}
+    out = {'maps': {}}; HF = 'https://historical-forecast-api.open-meteo.com/v1/forecast'
+    if mp in ('dust', 'calima'):
+        PR.DUST = {mp: PR.DUST[mp]}; PR.dust_maps(out, TP0, None); src = 'CAMS, servizio atmosfera Copernicus'
+    elif mp == 'tornado': PR.tornado_map(out, HF, TP0); src = 'previsioni ICON archiviate (DWD)'
+    else: PR.hail_map(out, HF, TP0); src = 'previsioni ICON archiviate (DWD)'
+    M = out['maps'][mp]; M.pop('times', None)
+    times = [(dt.datetime.combine(start, dt.time()) + dt.timedelta(hours=3 * j)).strftime('%Y-%m-%dT%H:%M') for j in range(24)]
+    save_case(M, times, src); raise SystemExit(0)
+REG = {'foehn': 'nw', 'nwsnow': 'nw', 'maestrale': 'sar', 'bora': 'fvg'}.get(mp, 'adr')
 model = 'cerra' if start < dt.date(2021, 6, 1) else 'ecmwf_ifs'
 PR.STEP = 0.15
 end = start + dt.timedelta(days=days - 1); n = 24 * days
@@ -71,7 +90,10 @@ if mp == 'ase':
     thick = PR.cl(CC / 100) * 0.55 + PR.cl(P3 / 4) * 0.45
     conv = (ase * (P3 >= 1.5) * ((SN > 0.3) | (T < 3))).astype(int); CONV[:] = conv
     I = PR.ase_index(SST, T85, T, D10)        # no upper-air data in the archive: instability and 850 hPa wind left neutral
-    M = dict(box=box, cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (P3 > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
+    ADR = PR.adriatic_side(pts)[:, None]; act = ((I >= 0.12) & (LAND == 0)).any(0)[None, :]
+    asn = SN * LAND * (0.35 + 0.65 * ADR) * act * (ADR > 0.2)
+    print('[case] neve ASE sulla terraferma max', round(float(asn.max()), 1), 'cm/3h · celle', int((asn > 0.1).sum()), flush=True)
+    M = dict(box=box, asn=np.round(asn, 1).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (P3 > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
              dT=np.round(dT, 1).T.tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
 elif mp == 'nwsnow':   # snow observed by the reanalysis; the cold cushion is recognised from the cold ground and an E-NE surface wind
     cushion = (T <= 1.5) * PR.dirin(D10, 20, 130)
@@ -83,6 +105,17 @@ elif mp == 'garbino':
     RH = PR.rh(T, Td); ga = PR.dirin(D10, 200, 280) * (0.5 * PR.cl((Gu - 20) / 45) + 0.5 * PR.cl((60 - RH) / 35))
     ga = ga * LAND * (0.25 + 0.75 * PR.adriatic_side(pts)[:, None])
     M = dict(box=box, u10=qi(U10), v10=qi(V10), lev=PR.lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[nm, x, y] for nm, x, y, i in towns])
+elif mp in ('maestrale', 'bora'):
+    a1, a2 = ((4.85, 45.76), (9.11, 39.22)) if mp == 'maestrale' else ((15.98, 45.81), (13.77, 45.65))
+    pp = F.om_points(ARCH, [a1, a2], {'models': model, 'hourly': 'pressure_msl', **TP}, weight=1.0)
+    p3 = [np.nanmean(a(r, 'pressure_msl').reshape(-1, 3), 1) for r in pp]; dP = p3[0] - p3[1]; W10 = g3('wind_speed_10m')
+    if mp == 'maestrale':
+        lv = PR.dirin(D10, 265, 350) * (0.45 * PR.cl((Gu - 30) / 60) + 0.2 * PR.cl((W10 - 20) / 45) + 0.35 * PR.cl((dP[None, :] - 3) / 10))
+        M = dict(box=box, u10=qi(U10), v10=qi(V10), lev=PR.lev(lv).T.tolist(), g=qi(Gu), towns=[[nm, x, y] for nm, x, y, i in towns])
+    else:
+        lv = PR.dirin(D10, 20, 110) * (0.45 * PR.cl((Gu - 30) / 70) + 0.2 * PR.cl((W10 - 20) / 50) + 0.35 * PR.cl((dP[None, :] - 1) / 8))
+        M = dict(box=box, u10=qi(U10), v10=qi(V10), lev=PR.lev(lv).T.tolist(), dark=((CC >= 60) | (P3 >= 0.2)).astype(int).T.tolist(), g=qi(Gu), towns=[[nm, x, y] for nm, x, y, i in towns])
+    print('[case]', mp, 'raffica max', int(np.nanmax(Gu)), 'km/h · differenza di pressione max', round(float(np.nanmax(dP)), 1), 'hPa · celle', int((lv > 0.25).sum()), flush=True)
 else:   # föhn: pressure difference across the Alps (Zurich - Lugano/Milan) from the same archive
     pp = F.om_points(ARCH, [(8.55, 47.38), (9.0, 45.6)], {'models': model, 'hourly': 'pressure_msl', **TP}, weight=1.0)
     p3 = [np.nanmean(a(r, 'pressure_msl').reshape(-1, 3), 1) for r in pp]; dP = p3[0] - p3[1]
@@ -91,8 +124,5 @@ else:   # föhn: pressure difference across the Alps (Zurich - Lugano/Milan) fro
     M = dict(box=box, u10=qi(U10), v10=qi(V10), lev=PR.lev(fo).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[nm, x, y] for nm, x, y, i in towns])
     print('[case] differenza di pressione nord-sud delle Alpi max', round(float(np.nanmax(dP)), 1), 'hPa · celle con föhn', int((fo > 0.25).sum()), flush=True)
 src = {'cerra': 'rianalisi CERRA (Copernicus, 5 km)', 'ecmwf_ifs': 'analisi ECMWF IFS (9 km)', 'era5': 'rianalisi ERA5 (Copernicus, 25 km)'}[model]
-P = os.path.join(HERE, '..', 'data', 'premium_cases.json'); D = json.load(open(P)) if os.path.exists(P) else {}
-cid = f'{mp}_{start.isoformat()}'; D[mp] = [c for c in D.get(mp, []) if c['id'] != cid] + [{'id': cid, 'start': start.isoformat(), 'label': label, 'src': src, 'times': times, 'sst_adriatico': round(SST, 1), 'map': M}]
-D[mp].sort(key=lambda c: c['start'])
-json.dump(D, open(P, 'w'), ensure_ascii=False, separators=(',', ':'))
-print('[case] scritto', cid, '· nuvole max', int(np.nanmax(CC)), '% · neve max', round(float(np.nanmax(SN)), 1), 'cm/3h · mare', round(SST, 1), '°C', flush=True)
+save_case(M, times, src, SST if mp == 'ase' else None)
+print('[case] nuvole max', int(np.nanmax(CC)), '% · neve max', round(float(np.nanmax(SN)), 1), 'cm/3h · mare', round(SST, 1), '°C', flush=True)
