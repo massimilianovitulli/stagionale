@@ -12,7 +12,7 @@ CITIES = [('Milano', 45.46, 9.19), ('Torino', 45.07, 7.69), ('Genova', 44.41, 8.
           ('Barcellona', 41.39, 2.17), ('Valencia', 39.47, -0.38), ('Londra', 51.51, -0.13), ('Berlino', 52.52, 13.4), ('Monaco di Baviera', 48.14, 11.58), ('Vienna', 48.21, 16.37),
           ('Zurigo', 47.38, 8.54), ('Lubiana', 46.06, 14.51), ('Zagabria', 45.81, 15.98), ('Atene', 37.98, 23.73)]
 DET = ['gfs_seamless', 'ecmwf_ifs025', 'ukmo_global_deterministic_10km', 'icon_global', 'gem_global']
-ENS = ['gfs025', 'ecmwf_ifs025']
+ENS = ['gfs025', 'gfs05', 'ecmwf_ifs025']   # GFS ensemble: 0.25° for the surface, 0.5° for 850 hPa
 def get(base, q):
     for k in range(5):
         try: return json.loads(urllib.request.urlopen(base + '?' + urllib.parse.urlencode(q), timeout=180).read())
