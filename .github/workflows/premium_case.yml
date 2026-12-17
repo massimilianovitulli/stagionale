@@ -1,0 +1,25 @@
+name: Mappa premium per una data passata
+on:
+  workflow_dispatch:
+    inputs:
+      map: { description: 'mappa (ase, garbino)', default: 'ase' }
+      start: { description: 'primo giorno AAAA-MM-GG', default: '2018-01-06' }
+      days: { description: 'giorni (1-3)', default: '3' }
+      label: { description: 'nome del caso', default: '' }
+permissions:
+  contents: write
+concurrency: premium-case
+jobs:
+  case:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - run: python -u tools/premium_case.py "${{ inputs.map }}" "${{ inputs.start }}" "${{ inputs.days }}" "${{ inputs.label }}"
+      - run: |
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add data/premium_cases.json && git commit -m "Caso premium ${{ inputs.map }} ${{ inputs.start }}" || echo "nessuna modifica"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done
