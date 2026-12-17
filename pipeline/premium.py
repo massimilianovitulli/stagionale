@@ -54,6 +54,36 @@ CREST = [(39.8, 16.25), (40.2, 16.0), (40.7, 15.6), (41.2, 15.0), (41.7, 14.25),
 def adriatic_side(pts):
     """1 east of the Apennine watershed (garbino = downslope wind on the Adriatic side), 0 elsewhere"""
     la_, lo_ = zip(*CREST); return np.array([1.0 if x > np.interp(y, la_, lo_) else 0.0 for x, y in pts])
+VT = 'cape,lifted_index,precipitation,temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,temperature_850hPa'
+def tornado_map(out, FCU, TP):
+    """tornado / landspout risk: convective energy, low-level wind shear (10 m to about 1.500 m), low cloud base and showers;
+    waterspout risk (sea): warm sea under cold air (sea - 850 hPa temperature, Szilagyi), light winds and showers"""
+    st = 0.4; xs = np.round(np.arange(6.6, 18.8 + 1e-6, st), 2); ys = np.round(np.arange(36.6, 47.0 + 1e-6, st), 2)
+    pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
+    res = F.om_points(FCU, pts, {'models': 'icon_seamless', 'hourly': VT, **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+    G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation') else 'mean') for r in res]) for k in VT.split(',')}
+    def uv(sk, dk):
+        U, V = [], []
+        for r in res:
+            w, d = arr(r, sk) / 3.6, np.radians(arr(r, dk))
+            with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d))[:72].reshape(24, 3), 1)); V.append(np.nanmean((-w * np.cos(d))[:72].reshape(24, 3), 1))
+        return np.array(U), np.array(V)
+    u1, v1 = uv('wind_speed_10m', 'wind_direction_10m'); u8, v8 = uv('wind_speed_850hPa', 'wind_direction_850hPa')
+    shear = np.hypot(u8 - u1, v8 - v1)                                   # m/s between 10 m and ~1.500 m
+    CAPE, LI, PR, T, TD, W10, T85 = (np.nan_to_num(G[k], nan=v) for k, v in (('cape', 0), ('lifted_index', 5), ('precipitation', 0), ('temperature_2m', 10), ('dew_point_2m', 0), ('wind_speed_10m', 20), ('temperature_850hPa', 5)))
+    LCL = 125 * np.clip(T - TD, 0, None)                                 # cloud base (m)
+    tor = (CAPE >= 100) * (PR >= 0.3) * (0.35 * cl(CAPE / 1500) + 0.35 * cl((shear - 8) / 12) + 0.15 * cl((1500 - LCL) / 1000) + 0.15 * cl(-LI / 5))
+    EL = np.array([r.get('elevation') if r.get('elevation') is not None else 0 for r in res], float); SEA = EL < 0.5
+    SST = np.full(len(pts), np.nan); si = [k for k in range(len(pts)) if SEA[k]]
+    if si:
+        sr = F.om_points('https://marine-api.open-meteo.com/v1/marine', [pts[k] for k in si], {'hourly': 'sea_surface_temperature', **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
+        for k, r in zip(si, sr):
+            with np.errstate(all='ignore'): SST[k] = np.nanmean(arr(r, 'sea_surface_temperature'))
+    dTs = SST[:, None] - T85
+    wsp = SEA[:, None] * np.nan_to_num(cl((dTs - 10) / 8) * cl((45 - W10) / 30) * ((PR >= 0.2) | (CAPE >= 50)) * (0.6 + 0.4 * cl(CAPE / 800)))
+    out['maps']['tornado'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, tl=lev(tor).T.tolist(), wl=lev(wsp).T.tolist(),
+                                  cape=np.round(CAPE).astype(int).T.tolist(), shear=np.round(shear).astype(int).T.tolist())
+    log('trombe:', len(pts), 'punti · celle tornado', int((lev(tor) > 0).sum()), '· trombe marine', int((lev(wsp) > 0).sum()))
 AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
                      towns=[('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Reggio Calabria', 15.65, 38.11), ('Bari', 16.87, 41.12), ('Napoli', 14.27, 40.85),
@@ -154,6 +184,10 @@ def run(today, start=None, only=None):
             out['maps']['ase'] = dict(box=box, u85=q(U85), v85=q(V85), cvg=np.round(cvg).astype(int).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
                                       dT=np.round(dT, 1).T.tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
         log(reg, len(pts), 'punti')
+    # tornadoes and waterspouts, next 72 hours (ICON seamless, which has convective energy; sea temperature from the marine API)
+    if not only or 'tornado' in only:
+        try: tornado_map(out, FCU, TP)
+        except Exception as e: log('trombe non disponibili:', str(e)[:200])
     # Saharan dust (CAMS via Open-Meteo Air Quality): Italy, and Spain with the Canary Islands (calima)
     if not only or 'dust' in only or 'calima' in only:
         try: dust_maps(out, TP, start)
