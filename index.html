@@ -468,7 +468,7 @@ Object.assign(EN, {
  "Agricoltura ›": "Farming ›",
  "Allergico": "Allergy sufferer",
  "Appassionato meteo": "Weather enthusiast",
- "Sciatore": "Skier",
+ "Sciatore": "Skier", "Escursionista": "Hiker", "Rifugi, zero termico e rischio temporali in quota per le escursioni": "Mountain huts, freezing level and thunderstorm risk at altitude for your hikes",
  "Surfista": "Surfer",
  "Pescatore": "Angler",
  "Pendolare": "Commuter",
@@ -2998,7 +2998,7 @@ async function fillTimeline(p) {
     <p class="note">Nei prossimi 14 giorni compaiono solo i giorni con qualcosa di notevole; poi la tendenza settimana per settimana.</p>` : '<p class="note">Non disponibile al momento.</p>';
 }
 // ================= Weather profiles =================
-const PROF = { meteo: ['🌀', 'Appassionato meteo'], sci: ['⛷', 'Sciatore'], surf: ['🏄', 'Surfista'], pesca: ['🎣', 'Pescatore'], agri: ['🚜', 'Agricoltore'], pend: ['🚗', 'Pendolare'], alle: ['🤧', 'Allergico'] };
+const PROF = { meteo: ['🌀', 'Appassionato meteo'], sci: ['⛷', 'Sciatore'], surf: ['🏄', 'Surfista'], pesca: ['🎣', 'Pescatore'], agri: ['🚜', 'Agricoltore'], pend: ['🚗', 'Pendolare'], alle: ['🤧', 'Allergico'], trek: ['🥾', 'Escursionista'] };
 const myProf = () => store.get('profiles', []);
 function profCard() {
   const P = myProf();
@@ -3021,6 +3021,7 @@ async function fillProf(p) {
     if (sn > 0.3) w.push('<b>neve sulle strade</b>'); else if (tm <= 1 && pp > 0.2) w.push('<b>rischio ghiaccio</b>'); else if (tm <= 0) w.push('possibili brinate e ghiaccio al mattino');
     if (wx === 45 || wx === 48) w.push('<b>nebbia</b> al mattino'); if (pp >= 10) w.push('pioggia forte'); if ((d.wind_gusts_10m_max || [])[1] >= 60) w.push('raffiche forti');
     set('pend', `Domani mattina: ${w.length ? w.join(', ') : 'nessun problema previsto per strade'} · minima ${deg(tm)}`);
+    set('trek', 'Rifugi, zero termico e rischio temporali in quota per le escursioni <button class="chip" data-go="montagna">Montagna ›</button>');
     set('sci', 'Neve e zero termico a impianti e rifugi, classifica della neve <button class="chip" data-go="montagna">Montagna ›</button> <button class="chip" data-go="sci">Classifica ›</button>'); }
   if (P.includes('alle')) try { const a = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=3&timezone=auto`).then(r => r.json());
     const NM = { alder: 'ontano', birch: 'betulla', grass: 'graminacee', mugwort: 'artemisia', olive: 'olivo', ragweed: 'ambrosia' }, out = Object.keys(NM).map(k => [NM[k], Math.max(0, ...(a.hourly[k + '_pollen'] || []).slice(0, 24).filter(v => v != null))]).filter(x => x[1] >= 1).sort((x, y) => y[1] - x[1]);
@@ -3447,7 +3448,7 @@ async function adsTap(ev) {
     html = v == null ? '<p class="note" style="margin:0">Nessun dato in questo punto.</p>' : `<p class="arow" style="margin:0"><b>${c ? `📍 ${c.name} (${c.prov}) · ${c.elev} m` : `📍 ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`}</b></p><p class="arow" style="margin:2px 0">${ADS.k === 't' ? `🌡 circa <b>${fmtN(v, 1)} °C</b>` : `💨 raffiche fino a circa <b>${Math.round(v)} km/h</b>`}</p><p class="note" style="margin:0">Stima del modello${ADS.k === 't' ? ' adattata all\'altitudine e alle stazioni vicine' : ''}.</p>`; }
   $('#adsInfo').innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 10px">${html}</div>`; adsDraw();
 }
-const PROF_SHORT = { meteo: ['adesso', 'indici', 'mv', 'mappe'], sci: ['montagna', 'sci', 'mappe'], surf: ['mare', 'radar', 'mappe'], pesca: ['mare', 'radar', 'mappe'], agri: ['agricoltura', 'mappe', 'rischi'], pend: ['citta', 'rischi'], alle: ['citta'] };
+const PROF_SHORT = { meteo: ['adesso', 'indici', 'mv', 'mappe'], sci: ['montagna', 'sci', 'mappe'], surf: ['mare', 'radar', 'mappe'], pesca: ['mare', 'radar', 'mappe'], agri: ['agricoltura', 'mappe', 'rischi'], pend: ['citta', 'rischi'], alle: ['citta'], trek: ['montagna', 'radar', 'mappe'] };
 function onboarding() {
   const P = myProf();
   openSheet(`<h3>Benvenuto in Season Weatherz</h3><p class="note" style="margin:0 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
