@@ -1386,6 +1386,7 @@ Object.assign(EN, {"Acqua alta a Venezia": "Venice high water", "In arrivo: stau
 Object.assign(EN, {"🥾 Quando andare in montagna?": "🥾 When to go to the mountains?", "🌡 Che temperature ci saranno?": "🌡 What temperatures are coming?", "Quando andare in montagna?": "When to go to the mountains?", "Che temperature ci saranno?": "What temperatures are coming?", "Rifugi e zero termico ›": "Huts and freezing level ›", "Massima e, sotto, minima giorno per giorno.": "Maximum and, below, minimum day by day.", "Massima e, sotto, minima o pioggia del giorno.": "Maximum and, below, minimum or rain of the day.", "Nessuna pioggia importante nei prossimi 7 giorni.": "No significant rain in the next 7 days.", "➡ Temperature stabili nei prossimi giorni.": "➡ Steady temperatures in the coming days.", "Voto per un'escursione: pioggia, temporali, raffiche e nuvole. Sotto, lo zero termico a mezzogiorno: sopra quella quota si trova gelo e, con precipitazioni, neve.": "Score for a hike: rain, thunderstorms, gusts and clouds. Below, the freezing level at noon: above that height expect frost and, with precipitation, snow."});
 Object.assign(EN, {"Sinottica": "Synoptic", "Tendenze": "Trends", "prossimi 10 giorni": "next 10 days", "settimane e mesi": "weeks and months", "per comune": "by town", "onde e vento": "waves and wind", "fenomeni locali": "local phenomena", "🎯 Quanto ci abbiamo preso": "🎯 How right we were", "più fredda": "colder", "norma": "normal", "più mite": "milder", "Avevamo detto ": "We said ", ", è andata ": ", it turned out ", "Temperatura massima in Italia rispetto alla media 1991–2020. ": "Maximum temperature in Italy vs the 1991–2020 average. "});
 Object.assign(EN, {"❄ Neve al suolo": "❄ Snow on the ground", "Centro Italia": "Central Italy", "Dove c'è neve oggi in montagna · analisi giornaliera a 1 km, anche sotto le nuvole": "Where there is snow in the mountains today · daily 1 km analysis, even under clouds", "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Snow map not available right now: try again later."});
+Object.assign(EN, {"🥾 Meteo del percorso": "🥾 Route weather", "📂 Carica traccia GPX": "📂 Load GPX track", "Massime e minime previste": "Forecast highs and lows", "scostamento dalla norma": "departure from normal", "Lungo il cammino": "Along the way", "Giorno per giorno": "Day by day", "Calmo": "Easy", "Svelto": "Fast", "⬇ Scarica GPX": "⬇ Download GPX", "🚗 Al punto di partenza": "🚗 To the starting point", "Fattibile, con attenzione": "Doable, with care", "tranquillo": "fine", "attenzione": "caution", "sconsigliato": "not advised", "zero termico": "freezing level"});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -1609,7 +1610,7 @@ function niceTicks(lo, hi, n = 5) {
 }
 // maxima and minima in one chart: two mean lines with their scenario spread, the normals dashed, 0 °C marked
 function tminmax(TX, TN, nX, nN, ylo, yhi) {
-  const W = 340, H = 190, l = 34, r = 6, t = 8, b = 20, n = TX.A.length, id = 'g' + (++gid), on = shown(TX);
+  const W = 340, H = 268, l = 34, r = 6, t = 8, b = 98, n = TX.A.length, id = 'g' + (++gid), on = shown(TX);
   const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
   const sm = a => a.map((v, i) => { let q = 0, c = 0; for (let k = -1; k <= 1; k++) { const z = a[i + k]; if (z != null) { q += z; c++; } } return q / c; });
   const band = (S, fillc) => { const lo = sm(S.A.map((_, i) => Math.min(...on.map(z => S[z][i])))), hi = sm(S.A.map((_, i) => Math.max(...on.map(z => S[z][i]))));
@@ -1617,14 +1618,23 @@ function tminmax(TX, TN, nX, nN, ylo, yhi) {
   const line = (A, attr) => `<polyline fill="none" points="${A.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" ${attr}/>`;
   const MX = mean(TX), MN = mean(TN);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><defs><clipPath id="c${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
-  ticks(n).forEach(([d, lb], k) => s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
+  ticks(n).forEach(([d, lb], k) => s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - 6}" stroke="#eceff3"/><text x="${x(d)}" y="${H - b + 12}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
   niceTicks(ylo, yhi).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#7fa7d9' : '#eceff3'}" stroke-width="${v === 0 ? 1.2 : .7}"/><text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#2166ac'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−')}°</text>`);
   s += `<g clip-path="url(#c${id})">` + band(TX, '#f4a582') + band(TN, '#92c5de')
     + line(nX, 'stroke="#b2182b" stroke-width="1" stroke-dasharray="3 3" opacity=".7"') + line(nN, 'stroke="#2166ac" stroke-width="1" stroke-dasharray="3 3" opacity=".7"')
     + line(sm(MX), 'stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round"') + line(sm(MN), 'stroke="#2166ac" stroke-width="2.4" stroke-linejoin="round"') + '</g>';
+  // lower panel: departure from the normal of the maxima (red) and minima (blue)
+  const AX = sm(MX.map((v, i) => v - nX[i])), AN = sm(MN.map((v, i) => v - nN[i])), al = Math.max(2, ...AX.map(Math.abs), ...AN.map(Math.abs)) * 1.15;
+  const p0 = H - b + 30, p1 = H - 6, ya = v => p0 + (al - v) / (2 * al) * (p1 - p0);
+  s += `<text x="${W - r}" y="${p0 - 3}" font-size="9" text-anchor="end" fill="#677284">scostamento dalla norma</text><rect x="${l}" y="${p0}" width="${W - l - r}" height="${p1 - p0}" fill="#f6f7f9"/>`;
+  [-Math.floor(al), 0, Math.floor(al)].forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${ya(v)}" y2="${ya(v)}" stroke="${v ? '#e3e7ed' : '#8a94a6'}"/><text x="${l - 4}" y="${ya(v) + 3}" font-size="8.5" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#333'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−')}°</text>`);
+  s += `<polygon points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(Math.max(0, v)).toFixed(1)}`).concat(AX.map((v, i) => [i, v]).reverse().map(([i]) => `${x(i).toFixed(1)},${ya(0).toFixed(1)}`)).join(' ')}" fill="#f4a582" opacity=".35"/>`;
+  s += `<polygon points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(Math.min(0, v)).toFixed(1)}`).concat(AX.map((v, i) => [i, v]).reverse().map(([i]) => `${x(i).toFixed(1)},${ya(0).toFixed(1)}`)).join(' ')}" fill="#92c5de" opacity=".35"/>`;
+  s += line.call(null, AX, '').replace(/points="[^"]*"/, `points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(v).toFixed(1)}`).join(' ')}"`).replace('/>', ' stroke="#c0392b" stroke-width="1.8"/>');
+  s += line.call(null, AN, '').replace(/points="[^"]*"/, `points="${AN.map((v, i) => `${x(i).toFixed(1)},${ya(v).toFixed(1)}`).join(' ')}"`).replace('/>', ' stroke="#2166ac" stroke-width="1.8" stroke-dasharray="4 2"/>');
   s += `<text x="${x(0) + 2}" y="${y(MX[0]) - 6}" font-size="9.5" font-weight="700" fill="#c0392b">${fmt(MX[0], 0).replace('+', '')}°</text><text x="${x(0) + 2}" y="${y(MN[0]) + 13}" font-size="9.5" font-weight="700" fill="#2166ac">${fmt(MN[0], 0).replace('+', '')}°</text>`;
-  regChart(id, { mm: 1, TX, TN, MX, MN, on, W, H, l, r, t, b, n });
-  return `<div class="chart" data-cid="${id}">` + s + `</svg></div><div class="legend"><span><i style="border-color:#c0392b;border-top-style:solid;border-top-width:3px"></i>massima</span><span><i style="border-color:#2166ac;border-top-style:solid;border-top-width:3px"></i>minima</span><span><i style="border-color:#888"></i>norma</span><span><span class="sq" style="background:#f4c7b4"></span><span class="sq" style="background:#c6e0ee"></span>forbice tra gli scenari</span></div>`;
+  regChart(id, { mm: 1, TX, TN, MX, MN, nX, nN, on, W, H, l, r, t, b, n });
+  return `<div class="chart" data-cid="${id}">` + s + `</svg></div><div class="legend"><span><i style="border-color:#c0392b;border-top-style:solid;border-top-width:3px"></i>massima</span><span><i style="border-color:#2166ac;border-top-style:solid;border-top-width:3px"></i>minima</span><span><i style="border-color:#888"></i>norma</span><span><span class="sq" style="background:#f4c7b4"></span><span class="sq" style="background:#c6e0ee"></span>forbice tra gli scenari</span></div><p class="note" style="margin:4px 0 0">Sotto: quanto massime (rossa) e minime (blu tratteggiata) si discostano dalla norma 1991–2020.</p>`;
 }
 function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null, grid = false, live = false, weak = 0 }) {
   if (live) H += 18;
@@ -3328,7 +3338,7 @@ async function rtNearHuts(r, S) { const D_ = await mntData(); if (!D_) return []
 // trails from OpenStreetMap: hiking relations around a point, chained into one line
 const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function opQuery(q) { let err = null;
-  for (const u of OVERPASS) { try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
+  for (const u of OVERPASS.concat(OVERPASS)) { if (err) await new Promise(r => setTimeout(r, 1200)); try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
       const t = await r.text(); if (r.ok && t.trim().startsWith('{')) return JSON.parse(t); err = new Error(r.status + ' ' + t.slice(0, 120)); } catch (e) { err = e; } }
   throw err; }
 async function osmTrails(lat, lon) { const q = `[out:json][timeout:25];relation["route"="hiking"](around:3000,${lat},${lon});out tags 40;`;
@@ -4440,9 +4450,7 @@ async function fillPlace(el, p, full) {
   const ws = wSeason(), on = SC3.filter(z => sel[z] && av(z)), fx = o => Math.round(on.reduce((t, z) => t + ws[z] * o[z], 0) / (on.reduce((t, z) => t + ws[z], 0) || 1));
   const rg = o => `${Math.min(...on.map(z => o[z]))}–${Math.max(...on.map(z => o[z]))}`;
   let h = fam('Temperature', [
-    card('Massime e minime previste', 'Temperatura in °C giorno per giorno · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi)),
-    card('Temperatura massima', 'Scostamento dalla norma · linea grigia = range · tocca una riga', cityHist(cut(S.tmax, n2), ho)),
-    card('Temperatura minima', 'Scostamento dalla norma', cityHist(cut(S.tmin, n2), ho))]);
+    card('Massime e minime previste', 'Temperatura in °C giorno per giorno e scostamento dalla norma · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi))]);
   h += fam('Pioggia e neve', [
     card('Pioggia prevista', 'Millimetri al giorno (media del periodo) · tratteggio = norma', tchart({ S: PR, lim: pmax, ylo: 0, yhi: pmax, eps: 0.01, fill: '#7fb3d5', unit: 'mm/g', extra: [{ S: prN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
     card('Precipitazioni', '% rispetto alla norma del periodo', cityHist(cut(S.prec, n2), { n: n2, lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 })),
@@ -4635,10 +4643,10 @@ function chartTip(el, clientX) {
     const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const vx = (clientX - rc.left) / rc.width * o.W, i = Math.max(0, Math.min(o.n - 1, Math.round((vx - o.l) / (o.W - o.l - o.r) * (o.n - 1))));
   if (o.mm) { const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r); let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
-    cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - o.b); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-dasharray', '2 2');
+    cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - 6); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-dasharray', '2 2');
     let tip = el.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; el.appendChild(tip); }
     const rg = S => { if (o.on.length < 2) return ''; const v = o.on.map(z => S[z][i]); return ` <span class="note">(scenari ${fmt(Math.min(...v), 0).replace('+', '')}…${fmt(Math.max(...v), 0).replace('+', '')}°)</span>`; };
-    tip.innerHTML = `<b>${dayLabel(i)}</b><br><span style="color:#c0392b">max <b>${fmt(o.MX[i], 1).replace('+', '')}°</b></span>${rg(o.TX)}<br><span style="color:#2166ac">min <b>${fmt(o.MN[i], 1).replace('+', '')}°</b></span>${rg(o.TN)}`;
+    tip.innerHTML = `<b>${dayLabel(i)}</b><br><span style="color:#c0392b">max <b>${fmt(o.MX[i], 1).replace('+', '')}°</b> (${fmt(o.MX[i] - o.nX[i], 1)}° sulla norma)</span>${rg(o.TX)}<br><span style="color:#2166ac">min <b>${fmt(o.MN[i], 1).replace('+', '')}°</b> (${fmt(o.MN[i] - o.nN[i], 1)}°)</span>${rg(o.TN)}`;
     const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r);
   let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
