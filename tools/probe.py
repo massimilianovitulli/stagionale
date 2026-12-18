@@ -3,7 +3,7 @@ import re, subprocess, os
 s = open(os.path.join(os.path.dirname(__file__), '..', 'index.html'), encoding='utf8').read()
 grab = lambda start: s[s.index(start):s.index('\n}', s.index(start)) + 2] if start.startswith('async function') else None
 kmto = re.search(r'const kmTo = .*', s).group(0)
-f1 = s[s.index('async function osmTrails('):s.index('async function osmTrail(')]
+f1 = s[s.index('const OVERPASS = '):s.index('async function osmTrail(')]
 f2 = s[s.index('async function osmTrail('):s.index('function rtGpxOut(')]
 js = kmto + '\n' + f1 + '\n' + f2 + r"""
 (async () => { for (const [n, la, lo] of [['Rifugio Auronzo', 46.6125, 12.2953], ['Courmayeur', 45.7915, 6.9727], ['Campo Imperatore', 42.4430, 13.5590]]) {

@@ -3326,11 +3326,16 @@ async function rtNearHuts(r, S) { const D_ = await mntData(); if (!D_) return []
   const out = []; (D_.rifugi || []).forEach(h => { let bd = 1e9, bi = 0; for (let i = 0; i < r.pts.length; i += 2) { const d = kmTo(h[1], h[2], r.pts[i][0], r.pts[i][1]); if (d < bd) { bd = d; bi = i; } }
     if (bd < 0.6) out.push({ n: h[0], d: S.cum[bi], e: h[3] || (S.sm[bi] ?? 0), i: bi }); }); return out.sort((a, b) => a.d - b.d); }
 // trails from OpenStreetMap: hiking relations around a point, chained into one line
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function opQuery(q) { let err = null;
+  for (const u of OVERPASS) { try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
+      const t = await r.text(); if (r.ok && t.trim().startsWith('{')) return JSON.parse(t); err = new Error(r.status + ' ' + t.slice(0, 120)); } catch (e) { err = e; } }
+  throw err; }
 async function osmTrails(lat, lon) { const q = `[out:json][timeout:25];relation["route"="hiking"](around:3000,${lat},${lon});out tags 40;`;
-  const j = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) }).then(x => x.json());
+  const j = await opQuery(q);
   return (j.elements || []).map(e => ({ id: e.id, n: [e.tags.ref ? (e.tags.osmc_symbol || '').includes('red') || e.tags.operator === 'CAI' ? 'CAI ' + e.tags.ref : e.tags.ref : '', e.tags.name || e.tags.from && e.tags.to && `${e.tags.from} – ${e.tags.to}` || ''].filter(Boolean).join(' · ') || 'Sentiero senza nome', dif: e.tags.sac_scale || e.tags['cai_scale'] || '' })); }
 async function osmTrail(id) { const q = `[out:json][timeout:30];relation(${id});out geom;`;
-  const j = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) }).then(x => x.json());
+  const j = await opQuery(q);
   const rel = (j.elements || [])[0]; if (!rel) return null;
   const segs = rel.members.filter(m => m.type === 'way' && m.geometry && m.geometry.length > 1 && !/^(alternative|excursion|approach)$/.test(m.role || '')).map(m => m.geometry.map(g => [g.lat, g.lon]));
   if (!segs.length) return null; const near = (a, b) => kmTo(a[0], a[1], b[0], b[1]) < 0.05;
