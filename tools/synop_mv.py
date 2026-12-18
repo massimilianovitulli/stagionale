@@ -1,0 +1,217 @@
+"""MV synoptic chart: consensus of the NOAA GEFS (31 members, 0.5°) and ECMWF ENS (51 members, open data) ensembles, every 6 hours up to 10 days.
+For each valid time and area (Europe, North America):
+  1. members whose pressure map is far from the rest of the ensemble are dropped (the "spaghetti that go their own way");
+  2. if after +96 h the remaining members split into two well separated families, each family is drawn on its own with its weight;
+  3. pressure and 850 hPa temperature = weighted mean of the members kept (each ensemble system weighs half);
+  4. precipitation = probability-matched mean: placed where the mean puts it, with the intensities of the single members;
+     its type (rain, snow, mixed, freezing rain) is the one most members give at that point;
+  5. agreement = pressure spread among the members kept, turned into a 0-100 score.
+Writes OUT/{eu,it,na}_FFF.png (+ ..._FFFb.png for the second family) and OUT/index.json; published on the branch 'synopmv'.
+Usage: python tools/synop_mv.py OUTDIR [--test]"""
+import os, sys, json, time, datetime as dt, urllib.request, concurrent.futures as cf
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from synop import draw, AREAS, log as _log
+def log(*a): print('[mv]', *a, flush=True)
+OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/synopmv'; TEST = '--test' in sys.argv
+LAT = np.arange(18, 72.01, 0.5); LON = np.arange(-135, 45.01, 0.5)        # common grid (Italy is cut from Europe)
+DOM = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}
+STEPS = list(range(6, 241, 6))
+UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+
+def crop(vals, la0, lo0, dla, dlo, ni, nj):
+    """nearest point of a regular global lat/lon field (any scanning, any 0..360 or -180..180 origin) on the common grid"""
+    A = vals.reshape(nj, ni)
+    ii = np.rint((LAT - la0) / dla).astype(int); jj = np.rint(((LON - lo0) % 360) / dlo).astype(int) % ni
+    ok = (ii >= 0) & (ii < nj)
+    out = A[np.clip(ii, 0, nj - 1)][:, jj]; out[~ok] = np.nan
+    return out.astype(np.float32)
+def grib_fields(path):
+    import eccodes
+    with open(path, 'rb') as fh:
+        while True:
+            g = eccodes.codes_grib_new_from_file(fh)
+            if g is None: break
+            try:
+                k = lambda n: eccodes.codes_get(g, n)
+                ni, nj = k('Ni'), k('Nj'); la0, lo0 = k('latitudeOfFirstGridPointInDegrees'), k('longitudeOfFirstGridPointInDegrees')
+                dla = k('jDirectionIncrementInDegrees') * (1 if k('jScansPositively') else -1); dlo = k('iDirectionIncrementInDegrees')
+                meta = {'short': k('shortName'), 'num': k('perturbationNumber') if eccodes.codes_is_defined(g, 'perturbationNumber') else 0,
+                        'step': k('endStep'), 'lev': k('level'), 'tol': k('typeOfLevel')}
+                v = eccodes.codes_get_values(g); v = np.where(v == k('missingValue'), np.nan, v) if eccodes.codes_is_defined(g, 'missingValue') else v
+                yield meta, crop(v, la0, lo0, dla, dlo, ni, nj)
+            finally: eccodes.codes_release(g)
+
+# ---------------- NOAA GEFS from AWS (byte ranges of the needed fields only)
+GEFS_URL = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/{h}/atmos/pgrb2ap5/{m}.t{h}z.pgrb2a.0p50.f{f:03d}'
+GV = [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('t850', ('TMP:850 mb',)), ('apcp', ('APCP:surface',)),
+      ('crain', ('CRAIN:surface',)), ('csnow', ('CSNOW:surface',)), ('cfrzr', ('CFRZR:surface',)), ('cicep', ('CICEP:surface',))]
+def get(url, rng=None, tries=4):
+    for k in range(tries):
+        try:
+            h = dict(UA); h.update({'Range': f'bytes={rng[0]}-{rng[1]}'} if rng else {})
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=90) as r: return r.read()
+        except Exception as e:
+            if k == tries - 1: raise
+            time.sleep(2 * (k + 1))
+def gefs_member(cyc, m, f):
+    url = GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f)
+    L = get(url + '.idx').decode().strip().split('\n'); off = [int(l.split(':')[1]) for l in L]; o = {}
+    for key, pats in GV:
+        for i, l in enumerate(L):
+            p = l.split(':'); tag = p[3] + ':' + p[4]
+            if tag in pats and (key != 'apcp' or 'acc' in l):
+                end = off[i + 1] - 1 if i + 1 < len(L) else ''
+                g = get(url, (off[i], end)) if end != '' else get(url, (off[i], off[i] + 5_000_000))
+                tmp = f'/tmp/mv_{m}_{key}.grb'; open(tmp, 'wb').write(g)
+                o[key] = next(grib_fields(tmp))[1]; o[key + '_desc'] = p[5]; os.remove(tmp); break
+    return o
+def gefs_step(cyc, f, prev):
+    """31 members: msl hPa, t850 °C, precipitation mm/h over the last 6 h, precipitation-type flags"""
+    names = ['gec00'] + [f'gep{i:02d}' for i in range(1, 31)]; R = {}
+    with cf.ThreadPoolExecutor(12) as ex:
+        fut = {ex.submit(gefs_member, cyc, m, f): m for m in names}
+        for fu in cf.as_completed(fut):
+            try: R[fut[fu]] = fu.result()
+            except Exception as e: log('GEFS manca', fut[fu], f, str(e)[:80])
+    out = []
+    for m in names:
+        o = R.get(m)
+        if not o or 'msl' not in o or 't850' not in o: continue
+        ap = o.get('apcp'); d = o.get('apcp_desc', '')
+        if ap is not None and d.startswith('0-') and f > 6:                 # accumulated from the start: subtract the previous step
+            pa = prev.get(m); ap = np.maximum(ap - pa, 0) if pa is not None else None
+        if ap is not None and d.startswith('0-'): prev[m] = o['apcp']
+        pr = np.nan_to_num(ap) / 6 if ap is not None else np.zeros_like(o['msl'])
+        fl = lambda k: np.nan_to_num(o[k]) if o.get(k) is not None else np.zeros_like(pr)
+        rain, snow, fz, ip = fl('crain'), fl('csnow'), fl('cfrzr'), fl('cicep')
+        pt = np.select([fz > 0.5, (ip > 0.5) | ((rain > 0.5) & (snow > 0.5)), snow > 0.5, rain > 0.5], [4, 3, 2, 1], 1 if True else 0).astype(np.int8)
+        pt = np.where((pt == 1) & (rain < 0.5) & (o['t850'] - 273.15 < -2), 2, pt)          # no flag at all: decide from 850 hPa
+        out.append(dict(sys='gefs', msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt))
+    return out
+
+# ---------------- ECMWF ENS open data
+def ens_ptype(t8, t2):
+    snow = ((t8 <= -3) & (t2 <= 2.5)) | ((t8 <= -1) & (t2 <= 1))
+    fzr = (t8 > 1) & (t2 < -0.5)
+    rain = (t2 >= 3) | (t8 >= 1.5)
+    return np.select([fzr, snow, rain], [4, 2, 1], 3).astype(np.int8)
+def ens_step(client, cyc, f, prev):
+    P = f'/tmp/ens_{f}'; R = {}
+    for typ, num in (('cf', None), ('pf', list(range(1, 51)))):
+        for lv, par in (('sfc', ['msl', '2t', 'tp']), ('pl', ['t'])):
+            kw = dict(date=cyc.strftime('%Y%m%d'), time=cyc.hour, stream='enfo', type=typ, step=f, param=par, target=f'{P}_{typ}_{lv}.grib2')
+            if num: kw['number'] = num
+            if lv == 'pl': kw['levelist'] = 850
+            for k in range(3):
+                try: client.retrieve(**kw); break
+                except Exception as e:
+                    if k == 2: raise
+                    time.sleep(5)
+            for meta, a in grib_fields(kw['target']):
+                if meta['short'] == 't' and meta['lev'] != 850: continue
+                R.setdefault(meta['num'], {})[meta['short']] = a
+            os.remove(kw['target'])
+    out = []
+    for n, o in sorted(R.items()):
+        if not all(k in o for k in ('msl', '2t', 'tp', 't')): continue
+        tp = o['tp'] * 1000; pr = np.maximum(tp - prev.get(n, 0), 0) / 6; prev[n] = tp
+        t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
+        out.append(dict(sys='ens', msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2)))
+    return out
+
+# ---------------- consensus
+def consensus(M, sl, f):
+    """M = members, sl = slice of the common grid for one area. Returns one or two families (dicts of fields + weight) and the stats."""
+    n = len(M); sysn = {s: sum(m['sys'] == s for m in M) for s in ('gefs', 'ens')}
+    W = np.array([0.5 / sysn[m['sys']] if all(sysn.values()) else 1 / n for m in M])
+    X = np.stack([m['msl'][sl] for m in M]); cw = np.cos(np.radians(LAT[sl[0]]))[:, None] * np.ones(X.shape[2])
+    ok = np.isfinite(X).all(0); cw = np.where(ok, cw, 0); cw /= cw.sum()
+    Xf = np.nan_to_num(X)
+    med = np.median(Xf, 0); dist = np.sqrt(((Xf - med) ** 2 * cw).sum((1, 2)))
+    q1, q3 = np.percentile(dist, [25, 75]); keep = dist <= q3 + 1.0 * (q3 - q1)
+    if keep.mean() < 0.6: keep = dist <= np.percentile(dist, 60)
+    idx = np.where(keep)[0]
+    fams = [idx]
+    if f >= 96 and len(idx) >= 12:                            # two families? k-means (k=2) on the first two principal components
+        A = (Xf[idx] - np.average(Xf[idx], 0, W[idx])) * np.sqrt(cw); A = A.reshape(len(idx), -1)
+        U, S_, _ = np.linalg.svd(A, full_matrices=False); Z = U[:, :2] * S_[:2]
+        lab = (Z[:, 0] > 0).astype(int)
+        for _ in range(20):
+            C = [Z[lab == j].mean(0) if (lab == j).any() else Z.mean(0) for j in (0, 1)]
+            lab = np.array([np.argmin([np.sum((z - c) ** 2) for c in C]) for z in Z])
+        g = [idx[lab == j] for j in (0, 1)]; wf = [W[x].sum() / W[idx].sum() for x in g]
+        if min(wf) >= 0.25:
+            mean_of = lambda x: np.average(Xf[x], 0, W[x])
+            sep = np.sqrt((((mean_of(g[0]) - mean_of(g[1])) ** 2) * cw).sum())
+            within = np.mean([np.sqrt((((Xf[x] - mean_of(x)) ** 2) * cw).sum((1, 2))).mean() for x in g])
+            if sep > 1.3 * within: fams = sorted(g, key=lambda x: -W[x].sum())
+    out = []
+    for x in fams:
+        w = W[x] / W[x].sum(); F = lambda k: np.tensordot(w, np.stack([M[i][k][sl] for i in x]), 1)
+        msl, t8, pm = F('msl'), F('t850'), F('pr')
+        pool = np.sort(np.concatenate([np.nan_to_num(M[i]['pr'][sl]).ravel() for i in x]))[::-1]
+        G = pm.size; pick = pool[(np.arange(G) * len(x) + len(x) // 2).clip(0, pool.size - 1)]
+        pmm = np.empty(G, np.float32); pmm[np.argsort(-np.nan_to_num(pm).ravel(), kind='stable')] = pick; pmm = pmm.reshape(pm.shape)
+        votes = np.zeros((5,) + pm.shape, np.float32)
+        for i, wi in zip(x, w):
+            wet = np.nan_to_num(M[i]['pr'][sl]) >= 0.1; t = M[i]['pt'][sl]
+            for c in (1, 2, 3, 4): votes[c] += wi * (wet & (t == c))
+        typ = votes[1:].argmax(0) + 1; typ = np.where(votes[1:].sum(0) > 0, typ, np.where(t8 > 0, 1, 2))
+        spread = float(np.sqrt((np.average((np.stack([np.nan_to_num(M[i]['msl'][sl]) for i in x]) - np.nan_to_num(msl)) ** 2, 0, w) * cw).sum()))
+        out.append(dict(msl=msl, t850=t8, prate=pmm, crain=(typ == 1) * 1.0, csnow=(typ == 2) * 1.0, cicep=(typ == 3) * 1.0, cfrzr=(typ == 4) * 1.0,
+                        w=float(W[x].sum() / W[idx].sum()), n=len(x), spread=spread))
+    allspread = float(np.sqrt((np.average((Xf[idx] - np.average(Xf[idx], 0, W[idx])) ** 2, 0, W[idx]) * cw).sum()))
+    return out, dict(n=n, ex=int(n - len(idx)), spread=round(allspread, 1), agr=int(round(100 * np.exp(-allspread / 5))), sys=sysn)
+
+def sl_of(b):
+    lo0, lo1, la0, la1 = b
+    return (slice(np.searchsorted(LAT, la0), np.searchsorted(LAT, la1, 'right')), slice(np.searchsorted(LON, lo0), np.searchsorted(LON, lo1, 'right')))
+def render(M, f, cyc, frames):
+    valid = cyc + dt.timedelta(hours=f); info = {}
+    for dom, b in DOM.items():
+        sl = sl_of(b); fams, st = consensus(M, sl, f)
+        st['fam'] = [round(x['w'] * 100) for x in fams] if len(fams) > 1 else None; info[dom] = st
+        for j, F in enumerate(fams):
+            D = dict(lat=LAT[sl[0]], lon=LON[sl[1]], **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
+            sfx = '' if j == 0 else 'b'
+            fam = f' · famiglia {j + 1} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
+            title = f'MV · consenso GEFS + ECMWF · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), smooth=0.6 if a == 'it' else 0.8)
+    info['it'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
+        LO, LA = np.meshgrid(LON, LAT); rng = np.random.default_rng(1); frames = []; cyc = dt.datetime(2026, 12, 18, 0)
+        for f in (24, 120):
+            M = []
+            for i in range(46):
+                fam = (i % 3 == 0) and f >= 96; out_ = i >= 40
+                x0 = 9 + rng.normal(0, 1.5) + (8 if fam else 0) + (18 if out_ else 0); y0 = 44 + rng.normal(0, 1) - (3 if fam else 0)
+                r = np.hypot((LO - x0) * 0.7, LA - y0); msl = 1016 - (28 + rng.normal(0, 3)) * np.exp(-(r / 6) ** 2)
+                t8 = 20 - 0.55 * (LA - 25) - 6 * np.exp(-(np.hypot(LO - x0 + 7, LA - y0 - 3) / 7) ** 2)
+                pr = np.clip(5 * np.exp(-(np.hypot(LO - x0 - 3, LA - y0) / 3) ** 2) + rng.normal(0, .3, LO.shape) - .3, 0, None)
+                M.append(dict(sys='gefs' if i % 2 else 'ens', msl=msl.astype(np.float32), t850=t8.astype(np.float32), pr=pr.astype(np.float32),
+                              pt=np.where(t8 < -1, 2, 1).astype(np.int8)))
+            render(M, f, cyc, frames)
+        json.dump({'frames': frames}, open(os.path.join(OUT, 'index.json'), 'w')); return
+    from ecmwf.opendata import Client
+    client = None; cyc = None
+    for src in ('aws', 'ecmwf', 'azure'):
+        try:
+            c = Client(source=src); d = c.latest(stream='enfo', type='pf', step=240, param='msl'); client, cyc = c, d.replace(tzinfo=dt.timezone.utc); log('ECMWF da', src, cyc); break
+        except Exception as e: log('sorgente ECMWF', src, str(e)[:120])
+    if not cyc: log('ECMWF ENS non disponibile'); return
+    frames, pg, pe = [], {}, {}
+    for f in STEPS:
+        t0 = time.time(); M = []
+        try: M += gefs_step(cyc, f, pg)
+        except Exception as e: log('GEFS errore', f, str(e)[:150])
+        try: M += ens_step(client, cyc, f, pe)
+        except Exception as e: log('ENS errore', f, str(e)[:150])
+        if len(M) < 20: log('troppi pochi membri a', f, len(M)); continue
+        render(M, f, cyc, frames); log(f'  {len(M)} membri, {time.time() - t0:.0f} s')
+    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS', 'frames': frames}, open(os.path.join(OUT, 'index.json'), 'w'))
+    log('fatto', len(frames), 'passi')
+if __name__ == '__main__': main()

@@ -76,7 +76,7 @@ def extrema(lat, lon, msl, size):
             if edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge: res.append((kind, lon[j], lat[i], msl[i, j]))
     return res
 
-def draw(D, area, title, fn):
+def draw(D, area, title, fn, smooth=None):
     A = AREAS[area]; lo0, lo1, la0, la1 = A['b']
     i0, i1 = np.searchsorted(D['lat'], la0), np.searchsorted(D['lat'], la1, 'right'); j0, j1 = np.searchsorted(D['lon'], lo0), np.searchsorted(D['lon'], lo1, 'right')
     S = {k: (v[i0:i1, j0:j1] if isinstance(v, np.ndarray) and v.ndim == 2 else v) for k, v in D.items()}; lat, lon = D['lat'][i0:i1], D['lon'][j0:j1]
@@ -92,7 +92,7 @@ def draw(D, area, title, fn):
     for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
     for l in G.get('state', []): a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#a7abb2', lw=0.35, zorder=3)
     sm = lambda a, s: ndimage.gaussian_filter(a, s)
-    k = 1.2 if area == 'it' else 2.0
+    k = smooth if smooth is not None else (1.2 if area == 'it' else 2.0)
     T = sm(S['t850'], k); tl = np.arange(-40, 41, 4 if area != 'it' else 2)
     for lev, c, lw in ((tl[tl < 0], '#2f6fc4', 0.8), (tl[tl > 0], '#d0472e', 0.8)):
         cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
@@ -108,30 +108,33 @@ def draw(D, area, title, fn):
     from PIL import Image
     Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
 
-os.makedirs(OUT, exist_ok=True)
-if TEST:   # synthetic fields: a deep low over the Gulf of Genoa with cold air on its back
-    lat = np.arange(18, 72.01, 0.25); lon = np.arange(-135, 45.01, 0.25); LO, LA = np.meshgrid(lon, lat)
-    r = np.hypot((LO - 9) * 0.7, LA - 44); msl = 1018 - 30 * np.exp(-(r / 6) ** 2) + 6 * np.exp(-(np.hypot(LO + 20, LA - 50) / 10) ** 2)
-    t850 = 22 - 0.55 * (LA - 25) - 6 * np.exp(-(np.hypot(LO - 2, LA - 47) / 7) ** 2) + 3 * np.sin(LO / 9)
-    pr = np.clip(6 * np.exp(-(np.hypot(LO - 12, LA - 44) / 4) ** 2) + 2.5 * np.exp(-(np.hypot(LO - 6, LA - 46) / 3) ** 2) - 0.2, 0, None)
-    cold = t850 < 0; D = dict(lat=lat, lon=lon, msl=msl, t850=t850, prate=pr, crain=(~cold).astype(float), csnow=cold.astype(float), cfrzr=((t850 > 0) & (t850 < 1.5) & (LA > 45.5)).astype(float), cicep=np.zeros_like(pr))
-    for a in AREAS: draw(D, a, f'TEST · GFS 0,25° · {AREAS[a]["lab"]}', os.path.join(OUT, f'{a}_test.png')); log('test', a)
-    sys.exit(0)
-now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0); cyc = None
-for back in range(4, 30, 6):      # newest run whose +240 h file is already out (about 5 h after the run time)
-    c = now - dt.timedelta(hours=back); c = c.replace(hour=c.hour // 6 * 6)
-    if nomads(c, 240, (0, 1, 45, 46)): cyc = c; break
-if not cyc: log('nessuna corsa GFS completa disponibile'); sys.exit(0)
-log('corsa', cyc.strftime('%Y-%m-%d %HZ')); frames = []
-for f in STEPS:
-    ok = True
-    for dom, box in DL.items():
-        g = nomads(cyc, f, box)
-        if not g: ok = False; log('manca', dom, f); continue
-        D = read(g); valid = cyc + dt.timedelta(hours=f)
-        title = f'GFS 0,25° · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-        for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}.png'))
-    if ok: frames.append([f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z')])
-    time.sleep(1)
-json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'NOAA GFS 0,25°', 'frames': frames, 'areas': {k: v['lab'] for k, v in AREAS.items()}}, open(os.path.join(OUT, 'index.json'), 'w'))
-log('fatto', len(frames), 'passi')
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    if TEST:   # synthetic fields: a deep low over the Gulf of Genoa with cold air on its back
+        lat = np.arange(18, 72.01, 0.25); lon = np.arange(-135, 45.01, 0.25); LO, LA = np.meshgrid(lon, lat)
+        r = np.hypot((LO - 9) * 0.7, LA - 44); msl = 1018 - 30 * np.exp(-(r / 6) ** 2) + 6 * np.exp(-(np.hypot(LO + 20, LA - 50) / 10) ** 2)
+        t850 = 22 - 0.55 * (LA - 25) - 6 * np.exp(-(np.hypot(LO - 2, LA - 47) / 7) ** 2) + 3 * np.sin(LO / 9)
+        pr = np.clip(6 * np.exp(-(np.hypot(LO - 12, LA - 44) / 4) ** 2) + 2.5 * np.exp(-(np.hypot(LO - 6, LA - 46) / 3) ** 2) - 0.2, 0, None)
+        cold = t850 < 0; D = dict(lat=lat, lon=lon, msl=msl, t850=t850, prate=pr, crain=(~cold).astype(float), csnow=cold.astype(float), cfrzr=((t850 > 0) & (t850 < 1.5) & (LA > 45.5)).astype(float), cicep=np.zeros_like(pr))
+        for a in AREAS: draw(D, a, f'TEST · GFS 0,25° · {AREAS[a]["lab"]}', os.path.join(OUT, f'{a}_test.png')); log('test', a)
+        return
+    now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0); cyc = None
+    for back in range(4, 30, 6):      # newest run whose +240 h file is already out (about 5 h after the run time)
+        c = now - dt.timedelta(hours=back); c = c.replace(hour=c.hour // 6 * 6)
+        if nomads(c, 240, (0, 1, 45, 46)): cyc = c; break
+    if not cyc: log('nessuna corsa GFS completa disponibile'); return
+    log('corsa', cyc.strftime('%Y-%m-%d %HZ')); frames = []
+    for f in STEPS:
+        ok = True
+        for dom, box in DL.items():
+            g = nomads(cyc, f, box)
+            if not g: ok = False; log('manca', dom, f); continue
+            D = read(g); valid = cyc + dt.timedelta(hours=f)
+            title = f'GFS 0,25° · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}.png'))
+        if ok: frames.append([f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z')])
+        time.sleep(1)
+    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'NOAA GFS 0,25°', 'frames': frames, 'areas': {k: v['lab'] for k, v in AREAS.items()}}, open(os.path.join(OUT, 'index.json'), 'w'))
+    log('fatto', len(frames), 'passi')
+
+if __name__ == '__main__': main()

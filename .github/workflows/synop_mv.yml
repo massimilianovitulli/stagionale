@@ -1,0 +1,26 @@
+name: Carta sinottica MV (consenso GEFS + ECMWF ENS)
+on:
+  schedule:
+    - cron: '13 9,21 * * *'    # ECMWF ENS open data of the 00/12 runs is complete about 8-9 hours later
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: synopmv
+jobs:
+  mv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes ecmwf-opendata
+      - run: python -u tools/synop_mv.py /tmp/synopmv
+      - name: Pubblica sul ramo synopmv (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/synopmv/index.json || exit 0
+          cd /tmp/synopmv && git init -q -b synopmv
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Carta sinottica MV $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" synopmv
