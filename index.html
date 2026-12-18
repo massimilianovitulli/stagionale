@@ -250,7 +250,7 @@ function hideSplash() { const e = document.getElementById('splash'); if (!e || e
 setTimeout(hideSplash, 7000);</script>
 <header>
   <h1 id="title">Season Weatherz<small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Caricamento…</span></h1>
-  <button class="iconbtn" id="scenBtn" aria-label="Scegli gli scenari">Scenari</button>
+  <button class="iconbtn" id="findBtn" aria-label="Cerca"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
   <button class="iconbtn gear" id="gearBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main id="main"></main>
@@ -1398,6 +1398,7 @@ Object.assign(EN, {"↑ Altri sentieri": "↑ Other trails", " · pronto": " · 
 Object.assign(EN, {"🇮🇹 ICON-2I · 2 km": "🇮🇹 ICON-2I · 2 km", "🌧 Pioggia": "🌧 Rain", "❄ Neve fresca": "❄ Fresh snow", "Totale 72 h": "72 h total", "Nord-Ovest": "North-West", "Nord-Est": "North-East", "Centro": "Centre", "Sud": "South", "Sicilia": "Sicily", "Sardegna": "Sardinia"});
 Object.assign(EN, {"0–3 giorni · 2 km": "0–3 days · 2 km", "0–10 giorni": "0–10 days", "🎲 Probabilità": "🎲 Probability", "🗺 MV Standard": "🗺 MV Standard", "🎯 MV Deep": "🎯 MV Deep"});
 Object.assign(EN, {" · prossimi 5 giorni": " · next 5 days", "Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "The slider moves day by day: each map is the average of the 5 days starting on that day. Tap a point to read the value · two fingers or double tap to zoom · ▶ animates the days. A = mild scenario, B = cold, Average = weighted by probability."});
+Object.assign(EN, {"🔍 Cerca": "🔍 Search", "Cerca un comune o una città europea…": "Search a town or a European city…", "Tutti i comuni italiani e le principali città europee · scegli un luogo per aprire le sue previsioni.": "All Italian towns and the main European cities · choose a place to open its forecast.", "★ Preferiti": "★ Favourites", "🎚️ Scenari": "🎚️ Scenarios", "Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.": "Choose which scenarios to show in the charts and whether to weight them by probability.", "Scegli gli scenari ›": "Choose scenarios ›", "Cerca": "Search"});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -1519,14 +1520,14 @@ const TUT = [
   ['👆', 'Tocca e trascina i grafici', 'Trascinando il dito su un grafico leggi data e valori. Il tasto "i" spiega il grafico in due righe, il tasto ⤴ lo condivide come immagine.'],
   ['🗺️', 'Mappe interattive a 5 km', 'Temperature, pioggia, neve, quota neve, nebbia e altro. Tocca un punto per leggere il valore, ingrandisci con due dita, premi ▶ per animare le settimane.'],
   ['📍', 'Qualunque comune, anche in Europa', 'In Città cerchi il tuo comune o una città europea. I grafici sono raggruppati per famiglie: scorrili verso sinistra.'],
-  ['🎚️', 'Scenari A, B e C', 'Con il pulsante Scenari in alto scegli quali scenari vedere. La linea nera è sempre il valore più probabile; l\'area colorata è l\'incertezza.']
+  ['🎚️', 'Scenari A e B', 'In Impostazioni (⚙) scegli quali scenari vedere. La linea nera è sempre il valore più probabile; l\'area colorata è l\'incertezza.']
 ];
 const TUT_EN = [
   ['🏠', 'Your place at a glance', 'Home shows your place with temperature departures from normal, scenario probabilities and the warm and cold spells for central-northern and central-southern Italy.'],
   ['👆', 'Tap and drag the charts', 'Drag your finger across a chart to read dates and values. The "i" button explains the chart, the ⤴ button shares it as an image.'],
   ['🗺️', 'Interactive 5-km maps', 'Temperature, rain, snow, snow level, fog and more. Tap a point to read the value, pinch to zoom, press ▶ to animate the weeks.'],
   ['📍', 'Any place, also in Europe', 'In Places search for your town or a European city. Charts are grouped by family: swipe them to the left.'],
-  ['🎚️', 'Scenarios A, B and C', 'Use the Scenarios button at the top to choose which scenarios to see. The black line is always the most likely value; the coloured area is the uncertainty.']
+  ['🎚️', 'Scenarios A and B', 'In Settings (⚙) choose which scenarios to see. The black line is always the most likely value; the coloured area is the uncertainty.']
 ];
 function tutorial(k = 0) {
   const T = LANG === 'en' ? TUT_EN : LANG === 'it' ? TUT : TUT.map(([i, a, b]) => [i, TRD()[a] || a, TRD()[b] || b]), [ic, t, d] = T[k];
@@ -4193,6 +4194,7 @@ const PAGES = {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (quattro volte a settimana), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
+      <div class="card"><h2>🎚️ Scenari</h2><p class="note">Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.</p><button class="chip" data-scensheet="1">Scegli gli scenari ›</button></div>
       ${profSettings()}${alertSettings()}
       <div class="card"><h2>Tema</h2><div class="seg big">${[['auto', '✨ Automatico'], ['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personale']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
         ${THEME().mode === 'custom' ? `<div class="form" style="margin-top:10px"><label>Colore della barra in alto<input type="color" id="thAccent" value="${THEME().accent}"></label><label>Colore dello sfondo<input type="color" id="thBg" value="${THEME().bg}"></label>
@@ -4953,7 +4955,12 @@ function scenSheet() {
   <h3 style="margin-top:12px">Scenari da mostrare</h3>
   <label class="opt"><input type="checkbox" id="sAuto" ${sel.auto ? 'checked' : ''}> Automatico (probabilità dei modelli)</label>
   ${opt('A')}${opt('B')}${CDok() ? opt('C') + opt('D') + '<p class="note">A+B e C+D sono due modi diversi di dividere gli stessi membri: ogni coppia fa 100%. Se accendi entrambe le coppie, la media le pesa a metà ciascuna.</p>' : ''}`); }
-$('#scenBtn').onclick = scenSheet;
+$('#findBtn').onclick = findSheet;
+function findSheet() {   // search from anywhere: Italian towns and European places; choosing one opens it in Città
+  openSheet(`<h2 style="margin-top:0">🔍 Cerca</h2><div class="search"><input id="gq" type="search" placeholder="Cerca un comune o una città europea…" autocomplete="off" aria-label="Cerca un luogo"><div class="sugg" id="gqS"></div></div>
+    <p class="note" style="margin-top:8px">Tutti i comuni italiani e le principali città europee · scegli un luogo per aprire le sue previsioni.</p>
+    ${favs().length ? `<h3 style="margin:12px 0 6px">★ Preferiti</h3><div class="row" style="gap:6px;flex-wrap:wrap">${favs().slice(0, 8).map(f => `<button class="chip" data-pick='${JSON.stringify(f).replace(/'/g, '&#39;')}'>${f.name}</button>`).join('')}</div>` : ''}`);
+  setTimeout(() => { const i = $('#gq'); if (i) i.focus(); }, 120); }
 $('#gearBtn').onclick = () => { location.hash = 'impostazioni'; };
 $('#sheetBody').addEventListener('change', e => {
   if (['sAuto', 'sA', 'sB', 'sC', 'sD'].includes(e.target.id)) {
@@ -5109,7 +5116,8 @@ document.addEventListener('click', e => {
   if (T.closest('[data-close-tip]')) { $('#mapTip').style.display = 'none'; MV.tip = null; drawMap(); return; }
   const fv = T.closest('[data-fav]'); if (fv) { toggleFav(J(fv)); if (page === 'mappe') { fv.textContent = isFav(J(fv)) ? '★ Salvato' : '☆ Salva'; drawMap(); } else render(); return; }
   const op = T.closest('[data-openplace]'); if (op) { setPlace(J(op)); page = 'citta'; history.replaceState(null, '', '#citta'); render(); window.scrollTo(0, 0); return; }
-  const pk = T.closest('[data-pick]'); if (pk) { setPlace(J(pk)); render(); return; }
+  if (T.closest('[data-scensheet]')) { scenSheet(); return; }
+  const pk = T.closest('[data-pick]'); if (pk) { setPlace(J(pk)); if (pk.closest('#sheet')) { closeSheet(); if (page !== 'citta') { location.hash = 'citta'; return; } } render(); return; }
   const uf = T.closest('[data-unfav]'); if (uf) { const f = favs(); f.splice(+uf.dataset.unfav, 1); store.set('favs', f); store.set('cmp', [0, 1]); render(); return; }
   const inf = T.closest('[data-info]'); if (inf) { const t = decodeURIComponent(inf.dataset.info); openSheet(`<h3>${t}</h3><p>${infoFor(t)}</p>`); return; }
   const msh = T.closest('[data-mapshare]'); if (msh) { shareMap(msh.dataset.mapshare, msh); return; }
@@ -5181,7 +5189,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'beachRange') { beachStep(+e.target.value); return; }
   if (e.target.id === 'beachProv') { BEACH.st.prov = e.target.value; BEACH.vw = null; store.set('beach1', BEACH.st); render(); return; }
   if (e.target.id === 'indFam') { store.set('indFam', e.target.value); render(); window.scrollTo(0, 0); return; }
-  if (e.target.id === 'q') suggest(e.target);
+  if (e.target.id === 'q' || e.target.id === 'gq') suggest(e.target);
 });
 document.addEventListener('change', e => {
   if (e.target.classList && e.target.classList.contains('chDate') && e.target.value) { store.set('askDate', e.target.value); const b = e.target.closest('.cb'); if (b) b.innerHTML = 'Quale giorno? <b>' + dayName(e.target.value, true) + '</b>'; const t = chatBub('bot typing', '<i></i><i></i><i></i>'), out = document.createElement('div'); out.style.display = 'none'; document.body.append(out); fillAsk(out, 'pioggia').then(() => { t.className = 'cb bot ans'; t.innerHTML = out.innerHTML; out.remove(); $('#chLog').scrollTop = 1e6; }); return; }
