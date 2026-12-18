@@ -96,22 +96,27 @@ def ens_ptype(t8, t2):
     fzr = (t8 > 1) & (t2 < -0.5)
     rain = (t2 >= 3) | (t8 >= 1.5)
     return np.select([fzr, snow, rain], [4, 2, 1], 3).astype(np.int8)
-def ens_step(client, cyc, f, prev):
-    P = f'/tmp/ens_{f}'; R = {}
-    for typ, num in (('pf', list(range(1, 51))),):          # the open-data ENS files hold the 50 perturbed members only
-        for lv, par in (('sfc', ['msl', '2t', 'tp']), ('pl', ['t'])):
-            kw = dict(date=cyc.strftime('%Y%m%d'), time=cyc.hour, stream='enfo', type=typ, step=f, param=par, target=f'{P}_{typ}_{lv}.grib2')
-            if num: kw['number'] = num
-            if lv == 'pl': kw['levelist'] = 850
-            for k in range(3):
-                try: client.retrieve(**kw); break
-                except Exception as e:
-                    if k == 2: raise
-                    time.sleep(5)
-            for meta, a in grib_fields(kw['target']):
-                if meta['short'] == 't' and meta['lev'] != 850: continue
-                R.setdefault(meta['num'], {})[meta['short']] = a
-            os.remove(kw['target'])
+ENS_BASES = ['https://ai4edataeuwest.blob.core.windows.net/ecmwf', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://data.ecmwf.int/forecasts']
+ENS_BASE = [None]
+def ens_url(base, cyc, f, ext): d = cyc.strftime('%Y%m%d'); h = cyc.strftime('%H'); return f'{base}/{d}/{h}z/ifs/0p25/enfo/{d}{h}0000-{f}h-enfo-ef.{ext}'
+def ens_pick(cyc):
+    for b in ENS_BASES:
+        try: t = time.time(); get(ens_url(b, cyc, 240, 'index'), tries=2); ENS_BASE[0] = b; log('ECMWF da', b, f'{time.time() - t:.1f} s'); return True
+        except Exception as e: log('mirror ECMWF', b, str(e)[:80])
+    return False
+WANT = {('sfc', 'msl', ''), ('sfc', '2t', ''), ('sfc', 'tp', ''), ('pl', 't', '850')}
+def ens_step(cyc, f, prev):
+    """50 perturbed members: only the needed messages, downloaded in parallel by byte range from the index"""
+    L = [json.loads(l) for l in get(ens_url(ENS_BASE[0], cyc, f, 'index')).decode().strip().split('\n')]
+    L = [x for x in L if x.get('type') == 'pf' and (x.get('levtype'), x.get('param'), x.get('levelist', '')) in WANT]
+    url = ens_url(ENS_BASE[0], cyc, f, 'grib2'); R = {}
+    def one(x):
+        g = get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)); tmp = f"/tmp/ens_{f}_{x['number']}_{x['param']}.grb"; open(tmp, 'wb').write(g)
+        a = next(grib_fields(tmp))[1]; os.remove(tmp); return int(x['number']), x['param'], a
+    with cf.ThreadPoolExecutor(32) as ex:
+        for fu in cf.as_completed([ex.submit(one, x) for x in L]):
+            try: n, p, a = fu.result(); R.setdefault(n, {})[p] = a
+            except Exception as e: log('ENS campo mancante', f, str(e)[:80])
     out = []
     for n, o in sorted(R.items()):
         if not all(k in o for k in ('msl', '2t', 'tp', 't')): continue
@@ -196,19 +201,20 @@ def main():
                               pt=np.where(t8 < -1, 2, 1).astype(np.int8)))
             render(M, f, cyc, frames)
         json.dump({'run': '2026-12-18T00Z', 'frames': frames}, open(os.path.join(OUT, 'index.json'), 'w')); return
-    from ecmwf.opendata import Client
-    client = None; cyc = None
-    for src in ('aws', 'ecmwf', 'azure'):
-        try:
-            c = Client(source=src); d = c.latest(stream='enfo', type='pf', step=240, param='msl'); client, cyc = c, d.replace(tzinfo=dt.timezone.utc); log('ECMWF da', src, cyc); break
-        except Exception as e: log('sorgente ECMWF', src, str(e)[:120])
-    if not cyc: log('ECMWF ENS non disponibile'); return
+    now = dt.datetime.now(dt.timezone.utc); cyc = None
+    for back in range(6, 49, 6):                      # newest 00/12 run whose +240 h ENS file is out (and GEFS with it)
+        c = now - dt.timedelta(hours=back); c = c.replace(hour=c.hour // 12 * 12, minute=0, second=0, microsecond=0)
+        if ens_pick(c):
+            try: get(GEFS_URL.format(d=c.strftime('%Y%m%d'), h=c.strftime('%H'), m='gep30', f=240) + '.idx', tries=2); cyc = c; break
+            except Exception: log('GEFS non ancora completo per', c)
+    if not cyc: log('nessuna corsa completa disponibile'); return
+    log('corsa', cyc)
     frames, pg, pe = [], {}, {}
     for f in STEPS:
         t0 = time.time(); M = []
         try: M += gefs_step(cyc, f, pg); log(f'  GEFS {len(M)} membri, {time.time() - t0:.0f} s')
         except Exception as e: log('GEFS errore', f, str(e)[:150])
-        try: M += ens_step(client, cyc, f, pe); log(f'  +ENS {len(M)} membri, {time.time() - t0:.0f} s')
+        try: M += ens_step(cyc, f, pe); log(f'  +ENS {len(M)} membri, {time.time() - t0:.0f} s')
         except Exception as e: log('ENS errore', f, str(e)[:150])
         if len(M) < 20: log('troppi pochi membri a', f, len(M)); continue
         render(M, f, cyc, frames); log(f'  {len(M)} membri, {time.time() - t0:.0f} s')

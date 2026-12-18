@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy scipy matplotlib pillow eccodes ecmwf-opendata
+      - run: pip install -q numpy scipy matplotlib pillow eccodes
       - run: python -u tools/synop_mv.py /tmp/synopmv
         env: { MV_STEPS: '${{ github.event.inputs.steps }}' }
       - name: Pubblica sul ramo synopmv (solo l'ultima corsa, senza storia)
