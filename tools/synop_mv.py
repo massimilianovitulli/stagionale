@@ -46,14 +46,14 @@ def grib_fields(path):
 GEFS_URL = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/{h}/atmos/pgrb2ap5/{m}.t{h}z.pgrb2a.0p50.f{f:03d}'
 GV = [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('t850', ('TMP:850 mb',)), ('apcp', ('APCP:surface',)),
       ('crain', ('CRAIN:surface',)), ('csnow', ('CSNOW:surface',)), ('cfrzr', ('CFRZR:surface',)), ('cicep', ('CICEP:surface',))]
-def get(url, rng=None, tries=4):
+def get(url, rng=None, tries=6):
     for k in range(tries):
         try:
             h = dict(UA); h.update({'Range': f'bytes={rng[0]}-{rng[1]}'} if rng else {})
-            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=90) as r: return r.read()
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=20) as r: return r.read()
         except Exception as e:
             if k == tries - 1: raise
-            time.sleep(2 * (k + 1))
+            time.sleep(1 + k)
 def gefs_member(cyc, m, f):
     url = GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f)
     L = get(url + '.idx').decode().strip().split('\n'); off = [int(l.split(':')[1]) for l in L]; o = {}
@@ -69,7 +69,7 @@ def gefs_member(cyc, m, f):
 def gefs_step(cyc, f, prev):
     """31 members: msl hPa, t850 °C, precipitation mm/h over the last 6 h, precipitation-type flags"""
     names = ['gec00'] + [f'gep{i:02d}' for i in range(1, 31)]; R = {}
-    with cf.ThreadPoolExecutor(12) as ex:
+    with cf.ThreadPoolExecutor(31) as ex:
         fut = {ex.submit(gefs_member, cyc, m, f): m for m in names}
         for fu in cf.as_completed(fut):
             try: R[fut[fu]] = fu.result()
@@ -98,7 +98,7 @@ def ens_ptype(t8, t2):
     return np.select([fzr, snow, rain], [4, 2, 1], 3).astype(np.int8)
 def ens_step(client, cyc, f, prev):
     P = f'/tmp/ens_{f}'; R = {}
-    for typ, num in (('cf', None), ('pf', list(range(1, 51)))):
+    for typ, num in (('pf', list(range(1, 51))),):          # the open-data ENS files hold the 50 perturbed members only
         for lv, par in (('sfc', ['msl', '2t', 'tp']), ('pl', ['t'])):
             kw = dict(date=cyc.strftime('%Y%m%d'), time=cyc.hour, stream='enfo', type=typ, step=f, param=par, target=f'{P}_{typ}_{lv}.grib2')
             if num: kw['number'] = num
