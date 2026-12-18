@@ -12,4 +12,4 @@ js = kmto + '\n' + f1 + '\n' + f2 + r"""
     let km = 0, jumps = 0; for (let i = 1; i < r.pts.length; i++) { const d = kmTo(r.pts[i-1][0], r.pts[i-1][1], r.pts[i][0], r.pts[i][1]); km += d; if (d > 0.3) jumps++; }
     console.log('  ', r.name, r.pts.length, 'punti', km.toFixed(1), 'km', 'salti>300m:', jumps); } } })();
 """
-open('/tmp/t.mjs', 'w').write(js); print(subprocess.run(['node', '/tmp/t.mjs'], capture_output=True, text=True, timeout=300).stdout[-3000:])
+open('/tmp/t.mjs', 'w').write(js); R = subprocess.run(['node', '/tmp/t.mjs'], capture_output=True, text=True, timeout=300); print('OUT', R.stdout[-3000:]); print('ERR', R.stderr[-1500:])
