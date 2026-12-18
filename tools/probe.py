@@ -1,13 +1,9 @@
-"""One-off: run the app's OpenStreetMap trail functions (from index.html) with Node on real Overpass data."""
-import re, subprocess, os
-s = open(os.path.join(os.path.dirname(__file__), '..', 'index.html'), encoding='utf8').read()
-kmto = re.search(r'const kmTo = .*', s).group(0)
-f1 = s[s.index('const OVERPASS = '):s.index('function rtGpxOut(')]
-js = kmto + '\n' + f1 + r"""
-(async () => { for (const [n, la, lo] of [['Rifugio Auronzo', 46.6125, 12.2953], ['Courmayeur', 45.7915, 6.9727], ['Campo Imperatore', 42.4430, 13.5590]]) {
-  const T = await osmTrails(la, lo); console.log(n, T.length, 'sentieri:', T.slice(0, 6).map(t => t.n + (t.dif ? ' [' + t.dif + ']' : '')).join(' | '));
-  for (const t of T.slice(0, 3)) { const r = await osmTrail(t.id); if (!r) { console.log('  vuoto', t.id); continue; }
-    let km = 0, jumps = 0; for (let i = 1; i < r.pts.length; i++) { const d = kmTo(r.pts[i-1][0], r.pts[i-1][1], r.pts[i][0], r.pts[i][1]); km += d; if (d > 0.3) jumps++; }
-    console.log('   ', r.name, '·', r.pts.length, 'punti ·', km.toFixed(1), 'km · salti >300 m:', jumps); } } })();
-"""
-open('/tmp/t.mjs', 'w').write(js); R = subprocess.run(['node', '/tmp/t.mjs'], capture_output=True, text=True, timeout=300); print('OUT', R.stdout[-3000:]); print('ERR', R.stderr[-800:])
+"""One-off: ItaliaMeteo MeteoHub open data, ICON-2I layout."""
+import urllib.request, re, json
+def get(u, n=None):
+    r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'SeasonWeatherz/1.0'}), timeout=60)
+    return r.read() if n is None else r.read(n)
+for u in ['https://meteohub.agenziaitaliameteo.it/nwp/', 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/',
+          'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_all2km/', 'https://meteohub.agenziaitaliameteo.it/api/datasets']:
+    try: t = get(u).decode('utf8', 'replace'); L = re.findall(r'href="([^"]+)"', t); print('OK', u, len(t), L[:40] if L else t[:600])
+    except Exception as e: print('ERR', u, str(e)[:150])
