@@ -24,10 +24,13 @@ def log(*a): print('[synop]', *a, flush=True)
 def stops(S):
     v = np.array([s[0] for s in S], float); c = np.array([s[1] for s in S], float) / 255
     return lambda x: np.stack([np.interp(x, v, c[:, k]) for k in range(4)], -1)
-RAIN = stops([(0.1, (178, 230, 170, 150)), (0.5, (110, 200, 110, 200)), (1.5, (40, 150, 60, 225)), (3, (250, 215, 60, 235)), (6, (245, 145, 40, 245)), (12, (210, 45, 40, 252))])
-SNOW = stops([(0.1, (205, 238, 252, 185)), (0.5, (150, 210, 250, 215)), (1, (90, 160, 240, 230)), (2, (60, 100, 225, 240)), (4, (115, 70, 210, 248)), (8, (165, 50, 190, 252))])
-MIX = stops([(0.1, (240, 190, 230, 190)), (1, (215, 120, 205, 230)), (4, (170, 60, 170, 250))])
-FZR = stops([(0.1, (250, 160, 190, 210)), (1, (232, 50, 110, 240)), (4, (160, 20, 70, 252))])
+def steps(S):   # discrete bands, no gradients: value -> colour of the highest threshold it passes
+    v = np.array([q[0] for q in S], float); c = np.array([q[1] + (240,) for q in S], float) / 255
+    return lambda x: c[np.clip(np.searchsorted(v, x, 'right') - 1, 0, len(v) - 1)]
+RAIN = steps([(0.1, (160, 225, 150)), (0.5, (80, 190, 80)), (1, (20, 140, 50)), (2, (250, 220, 40)), (4, (250, 150, 20)), (7, (230, 50, 30)), (12, (160, 0, 60))])
+SNOW = steps([(0.1, (190, 235, 255)), (0.3, (120, 200, 255)), (0.7, (60, 140, 240)), (1.5, (30, 80, 220)), (3, (110, 50, 210)), (6, (170, 30, 190))])
+MIX = steps([(0.1, (235, 170, 225)), (1, (200, 90, 200)), (3, (140, 30, 150))])
+FZR = steps([(0.1, (255, 140, 170)), (1, (230, 30, 90)), (3, (150, 0, 50))])
 
 def nomads(cyc, f, box):
     lo0, lo1, la0, la1 = box
@@ -83,7 +86,7 @@ def draw(D, area, title, fn):
     for r in land_rings(A['b'], '10' if area == 'it' else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f2ec', lw=0, zorder=1)
     if area == 'na':
         for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'na_lakes.json')))['lakes']: a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#dde8ef', lw=0, zorder=1)
-    ax.imshow(ptype_rgba(S), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='bilinear', aspect='auto', zorder=2); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
+    ax.imshow(ptype_rgba(S, 10 if area == 'it' else 5), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='antialiased', aspect='auto', zorder=2); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
     G = GEO[area]
     for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#55606e', lw=0.6, zorder=3)
     for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
