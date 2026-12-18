@@ -1561,7 +1561,7 @@ const BR2 = ['#173f78', '#2f6fb5', '#79aad6', '#e9eef2', '#f2b29b', '#d6503d', '
 
 // ---------- scenario weights (A mite, B freddo, C intermedio) ----------
 const SC3 = ['A', 'B', 'C', 'D'];   // A/B split by temperature, C/D split by pressure (each pair sums to 100%)
-const CDok = () => !!(D.pairs && D.hasC);
+const CDok = () => false;   // pressure scenarios C/D hidden (judged not useful, 18 Dec 2026); data still computed: restore with !!(D.pairs && D.hasC)
 const av = z => z === 'A' || z === 'B' || CDok();
 const ND = () => D.ndays || D.pDaily.A.length;
 const NP = () => D.periods.length;
@@ -4535,11 +4535,10 @@ const scnOf = z => (z === 'C' || z === 'D') && !CDok() ? SCN_CD[z] : (D.scenario
 function scenSheet() {
   const opt = z => `<label class="opt" ${!av(z) ? 'style="opacity:.5"' : ''}><input type="checkbox" id="s${z}" ${sel[z] && av(z) ? 'checked' : ''} ${!av(z) ? 'disabled' : ''}> <span class="dot" style="background:${SCOL[z]}"></span> ${z} · ${scnOf(z).name}${!av(z) ? ' · dal prossimo aggiornamento' : ''}<br><small class="note">${scnOf(z).desc}</small></label>`;
   openSheet(`<h3>Scenari di temperatura · A e B</h3><p class="note" style="margin:0 0 4px">I membri dei modelli divisi in due famiglie secondo la temperatura: più miti (A) e più freddi (B).</p>${scenChart(['A', 'B'])}
-  ${CDok() ? `<h3 style="margin-top:12px">Scenari di pressione · C e D</h3><p class="note" style="margin:0 0 4px">Gli stessi membri divisi secondo la pressione sull'Italia: anticiclonici (C) e perturbati (D).</p>${scenChart(['C', 'D'])}` : `<h3 style="margin-top:12px">Scenari di pressione · C e D</h3><p class="note">In arrivo con il prossimo aggiornamento completo.</p>`}
+  ${CDok() ? `<h3 style="margin-top:12px">Scenari di pressione · C e D</h3><p class="note" style="margin:0 0 4px">Gli stessi membri divisi secondo la pressione sull'Italia: anticiclonici (C) e perturbati (D).</p>${scenChart(['C', 'D'])}` : ''}
   <h3 style="margin-top:12px">Scenari da mostrare</h3>
   <label class="opt"><input type="checkbox" id="sAuto" ${sel.auto ? 'checked' : ''}> Automatico (probabilità dei modelli)</label>
-  ${opt('A')}${opt('B')}${opt('C')}${opt('D')}
-  <p class="note">A+B e C+D sono due modi diversi di dividere gli stessi membri: ogni coppia fa 100%. Se accendi entrambe le coppie, la media le pesa a metà ciascuna.</p>`); }
+  ${opt('A')}${opt('B')}${CDok() ? opt('C') + opt('D') + '<p class="note">A+B e C+D sono due modi diversi di dividere gli stessi membri: ogni coppia fa 100%. Se accendi entrambe le coppie, la media le pesa a metà ciascuna.</p>' : ''}`); }
 $('#scenBtn').onclick = scenSheet;
 $('#gearBtn').onclick = () => { location.hash = 'impostazioni'; };
 $('#sheetBody').addEventListener('change', e => {
