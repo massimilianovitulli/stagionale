@@ -1,0 +1,26 @@
+name: Carte sinottiche GFS (isobare, tipo di precipitazione, isoterme 850 hPa)
+on:
+  schedule:
+    - cron: '23 4,10,16,22 * * *'    # each GFS run is complete about 4-5 hours after its time
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: synop
+jobs:
+  synop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow xarray cfgrib eccodes
+      - run: python -u tools/synop.py /tmp/synop
+      - name: Pubblica sul ramo synop (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/synop/index.json || exit 0
+          cd /tmp/synop && git init -q -b synop
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Carte sinottiche $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" synop

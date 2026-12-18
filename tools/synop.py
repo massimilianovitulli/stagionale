@@ -1,0 +1,134 @@
+"""Synoptic charts from NOAA GFS 0.25° (public domain): mean sea-level pressure (isobars, L/H centres), precipitation type and
+intensity (rain, snow, mixed, freezing rain) and the 850 hPa isotherms, every 6 hours up to 10 days, for Europe, Italy and North America.
+Writes <dir>/{eu,it,na}_FFF.png and <dir>/index.json; published on the branch 'synop'.
+Usage: python tools/synop.py OUTDIR [--test]   (--test draws one frame per area from synthetic fields, no download)"""
+import os, sys, json, time, datetime as dt, urllib.request
+import numpy as np
+from scipy import ndimage
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/synop'; TEST = '--test' in sys.argv
+HERE = os.path.dirname(os.path.abspath(__file__)); GEO = json.load(open(os.path.join(HERE, 'synop_geo.json')))
+LAND = {k: json.load(open(os.path.join(HERE, '..', 'data', 'geo', f))) for k, f in (('50', 'land50.json'), ('10', 'land10_med.json'))}
+def land_rings(b, src):
+    R = LAND[src]; R = R if isinstance(R, list) else R.get('rings', R)
+    return [r for r in R if any(b[0] - 2 <= q[0] <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
+UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
+DL = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}          # download boxes (Italy is cut from Europe)
+STEPS = list(range(6, 241, 6))
+def log(*a): print('[synop]', *a, flush=True)
+
+# ---- colours: rain green → yellow → red, snow light blue → blue → violet, mixed pink-violet, freezing rain magenta (mm/h)
+def stops(S):
+    v = np.array([s[0] for s in S], float); c = np.array([s[1] for s in S], float) / 255
+    return lambda x: np.stack([np.interp(x, v, c[:, k]) for k in range(4)], -1)
+RAIN = stops([(0.1, (178, 230, 170, 150)), (0.5, (110, 200, 110, 200)), (1.5, (40, 150, 60, 225)), (3, (250, 215, 60, 235)), (6, (245, 145, 40, 245)), (12, (210, 45, 40, 252))])
+SNOW = stops([(0.1, (205, 238, 252, 185)), (0.5, (150, 210, 250, 215)), (1, (90, 160, 240, 230)), (2, (60, 100, 225, 240)), (4, (115, 70, 210, 248)), (8, (165, 50, 190, 252))])
+MIX = stops([(0.1, (240, 190, 230, 190)), (1, (215, 120, 205, 230)), (4, (170, 60, 170, 250))])
+FZR = stops([(0.1, (250, 160, 190, 210)), (1, (232, 50, 110, 240)), (4, (160, 20, 70, 252))])
+
+def nomads(cyc, f, box):
+    lo0, lo1, la0, la1 = box
+    u = ('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + cyc.strftime('%Y%m%d') + '%2F' + cyc.strftime('%H') + '%2Fatmos'
+         f'&file=gfs.t{cyc:%H}z.pgrb2.0p25.f{f:03d}&var_PRMSL=on&var_TMP=on&var_PRATE=on&var_CRAIN=on&var_CSNOW=on&var_CFRZR=on&var_CICEP=on'
+         f'&lev_mean_sea_level=on&lev_850_mb=on&lev_surface=on&subregion=&leftlon={lo0}&rightlon={lo1}&toplat={la1}&bottomlat={la0}')
+    for k in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=120) as r: g = r.read()
+            if g[:4] == b'GRIB': return g
+        except Exception as e: log('riprovo', f, str(e)[:100])
+        time.sleep(5 * (k + 1))
+    return None
+def read(g):
+    import cfgrib
+    p = '/tmp/synop_tmp.grib2'; open(p, 'wb').write(g); F = {}
+    for ds in cfgrib.open_datasets(p, backend_kwargs={'indexpath': ''}):
+        for k, v in ds.data_vars.items():
+            lev = ds[k].attrs.get('GRIB_typeOfLevel'); F[(k, lev)] = v.values.astype(np.float32); lat, lon = ds.latitude.values, ds.longitude.values
+    lon = np.where(lon > 180, lon - 360, lon); o = np.argsort(lon); la = np.argsort(lat)
+    pick = lambda *names: next((F[k] for k in F if k[0] in names), None)
+    fix = lambda a: None if a is None else a[np.ix_(la, o)]
+    return dict(lat=lat[la], lon=lon[o], msl=fix(pick('prmsl')) / 100, t850=fix(pick('t')) - 273.15, prate=fix(pick('prate')) * 3600,
+                crain=fix(pick('crain')), csnow=fix(pick('csnow')), cfrzr=fix(pick('cfrzr')), cicep=fix(pick('cicep')))
+
+def ptype_rgba(D, up=4):
+    """one precipitation type per pixel: each type's intensity is interpolated separately (x4) and the strongest one wins"""
+    P = np.nan_to_num(D['prate']); f = lambda a: np.nan_to_num(a) if a is not None else np.zeros_like(P)
+    rain, snow, fz, ip = f(D['crain']), f(D['csnow']), f(D['cfrzr']), f(D['cicep'])
+    mix = np.maximum(ip, rain * snow); I = [P * rain * (1 - snow), P * snow * (1 - rain), P * mix, P * fz]
+    Z = [ndimage.zoom(a, up, order=1) for a in I]; S = np.stack(Z); k = S.argmax(0); v = S.max(0)
+    out = np.zeros(v.shape + (4,)); m = v >= 0.1
+    for j, fn in enumerate((RAIN, SNOW, MIX, FZR)):
+        mm = m & (k == j)
+        if mm.any(): out[mm] = fn(v[mm])
+    return out
+
+def extrema(lat, lon, msl, size):
+    mn = ndimage.minimum_filter(msl, size=size, mode='nearest'); mx = ndimage.maximum_filter(msl, size=size, mode='nearest'); res = []
+    edge = size // 2
+    for kind, M in (('L', (msl == mn) & (msl < 1006)), ('H', (msl == mx) & (msl > 1022))):
+        for i, j in zip(*np.where(M)):
+            if edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge: res.append((kind, lon[j], lat[i], msl[i, j]))
+    return res
+
+def draw(D, area, title, fn):
+    A = AREAS[area]; lo0, lo1, la0, la1 = A['b']
+    i0, i1 = np.searchsorted(D['lat'], la0), np.searchsorted(D['lat'], la1, 'right'); j0, j1 = np.searchsorted(D['lon'], lo0), np.searchsorted(D['lon'], lo1, 'right')
+    S = {k: (v[i0:i1, j0:j1] if isinstance(v, np.ndarray) and v.ndim == 2 else v) for k, v in D.items()}; lat, lon = D['lat'][i0:i1], D['lon'][j0:j1]
+    asp = 1 / np.cos(np.radians((la0 + la1) / 2)); W = A['w'] / 100; H = W * (la1 - la0) * asp / (lo1 - lo0)
+    fig = plt.figure(figsize=(W, H), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp); ax.axis('off')
+    ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dde8ef', zorder=0))
+    for r in land_rings(A['b'], '10' if area == 'it' else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f2ec', lw=0, zorder=1)
+    if area == 'na':
+        for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'na_lakes.json')))['lakes']: a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#dde8ef', lw=0, zorder=1)
+    ax.imshow(ptype_rgba(S), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='bilinear', aspect='auto', zorder=2); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
+    G = GEO[area]
+    for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#55606e', lw=0.6, zorder=3)
+    for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
+    for l in G.get('state', []): a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#a7abb2', lw=0.35, zorder=3)
+    sm = lambda a, s: ndimage.gaussian_filter(a, s)
+    k = 1.2 if area == 'it' else 2.0
+    T = sm(S['t850'], k); tl = np.arange(-40, 41, 4 if area != 'it' else 2)
+    for lev, c, lw in ((tl[tl < 0], '#2f6fc4', 0.8), (tl[tl > 0], '#d0472e', 0.8)):
+        cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
+    cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=1.8, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=8, inline=True)
+    P = sm(S['msl'], k); pl = np.arange(940, 1061, A['iso'])
+    cs = ax.contour(lon, lat, P, levels=pl, colors='#1d232b', linewidths=0.75, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
+    for kind, x, y, v in extrema(lat, lon, P, 33 if area != 'it' else 21):
+        c = '#c62828' if kind == 'L' else '#1f5fbf'
+        ax.text(x, y, kind, color=c, fontsize=16, fontweight='bold', ha='center', va='center', zorder=6)
+        ax.text(x, y - (la1 - la0) * 0.03, f'{v:.0f}', color=c, fontsize=8, fontweight='bold', ha='center', va='top', zorder=6)
+    ax.text(lo0 + (lo1 - lo0) * 0.01, la1 - (la1 - la0) * 0.01, title, fontsize=8, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
+    fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
+    from PIL import Image
+    Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
+
+os.makedirs(OUT, exist_ok=True)
+if TEST:   # synthetic fields: a deep low over the Gulf of Genoa with cold air on its back
+    lat = np.arange(18, 72.01, 0.25); lon = np.arange(-135, 45.01, 0.25); LO, LA = np.meshgrid(lon, lat)
+    r = np.hypot((LO - 9) * 0.7, LA - 44); msl = 1018 - 30 * np.exp(-(r / 6) ** 2) + 6 * np.exp(-(np.hypot(LO + 20, LA - 50) / 10) ** 2)
+    t850 = 22 - 0.55 * (LA - 25) - 6 * np.exp(-(np.hypot(LO - 2, LA - 47) / 7) ** 2) + 3 * np.sin(LO / 9)
+    pr = np.clip(6 * np.exp(-(np.hypot(LO - 12, LA - 44) / 4) ** 2) + 2.5 * np.exp(-(np.hypot(LO - 6, LA - 46) / 3) ** 2) - 0.2, 0, None)
+    cold = t850 < 0; D = dict(lat=lat, lon=lon, msl=msl, t850=t850, prate=pr, crain=(~cold).astype(float), csnow=cold.astype(float), cfrzr=((t850 > 0) & (t850 < 1.5) & (LA > 45.5)).astype(float), cicep=np.zeros_like(pr))
+    for a in AREAS: draw(D, a, f'TEST · GFS 0,25° · {AREAS[a]["lab"]}', os.path.join(OUT, f'{a}_test.png')); log('test', a)
+    sys.exit(0)
+now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0); cyc = None
+for back in range(4, 30, 6):      # newest run whose +240 h file is already out (about 5 h after the run time)
+    c = now - dt.timedelta(hours=back); c = c.replace(hour=c.hour // 6 * 6)
+    if nomads(c, 240, (0, 1, 45, 46)): cyc = c; break
+if not cyc: log('nessuna corsa GFS completa disponibile'); sys.exit(0)
+log('corsa', cyc.strftime('%Y-%m-%d %HZ')); frames = []
+for f in STEPS:
+    ok = True
+    for dom, box in DL.items():
+        g = nomads(cyc, f, box)
+        if not g: ok = False; log('manca', dom, f); continue
+        D = read(g); valid = cyc + dt.timedelta(hours=f)
+        title = f'GFS 0,25° · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+        for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}.png'))
+    if ok: frames.append([f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z')])
+    time.sleep(1)
+json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'NOAA GFS 0,25°', 'frames': frames, 'areas': {k: v['lab'] for k, v in AREAS.items()}}, open(os.path.join(OUT, 'index.json'), 'w'))
+log('fatto', len(frames), 'passi')
