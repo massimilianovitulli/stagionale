@@ -16,6 +16,7 @@ GEO = json.load(open(os.path.join(HERE, 'icon2i_geo.json'))); LAND = json.load(o
 BASE = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
 def log(*a): print('[icon2i]', *a, flush=True)
+GEO_CREDIT = 'ICON-2I · ItaliaMeteo-ARPAE (CC BY 4.0)'
 AREAS = {'italia': ('Italia', (6.3, 19.0, 36.4, 47.2)), 'nordovest': ('Nord-Ovest', (6.5, 11.6, 43.7, 46.7)), 'nordest': ('Nord-Est', (10.3, 14.2, 44.0, 47.1)),
          'centro': ('Centro', (9.6, 15.6, 41.0, 44.6)), 'sud': ('Sud', (13.4, 18.6, 37.8, 42.3)), 'sicilia': ('Sicilia', (12.2, 15.8, 36.5, 38.4)), 'sardegna': ('Sardegna', (7.9, 10.0, 38.7, 41.4))}
 P_LEV = [0.1, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 125, 150, 200, 300, 1e9]
@@ -91,7 +92,7 @@ def draw(lat, lon, F, var, area, fn, title):
         used.append(box); ax.plot(x, y, 's', ms=3.6, color='#111', zorder=5)
         ax.text(box[0] + 0.004 * (lo1 - lo0), y, n, fontsize=10.5 if cap else 9.5, color='#111', va='center', ha='left', zorder=6,
                 path_effects=[matplotlib.patheffects.withStroke(linewidth=2.6, foreground='white')])
-    ax.text(lo1 - (lo1 - lo0) * .01, la0 + (la1 - la0) * .012, 'ICON-2I · ItaliaMeteo-ARPAE (CC BY 4.0)', fontsize=7.5, ha='right', va='bottom', color='#333', zorder=7,
+    ax.text(lo1 - (lo1 - lo0) * .01, la0 + (la1 - la0) * .012, GEO_CREDIT, fontsize=7.5, ha='right', va='bottom', color='#333', zorder=7,
             bbox=dict(fc='white', ec='none', alpha=.75, pad=1.5))
     ax.text(lo0 + (lo1 - lo0) * .01, la1 - (la1 - la0) * .01, title, fontsize=9, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=.85, pad=2))
     fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
