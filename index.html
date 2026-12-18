@@ -231,7 +231,7 @@ main.mappe .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(98p
 header .upd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header h1{min-width:0}header{transition:padding .2s}header h1 small,header .upd{transition:opacity .2s,max-height .2s;max-height:20px}
 header.compact{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}header.compact h1 small,header.compact .upd{opacity:0;max-height:0;overflow:hidden}
 .psel{width:100%;appearance:none;-webkit-appearance:none;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px;font-weight:650;color:inherit;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23889' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;margin-bottom:8px;cursor:pointer}html.dark .psel option{background:#1b2433;color:#e8edf4}
-.hhead{margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line)}.hscroll{overflow-x:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px}.hcols{display:flex}
+.rtcur{background:rgba(46,158,91,.12);border-radius:8px}.hhead{margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line)}.hscroll{overflow-x:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px}.hcols{display:flex}
 .hcol{flex:0 0 46px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px}.hcol>b{font-size:11px;opacity:.75}.hcol .hpr{height:32px;display:flex;align-items:flex-end}.hcol .hpr i{display:block;width:14px;border-radius:3px 3px 0 0}
 .hcol em{font-style:normal;font-size:10px;color:#2f6fc4;min-height:12px;font-weight:650}.hcol small{font-size:9px;opacity:.7;min-height:11px}.hcol .hw{font-size:10.5px;font-weight:700;text-align:center;line-height:1.1;min-height:24px}.hcol .hw small{font-weight:500;opacity:.9}
 .dcol[data-dday]:hover{background:rgba(127,140,160,.1)}
@@ -1392,6 +1392,7 @@ Object.assign(EN, {"Sinottica": "Synoptic", "Tendenze": "Trends", "prossimi 10 g
 Object.assign(EN, {"❄ Neve al suolo": "❄ Snow on the ground", "Centro Italia": "Central Italy", "Dove c'è neve oggi in montagna · analisi giornaliera a 1 km, anche sotto le nuvole": "Where there is snow in the mountains today · daily 1 km analysis, even under clouds", "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Snow map not available right now: try again later."});
 Object.assign(EN, {"🥾 Meteo del percorso": "🥾 Route weather", "📂 Carica traccia GPX": "📂 Load GPX track", "Massime e minime previste": "Forecast highs and lows", "scostamento dalla norma": "departure from normal", "Lungo il cammino": "Along the way", "Giorno per giorno": "Day by day", "Calmo": "Easy", "Svelto": "Fast", "⬇ Scarica GPX": "⬇ Download GPX", "🚗 Al punto di partenza": "🚗 To the starting point", "Fattibile, con attenzione": "Doable, with care", "tranquillo": "fine", "attenzione": "caution", "sconsigliato": "not advised", "zero termico": "freezing level"});
 Object.assign(EN, {"tocca un giorno": "tap a day", " · ora per ora": " · hour by hour", "Nessuna pioggia prevista": "No rain expected", "vento km/h:": "wind km/h:", "calmo": "calm", "Previsione oraria non disponibile al momento.": "Hourly forecast not available right now."});
+Object.assign(EN, {"↑ Altri sentieri": "↑ Other trails", " · pronto": " · ready"});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -3397,7 +3398,7 @@ function routePage() { setTimeout(fillRoute, 0); const r = rtLoad();
     <div class="row" style="gap:8px;flex-wrap:wrap"><label class="chip on" style="cursor:pointer">📂 Carica traccia GPX<input type="file" id="rtFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" style="display:none"></label><button class="chip" data-rtnear="1">🗺 Sentieri vicino a ${getPlace().name}</button></div>
     <div class="search" style="margin-top:8px"><input id="rtQ" placeholder="…oppure cerca sentieri vicino a un rifugio o un paese" autocomplete="off"></div><div id="rtSug"></div><div id="rtTrails"></div>
     <p class="note" style="margin:6px 0 0">La traccia GPX si esporta da Komoot, Wikiloc, Outdooractive, Strava o dal sito del CAI. Resta solo sul tuo telefono.</p></div>
-  ${r ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${r.name || 'Il tuo percorso'}</h2><button class="chip" data-rtclear="1">✕</button></div>
+  ${r ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${r.name || 'Il tuo percorso'}</h2><span class="row" style="gap:6px">${store.get('rtSearch', null) ? '<button class="chip" data-rtlist="1">↑ Altri sentieri</button>' : ''}<button class="chip" data-rtclear="1">✕</button></span></div>
     <div id="rtSum" class="note">Calcolo…</div>
     <div class="mapbox" style="margin-top:8px"><canvas id="rtMap" style="display:block;width:100%"></canvas></div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><span class="note">Giorno</span>${pickSel('rtday', days, RT.day)}</div>
@@ -3405,7 +3406,7 @@ function routePage() { setTimeout(fillRoute, 0); const r = rtLoad();
       <div class="seg">${[[1.25, 'Calmo'], [1, 'Medio'], [0.8, 'Svelto']].map(([v, n]) => `<button class="${RT.pace === v ? 'on' : ''}" data-rtpace="${v}">${n}</button>`).join('')}</div></div>
     <div id="rtOut" style="margin-top:8px"><p class="note">Caricamento del meteo…</p></div></div>` : ''}`; }
 async function fillRoute() {
-  if (RT.nearQ) { const [a, b_, ...n] = RT.nearQ.split('|'); RT.nearQ = null; rtShowTrails(+a, +b_, n.join('|')); }
+  if (RT.nearQ) { const [a, b_, ...n] = RT.nearQ.split('|'); RT.nearQ = null; rtShowTrails(+a, +b_, n.join('|')); } else rtTrailList();
   const r = rtLoad(), out = $('#rtOut'); if (!r || !out) return;
   try {
     if (r.pts.some(p => p[2] == null)) { out.innerHTML = '<p class="note">Calcolo le quote del percorso…</p>'; r.pts = await rtFillEle(r.pts); store.set('route1', r); }
@@ -3436,10 +3437,20 @@ async function fillRoute() {
       <p class="note" style="margin-top:6px">Per la navigazione sul sentiero apri il GPX in Komoot, OsmAnd o Wikiloc. Tempi di marcia con la regola DIN 33466 (4 km/h in piano, 300 m/h in salita, 500 m/h in discesa), senza soste. Meteo Open-Meteo alla quota di ogni punto.</p>`;
   } catch (e) { out.innerHTML = '<p class="note">Non riesco a leggere il meteo o le quote adesso: riprova tra poco.</p>'; }
 }
-async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!el) return; el.innerHTML = `<p class="note">Cerco i sentieri vicino a ${label}…</p>`;
-  try { const T = await osmTrails(lat, lon); if (!el.isConnected) return;
-    el.innerHTML = T.length ? `<p class="note" style="margin:8px 0 4px">${T.length} sentieri entro 3 km da ${label} (OpenStreetMap):</p>` + T.slice(0, 25).map(t => `<button class="mhead" data-rtosm="${t.id}" style="width:100%;text-align:left;padding:8px 4px;border-top:1px solid var(--line)"><b>${t.n}</b>${t.dif ? ` <span class="note">· difficoltà ${t.dif.replace('_', ' ')}</span>` : ''}</button>`).join('') : `<p class="note">Nessun sentiero segnato trovato entro 3 km da ${label}.</p>`;
-  } catch (e) { el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
+// last trail search kept (place + list) so another trail can be picked at once; trail shapes cached in memory
+const RTC = { geo: {} };
+function rtTrailList() { const el = $('#rtTrails'), S = store.get('rtSearch', null); if (!el || !S) return;
+  const cur = (rtLoad() || {}).osm, T = S.T || [];
+  el.innerHTML = T.length ? `<div class="row" style="justify-content:space-between;align-items:baseline;margin:8px 0 4px"><span class="note">${T.length} sentieri entro 3 km da <b>${S.label}</b> (OpenStreetMap)</span><button class="chip" data-rtforget="1" style="font-size:11px">✕</button></div>`
+    + T.slice(0, 25).map(t => `<button class="mhead${String(t.id) === String(cur) ? ' rtcur' : ''}" data-rtosm="${t.id}" style="width:100%;text-align:left;padding:8px 6px;border-top:1px solid var(--line)">${String(t.id) === String(cur) ? '▶ ' : ''}<b>${t.n}</b>${t.dif ? ` <span class="note">· difficoltà ${t.dif.replace('_', ' ')}</span>` : ''}${RTC.geo[t.id] ? ' <span class="note">· pronto</span>' : ''}</button>`).join('')
+    : `<p class="note">Nessun sentiero segnato trovato entro 3 km da ${S.label}.</p>`;
+  const q = $('#rtQ'); if (q && !q.value) q.placeholder = `Sentieri vicino a ${S.label} · cerca un altro luogo`; }
+async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!el) return;
+  const S = store.get('rtSearch', null);
+  if (S && S.label === label && Math.abs(S.lat - lat) < 1e-4 && Math.abs(S.lon - lon) < 1e-4 && S.T && Date.now() - S.t < 7 * 864e5) { rtTrailList(); return; }
+  el.innerHTML = `<p class="note">Cerco i sentieri vicino a ${label}…</p>`;
+  try { const T = await osmTrails(lat, lon); store.set('rtSearch', { lat, lon, label, T, t: Date.now() }); rtTrailList(); }
+  catch (e) { if (el.isConnected) el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
 function mntPage() { setTimeout(() => { fillSnow(); snowPointer(); }, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>⛰ Montagna</h2><span class="row" style="gap:6px"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici e rifugi d'Italia: previsione alla loro quota, neve, zero termico e tendenza delle prossime settimane</p>
@@ -4931,7 +4942,11 @@ document.addEventListener('change', e => { const s = e.target.closest && e.targe
 document.addEventListener('click', async e => { const T = e.target;
   const near = T.closest('[data-rtnear]'); if (near) { const p = getPlace(); rtShowTrails(p.lat, p.lon, p.name); return; }
   const pt = T.closest('[data-rtpt]'); if (pt) { const [a, b_, ...n] = pt.dataset.rtpt.split('|'); $('#rtSug').innerHTML = ''; rtShowTrails(+a, +b_, n.join('|')); return; }
-  const osm = T.closest('[data-rtosm]'); if (osm) { osm.innerHTML += ' <span class="note">· carico…</span>'; try { const t = await osmTrail(osm.dataset.rtosm); if (!t || t.pts.length < 2) throw 0; rtSave(t.name, t.pts, 'osm'); RT.day = 0; render(); scrollTo(0, 0); } catch (x) { osm.innerHTML += ' <span class="note">· non disponibile</span>'; } return; }
+  const osm = T.closest('[data-rtosm]'); if (osm) { const id = osm.dataset.rtosm; if (!RTC.geo[id]) osm.innerHTML += ' <span class="note">· carico…</span>';
+    try { const t = RTC.geo[id] || (RTC.geo[id] = await osmTrail(id)); if (!t || t.pts.length < 2) throw 0; rtSave(t.name, t.pts, 'osm'); RT.r.osm = id; store.set('route1', RT.r); RT.day = 0; render();
+      setTimeout(() => { const c = $('#rtSum'); if (c) c.closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } catch (x) { osm.innerHTML += ' <span class="note">· non disponibile</span>'; } return; }
+  if (T.closest('[data-rtlist]')) { const el = $('#rtTrails'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (T.closest('[data-rtforget]')) { store.set('rtSearch', null); const el = $('#rtTrails'); if (el) el.innerHTML = ''; const q = $('#rtQ'); if (q) q.placeholder = '…oppure cerca sentieri vicino a un rifugio o un paese'; return; }
   if (T.closest('[data-rtclear]')) { RT.r = null; RT.wx = null; store.set('route1', null); render(); return; }
   const pc = T.closest('[data-rtpace]'); if (pc) { RT.pace = +pc.dataset.rtpace; document.querySelectorAll('[data-rtpace]').forEach(b => b.classList.toggle('on', b === pc)); fillRoute(); return; }
   const dy = T.closest('[data-rtday]'); if (dy) { RT.day = +dy.dataset.rtday; fillRoute(); return; }
