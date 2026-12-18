@@ -131,15 +131,21 @@ def pm_mean(Fs, W):
 def build(M, ref_run, tlat, tlon):
     os.makedirs(OUT, exist_ok=True); per = []
     I2.GEO_CREDIT = 'MV Deep · consenso ' + ', '.join(sorted({m['name'] for m in M})) + ' · ItaliaMeteo-ARPAE, CIMA, LaMMA (CC BY 4.0)'
+    SUM = {}
     for a, b in I2.periods(ref_run):
-        t0, t1 = ref_run + dt.timedelta(hours=a), ref_run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx, used = {}, {}
+        t0, t1 = ref_run + dt.timedelta(hours=a), ref_run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx, used = {}, {}; whole = (a, b) == (0, 72)
         for var, kind in (('pioggia', 'rain'), ('neve', 'snow')):
             Fs, W, N = [], [], []
             for m in M:
                 F = period_field(m, kind, t0, t1, tlat, tlon)
                 if F is not None: Fs.append(F); W.append(m['w']); N.append(m['name'] + ' ' + m['run'].strftime('%d/%m %HZ'))
-            if not Fs: continue
-            C = pm_mean(Fs, W); mx[var] = round(float(np.nanmax(C)), 1); used[var] = N
+            if whole and var in SUM:               # the 72 h total = sum of the day-by-day consensus (each day with all the members that cover it)
+                C = SUM[var]; N = sorted({n for x in SUM[var + '_n'] for n in x})
+            elif not Fs: continue
+            else:
+                C = pm_mean(Fs, W)
+                if not whole: SUM[var] = SUM.get(var, 0) + C; SUM.setdefault(var + '_n', []).append(N)
+            mx[var] = round(float(np.nanmax(C)), 1); used[var] = N
             ttl = f'MV Deep · {I2.VARS[var][0]} ({I2.VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
             for ar in I2.AREAS: I2.draw(tlat, tlon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl)
             if var == 'pioggia' and len(Fs) >= 2:
