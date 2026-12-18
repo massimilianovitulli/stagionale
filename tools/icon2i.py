@@ -1,0 +1,141 @@
+"""High-resolution Italy maps from ICON-2I (ItaliaMeteo-ARPAE, 2.2 km, open data on MeteoHub, CC BY 4.0):
+accumulated precipitation (mm) and fresh snow (cm) per day (UTC days, as the model output) and over the whole run (+72 h),
+for Italy and six zoomed areas, with regional borders and towns.
+Writes OUT/{var}_{area}_{period}.png and OUT/index.json; published on the branch 'icon2i'.
+Usage: python tools/icon2i.py OUTDIR [--test]"""
+import os, sys, json, time, re, datetime as dt, urllib.request
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.patheffects
+from matplotlib.colors import ListedColormap, BoundaryNorm
+OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/icon2i'; TEST = '--test' in sys.argv
+HERE = os.path.dirname(os.path.abspath(__file__))
+GEO = json.load(open(os.path.join(HERE, 'icon2i_geo.json'))); LAND = json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land10_med.json'))); COAST = json.load(open(os.path.join(HERE, 'synop_geo.json')))['it']
+BASE = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'
+UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+def log(*a): print('[icon2i]', *a, flush=True)
+AREAS = {'italia': ('Italia', (6.3, 19.0, 36.4, 47.2)), 'nordovest': ('Nord-Ovest', (6.5, 11.6, 43.7, 46.7)), 'nordest': ('Nord-Est', (10.3, 14.2, 44.0, 47.1)),
+         'centro': ('Centro', (9.6, 15.6, 41.0, 44.6)), 'sud': ('Sud', (13.4, 18.6, 37.8, 42.3)), 'sicilia': ('Sicilia', (12.2, 15.8, 36.5, 38.4)), 'sardegna': ('Sardegna', (7.9, 10.0, 38.7, 41.4))}
+P_LEV = [0.1, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 125, 150, 200, 300, 1e9]
+P_COL = ['#e6f3fc', '#c8e2f8', '#a6cdf4', '#7fb5ee', '#4e98e8', '#2b78dd', '#1557c0', '#3cbf62', '#2c9e48', '#1d7a33', '#a8d22a', '#d6e01e', '#f8e81a', '#fcc712',
+         '#fca10e', '#fb7b0c', '#f5500e', '#ee1d12', '#c9101a', '#9b0a1e', '#740a3a', '#b20fb5', '#e8e8f0', '#a6a6ae', '#5c5c66']
+S_LEV = [0.5, 1, 2, 5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 1e9]
+S_COL = ['#e3f4ff', '#bfe4fd', '#94cdf8', '#64aef0', '#3a86e0', '#2a5fc8', '#3a3fb0', '#6b37b8', '#9a33bd', '#c536b5', '#e0479a', '#f27bb3', '#fbc4dc']
+VARS = {'pioggia': ('Precipitazione cumulata', 'mm', P_LEV, P_COL), 'neve': ('Neve fresca', 'cm', S_LEV, S_COL)}
+
+def get(u, tries=4):
+    for k in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300) as r: return r.read()
+        except Exception as e:
+            if k == tries - 1: raise
+            log('riprovo', u.rsplit('/', 2)[-2], str(e)[:80]); time.sleep(10 * (k + 1))
+def fields(path, want):
+    """{step_hour: 2-D field} for the steps in want, plus lat/lon of a regular grid"""
+    import eccodes
+    out, grid = {}, None
+    with open(path, 'rb') as fh:
+        while True:
+            g = eccodes.codes_grib_new_from_file(fh)
+            if g is None: break
+            try:
+                k = lambda n: eccodes.codes_get(g, n)
+                st = k('endStep')
+                if st not in want: continue
+                if grid is None:
+                    gt = k('gridType'); ni, nj = k('Ni'), k('Nj')
+                    if gt != 'regular_ll': raise SystemExit(f'griglia {gt} non gestita')
+                    la0, la1, lo0, lo1 = k('latitudeOfFirstGridPointInDegrees'), k('latitudeOfLastGridPointInDegrees'), k('longitudeOfFirstGridPointInDegrees'), k('longitudeOfLastGridPointInDegrees')
+                    grid = (np.linspace(la0, la1, nj), np.linspace(lo0, lo1, ni), ni, nj); log('griglia', gt, ni, nj, la0, la1, lo0, lo1)
+                v = eccodes.codes_get_values(g).reshape(grid[3], grid[2]).astype(np.float32)
+                v[v > 1e19] = np.nan; out[st] = out.get(st, 0) + v
+            finally: eccodes.codes_release(g)
+    lat, lon = grid[0], grid[1]
+    if lat[0] > lat[-1]: lat = lat[::-1]; out = {s: a[::-1] for s, a in out.items()}
+    return lat, ((lon + 180) % 360) - 180, out
+
+def periods(run):
+    """UTC days covered by the run (the first can be partial) + the whole run"""
+    P, t, end = [], run, run + dt.timedelta(hours=72)
+    while t < end:
+        nxt = min(end, (t + dt.timedelta(days=1)).replace(hour=0))
+        if (nxt - t).total_seconds() >= 6 * 3600: P.append((int((t - run).total_seconds() // 3600), int((nxt - run).total_seconds() // 3600)))
+        t = nxt
+    return P + [(0, 72)]
+
+def draw(lat, lon, F, var, area, fn, title):
+    lab, (lo0, lo1, la0, la1) = AREAS[area]; name, unit, lev, col = VARS[var]
+    i0, i1 = np.searchsorted(lat, la0 - .1), np.searchsorted(lat, la1 + .1); j0, j1 = np.searchsorted(lon, lo0 - .1), np.searchsorted(lon, lo1 + .1)
+    A = F[i0:i1, j0:j1]; la, lo = lat[i0:i1], lon[j0:j1]
+    asp = 1 / np.cos(np.radians((la0 + la1) / 2)); W = 9.6; H = W * (la1 - la0) * asp / (lo1 - lo0)
+    fig = plt.figure(figsize=(W, H), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp); ax.axis('off')
+    ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dfe9f1', zorder=0))
+    for r in LAND:
+        if any(lo0 - 2 <= q[0] <= lo1 + 2 and la0 - 2 <= q[1] <= la1 + 2 for q in r[::4]): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f3ef', lw=0, zorder=0.5)
+    cm = ListedColormap(col); cm.set_under((0, 0, 0, 0)); nm = BoundaryNorm(lev, cm.N)
+    M = np.ma.masked_less(np.nan_to_num(A), lev[0])
+    ax.pcolormesh(lo, la, M, cmap=cm, norm=nm, shading='nearest', zorder=1, rasterized=True)
+    for l in COAST['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#1a1a1a', lw=1.0, zorder=3)
+    for l in COAST['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#555', lw=0.8, zorder=3)
+    for l in GEO['reg']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#2b2b2b', lw=0.55, alpha=.75, zorder=3)
+    # towns: biggest first, skipped when they would overlap an earlier label
+    big = area == 'italia'; used = []; sx = W * 100 / (lo1 - lo0); sy = H * 100 / (la1 - la0)
+    cities = sorted([c for c in GEO['cities'] if lo0 + .08 < c[2] < lo1 - .08 and la0 + .06 < c[1] < la1 - .06 and (c[4] == 1 or not big) and (not big or c[3] > 60000)], key=lambda c: -c[3])
+    for n, y, x, pop, cap in cities:
+        w, h = (len(n) * 7.2 + 10) / sx, 15 / sy; box = (x + 0.004 * (lo1 - lo0), y - h * .3, x + w, y + h * .7)
+        if any(box[0] < u[2] and box[2] > u[0] and box[1] < u[3] and box[3] > u[1] for u in used): continue
+        used.append(box); ax.plot(x, y, 's', ms=3.6, color='#111', zorder=5)
+        ax.text(box[0] + 0.004 * (lo1 - lo0), y, n, fontsize=10.5 if cap else 9.5, color='#111', va='center', ha='left', zorder=6,
+                path_effects=[matplotlib.patheffects.withStroke(linewidth=2.6, foreground='white')])
+    ax.text(lo1 - (lo1 - lo0) * .01, la0 + (la1 - la0) * .012, 'ICON-2I · ItaliaMeteo-ARPAE (CC BY 4.0)', fontsize=7.5, ha='right', va='bottom', color='#333', zorder=7,
+            bbox=dict(fc='white', ec='none', alpha=.75, pad=1.5))
+    ax.text(lo0 + (lo1 - lo0) * .01, la1 - (la1 - la0) * .01, title, fontsize=9, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=.85, pad=2))
+    fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
+    from PIL import Image
+    Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=128, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
+
+def build(lat, lon, acc, run):
+    """acc = {'pioggia': {step: accumulated mm}, 'neve': {step: accumulated cm}}"""
+    os.makedirs(OUT, exist_ok=True); per = []
+    for a, b in periods(run):
+        t0, t1 = run + dt.timedelta(hours=a), run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx = {}
+        for var in VARS:
+            if a not in acc[var] or b not in acc[var]: continue
+            F = np.maximum(acc[var][b] - acc[var][a], 0); mx[var] = round(float(np.nanmax(F)), 1)
+            ttl = f'{VARS[var][0]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · corsa {run:%d/%m %H}Z'
+            for ar in AREAS: draw(lat, lon, F, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl)
+        per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, 72)}); log('periodo', key, mx)
+    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'ICON-2I · ItaliaMeteo-ARPAE', 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()},
+               'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in VARS}}, open(os.path.join(OUT, 'index.json'), 'w'))
+
+def main():
+    import matplotlib.patheffects  # noqa: F401 (used in draw)
+    if TEST:   # synthetic: a rain band over Campania, snow on the Apennines
+        lat = np.arange(33, 49, 0.025); lon = np.arange(3, 22, 0.025); LO, LA = np.meshgrid(lon, lat)
+        run = dt.datetime(2026, 12, 18, 12); acc = {'pioggia': {}, 'neve': {}}
+        for s in range(0, 73):
+            f = min(1, s / 48)
+            acc['pioggia'][s] = (f * (120 * np.exp(-((LO - 14.6) ** 2 / .3 + (LA - 41.2) ** 2 / .15)) + 25 * np.exp(-((LO - 13.5) ** 2 / 2 + (LA - 41.8) ** 2 / .8)))).astype(np.float32)
+            acc['neve'][s] = (f * 40 * np.exp(-((LO - 13.6) ** 2 / .2 + (LA - 42.3) ** 2 / .1))).astype(np.float32)
+        build(lat, lon, acc, run); return
+    t = get(BASE).decode('utf8', 'replace'); runs = sorted(re.findall(r'href="(\d{10})/"', t))
+    old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
+    for r in reversed(runs[-3:]):
+        run = dt.datetime.strptime(r, '%Y%m%d%H')
+        if old.get('run') == run.strftime('%Y-%m-%dT%HZ'): log('già aggiornata alla corsa', r); return
+        want = sorted({x for p in periods(run) for x in p}); acc = {'pioggia': {}, 'neve': {}}
+        try:
+            for var, names in (('pioggia', ['TOT_PREC']), ('neve', ['SNOW_GSP', 'SNOW_CON'])):
+                for nm in names:
+                    d = get(f'{BASE}{r}/{nm}/').decode('utf8', 'replace'); f = re.findall(r'href="([^"]+\.grib)"', d)[0]
+                    p = f'/tmp/{nm}.grib'; open(p, 'wb').write(get(f'{BASE}{r}/{nm}/{f}')); lat, lon, F = fields(p, set(want)); os.remove(p)
+                    for s, a in F.items(): acc[var][s] = acc[var].get(s, 0) + a
+            if max(acc['pioggia']) < 72: log('corsa', r, 'non ancora completa'); continue
+            acc['pioggia'].setdefault(0, np.zeros_like(acc['pioggia'][72])); acc['neve'].setdefault(0, np.zeros_like(acc['pioggia'][72]))
+            log('corsa', r, 'passi', sorted(acc['pioggia'])); build(lat, lon, acc, run); return
+        except SystemExit as e: log(str(e)); return
+        except Exception as e: log('corsa', r, 'non leggibile:', str(e)[:150])
+    log('nessuna corsa disponibile')
+if __name__ == '__main__': main()
