@@ -1605,6 +1605,25 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
   return out;
 }
+// maxima and minima in one chart: two mean lines with their scenario spread, the normals dashed, 0 °C marked
+function tminmax(TX, TN, nX, nN, ylo, yhi) {
+  const W = 340, H = 190, l = 34, r = 6, t = 8, b = 20, n = TX.A.length, id = 'g' + (++gid), on = shown(TX);
+  const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
+  const sm = a => a.map((v, i) => { let q = 0, c = 0; for (let k = -1; k <= 1; k++) { const z = a[i + k]; if (z != null) { q += z; c++; } } return q / c; });
+  const band = (S, fillc) => { const lo = sm(S.A.map((_, i) => Math.min(...on.map(z => S[z][i])))), hi = sm(S.A.map((_, i) => Math.max(...on.map(z => S[z][i]))));
+    return `<polygon points="${hi.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).concat(lo.map((v, i) => [i, v]).reverse().map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join(' ')}" fill="${fillc}" opacity=".35"/>`; };
+  const line = (A, attr) => `<polyline fill="none" points="${A.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" ${attr}/>`;
+  const MX = mean(TX), MN = mean(TN);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><defs><clipPath id="c${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
+  ticks(n).forEach(([d, lb], k) => s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - b}" stroke="#eceff3"/><text x="${x(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
+  niceTicks(ylo, yhi).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#7fa7d9' : '#eceff3'}" stroke-width="${v === 0 ? 1.2 : .7}"/><text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#2166ac'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−')}°</text>`);
+  s += `<g clip-path="url(#c${id})">` + band(TX, '#f4a582') + band(TN, '#92c5de')
+    + line(nX, 'stroke="#b2182b" stroke-width="1" stroke-dasharray="3 3" opacity=".7"') + line(nN, 'stroke="#2166ac" stroke-width="1" stroke-dasharray="3 3" opacity=".7"')
+    + line(sm(MX), 'stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round"') + line(sm(MN), 'stroke="#2166ac" stroke-width="2.4" stroke-linejoin="round"') + '</g>';
+  s += `<text x="${x(0) + 2}" y="${y(MX[0]) - 6}" font-size="9.5" font-weight="700" fill="#c0392b">${fmt(MX[0], 0).replace('+', '')}°</text><text x="${x(0) + 2}" y="${y(MN[0]) + 13}" font-size="9.5" font-weight="700" fill="#2166ac">${fmt(MN[0], 0).replace('+', '')}°</text>`;
+  regChart(id, { mm: 1, TX, TN, MX, MN, on, W, H, l, r, t, b, n });
+  return `<div class="chart" data-cid="${id}">` + s + `</svg></div><div class="legend"><span><i style="border-color:#c0392b;border-top-style:solid;border-top-width:3px"></i>massima</span><span><i style="border-color:#2166ac;border-top-style:solid;border-top-width:3px"></i>minima</span><span><i style="border-color:#888"></i>norma</span><span><span class="sq" style="background:#f4c7b4"></span><span class="sq" style="background:#c6e0ee"></span>forbice tra gli scenari</span></div>`;
+}
 function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null, grid = false, live = false, weak = 0 }) {
   if (live) H += 18;
   const W = 340, l = 34, r = 6, t = 8, b = live ? 38 : 20, n = S.A.length;
@@ -4224,8 +4243,7 @@ async function fillPlace(el, p, full) {
   const ws = wSeason(), on = SC3.filter(z => sel[z] && av(z)), fx = o => Math.round(on.reduce((t, z) => t + ws[z] * o[z], 0) / (on.reduce((t, z) => t + ws[z], 0) || 1));
   const rg = o => `${Math.min(...on.map(z => o[z]))}–${Math.max(...on.map(z => o[z]))}`;
   let h = fam('Temperature', [
-    card('Massime previste', 'Temperatura massima in °C · tratteggio = norma', tchart({ S: TX, lim: 15, ylo: tlo, yhi: thi, eps: 0.02, fill: '#f4a582', extra: [{ S: tmaxN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
-    card('Minime previste', 'Temperatura minima in °C · tratteggio = norma', tchart({ S: TN, lim: 15, ylo: tlo, yhi: thi, eps: 0.02, fill: '#92c5de', extra: [{ S: tminN, attr: 'stroke="#666" stroke-dasharray="3 3"' }] }) + legend()),
+    card('Massime e minime previste', 'Temperatura in °C giorno per giorno · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi)),
     card('Temperatura massima', 'Scostamento dalla norma · linea grigia = range · tocca una riga', cityHist(cut(S.tmax, n2), ho)),
     card('Temperatura minima', 'Scostamento dalla norma', cityHist(cut(S.tmin, n2), ho))]);
   h += fam('Pioggia e neve', [
@@ -4419,6 +4437,12 @@ function chartTip(el, clientX) {
     const w = pPer(k); tip.innerHTML = `<b>${D.periods[k]}</b><br>${o.single ? 'valore' : 'media'} <b>${fmt(o.mean[k], o.dec)}${o.u}</b>` + (o.single ? '' : `<br>${o.on.map(z => `<span style="color:${SCOL[z]}">${z} ${fmt(o.S[z][k], o.dec)}</span>`).join(' · ')}<br><span class="note">prob. ${pctTxt(w)}</span>`);
     const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const vx = (clientX - rc.left) / rc.width * o.W, i = Math.max(0, Math.min(o.n - 1, Math.round((vx - o.l) / (o.W - o.l - o.r) * (o.n - 1))));
+  if (o.mm) { const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r); let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
+    cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - o.b); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-dasharray', '2 2');
+    let tip = el.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; el.appendChild(tip); }
+    const rg = S => { if (o.on.length < 2) return ''; const v = o.on.map(z => S[z][i]); return ` <span class="note">(scenari ${fmt(Math.min(...v), 0).replace('+', '')}…${fmt(Math.max(...v), 0).replace('+', '')}°)</span>`; };
+    tip.innerHTML = `<b>${dayLabel(i)}</b><br><span style="color:#c0392b">max <b>${fmt(o.MX[i], 1).replace('+', '')}°</b></span>${rg(o.TX)}<br><span style="color:#2166ac">min <b>${fmt(o.MN[i], 1).replace('+', '')}°</b></span>${rg(o.TN)}`;
+    const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r);
   let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
   cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - o.b); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-width', '1'); cur.setAttribute('stroke-dasharray', '2 2');
