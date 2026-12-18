@@ -3087,7 +3087,7 @@ async function fillProf(p) {
     if (sn > 0.3) w.push('<b>neve sulle strade</b>'); else if (tm <= 1 && pp > 0.2) w.push('<b>rischio ghiaccio</b>'); else if (tm <= 0) w.push('possibili brinate e ghiaccio al mattino');
     if (wx === 45 || wx === 48) w.push('<b>nebbia</b> al mattino'); if (pp >= 10) w.push('pioggia forte'); if ((d.wind_gusts_10m_max || [])[1] >= 60) w.push('raffiche forti');
     set('pend', `Domani mattina: ${w.length ? w.join(', ') : 'nessun problema previsto per strade'} · minima ${deg(tm)}`);
-    set('trek', 'Rifugi, zero termico e rischio temporali in quota per le escursioni <button class="chip" data-go="montagna">Montagna ›</button>');
+    set('trek', 'Rifugi, zero termico e rischio temporali in quota per le escursioni <button class="chip" data-go="percorso">🥾 Meteo del percorso ›</button> <button class="chip" data-go="montagna">Montagna ›</button>');
     set('sci', 'Neve e zero termico a impianti e rifugi, classifica della neve <button class="chip" data-go="montagna">Montagna ›</button> <button class="chip" data-go="sci">Classifica ›</button>'); }
   if (P.includes('alle')) try { const a = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=3&timezone=auto`).then(r => r.json());
     const NM = { alder: 'ontano', birch: 'betulla', grass: 'graminacee', mugwort: 'artemisia', olive: 'olivo', ragweed: 'ambrosia' }, out = Object.keys(NM).map(k => [NM[k], Math.max(0, ...(a.hourly[k + '_pollen'] || []).slice(0, 24).filter(v => v != null))]).filter(x => x[1] >= 1).sort((x, y) => y[1] - x[1]);
@@ -3230,8 +3230,170 @@ function snowPointer() { const cv = $('#snwCv'); if (!cv || cv.dataset.ptr) retu
   const up = e => { SNW.pts.delete(e.pointerId); if (SNW.pts.size < 2) pinch = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); snowZoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY); }, { passive: false });
   cv.addEventListener('dblclick', e => snowZoom(2, e.offsetX, e.offsetY)); }
+// ================= weather along a hiking route =================
+// route from a GPX file or from an OpenStreetMap hiking relation; walking times with the DIN 33466 rule; weather at the right height and hour
+const RT = { r: null, day: 0, start: 8, pace: 1, wx: null, wxKey: '', near: null, nearQ: null, busy: false };
+function rtLoad() { if (!RT.r) RT.r = store.get('route1', null); return RT.r; }
+function rtSave(name, pts, src) { // pts [[lat, lon, ele|null]...] → keep at most ~1500 points, rounded
+  const k = Math.max(1, Math.ceil(pts.length / 1500)), P = pts.filter((p, i) => i % k === 0 || i === pts.length - 1).map(([a, b, e]) => [+a.toFixed(5), +b.toFixed(5), e == null ? null : Math.round(e)]);
+  RT.r = { name, pts: P, src }; RT.wx = null; RT.wxKey = ''; store.set('route1', RT.r); }
+function gpxParse(txt) {
+  const doc = new DOMParser().parseFromString(txt, 'application/xml'), pts = [];
+  doc.querySelectorAll('trkpt, rtept').forEach(n => { const e = n.querySelector('ele'); pts.push([+n.getAttribute('lat'), +n.getAttribute('lon'), e ? +e.textContent : null]); });
+  if (!pts.length) doc.querySelectorAll('wpt').forEach(n => { const e = n.querySelector('ele'); pts.push([+n.getAttribute('lat'), +n.getAttribute('lon'), e ? +e.textContent : null]); });
+  const nm = (doc.querySelector('trk > name, rte > name, metadata > name') || {}).textContent; return { name: (nm || '').trim(), pts: pts.filter(p => isFinite(p[0]) && isFinite(p[1])) }; }
+async function rtFillEle(pts) { // missing heights from the Open-Meteo elevation service (90 m DEM), 100 points a call, on a thinned copy
+  if (pts.every(p => p[2] != null)) return pts;
+  const step = Math.max(1, Math.ceil(pts.length / 400)), idx = pts.map((_, i) => i).filter(i => i % step === 0 || i === pts.length - 1), out = {};
+  for (let k = 0; k < idx.length; k += 100) { const I = idx.slice(k, k + 100);
+    const j = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${I.map(i => pts[i][0].toFixed(5)).join(',')}&longitude=${I.map(i => pts[i][1].toFixed(5)).join(',')}`).then(r => r.json());
+    I.forEach((i, q) => out[i] = j.elevation[q]); }
+  let last = null; return pts.map((p, i) => { if (out[i] != null) last = out[i]; return [p[0], p[1], out[i] != null ? out[i] : (p[2] ?? last)]; }); }
+// walking time: DIN 33466 (4 km/h on the flat, 300 m/h up, 500 m/h down; the larger of horizontal and vertical time plus half the smaller)
+function rtStats(r, pace) {
+  const P = r.pts, n = P.length, cum = [0], tm = [0]; let up = 0, dn = 0, mx = -1e9, mn = 1e9, acc = [0, 0, 0];
+  const sm = P.map((p, i) => { let s = 0, c = 0; for (let k = -2; k <= 2; k++) { const q = P[i + k]; if (q && q[2] != null) { s += q[2]; c++; } } return c ? s / c : null; });
+  for (let i = 1; i < n; i++) { const d = kmTo(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]), dh = (sm[i] ?? 0) - (sm[i - 1] ?? 0); cum.push(cum[i - 1] + d);
+    if (dh > 0) up += dh; else dn -= dh; acc[0] += d; if (dh > 0) acc[1] += dh; else acc[2] -= dh;
+    const h = acc[0] / 4, v = acc[1] / 300 + acc[2] / 500, t = (Math.max(h, v) + Math.min(h, v) / 2) * pace; tm.push(t); }
+  P.forEach(p => { if (p[2] != null) { mx = Math.max(mx, p[2]); mn = Math.min(mn, p[2]); } });
+  return { cum, tm, up: Math.round(up), dn: Math.round(dn), km: cum[n - 1], hrs: tm[n - 1], max: mx, min: mn, sm }; }
+const hhmm = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; };
+const durTxt = h => { const m = Math.round(h * 60); return m < 60 ? m + ' min' : `${Math.floor(m / 60)} h ${m % 60 ? String(m % 60).padStart(2, '0') : ''}`.trim(); };
+async function rtWeather(r, S) { // 8 points along the route, one Open-Meteo call with their heights
+  const key = r.name + r.pts.length + '|' + r.pts[0].join(); if (RT.wx && RT.wxKey === key) return RT.wx;
+  const n = r.pts.length, K = Math.min(8, n), I = [...Array(K).keys()].map(k => Math.round(k / (K - 1 || 1) * (n - 1)));
+  const q = `latitude=${I.map(i => r.pts[i][0]).join(',')}&longitude=${I.map(i => r.pts[i][1]).join(',')}&elevation=${I.map(i => Math.round(S.sm[i] ?? r.pts[i][2] ?? 0)).join(',')}`;
+  const j = await fetch(`https://api.open-meteo.com/v1/forecast?${q}&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_gusts_10m,cloud_cover_low,freezing_level_height,cape,snow_depth,visibility&daily=sunrise,sunset&forecast_days=7&timezone=auto`).then(x => x.json());
+  RT.wx = { I, L: Array.isArray(j) ? j : [j] }; RT.wxKey = key; return RT.wx; }
+function rtHour(L, day, hr) { const H = L.hourly, i = day * 24 + Math.max(0, Math.min(23, Math.floor(hr))); return { i, t: H.temperature_2m[i], a: H.apparent_temperature[i], p: H.precipitation[i], pp: H.precipitation_probability[i], c: H.weather_code[i], g: H.wind_gusts_10m[i], cl: H.cloud_cover_low[i], fz: H.freezing_level_height[i], cape: H.cape[i], sd: H.snow_depth[i], vis: H.visibility[i] }; }
+function rtRisk(w, ele) { // 0 ok, 1 attention, 2 bad
+  let r = 0; const why = [];
+  if (w.c >= 95 || (w.cape >= 800 && w.pp >= 40)) { r = 2; why.push('temporali'); }
+  if (w.g >= 60) { r = 2; why.push('raffiche ' + Math.round(w.g) + ' km/h'); } else if (w.g >= 40) { r = Math.max(r, 1); why.push('vento'); }
+  if (w.p >= 1.5) { r = 2; why.push(w.t <= 0.5 ? 'neve' : 'pioggia'); } else if (w.p >= 0.3 || w.pp >= 60) { r = Math.max(r, 1); why.push(w.t <= 0.5 ? 'nevischio' : 'pioviggine'); }
+  if (w.vis != null && w.vis < 300) { r = Math.max(r, 1); why.push('nebbia'); }
+  if (w.sd >= 0.05) { r = Math.max(r, 1); why.push('neve sul sentiero'); } else if (w.fz != null && ele > w.fz + 150 && w.p >= 0.1) { r = Math.max(r, 1); why.push('ghiaccio'); }
+  if (w.a <= -12) { r = Math.max(r, 1); why.push('freddo intenso'); }
+  return { r, why }; }
+function rtPlan(r, S, wx, day, start) { // weather at each sample point at the hour the walker is there + thunderstorm hour and best start
+  const L = wx.L, samp = wx.I.map((pi, k) => { const hr = start + S.tm[pi], w = rtHour(L[k], day, hr), ele = S.sm[pi] ?? r.pts[pi][2]; return { pi, k, hr, w, ele, ...rtRisk(w, ele) }; });
+  const top = samp.reduce((a, b) => (b.ele > a.ele ? b : a), samp[0]), H = L[top.k].hourly, th = [];
+  for (let h = 6; h < 22; h++) { const i = day * 24 + h; if (H.weather_code[i] >= 95 || (H.cape[i] >= 800 && H.precipitation_probability[i] >= 40)) th.push(h); }
+  const sun = L[0].daily, ss = sun && sun.sunset[day] ? +sun.sunset[day].slice(11, 13) + +sun.sunset[day].slice(14, 16) / 60 : 17;
+  const end = start + S.hrs, worst = Math.max(...samp.map(s => s.r));
+  return { samp, th, ss, end, worst }; }
+function rtDayScore(r, S, wx, day) { const pl = rtPlan(r, S, wx, day, RT.start); let sc = 10 - pl.samp.reduce((t, s) => t + (s.r === 2 ? 2.2 : s.r ? 0.8 : 0), 0) - (pl.th.some(h => h < pl.end) ? 2 : 0) - (pl.end > pl.ss - 0.3 ? 1.5 : 0); return Math.max(0, Math.min(10, sc)); }
+function rtProfile(r, S, pl) {
+  const W = 340, H = 180, l = 34, rr = 8, t = 14, b = 24, n = r.pts.length, km = S.km || 1;
+  const lo = Math.floor((S.min - 60) / 100) * 100, hi = Math.ceil((S.max + 120) / 100) * 100, X = d => l + d / km * (W - l - rr), Y = e => t + (hi - e) / (hi - lo) * (H - t - b);
+  const step = Math.max(1, Math.floor(n / 300)), I = [...Array(n).keys()].filter(i => i % step === 0 || i === n - 1), E = i => S.sm[i] ?? r.pts[i][2] ?? lo;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let e = Math.ceil(lo / 200) * 200; e <= hi; e += (hi - lo > 1200 ? 400 : 200)) s += `<line x1="${l}" x2="${W - rr}" y1="${Y(e)}" y2="${Y(e)}" stroke="#eceff3"/><text x="${l - 4}" y="${Y(e) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${e}</text>`;
+  const kmStep = km > 20 ? 5 : km > 8 ? 2 : 1; for (let d = 0; d <= km + 1e-6; d += kmStep) s += `<text x="${X(d)}" y="${H - 8}" font-size="8.5" text-anchor="middle" fill="#677284">${d} km</text>`;
+  s += `<polygon points="${X(0)},${Y(lo)} ${I.map(i => `${X(S.cum[i]).toFixed(1)},${Y(E(i)).toFixed(1)}`).join(' ')} ${X(km)},${Y(lo)}" fill="#c9d6c2" opacity=".75"/>`;
+  // freezing level between the sample points (dashed blue): above it the ground can be frozen
+  const fz = pl.samp.filter(o => o.w.fz != null && o.w.fz < hi + 300).map(o => `${X(S.cum[o.pi]).toFixed(1)},${Y(Math.max(lo, Math.min(hi, o.w.fz))).toFixed(1)}`);
+  if (fz.length > 1) s += `<polyline points="${fz.join(' ')}" fill="none" stroke="#2f74c8" stroke-width="1.3" stroke-dasharray="4 3"/><text x="${W - rr}" y="${Y(Math.max(lo, Math.min(hi, pl.samp[pl.samp.length - 1].w.fz))) - 3}" font-size="8" text-anchor="end" fill="#2f74c8">0 °C</text>`;
+  // the route line coloured by the risk of the nearest sample point
+  const col = ['#2e9e5b', '#e0a400', '#d0472e'];
+  for (let k = 1; k < I.length; k++) { const i = I[k], j = I[k - 1], near = pl.samp.reduce((a, o) => Math.abs(S.cum[o.pi] - S.cum[i]) < Math.abs(S.cum[a.pi] - S.cum[i]) ? o : a, pl.samp[0]);
+    s += `<line x1="${X(S.cum[j]).toFixed(1)}" y1="${Y(E(j)).toFixed(1)}" x2="${X(S.cum[i]).toFixed(1)}" y2="${Y(E(i)).toFixed(1)}" stroke="${col[near.r]}" stroke-width="3.2" stroke-linecap="round"/>`; }
+  pl.samp.forEach(o => { const x = X(S.cum[o.pi]), y = Y(E(o.pi)); s += `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" stroke="#1c2430"/>`; });
+  (RT.near || []).forEach(h => s += `<text x="${X(h.d)}" y="${Y(h.e) - 6}" font-size="11" text-anchor="middle">🏠</text>`);
+  return s + '</svg>'; }
+function rtMapTiles(r) { // static OpenTopoMap view of the route
+  const P = r.pts, la = P.map(p => p[0]), lo = P.map(p => p[1]), B = [Math.min(...lo), Math.max(...lo), Math.min(...la), Math.max(...la)];
+  const tx = (lon, z) => (lon + 180) / 360 * 2 ** z, ty = (lat, z) => (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
+  return { B, tx, ty }; }
+async function rtDrawMap() {
+  const cv = $('#rtMap'), r = rtLoad(); if (!cv || !r) return; const { B, tx, ty } = rtMapTiles(r), dpr = window.devicePixelRatio || 1;
+  const cw = cv.clientWidth, ch = Math.round(cw * 0.62); cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let z = 16, ts = 256; for (; z > 5; z--) { ts = Math.min(cw * 0.86 / Math.max(1e-6, tx(B[1], z) - tx(B[0], z)), ch * 0.8 / Math.max(1e-6, ty(B[2], z) - ty(B[3], z))); if (ts >= 200) break; }   // tile size closest to 256 px that fits the whole route
+  ts = Math.min(ts, 380);
+  const cxT = (tx(B[0], z) + tx(B[1], z)) / 2, cyT = (ty(B[2], z) + ty(B[3], z)) / 2, ox = cw / 2 - cxT * ts, oy = ch / 2 - cyT * ts;
+  x.fillStyle = '#e8ecef'; x.fillRect(0, 0, cw, ch);
+  const t0x = Math.floor(-ox / ts), t1x = Math.floor((cw - ox) / ts), t0y = Math.floor(-oy / ts), t1y = Math.floor((ch - oy) / ts), jobs = [];
+  for (let a = t0x; a <= t1x; a++) for (let c = t0y; c <= t1y; c++) jobs.push(new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { x.drawImage(im, a * ts + ox, c * ts + oy, ts + 0.5, ts + 0.5); ok(); }; im.onerror = ok; im.src = `https://${'abc'[(a + c) % 3]}.tile.opentopomap.org/${z}/${a}/${c}.png`; }));
+  await Promise.all(jobs); if (!cv.isConnected) return;
+  const px = p => [tx(p[1], z) * ts + ox, ty(p[0], z) * ts + oy];
+  x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = '#fff'; x.lineWidth = 6; x.beginPath(); r.pts.forEach((p, i) => { const [a, c] = px(p); i ? x.lineTo(a, c) : x.moveTo(a, c); }); x.stroke();
+  x.strokeStyle = '#d0472e'; x.lineWidth = 3; x.stroke();
+  const dot = (p, c) => { const [a, b_] = px(p); x.fillStyle = c; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(a, b_, 6, 0, 7); x.fill(); x.stroke(); };
+  dot(r.pts[0], '#2e9e5b'); dot(r.pts[r.pts.length - 1], '#1c2430');
+  x.font = '9px system-ui'; x.fillStyle = 'rgba(255,255,255,.85)'; const at = '© OpenStreetMap · OpenTopoMap (CC-BY-SA)'; const aw = x.measureText(at).width; x.fillRect(cw - aw - 6, ch - 13, aw + 6, 13); x.fillStyle = '#333'; x.fillText(at, cw - aw - 3, ch - 3); }
+async function rtNearHuts(r, S) { const D_ = await mntData(); if (!D_) return [];
+  const out = []; (D_.rifugi || []).forEach(h => { let bd = 1e9, bi = 0; for (let i = 0; i < r.pts.length; i += 2) { const d = kmTo(h[1], h[2], r.pts[i][0], r.pts[i][1]); if (d < bd) { bd = d; bi = i; } }
+    if (bd < 0.6) out.push({ n: h[0], d: S.cum[bi], e: h[3] || (S.sm[bi] ?? 0), i: bi }); }); return out.sort((a, b) => a.d - b.d); }
+// trails from OpenStreetMap: hiking relations around a point, chained into one line
+async function osmTrails(lat, lon) { const q = `[out:json][timeout:25];relation["route"="hiking"](around:3000,${lat},${lon});out tags 40;`;
+  const j = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) }).then(x => x.json());
+  return (j.elements || []).map(e => ({ id: e.id, n: [e.tags.ref ? (e.tags.osmc_symbol || '').includes('red') || e.tags.operator === 'CAI' ? 'CAI ' + e.tags.ref : e.tags.ref : '', e.tags.name || e.tags.from && e.tags.to && `${e.tags.from} – ${e.tags.to}` || ''].filter(Boolean).join(' · ') || 'Sentiero senza nome', dif: e.tags.sac_scale || e.tags['cai_scale'] || '' })); }
+async function osmTrail(id) { const q = `[out:json][timeout:30];relation(${id});out geom;`;
+  const j = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) }).then(x => x.json());
+  const rel = (j.elements || [])[0]; if (!rel) return null;
+  const segs = rel.members.filter(m => m.type === 'way' && m.geometry && m.geometry.length > 1 && !/^(alternative|excursion|approach)$/.test(m.role || '')).map(m => m.geometry.map(g => [g.lat, g.lon]));
+  if (!segs.length) return null; const near = (a, b) => kmTo(a[0], a[1], b[0], b[1]) < 0.05;
+  let line = segs.shift().slice(); while (segs.length) { const e = line[line.length - 1], s0 = line[0]; let k = segs.findIndex(g => near(g[0], e) || near(g[g.length - 1], e));
+    if (k >= 0) { const g = segs.splice(k, 1)[0]; line = line.concat(near(g[0], e) ? g.slice(1) : g.slice().reverse().slice(1)); continue; }
+    k = segs.findIndex(g => near(g[0], s0) || near(g[g.length - 1], s0));
+    if (k >= 0) { const g = segs.splice(k, 1)[0]; line = (near(g[g.length - 1], s0) ? g.slice(0, -1) : g.slice().reverse().slice(0, -1)).concat(line); continue; }
+    let bk = 0, bd = 1e9, rev = false; segs.forEach((g, q) => { const d1 = kmTo(e[0], e[1], g[0][0], g[0][1]), d2 = kmTo(e[0], e[1], g[g.length - 1][0], g[g.length - 1][1]); if (d1 < bd) { bd = d1; bk = q; rev = false; } if (d2 < bd) { bd = d2; bk = q; rev = true; } });
+    if (bd > 1.5) break; const g = segs.splice(bk, 1)[0]; line = line.concat(rev ? g.slice().reverse() : g); }
+  return { name: rel.tags.name || (rel.tags.ref ? 'Sentiero ' + rel.tags.ref : 'Sentiero OSM'), pts: line.map(p => [p[0], p[1], null]) }; }
+function rtGpxOut(r) { return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Season Weatherz" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${(r.name || 'Percorso').replace(/[<&]/g, '')}</name><trkseg>${r.pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('')}</trkseg></trk></gpx>`; }
+function routePage() { setTimeout(fillRoute, 0); const r = rtLoad();
+  const days = [...Array(7).keys()].map(d => { const t = new Date(); t.setDate(t.getDate() + d); return [d, d === 0 ? 'Oggi' : d === 1 ? 'Domani' : t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' })]; });
+  return `<button class="chip" data-go="montagna" style="margin-bottom:10px">‹ Montagna</button>
+  <div class="card"><h2>🥾 Meteo del percorso</h2><p class="sub">Carica la traccia della tua escursione o scegli un sentiero: calcolo i tempi di marcia e il meteo che troverai lungo il cammino, alla quota giusta e all'ora in cui ci sarai.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="chip on" style="cursor:pointer">📂 Carica traccia GPX<input type="file" id="rtFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" style="display:none"></label><button class="chip" data-rtnear="1">🗺 Sentieri vicino a ${getPlace().name}</button></div>
+    <div class="search" style="margin-top:8px"><input id="rtQ" placeholder="…oppure cerca sentieri vicino a un rifugio o un paese" autocomplete="off"></div><div id="rtSug"></div><div id="rtTrails"></div>
+    <p class="note" style="margin:6px 0 0">La traccia GPX si esporta da Komoot, Wikiloc, Outdooractive, Strava o dal sito del CAI. Resta solo sul tuo telefono.</p></div>
+  ${r ? `<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">${r.name || 'Il tuo percorso'}</h2><button class="chip" data-rtclear="1">✕</button></div>
+    <div id="rtSum" class="note">Calcolo…</div>
+    <div class="mapbox" style="margin-top:8px"><canvas id="rtMap" style="display:block;width:100%"></canvas></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><span class="note">Giorno</span>${pickSel('rtday', days, RT.day)}</div>
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><label class="note">Partenza <input type="time" id="rtStart" value="${hhmm(RT.start).padStart(5, '0')}" step="900" style="font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit"></label>
+      <div class="seg">${[[1.25, 'Calmo'], [1, 'Medio'], [0.8, 'Svelto']].map(([v, n]) => `<button class="${RT.pace === v ? 'on' : ''}" data-rtpace="${v}">${n}</button>`).join('')}</div></div>
+    <div id="rtOut" style="margin-top:8px"><p class="note">Caricamento del meteo…</p></div></div>` : ''}`; }
+async function fillRoute() {
+  if (RT.nearQ) { const [a, b_, ...n] = RT.nearQ.split('|'); RT.nearQ = null; rtShowTrails(+a, +b_, n.join('|')); }
+  const r = rtLoad(), out = $('#rtOut'); if (!r || !out) return;
+  try {
+    if (r.pts.some(p => p[2] == null)) { out.innerHTML = '<p class="note">Calcolo le quote del percorso…</p>'; r.pts = await rtFillEle(r.pts); store.set('route1', r); }
+    const S = rtStats(r, RT.pace); RT.near = await rtNearHuts(r, S);
+    $('#rtSum').innerHTML = `<b>${S.km.toFixed(1).replace('.', ',')} km</b> · ↗ ${S.up} m · ↘ ${S.dn} m · quota ${Math.round(S.min)}–${Math.round(S.max)} m · tempo di marcia <b>${durTxt(S.hrs)}</b> <span class="note">(senza soste)</span>`;
+    rtDrawMap();
+    const wx = await rtWeather(r, S); if (!out.isConnected) return;
+    const scores = [...Array(7).keys()].map(d => rtDayScore(r, S, wx, d)), pl = rtPlan(r, S, wx, RT.day, RT.start);
+    const best = scores.indexOf(Math.max(...scores)), dl = d => { const t = new Date(); t.setDate(t.getDate() + d); return d === 0 ? 'oggi' : d === 1 ? 'domani' : t.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric' }); };
+    const strip = `<div class="snd">${scores.map((v, d) => { const t = new Date(); t.setDate(t.getDate() + d); return dCell(t.toISOString().slice(0, 10), '', Math.round(v) + '/10', null, scoreCol(v), d === RT.day); }).join('')}</div>`;
+    const thBefore = pl.th.filter(h => h < pl.end + 1), firstTh = thBefore.length ? thBefore[0] : null;
+    const verdict = pl.worst === 2 ? `<p class="big" style="color:#d0472e">Sconsigliato ${dl(RT.day)} con questi orari</p>` : pl.worst === 1 ? `<p class="big" style="color:#b07d00">Fattibile, con attenzione</p>` : `<p class="big" style="color:#2e9e5b">Via libera ${dl(RT.day)}</p>`;
+    const tips = [];
+    if (firstTh != null) { const latest = firstTh - 1 - S.hrs; tips.push(`⛈ Temporali in quota dalle <b>${firstTh}:00</b>: ${latest >= 5 ? `parti entro le <b>${hhmm(latest)}</b> per essere giù un'ora prima` : 'non c\'è tempo per finire prima: scegli un altro giorno o un giro più corto'}.`); }
+    else if (pl.th.length) tips.push(`⛈ Temporali possibili dalle ${pl.th[0]}:00, dopo il tuo rientro previsto.`);
+    if (pl.end > pl.ss - 0.25) tips.push(`🌇 Arrivo alle ${hhmm(pl.end)} con il tramonto alle ${hhmm(pl.ss)}: parti prima o porta la frontale.`);
+    if (best !== RT.day && scores[best] - scores[RT.day] >= 2) tips.push(`📅 Giorno migliore della settimana: <b>${dl(best)}</b> (${Math.round(scores[best])}/10).`);
+    const top = pl.samp.reduce((a, b) => (b.ele > a.ele ? b : a), pl.samp[0]);
+    tips.push(`🌡 In cima (${Math.round(top.ele)} m) verso le ${hhmm(top.hr)}: <b>${deg(top.w.t)}</b>, percepiti ${deg(top.w.a)}, raffiche ${Math.round(top.w.g)} km/h${top.w.fz != null ? ` · zero termico a ${Math.round(top.w.fz / 100) * 100} m` : ''}.`);
+    if (RT.near.length) tips.push(`🏠 Rifugi lungo il percorso: ${RT.near.map(h => `<b>${h.n}</b> (km ${h.d.toFixed(1).replace('.', ',')}, verso le ${hhmm(RT.start + S.tm[h.i])})`).join(', ')}.`);
+    const rows = pl.samp.map(o => `<tr><td>${hhmm(o.hr)}<br><span class="note">km ${S.cum[o.pi].toFixed(1).replace('.', ',')}</span></td><td>${Math.round(o.ele)} m</td><td>${wIcon(o.w.c, 22)}</td><td>${deg(o.w.t)}</td><td>${Math.round(o.w.g)}</td><td>${o.w.p >= 0.1 ? fmt(o.w.p, 1).replace('+', '') : '–'}</td><td><span class="dot" style="background:${['#2e9e5b', '#e0a400', '#d0472e'][o.r]}"></span> ${o.why.join(', ')}</td></tr>`).join('');
+    out.innerHTML = `${verdict}<p class="note" style="margin:-4px 0 6px">Partenza ${hhmm(RT.start)} · arrivo verso le <b>${hhmm(pl.end)}</b></p>
+      <div class="chart">${rtProfile(r, S, pl)}</div><div class="legend"><span><span class="dot" style="background:#2e9e5b"></span>tranquillo</span><span><span class="dot" style="background:#e0a400"></span>attenzione</span><span><span class="dot" style="background:#d0472e"></span>sconsigliato</span><span><i style="border-color:#2f74c8"></i>zero termico</span></div>
+      ${tips.map(t => `<p class="arow">${t}</p>`).join('')}
+      <h3 style="margin-top:12px">Lungo il cammino</h3><div style="overflow-x:auto"><table class="tbl" style="font-size:12.5px"><tr><th>Ora</th><th>Quota</th><th></th><th>T</th><th>Raff.</th><th>mm</th><th>Note</th></tr>${rows}</table></div>
+      <h3 style="margin-top:12px">Giorno per giorno</h3><p class="note" style="margin:0 0 4px">Voto del percorso con partenza alle ${hhmm(RT.start)}</p>${strip}
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${r.pts[0][0]},${r.pts[0][1]}">🚗 Al punto di partenza</a><button class="chip" data-rtgpx="1">⬇ Scarica GPX</button></div>
+      <p class="note" style="margin-top:6px">Per la navigazione sul sentiero apri il GPX in Komoot, OsmAnd o Wikiloc. Tempi di marcia con la regola DIN 33466 (4 km/h in piano, 300 m/h in salita, 500 m/h in discesa), senza soste. Meteo Open-Meteo alla quota di ogni punto.</p>`;
+  } catch (e) { out.innerHTML = '<p class="note">Non riesco a leggere il meteo o le quote adesso: riprova tra poco.</p>'; }
+}
+async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!el) return; el.innerHTML = `<p class="note">Cerco i sentieri vicino a ${label}…</p>`;
+  try { const T = await osmTrails(lat, lon); if (!el.isConnected) return;
+    el.innerHTML = T.length ? `<p class="note" style="margin:8px 0 4px">${T.length} sentieri entro 3 km da ${label} (OpenStreetMap):</p>` + T.slice(0, 25).map(t => `<button class="mhead" data-rtosm="${t.id}" style="width:100%;text-align:left;padding:8px 4px;border-top:1px solid var(--line)"><b>${t.n}</b>${t.dif ? ` <span class="note">· difficoltà ${t.dif.replace('_', ' ')}</span>` : ''}</button>`).join('') : `<p class="note">Nessun sentiero segnato trovato entro 3 km da ${label}.</p>`;
+  } catch (e) { el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
 function mntPage() { setTimeout(() => { fillSnow(); snowPointer(); }, 0);
-  return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>⛰ Montagna</h2><button class="chip" data-go="sci">♛ Classifica neve ›</button></div>
+  return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>⛰ Montagna</h2><span class="row" style="gap:6px"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici e rifugi d'Italia: previsione alla loro quota, neve, zero termico e tendenza delle prossime settimane</p>
     <div class="seg">${[['impianti', '🎿 Impianti'], ['rifugi', '🏠 Rifugi']].map(([k, n]) => `<button class="${MNT.tab === k ? 'on' : ''}" data-mtab="${k}">${n}</button>`).join('')}</div>
     <div class="search" style="margin-top:8px"><input id="mntQ" placeholder="Cerca per nome…" value="${MNT.q.replace(/"/g, '&quot;')}" autocomplete="off"></div>
@@ -3276,6 +3438,7 @@ async function fillMntDet(r) {
     h += `<h3 style="margin-top:10px">Prossime settimane</h3><table class="tbl mtab"><tr><th>Periodo</th><th>Neve fresca (vs media)</th><th>Quota neve</th></tr>${rows.join('')}</table>
       <p class="note">✓ neve fino alla base · ◐ solo in quota · ✗ quota neve sopra ${imp ? 'gli impianti' : 'il rifugio'}. Media pesata degli scenari.</p>`; }
   h += `<div class="row" style="gap:6px;margin-top:8px"><button class="chip" data-fav='${JSON.stringify(place).replace(/'/g, '&#39;')}'>${isFav(place) ? '★ Salvato' : '☆ Salva'}</button><button class="chip" data-openplace='${JSON.stringify(place).replace(/'/g, '&#39;')}'>Apri tutti i grafici</button></div>`;
+  h += `<p style="margin:8px 0 0"><button class="chip" data-trails="${r[1]}|${r[2]}|${String(r[0]).replace(/"/g, '')}">🥾 Sentieri qui vicino e meteo del percorso ›</button></p>`;
   el.innerHTML = h; decorate(el);
 }
 // ---------- avalanche danger (estimate) for a mountain place ----------
@@ -3945,6 +4108,7 @@ const PAGES = {
       <div class="card"><h2>Scenari</h2><p class="sub">Scegli quali scenari mostrare (anche dal pulsante Scenari in alto)</p><button class="chip" id="openScen">Apri la scelta degli scenari</button></div>`;
   },
   montagna() { return mntPage(); },
+  percorso() { return routePage(); },
   agricoltura() { return agriPage(); },
   adesso() { if (ADS.k === 'r') ADS.k = 't'; return adesso(); },
   radar() { ADS.k = 'r'; ADS.r = 'it'; return adesso(); },
@@ -4717,6 +4881,26 @@ if (matchMedia('(pointer:fine)').matches) document.addEventListener('mouseover',
 const pickSel = (attr, items, cur) => `<select class="psel" data-psel="${attr}">${items.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${String(n).replace(/<[^>]+>/g, '')}</option>`).join('')}</select>`;
 document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('select[data-psel]'); if (!s) return;
   const b = document.createElement('button'); b.style.display = 'none'; b.setAttribute('data-' + s.dataset.psel, s.value); s.parentNode.appendChild(b); b.click(); b.remove(); });
+// ---- route page events
+document.addEventListener('click', async e => { const T = e.target;
+  const near = T.closest('[data-rtnear]'); if (near) { const p = getPlace(); rtShowTrails(p.lat, p.lon, p.name); return; }
+  const pt = T.closest('[data-rtpt]'); if (pt) { const [a, b_, ...n] = pt.dataset.rtpt.split('|'); $('#rtSug').innerHTML = ''; rtShowTrails(+a, +b_, n.join('|')); return; }
+  const osm = T.closest('[data-rtosm]'); if (osm) { osm.innerHTML += ' <span class="note">· carico…</span>'; try { const t = await osmTrail(osm.dataset.rtosm); if (!t || t.pts.length < 2) throw 0; rtSave(t.name, t.pts, 'osm'); RT.day = 0; render(); scrollTo(0, 0); } catch (x) { osm.innerHTML += ' <span class="note">· non disponibile</span>'; } return; }
+  if (T.closest('[data-rtclear]')) { RT.r = null; RT.wx = null; store.set('route1', null); render(); return; }
+  const pc = T.closest('[data-rtpace]'); if (pc) { RT.pace = +pc.dataset.rtpace; document.querySelectorAll('[data-rtpace]').forEach(b => b.classList.toggle('on', b === pc)); fillRoute(); return; }
+  const dy = T.closest('[data-rtday]'); if (dy) { RT.day = +dy.dataset.rtday; fillRoute(); return; }
+  if (T.closest('[data-rtgpx]')) { const r = rtLoad(); if (!r) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rtGpxOut(r)], { type: 'application/gpx+xml' })); a.download = (r.name || 'percorso').replace(/[^\w\- àèéìòù]+/g, '').trim().replace(/\s+/g, '_') + '.gpx'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  const tr = T.closest('[data-trails]'); if (tr) { RT.nearQ = tr.dataset.trails; page = 'percorso'; history.pushState(null, '', '#percorso'); render(); scrollTo(0, 0); return; }
+});
+document.addEventListener('change', async e => { const T = e.target;
+  if (T.id === 'rtFile' && T.files && T.files[0]) { const g = gpxParse(await T.files[0].text()); if (g.pts.length < 2) { alert('Nel file non ho trovato una traccia GPX.'); return; } rtSave(g.name || T.files[0].name.replace(/\.gpx$/i, ''), g.pts, 'gpx'); RT.day = 0; render(); return; }
+  if (T.id === 'rtStart' && T.value) { const [h, m] = T.value.split(':'); RT.start = +h + +m / 60; fillRoute(); return; }
+});
+document.addEventListener('input', async e => { if (e.target.id !== 'rtQ') return; const q = e.target.value.trim().toLowerCase(), el = $('#rtSug'); if (!el) return;
+  if (q.length < 3) { el.innerHTML = ''; return; } const D_ = await mntData(); if (!D_) return;
+  const L = [...(D_.rifugi || []).map(r => ['🏠', r]), ...(D_.impianti || []).map(r => ['🎿', r])].filter(([, r]) => r[0].toLowerCase().includes(q)).slice(0, 6);
+  let towns = []; try { const C = await ensureComuni(); towns = C.filter(c => c[0].toLowerCase().startsWith(q)).slice(0, 4).map(c => ({ name: c[0], lat: c[2], lon: c[3] })); } catch (x) {}
+  el.innerHTML = L.map(([i, r]) => `<button class="chip" data-rtpt="${r[1]}|${r[2]}|${r[0].replace(/"/g, '')}" style="margin:6px 6px 0 0">${i} ${r[0]}</button>`).join('') + towns.map(t => `<button class="chip" data-rtpt="${t.lat}|${t.lon}|${String(t.name).replace(/"/g, '')}" style="margin:6px 6px 0 0">📍 ${t.name}</button>`).join(''); });
 // ---------- navigation ----------
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01'],
