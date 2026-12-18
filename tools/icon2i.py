@@ -69,6 +69,8 @@ def draw(lat, lon, F, var, area, fn, title):
     lab, (lo0, lo1, la0, la1) = AREAS[area]; name, unit, lev, col = VARS[var]
     i0, i1 = np.searchsorted(lat, la0 - .1), np.searchsorted(lat, la1 + .1); j0, j1 = np.searchsorted(lon, lo0 - .1), np.searchsorted(lon, lo1 + .1)
     A = F[i0:i1, j0:j1]; la, lo = lat[i0:i1], lon[j0:j1]
+    from scipy import ndimage   # smoother band edges: the 2.2 km cells interpolated 3x (bilinear), then the same discrete colours
+    k = 3 if area != 'italia' else 2; A = ndimage.zoom(np.nan_to_num(A), k, order=1); la = np.linspace(la[0], la[-1], A.shape[0]); lo = np.linspace(lo[0], lo[-1], A.shape[1])
     asp = 1 / np.cos(np.radians((la0 + la1) / 2)); W = 9.6; H = W * (la1 - la0) * asp / (lo1 - lo0)
     fig = plt.figure(figsize=(W, H), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp); ax.axis('off')
     ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dfe9f1', zorder=0))

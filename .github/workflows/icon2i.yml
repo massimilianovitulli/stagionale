@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy matplotlib pillow eccodes
+      - run: pip install -q numpy scipy matplotlib pillow eccodes
       - run: python -u tools/icon2i.py /tmp/icon2i
       - name: Pubblica sul ramo icon2i (solo l'ultima corsa, senza storia)
         env: { GH_TOKEN: '${{ github.token }}' }
