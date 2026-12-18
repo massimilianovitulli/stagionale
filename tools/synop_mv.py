@@ -195,7 +195,7 @@ def main():
                 M.append(dict(sys='gefs' if i % 2 else 'ens', msl=msl.astype(np.float32), t850=t8.astype(np.float32), pr=pr.astype(np.float32),
                               pt=np.where(t8 < -1, 2, 1).astype(np.int8)))
             render(M, f, cyc, frames)
-        json.dump({'frames': frames}, open(os.path.join(OUT, 'index.json'), 'w')); return
+        json.dump({'run': '2026-12-18T00Z', 'frames': frames}, open(os.path.join(OUT, 'index.json'), 'w')); return
     from ecmwf.opendata import Client
     client = None; cyc = None
     for src in ('aws', 'ecmwf', 'azure'):
