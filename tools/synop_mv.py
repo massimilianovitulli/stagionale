@@ -172,15 +172,49 @@ def consensus(M, sl, f):
 def sl_of(b):
     lo0, lo1, la0, la1 = b
     return (slice(np.searchsorted(LAT, la0), np.searchsorted(LAT, la1, 'right')), slice(np.searchsorted(LON, lo0), np.searchsorted(LON, lo1, 'right')))
+# ---- families keep their identity from one step to the next and get a name from what makes them different
+PLACES = {'eu': [('sulla Spagna', -4, 40), ('sul Portogallo', -8.5, 39.5), ('sulla Francia', 2.5, 46.5), ('sulle Isole Britanniche', -3, 54), ('sul Mare del Nord', 3, 56),
+                 ('sulla Scandinavia', 15, 63), ('sulla Germania', 10, 51), ('sulla Polonia', 19, 52), ('sulla Russia', 38, 56), ('sui Balcani', 20, 43.5), ('sulla Grecia', 22, 39),
+                 ('sulla Turchia', 33, 39), ('sul Nord Italia', 10, 45.3), ('sul Tirreno', 11.5, 40), ('sull\'Adriatico', 15, 43), ('sul Sud Italia', 15.5, 39.5), ('sul Mar Ionio', 18.5, 37.5),
+                 ('sul Nord Africa', 5, 33), ('sulle Baleari', 3, 39.5), ('sul Golfo di Biscaglia', -5, 45.5), ('sull\'Atlantico', -22, 47), ('sull\'Islanda', -19, 65), ('sul Mar Nero', 34, 43.5),
+                 ('sull\'Europa centrale', 14, 48.5), ('sul Mediterraneo orientale', 28, 34.5), ('sul Baltico', 20, 57.5), ('sulle Azzorre', -28, 38.5), ('sulla Groenlandia', -35, 68)],
+          'na': [('sull\'Alaska', -133, 60), ('sul Canada occidentale', -115, 55), ('sul Canada centrale', -97, 55), ('sul Québec', -72, 50), ('sul Labrador', -60, 54), ('sui Grandi Laghi', -84, 45),
+                 ('sul Nord-est degli USA', -74, 41.5), ('sul Sud-est degli USA', -83, 32), ('sulle Pianure centrali', -98, 39), ('sulle Montagne Rocciose', -108, 41), ('sul Nord-ovest degli USA', -120, 45.5),
+                 ('sulla California', -119.5, 36.5), ('sul Texas', -99, 31), ('sul Golfo del Messico', -90, 25.5), ('sul Messico', -102, 23), ('sul Pacifico', -130, 40), ('sull\'Atlantico occidentale', -62, 38),
+                 ('sulla Baia di Hudson', -85, 59)]}
+def fam_name(F, other, sl, dom):
+    """name of a family from the point where its pressure differs most from the other family's"""
+    la, lo = LAT[sl[0]], LON[sl[1]]; d = np.nan_to_num(F['msl'] - other['msl'])
+    from scipy import ndimage; d = ndimage.gaussian_filter(d, 3)
+    i, j = np.unravel_index(np.abs(d).argmax(), d.shape); y, x = la[i], lo[j]; v = float(np.nan_to_num(F['msl'])[i, j])
+    pl = min(PLACES[dom], key=lambda q: (q[1] - x) ** 2 * np.cos(np.radians(y)) ** 2 + (q[2] - y) ** 2)[0]
+    what = ('Anticiclone' if v >= 1020 else 'Pressione più alta') if d[i, j] > 0 else ('Depressione' if v <= 1008 else 'Pressione più bassa')
+    return f'{what} {pl}'
+TRACK = {}
+def track(dom, fams, sl):
+    """order the two families as 'a', 'b' so that each one follows the solution it was on at the previous step"""
+    T = TRACK.setdefault(dom, {'a': None, 'b': None, 'gap': 0})
+    if len(fams) < 2:
+        T['gap'] += 1
+        if T['gap'] > 4: T['a'] = T['b'] = None          # a day without a split: the next split starts afresh
+        return fams
+    T['gap'] = 0
+    if T['a'] is not None and T['b'] is not None:
+        r = lambda u, v: float(np.sqrt(np.nanmean((u - v) ** 2)))
+        keep = r(fams[0]['msl'][...], T['a']) + r(fams[1]['msl'], T['b']); swap = r(fams[1]['msl'], T['a']) + r(fams[0]['msl'], T['b'])
+        if swap < keep: fams = [fams[1], fams[0]]
+    T['a'], T['b'] = fams[0]['msl'], fams[1]['msl']
+    for k, F in enumerate(fams): F['name'] = fam_name(F, fams[1 - k], sl, dom)
+    return fams
 def render(M, f, cyc, frames):
     valid = cyc + dt.timedelta(hours=f); info = {}
     for dom, b in DOM.items():
-        sl = sl_of(b); fams, st = consensus(M, sl, f)
-        st['fam'] = [round(x['w'] * 100) for x in fams] if len(fams) > 1 else None; info[dom] = st
+        sl = sl_of(b); fams, st = consensus(M, sl, f); fams = track(dom, fams, sl)
+        st['fam'] = [[round(x['w'] * 100), x['name']] for x in fams] if len(fams) > 1 else None; info[dom] = st
         for j, F in enumerate(fams):
             D = dict(lat=LAT[sl[0]], lon=LON[sl[1]], **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
             sfx = '' if j == 0 else 'b'
-            fam = f' · famiglia {j + 1} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
+            fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
             title = f'MV · consenso GEFS + ECMWF · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
             for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), smooth=0.6 if a == 'it' else 0.8)
     info['it'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
@@ -189,7 +223,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
         LO, LA = np.meshgrid(LON, LAT); rng = np.random.default_rng(1); frames = []; cyc = dt.datetime(2026, 12, 18, 0)
-        for f in (24, 120):
+        for f in (24, 120, 126):
             M = []
             for i in range(46):
                 fam = (i % 3 == 0) and f >= 96; out_ = i >= 40
