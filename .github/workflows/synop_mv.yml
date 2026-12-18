@@ -1,7 +1,7 @@
 name: Carta sinottica MV (consenso GEFS + ECMWF ENS)
 on:
   schedule:
-    - cron: '13 9,21 * * *'    # ECMWF ENS open data of the 00/12 runs is complete about 8-9 hours later
+    - cron: '47 10,22 * * *'   # ECMWF ENS open data of the 00/12 runs: after the busy release hour the download is 5x faster
   workflow_dispatch:
     inputs:
       steps: { description: 'solo questi passi (prova), es. 6,12', required: false, default: '' }
