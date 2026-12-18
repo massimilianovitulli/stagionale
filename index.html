@@ -4976,6 +4976,8 @@ function navHtml() {
 function render() {
   gid = 0;
   if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
+  if (page === 'mappe' && render.last !== 'mappe' && !render.keepMap) { store.set('mapMode', 'sin'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z' })); }   // entering Maps: always the first box (Sinottica) and, in Trends, the first map (Pressione)
+  render.keepMap = false;
   render.last = page; chatTab();
   if (!PAGES[page]) page = 'home';
   if (page !== 'home') countUse(page === 'mappe' ? (store.get('mapMode', 'sin') === 'meteo' ? 'mappe' : store.get('mapMode')) : page);
@@ -5011,7 +5013,7 @@ document.addEventListener('click', e => {
   const rk = T.closest('[data-rk]'); if (rk && (CONT[rk.dataset.rk] || CONT[RK.st.k])) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (rk) { RK.st.k = rk.dataset.rk; store.set('risk2', RK.st); document.querySelectorAll('[data-rk]').forEach(b => b.classList.toggle('on', b === rk)); const ns = T.closest('.card').querySelectorAll('p.note'); if (ns.length > 1) ns[ns.length - 2].textContent = RISK_NOTE[RK.st.k] || CONT[RK.st.k].note; drawRisk(); return; }
   const rz = T.closest('[data-rz]'); if (rz) { const cv = $('#rkCv'), f = +rz.dataset.rz; if (!f) RK.view = { z: 1, ox: 0, oy: 0 }; else { const V = RK.view, z0 = V.z, mx = cv.clientWidth / 2, my = cv.clientHeight / 2; V.z = Math.max(1, Math.min(12, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; rkClamp(cv); } drawRisk(); return; }
-  const mk_ = T.closest('[data-mapk]'); if (mk_) { store.set('map2', Object.assign(store.get('map2', {}), { k: mk_.dataset.mapk, r: 'it' })); store.set('mapMode', 'meteo'); location.hash = 'mappe'; return; }
+  const mk_ = T.closest('[data-mapk]'); if (mk_) { store.set('map2', Object.assign(store.get('map2', {}), { k: mk_.dataset.mapk, r: 'it' })); store.set('mapMode', 'meteo'); render.keepMap = true; location.hash = 'mappe'; return; }
   const mgd = T.closest('[data-mgd]'); if (mgd) { const st = riskState(); st.d = +mgd.dataset.mgd; store.set('risk2', st); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const mt = T.closest('[data-mtab]'); if (mt) { MNT.tab = mt.dataset.mtab; MNT.open = null; MNT.n = 8; render(); return; }
   const mo = T.closest('[data-mopen]'); if (mo) { const id = decodeURIComponent(mo.dataset.mopen); MNT.open = MNT.open === id ? null : id; fillMnt(); return; }
