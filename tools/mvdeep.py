@@ -37,7 +37,7 @@ def read_acc(path):
                     else:
                         lat = eccodes.codes_get_array(g, 'latitudes').reshape(nj, ni); lon = ((eccodes.codes_get_array(g, 'longitudes').reshape(nj, ni) + 180) % 360) - 180
                     shape = (nj, ni); log('  griglia', gt, ni, nj)
-                st0 = k('startStep') if eccodes.codes_is_defined(g, 'startStep') else 0; st1 = k('endStep')
+                st0 = eccodes.codes_get(g, 'startStep', ktype=int) if eccodes.codes_is_defined(g, 'startStep') else 0; st1 = eccodes.codes_get(g, 'endStep', ktype=int)
                 v = eccodes.codes_get_values(g).reshape(shape).astype(np.float32); v[v > 1e19] = np.nan
                 msgs.append((st0, st1, v))
             finally: eccodes.codes_release(g)
