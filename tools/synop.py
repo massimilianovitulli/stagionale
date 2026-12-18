@@ -76,7 +76,7 @@ def extrema(lat, lon, msl, size):
             if edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge: res.append((kind, lon[j], lat[i], msl[i, j]))
     return res
 
-def draw(D, area, title, fn, smooth=None):
+def draw(D, area, title, fn, smooth=None, credit=None):
     A = AREAS[area]; lo0, lo1, la0, la1 = A['b']
     i0, i1 = np.searchsorted(D['lat'], la0), np.searchsorted(D['lat'], la1, 'right'); j0, j1 = np.searchsorted(D['lon'], lo0), np.searchsorted(D['lon'], lo1, 'right')
     S = {k: (v[i0:i1, j0:j1] if isinstance(v, np.ndarray) and v.ndim == 2 else v) for k, v in D.items()}; lat, lon = D['lat'][i0:i1], D['lon'][j0:j1]
@@ -104,6 +104,7 @@ def draw(D, area, title, fn, smooth=None):
         ax.text(x, y, kind, color=c, fontsize=16, fontweight='bold', ha='center', va='center', zorder=6)
         ax.text(x, y - (la1 - la0) * 0.03, f'{v:.0f}', color=c, fontsize=8, fontweight='bold', ha='center', va='top', zorder=6)
     ax.text(lo0 + (lo1 - lo0) * 0.01, la1 - (la1 - la0) * 0.01, title, fontsize=8, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
+    if credit: ax.text(lo1 - (lo1 - lo0) * 0.01, la0 + (la1 - la0) * 0.012, credit, fontsize=7.5, ha='right', va='bottom', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
     fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
     from PIL import Image
     Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')

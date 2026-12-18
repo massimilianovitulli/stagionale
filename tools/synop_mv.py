@@ -14,17 +14,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from synop import draw, AREAS, log as _log
 def log(*a): print('[mv]', *a, flush=True)
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/synopmv'; TEST = '--test' in sys.argv
-LAT = np.arange(18, 72.01, 0.5); LON = np.arange(-135, 45.01, 0.5)        # common grid (Italy is cut from Europe)
+LAT = np.arange(18, 72.001, 0.25); LON = np.arange(-135, 45.001, 0.25)    # common grid at the ECMWF resolution (Italy is cut from Europe); GEFS 0.5° is interpolated onto it
 DOM = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}
 STEPS = [int(x) for x in os.environ['MV_STEPS'].split(',')] if os.environ.get('MV_STEPS') else list(range(6, 241, 6))
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
 
 def crop(vals, la0, lo0, dla, dlo, ni, nj):
-    """nearest point of a regular global lat/lon field (any scanning, any 0..360 or -180..180 origin) on the common grid"""
+    """bilinear interpolation of a regular global lat/lon field (any scanning, 0..360 or -180..180 origin) onto the common grid"""
     A = vals.reshape(nj, ni)
-    ii = np.rint((LAT - la0) / dla).astype(int); jj = np.rint(((LON - lo0) % 360) / dlo).astype(int) % ni
-    ok = (ii >= 0) & (ii < nj)
-    out = A[np.clip(ii, 0, nj - 1)][:, jj]; out[~ok] = np.nan
+    fi = (LAT - la0) / dla; fj = ((LON - lo0) % 360) / dlo
+    i0 = np.floor(fi).astype(int); j0 = np.floor(fj).astype(int); wi = (fi - i0)[:, None]; wj = (fj - j0)[None, :]
+    ok = (i0 >= 0) & (i0 + 1 < nj); i0c = np.clip(i0, 0, nj - 2); j1 = (j0 + 1) % ni; j0 = j0 % ni
+    out = (A[i0c][:, j0] * (1 - wi) * (1 - wj) + A[i0c + 1][:, j0] * wi * (1 - wj) + A[i0c][:, j1] * (1 - wi) * wj + A[i0c + 1][:, j1] * wi * wj)
+    out[~ok] = np.nan
     return out.astype(np.float32)
 def grib_fields(path):
     import eccodes
@@ -215,8 +217,8 @@ def render(M, f, cyc, frames):
             D = dict(lat=LAT[sl[0]], lon=LON[sl[1]], **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
             sfx = '' if j == 0 else 'b'
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
-            title = f'MV · consenso GEFS + ECMWF · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), smooth=0.6 if a == 'it' else 0.8)
+            title = f'MV Standard · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS (dati aperti)')
     info['it'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
 
 def main():

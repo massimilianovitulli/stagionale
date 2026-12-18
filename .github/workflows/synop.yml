@@ -1,8 +1,6 @@
 name: Carte sinottiche GFS (isobare, tipo di precipitazione, isoterme 850 hPa)
 on:
-  schedule:
-    - cron: '23 4,10,16,22 * * *'    # each GFS run is complete about 4-5 hours after its time
-  workflow_dispatch:
+  workflow_dispatch:    # raw GFS charts no longer shown in the app (MV Standard replaces them): manual only
 permissions:
   contents: write
 concurrency: synop
