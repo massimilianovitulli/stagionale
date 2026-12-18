@@ -691,7 +691,7 @@ Object.assign(EN, {
  "Tocca e trascina i grafici": "Tap and drag the charts",
  "Trascinando il dito su un grafico leggi data e valori. Il tasto \"i\" spiega il grafico in due righe, il tasto ⤴ lo condivide come immagine.": "Drag your finger across a chart to read dates and values. The \"i\" button explains the chart in two lines, the ⤴ button shares it as an image.",
  "Trattamenti": "Spraying",
- "Tutta la stagione": "Whole season",
+ "Tutta la stagione": "Whole season", "Fino al ": "Until ",
  "Ultimi 30 giorni e previsione a 16 giorni, dal suolo (1000 hPa) a 30 km (10 hPa)": "Last 30 days and 16-day forecast, from the ground (1000 hPa) to 30 km (10 hPa)",
  "Valori in cima; raffiche in km/h · zero termico sotto la quota: neve possibile.": "Values at the top; gusts in km/h · freezing level below this elevation: snow possible.",
  "Valori in cima; raffiche in km/h.": "Values at the top; gusts in km/h.",
@@ -1308,7 +1308,7 @@ Object.assign(EN, {
 // dynamic texts (numbers, names): [regex, replacement]
 const ENW = s => EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)] ? (EN[s] || EN[s.charAt(0).toUpperCase() + s.slice(1)].toLowerCase()) : s;
 const EN_RX = [
-  [/^(\d+) segnalazioni$/, '$1 reports'], [/^ · griglia di (.+)° \(circa (\d+) km\)\.$/, ' · $1° grid (about $2 km).'], [/^⏳ dal (.+)$/, '⏳ from $1'], [/^Trattamenti a (.+)$/, 'Spraying in $1'], [/^Giorni adatti: (.+)$/, 'Suitable days: $1'], [/^Neve prevista in (\d+) città in questa fascia oraria$/, 'Snow expected in $1 towns in this time slot'], [/^tra (\d) settimane circa $/, 'in $1 weeks about '], [/^Pioggia e neve misurate dal radar · (.+?)( \(ultima immagine\))?$/, (m, a, b) => `Rain and snow measured by radar · ${a}${b ? ' (latest image)' : ''}`], [/^🌡 Acqua adesso: $/, '🌡 Water now: '], [/^ · aria (.+) °C $/, ' · air $1 °C '], [/^· bagno piacevole$/, '· pleasant for swimming'], [/^· bagno fresco$/, '· cool swim'], [/^· solo con muta corta$/, '· shorty wetsuit'], [/^· serve la muta$/, '· wetsuit needed'], [/^ nelle ultime 6 ore · più vicina: (.+?) a (.+)$/, ' in the last 6 hours · nearest: $1 in $2'], [/^ nelle ultime 6 ore · più vicina: (.+)$/, ' in the last 6 hours · nearest: $1'], [/^ nelle ultime 6 ore$/, ' in the last 6 hours'],
+  [/^Fino al (.+)$/, 'Until $1'], [/^(\d+) segnalazioni$/, '$1 reports'], [/^ · griglia di (.+)° \(circa (\d+) km\)\.$/, ' · $1° grid (about $2 km).'], [/^⏳ dal (.+)$/, '⏳ from $1'], [/^Trattamenti a (.+)$/, 'Spraying in $1'], [/^Giorni adatti: (.+)$/, 'Suitable days: $1'], [/^Neve prevista in (\d+) città in questa fascia oraria$/, 'Snow expected in $1 towns in this time slot'], [/^tra (\d) settimane circa $/, 'in $1 weeks about '], [/^Pioggia e neve misurate dal radar · (.+?)( \(ultima immagine\))?$/, (m, a, b) => `Rain and snow measured by radar · ${a}${b ? ' (latest image)' : ''}`], [/^🌡 Acqua adesso: $/, '🌡 Water now: '], [/^ · aria (.+) °C $/, ' · air $1 °C '], [/^· bagno piacevole$/, '· pleasant for swimming'], [/^· bagno fresco$/, '· cool swim'], [/^· solo con muta corta$/, '· shorty wetsuit'], [/^· serve la muta$/, '· wetsuit needed'], [/^ nelle ultime 6 ore · più vicina: (.+?) a (.+)$/, ' in the last 6 hours · nearest: $1 in $2'], [/^ nelle ultime 6 ore · più vicina: (.+)$/, ' in the last 6 hours · nearest: $1'], [/^ nelle ultime 6 ore$/, ' in the last 6 hours'],
  [/^(Gelo|Neve|Pioggia forte|Vento|Caldo|Sole|Rischi|Weekend|L'inverno|Previsione MV) a (.+)$/, (m, a, b) => ({ Gelo: 'Frost', Neve: 'Snow', 'Pioggia forte': 'Heavy rain', Vento: 'Wind', Caldo: 'Heat', Sole: 'Sun', Rischi: 'Risks', Weekend: 'Weekend', "L'inverno": 'Winter', 'Previsione MV': 'MV forecast' })[a] + ' in ' + b],
  [/^Mare a (.+)$/, 'Sea at $1'],
  [/^((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+ \w+) a (.+)$/, '$1 in $2'],
@@ -1427,6 +1427,7 @@ const RXL = L => { const W = WORDS[L]; return [
   [/(^|\s)da ([\d.,]+) m$/, '$1' + W.da + ' $2 m']]; };
 const XRX = { fr: RXL('fr'), es: RXL('es') };
 const XRX2 = (() => { const R = [
+ [/^Fino al (.+)$/, 'Jusqu’au $1', 'Hasta el $1'],
  [/^ · griglia di (.+)° \(circa (\d+) km\)\.$/, ' · grille de $1° (environ $2 km).', ' · rejilla de $1° (unos $2 km).'],
  [/^⏳ dal (.+)$/, '⏳ depuis le $1', '⏳ desde el $1'],
  [/^Trattamenti a (.+)$/, 'Traitements à $1', 'Tratamientos en $1'],
@@ -4145,7 +4146,7 @@ const PAGES = {
     const F = IFAM, cur = store.get('indFam', 'osc'), fam = F.find(f => f[0] === cur) || F[0];
     const ofFam = d => (F.find(f => f[2].some(k => d.n.startsWith(k))) || F[0])[0];
     const list = D.indices.filter(d => ofFam(d) === fam[0]), span = store.get('indSpan', 45) === 45 ? 45 : ND();
-    const sel = `<div class="card famcard"><div class="seg" style="margin-bottom:8px">${[[45, 'Prossimi 45 giorni'], [0, 'Tutta la stagione']].map(([k, n]) => `<button class="${(store.get('indSpan', 45) === 45) === (k === 45) ? 'on' : ''}" data-indspan="${k}">${n}</button>`).join('')}</div><label class="famsel"><span class="note">Famiglia di indici</span><select id="indFam">${F.map(f => `<option value="${f[0]}" ${f[0] === fam[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></label>
+    const sel = `<div class="card famcard"><div class="seg" style="margin-bottom:8px">${[[45, 'Prossimi 45 giorni'], [0, 'Fino al ' + new Date(new Date(D.d0 + 'T12:00:00').getTime() + (D.edges[D.edges.length - 1] - 1) * 864e5).toLocaleDateString(LOC, { day: 'numeric', month: 'short' })]].map(([k, n]) => `<button class="${(store.get('indSpan', 45) === 45) === (k === 45) ? 'on' : ''}" data-indspan="${k}">${n}</button>`).join('')}</div><label class="famsel"><span class="note">Famiglia di indici</span><select id="indFam">${F.map(f => `<option value="${f[0]}" ${f[0] === fam[0] ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></label>
       <p class="sub" style="margin:8px 0 0">${fam[3]}</p></div>`;
     const cards = list.map(d => { const pos = (d.today + d.lim) / (2 * d.lim) * 100;
         return `<div class="card"><h2>${d.n}${d.auto ? ' <span style="color:#2a9d8f;font-size:12px">●</span>' : ''}</h2><div class="gauge"><b style="left:${Math.max(1, Math.min(99, pos))}%"></b><span style="${pos > 50 ? `left:${Math.min(pos, 78)}%;transform:translateX(calc(-100% - 6px))` : `left:${Math.max(pos, 2)}%;transform:translateX(6px)`}">oggi ${fmt(d.today)}${d.u ? ' ' + d.u : ''}</span></div>
