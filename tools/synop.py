@@ -15,7 +15,7 @@ def land_rings(b, src):
     R = LAND[src]; R = R if isinstance(R, list) else R.get('rings', R)
     return [r for r in R if any(b[0] - 2 <= q[0] <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
-AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
+AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'med': dict(b=(-9, 37, 29.5, 47.5), w=1000, iso=4, lab='Mediterraneo'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
 DL = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}          # download boxes (Italy is cut from Europe)
 STEPS = list(range(6, 241, 6))
 def log(*a): print('[synop]', *a, flush=True)
@@ -76,7 +76,9 @@ def extrema(lat, lon, msl, size):
             if edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge: res.append((kind, lon[j], lat[i], msl[i, j]))
     return res
 
-def draw(D, area, title, fn, smooth=None, credit=None):
+T8_LEV = np.arange(-32, 33, 2)
+T8_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t850', ['#3b1f6e', '#4a3fb0', '#2f6fd8', '#55a7ee', '#9ed3f5', '#e6f3fb', '#fbf0d6', '#f9cf7c', '#f3a046', '#e2682b', '#c23224', '#8a1530', '#5b0f2a'], N=len(T8_LEV) + 1)
+def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     A = AREAS[area]; lo0, lo1, la0, la1 = A['b']
     i0, i1 = np.searchsorted(D['lat'], la0), np.searchsorted(D['lat'], la1, 'right'); j0, j1 = np.searchsorted(D['lon'], lo0), np.searchsorted(D['lon'], lo1, 'right')
     S = {k: (v[i0:i1, j0:j1] if isinstance(v, np.ndarray) and v.ndim == 2 else v) for k, v in D.items()}; lat, lon = D['lat'][i0:i1], D['lon'][j0:j1]
@@ -86,19 +88,23 @@ def draw(D, area, title, fn, smooth=None, credit=None):
     for r in land_rings(A['b'], '10' if area == 'it' else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f2ec', lw=0, zorder=1)
     if area == 'na':
         for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'na_lakes.json')))['lakes']: a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#dde8ef', lw=0, zorder=1)
-    ax.imshow(ptype_rgba(S, 10 if area == 'it' else 5), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='antialiased', aspect='auto', zorder=2); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
-    G = GEO[area]
+    sm = lambda a, s: ndimage.gaussian_filter(a, s)
+    k = smooth if smooth is not None else (1.2 if area == 'it' else 2.0)
+    if mode == 't850':     # filled 850 hPa temperature, colour every 2 °C
+        T = sm(np.nan_to_num(S['t850']), k); nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
+        ax.contourf(lon, lat, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2)
+    else: ax.imshow(ptype_rgba(S, 10 if area == 'it' else 5), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='antialiased', aspect='auto', zorder=2)
+    ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
+    G = GEO.get(area, GEO['eu'])
     for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#55606e', lw=0.6, zorder=3)
     for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
     for l in G.get('state', []): a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#a7abb2', lw=0.35, zorder=3)
-    sm = lambda a, s: ndimage.gaussian_filter(a, s)
-    k = smooth if smooth is not None else (1.2 if area == 'it' else 2.0)
     T = sm(S['t850'], k); tl = np.arange(-40, 41, 4 if area != 'it' else 2)
-    for lev, c, lw in ((tl[tl < 0], '#2f6fc4', 0.8), (tl[tl > 0], '#d0472e', 0.8)):
+    for lev, c, lw in (((tl[tl < 0], '#1d2a44', 0.5), (tl[tl > 0], '#3a1a12', 0.5)) if mode == 't850' else ((tl[tl < 0], '#2f6fc4', 0.8), (tl[tl > 0], '#d0472e', 0.8))):
         cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
     cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=1.8, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=8, inline=True)
     P = sm(S['msl'], k); pl = np.arange(940, 1061, A['iso'])
-    cs = ax.contour(lon, lat, P, levels=pl, colors='#1d232b', linewidths=0.75, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
+    cs = ax.contour(lon, lat, P, levels=pl, colors='#1d232b', linewidths=0.75 if mode != 't850' else 0.55, alpha=1 if mode != 't850' else 0.7, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
     for kind, x, y, v in extrema(lat, lon, P, 33 if area != 'it' else 21):
         c = '#c62828' if kind == 'L' else '#1f5fbf'
         ax.text(x, y, kind, color=c, fontsize=16, fontweight='bold', ha='center', va='center', zorder=6)

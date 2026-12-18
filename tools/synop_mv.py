@@ -218,8 +218,11 @@ def render(M, f, cyc, frames):
             sfx = '' if j == 0 else 'b'
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
             title = f'MV Standard · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS (dati aperti)')
-    info['it'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
+            for a in (['eu', 'it', 'med'] if dom == 'eu' else ['na']):
+                kw = dict(smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS (dati aperti)')
+                draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
+                draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
+    info['it'] = info['med'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
 
 def main():
     os.makedirs(OUT, exist_ok=True)
