@@ -1397,6 +1397,7 @@ Object.assign(EN, {"tocca un giorno": "tap a day", " · ora per ora": " · hour 
 Object.assign(EN, {"↑ Altri sentieri": "↑ Other trails", " · pronto": " · ready"});
 Object.assign(EN, {"🇮🇹 ICON-2I · 2 km": "🇮🇹 ICON-2I · 2 km", "🌧 Pioggia": "🌧 Rain", "❄ Neve fresca": "❄ Fresh snow", "Totale 72 h": "72 h total", "Nord-Ovest": "North-West", "Nord-Est": "North-East", "Centro": "Centre", "Sud": "South", "Sicilia": "Sicily", "Sardegna": "Sardinia"});
 Object.assign(EN, {"0–3 giorni · 2 km": "0–3 days · 2 km", "0–10 giorni": "0–10 days", "🎲 Probabilità": "🎲 Probability", "🗺 MV Standard": "🗺 MV Standard", "🎯 MV Deep": "🎯 MV Deep"});
+Object.assign(EN, {" · prossimi 7 giorni": " · next 7 days", "Il cursore scorre giorno per giorno: ogni mappa è la media dei 7 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "The slider moves day by day: each map is the average of the 7 days starting on that day. Tap a point to read the value · two fingers or double tap to zoom · ▶ animates the days. A = mild scenario, B = cold, Average = weighted by probability."});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -4574,7 +4575,7 @@ const MAPKX = { h: 'T a 850 hPa', k: 'T a 500 hPa', o: 'Nuvolosità', d: 'Suolo 
 const MAPKS = () => { const o = {}; Object.entries(MAPK0).forEach(([k, n]) => { o[k] = n; if (k === 'm') Object.entries(MAPKX).filter(([x]) => x !== 'd' && GM.scales[x]).forEach(([x, nx]) => o[x] = nx); });
   if (GM.scales.d) o.d = MAPKX.d; return Object.assign(o, mvReady() ? { v: '♛ MV temperatura', w: '♛ MV pioggia' } : {}); };
 const MV = { st: null, imgs: {}, field: null, view: { z: 1, ox: 0, oy: 0 }, timer: null, tip: null };
-function mapState() { const s0 = Object.assign({ k: 'z', r: 'it', p: 0, m: 'W' }, store.get('map2', {})); if (s0.k === 't' || s0.k === 'n') s0.k = 'm'; if (!MAPKS()[s0.k]) s0.k = 'z'; s0.p = Math.min(s0.p, NP() - 1); if ((s0.m === 'C' || s0.m === 'D') && !CDok()) s0.m = 'W'; return s0; }
+function mapState() { const s0 = Object.assign({ k: 'z', r: 'it', p: 0, m: 'W', dd: 0 }, store.get('map2', {})); s0.dd = Math.max(0, Math.min(s0.dd || 0, lrMax())); { const P = lrParts(s0.dd).parts; s0.p = P.reduce((a, b) => b[1] > a[1] ? b : a, P[0])[0]; } if (s0.k === 't' || s0.k === 'n') s0.k = 'm'; if (!MAPKS()[s0.k]) s0.k = 'z'; s0.p = Math.min(s0.p, NP() - 1); if ((s0.m === 'C' || s0.m === 'D') && !CDok()) s0.m = 'W'; return s0; }
 function colorOf(sc, v) { const L = sc.lev; if (v < L[0]) return sc.col[0]; for (let i = 1; i < L.length; i++) if (v < L[i]) return sc.col[i - 1]; return sc.col[sc.col.length - 1]; }
 const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 function mapWeights(st) { if (SC3.includes(st.m)) { const o = { A: 0, B: 0, C: 0, D: 0 }; o[st.m] = 1; return o; } return pPer(st.p); }
@@ -4587,12 +4588,22 @@ function valueAt(st, g, c) {
   return SC3.reduce((t, z, j) => t + w[z] * dec(st.k, g.d[c + j]), 0);
 }
 function badgeHtml(w, k) { if ('hkdo'.includes(k) && k.length === 1) return `<i style="width:100%;background:#5a6b80">${k === 'd' ? 'ECMWF SEAS5' : k === 'o' ? 'ECMWF EC46 · SEAS5' : 'Multi-modello C3S'}</i>`; if (isMVk(k)) return '<i style="width:100%;background:#b8860b">♛ MV Model</i>'; return SC3.filter(z => w[z] > 0.001).map(z => `<i style="width:${w[z] * 100}%;background:${SCOL[z]}">${w[z] >= 0.2 ? z + ' ' + Math.round(w[z] * 100) + '%' : ''}</i>`).join(''); }
+// ---- MV Long Range: a 7-day window that slides day by day; each period of the model counts for the days of the window it covers
+const LRW = 7;
+const lrT0 = () => Math.max(0, Math.floor((Date.now() - new Date(D.d0 + 'T00:00:00')) / 864e5));
+const lrMax = () => Math.max(0, D.edges[D.edges.length - 1] - LRW - lrT0());
+function lrParts(dd) { const a = lrT0() + Math.max(0, Math.min(dd, lrMax())), out = [];
+  for (let k = 0; k < NP(); k++) { const o = Math.min(a + LRW, D.edges[k + 1]) - Math.max(a, D.edges[k]); if (o > 0) out.push([k, o / LRW]); } return { a, parts: out }; }
+function lrName(dd) { const { a } = lrParts(dd), d0 = new Date(D.d0 + 'T12:00:00'), s = new Date(d0.getTime() + a * 864e5), e = new Date(d0.getTime() + (a + LRW - 1) * 864e5);
+  const f = (x, m) => x.toLocaleDateString(LOC, m ? { day: 'numeric', month: 'short' } : { day: 'numeric' }); return (s.getMonth() === e.getMonth() ? `${f(s)}–${f(e, 1)}` : `${f(s, 1)} – ${f(e, 1)}`) + (dd === 0 ? ' · prossimi 7 giorni' : ''); }
+async function lrGrids(k, r, parts) { return Promise.all(parts.map(([p]) => grid(k, r, p))); }
+function lrValue(st, G, parts, c) { let v = 0; parts.forEach(([p, w], j) => v += w * valueAt(Object.assign({}, st, { p }), G[j], c)); return v; }
 async function buildField(st) {
-  const k = st.k === 'u' ? 't' : st.k, g = await grid(k, st.r, st.p), stat = await grid('static', st.r, 'x');
+  const k = st.k === 'u' ? 't' : st.k, { parts } = lrParts(st.dd || 0), G = await lrGrids(k, st.r, parts), stat = await grid('static', st.r, 'x');
   const sc = GM.scales[st.k], b = GM.regions[st.r], cv = document.createElement('canvas'); cv.width = b.nx; cv.height = b.ny;
   const x = cv.getContext('2d'), im = x.createImageData(b.nx, b.ny), cache = {};
   for (let c = 0; c < b.nx * b.ny * 4; c += 4) {
-    const land = stat.d[c] > 127; let v = valueAt(st, g, c), a = 255;
+    const land = stat.d[c] > 127; let v = lrValue(st, G, parts, c), a = 255;
     if (sc.land && !land) a = 0; if (st.k === 's' && v < 1) a = 0;
     const h = colorOf(sc, v), rgb = cache[h] || (cache[h] = hex2rgb(h));
     im.data[c] = rgb[0]; im.data[c + 1] = rgb[1]; im.data[c + 2] = rgb[2]; im.data[c + 3] = a;
@@ -4645,12 +4656,12 @@ function preloadMap() { const st = MV.st, k = st.k === 'u' ? 't' : st.k; for (le
 async function mapTap(cv, mx, my) {
   const st = MV.st, { b, s0 } = mapGeom(cv, st.r), V = MV.view;
   const [lon, lat] = pxToLonlat(b, (mx - V.ox) / (s0 * V.z), (my - V.oy) / (s0 * V.z));
-  const k = st.k === 'u' ? 't' : st.k, g = await grid(k, st.r, st.p), stat = await grid('static', st.r, 'x'), c = cellOf(st.r, lat, lon); if (c < 0) return;
+  const k = st.k === 'u' ? 't' : st.k, { parts } = lrParts(st.dd || 0), G = await lrGrids(k, st.r, parts), stat = await grid('static', st.r, 'x'), c = cellOf(st.r, lat, lon); if (c < 0) return;
   await ensureComuni();
   const com = st.r === 'it' || regionOf(lat, lon) === 'it' ? nearestComune(lat, lon) : null;
   const place = com || { name: `${lat.toFixed(2).replace('.', ',')}°N ${lon.toFixed(2).replace('.', ',')}°E`, lat: +lat.toFixed(3), lon: +lon.toFixed(3), elev: stat.d[c + 1] * 16 };
   const u = { t: '°C', n: '°C', m: '°C', p: '%', s: ' cm', z: ' m', j: ' m/s', u: ' °C', v: '°C', w: '%', h: '°C', k: '°C', d: '%', o: ' punti %' }[st.k], d = st.k === 's' || st.k === 'p' || st.k === 'z' || st.k === 'w' ? 0 : 1;
-  const w = valueAt(st, g, c), vs = {}; SC3.forEach(z => vs[z] = valueAt(Object.assign({}, st, { m: z }), g, c));
+  const w = lrValue(st, G, parts, c), vs = {}; SC3.forEach(z => vs[z] = lrValue(Object.assign({}, st, { m: z }), G, parts, c));
   const F = v => st.k === 's' ? Math.round(v) + ' cm' : st.k === 'u' ? '±' + v.toFixed(1).replace('.', ',') + ' °C' : st.k === 'q' ? (v < 50 ? 'fino in pianura' : 'da ' + Math.round(v / 50) * 50 + ' m') :
     st.k === 'f' ? v.toFixed(1).replace('.', ',') + ' ore al giorno' : st.k === 'a' ? (v < 0.35 ? 'basso' : v < 0.6 ? 'moderato' : 'alto') + ` (${Math.round(v * 100)}%)` : fmt(v, d) + u;
   MV.tip = place;
@@ -4673,14 +4684,15 @@ function mapPage() {
       <div class="zbtn"><button data-zoom="1.6">+</button><button data-zoom="0.625">−</button><button data-zoom="0">⟲</button></div>${mshareBtn('meteo', 'top:34px')}
       <div id="mapTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="play" aria-label="Animazione">${MV.timer ? '❚❚' : '▶'}</button>
-      <div style="flex:1"><b id="perLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${Math.min(st.p, NP() - 1)}" id="perRange" aria-label="Periodo">
-      <div class="plabels">${D.periods.map((p, k) => `<span>${k % 2 === 0 || k === NP() - 1 ? p.split('–')[0] : ''}</span>`).join('')}</div></div></div>
+      <div style="flex:1"><b id="perLab">${lrName(st.dd || 0)}</b><input type="range" min="0" max="${lrMax()}" step="1" value="${Math.min(st.dd || 0, lrMax())}" id="perRange" aria-label="Giorno di partenza della settimana">
+      <div class="plabels" style="position:relative;height:14px">${[...Array(Math.floor(lrMax() / 14) + 1).keys()].map(q => { const dd = q * 14, t = new Date(new Date(D.d0 + 'T12:00:00').getTime() + (lrT0() + dd) * 864e5); return `<span style="position:absolute;left:${dd / Math.max(1, lrMax()) * 100}%;transform:translateX(${dd ? '-50%' : '0'})">${t.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span>`; }).join('')}</div></div></div>
     ${legendHtml(st.k)}
-    <p class="note">Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
+    <p class="note">Il cursore scorre giorno per giorno: ogni mappa è la media dei 7 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
 }
 function setMap(ch) { Object.assign(MV.st, ch); store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
-async function stepMap(p) {
-  setMap({ p }); const r = $('#perRange'); if (r) r.value = p; $('#perLab') && ($('#perLab').textContent = perName(p));
+async function stepMap(dd) {
+  dd = Math.max(0, Math.min(dd, lrMax())); const { parts } = lrParts(dd), p = parts.reduce((a, b) => b[1] > a[1] ? b : a, parts[0])[0];
+  setMap({ dd, p }); const r = $('#perRange'); if (r) r.value = dd; $('#perLab') && ($('#perLab').textContent = lrName(dd));
   const bd = document.querySelector('.badge'); if (bd) bd.innerHTML = badgeHtml(mapWeights(MV.st), MV.st.k);
   await drawMap(); if (MV.tip && $('#mapTip').style.display === 'block') { const cv = $('#mapCv'), { b, s0 } = mapGeom(cv, MV.st.r), [px, py] = lonlatToPx(b, MV.tip.lon, MV.tip.lat); mapTap(cv, px * s0 * MV.view.z + MV.view.ox, py * s0 * MV.view.z + MV.view.oy); }
 }
@@ -5017,7 +5029,7 @@ function navHtml() {
 function render() {
   gid = 0;
   if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
-  if (page === 'mappe' && render.last !== 'mappe' && !render.keepMap) { store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z' })); }   // entering Maps: always the first box (Sinottica) and, in Trends, the first map (Pressione)
+  if (page === 'mappe' && render.last !== 'mappe' && !render.keepMap) { store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z', dd: 0 })); }   // entering Maps: always the first box (Sinottica) and, in Trends, the first map (Pressione)
   render.keepMap = false;
   render.last = page; chatTab();
   if (!PAGES[page]) page = 'home';
@@ -5093,7 +5105,7 @@ document.addEventListener('click', e => {
   if (T.id === 'seaPlay') { if (SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; SEA.timer = setInterval(() => seaStep((SEA.st.i + 1) % SEA.d.layers[SEA.st.l].n), 900); } return; }
   if (T.closest('[data-rktipx]')) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
   if (T.id === 'rkPlay') { if (RK.timer) { clearInterval(RK.timer); RK.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; RK.timer = setInterval(() => rkStep((RK.st.p + 1) % NP()), 1300); } return; }
-  if (T.id === 'play') { if (MV.timer) { clearInterval(MV.timer); MV.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; MV.timer = setInterval(() => stepMap((MV.st.p + 1) % NP()), 1100); } return; }
+  if (T.id === 'play') { if (MV.timer) { clearInterval(MV.timer); MV.timer = null; T.textContent = '▶'; } else { T.textContent = '❚❚'; MV.timer = setInterval(() => stepMap(((MV.st.dd || 0) + 1) % (lrMax() + 1)), 450); } return; }
   if (T.closest('[data-close-tip]')) { $('#mapTip').style.display = 'none'; MV.tip = null; drawMap(); return; }
   const fv = T.closest('[data-fav]'); if (fv) { toggleFav(J(fv)); if (page === 'mappe') { fv.textContent = isFav(J(fv)) ? '★ Salvato' : '☆ Salva'; drawMap(); } else render(); return; }
   const op = T.closest('[data-openplace]'); if (op) { setPlace(J(op)); page = 'citta'; history.replaceState(null, '', '#citta'); render(); window.scrollTo(0, 0); return; }
