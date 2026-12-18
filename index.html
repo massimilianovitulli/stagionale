@@ -231,6 +231,10 @@ main.mappe .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(98p
 header .upd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header h1{min-width:0}header{transition:padding .2s}header h1 small,header .upd{transition:opacity .2s,max-height .2s;max-height:20px}
 header.compact{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}header.compact h1 small,header.compact .upd{opacity:0;max-height:0;overflow:hidden}
 .psel{width:100%;appearance:none;-webkit-appearance:none;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px;font-weight:650;color:inherit;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23889' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;margin-bottom:8px;cursor:pointer}html.dark .psel option{background:#1b2433;color:#e8edf4}
+.hhead{margin:12px 0 6px;padding-top:10px;border-top:1px solid var(--line)}.hscroll{overflow-x:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px}.hcols{display:flex}
+.hcol{flex:0 0 46px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px}.hcol>b{font-size:11px;opacity:.75}.hcol .hpr{height:32px;display:flex;align-items:flex-end}.hcol .hpr i{display:block;width:14px;border-radius:3px 3px 0 0}
+.hcol em{font-style:normal;font-size:10px;color:#2f6fc4;min-height:12px;font-weight:650}.hcol small{font-size:9px;opacity:.7;min-height:11px}.hcol .hw{font-size:10.5px;font-weight:700;text-align:center;line-height:1.1;min-height:24px}.hcol .hw small{font-weight:500;opacity:.9}
+.dcol[data-dday]:hover{background:rgba(127,140,160,.1)}
 </style>
 </head>
 <body>
@@ -1387,6 +1391,7 @@ Object.assign(EN, {"🥾 Quando andare in montagna?": "🥾 When to go to the mo
 Object.assign(EN, {"Sinottica": "Synoptic", "Tendenze": "Trends", "prossimi 10 giorni": "next 10 days", "settimane e mesi": "weeks and months", "per comune": "by town", "onde e vento": "waves and wind", "fenomeni locali": "local phenomena", "🎯 Quanto ci abbiamo preso": "🎯 How right we were", "più fredda": "colder", "norma": "normal", "più mite": "milder", "Avevamo detto ": "We said ", ", è andata ": ", it turned out ", "Temperatura massima in Italia rispetto alla media 1991–2020. ": "Maximum temperature in Italy vs the 1991–2020 average. "});
 Object.assign(EN, {"❄ Neve al suolo": "❄ Snow on the ground", "Centro Italia": "Central Italy", "Dove c'è neve oggi in montagna · analisi giornaliera a 1 km, anche sotto le nuvole": "Where there is snow in the mountains today · daily 1 km analysis, even under clouds", "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Snow map not available right now: try again later."});
 Object.assign(EN, {"🥾 Meteo del percorso": "🥾 Route weather", "📂 Carica traccia GPX": "📂 Load GPX track", "Massime e minime previste": "Forecast highs and lows", "scostamento dalla norma": "departure from normal", "Lungo il cammino": "Along the way", "Giorno per giorno": "Day by day", "Calmo": "Easy", "Svelto": "Fast", "⬇ Scarica GPX": "⬇ Download GPX", "🚗 Al punto di partenza": "🚗 To the starting point", "Fattibile, con attenzione": "Doable, with care", "tranquillo": "fine", "attenzione": "caution", "sconsigliato": "not advised", "zero termico": "freezing level"});
+Object.assign(EN, {"tocca un giorno": "tap a day", " · ora per ora": " · hour by hour", "Nessuna pioggia prevista": "No rain expected", "vento km/h:": "wind km/h:", "calmo": "calm", "Previsione oraria non disponibile al momento.": "Hourly forecast not available right now."});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -1812,15 +1817,43 @@ async function fillToday(p) {
   } catch (e) { el.innerHTML = '<p class="note" style="color:#fff">Previsione di oggi non disponibile al momento.</p>'; const b = $('#h14'); if (b) b.innerHTML = '<p class="note">Non disponibile al momento.</p>'; }
 }
 function fill14(d) {
-  const el = $('#h14'); if (!el) return;
+  const el = $('#h14'); if (!el) return; { const g = getPlace(), pk = g.lat + ',' + g.lon; if (HR.pk !== pk) { HR.pk = pk; HR.day = 0; } }
   const n = Math.min(14, d.time.length), lo = Math.min(...d.temperature_2m_min.slice(0, n)), hi = Math.max(...d.temperature_2m_max.slice(0, n)), H = 74, y = v => 4 + (hi - v) / Math.max(1, hi - lo) * (H - 8);
   const pmax = Math.max(8, ...d.precipitation_sum.slice(0, n));
   el.innerHTML = `<div class="d14">${d.time.slice(0, n).map((t, i) => { const mx = d.temperature_2m_max[i], mn = d.temperature_2m_min[i], pr = d.precipitation_sum[i] || 0, sn = d.snowfall_sum[i] || 0;
-    return `<div class="dcol${i === 0 ? ' now' : ''}"><span class="dn">${i === 0 ? 'Oggi' : dayName(t)}</span><span class="dd">${+t.slice(8)}</span>${wIcon(d.weather_code[i], 26)}
+    return `<div class="dcol${i === HR.day ? ' now' : ''}" data-dday="${i}" role="button" tabindex="0" style="cursor:pointer"><span class="dn">${i === 0 ? 'Oggi' : dayName(t)}</span><span class="dd">${+t.slice(8)}</span>${wIcon(d.weather_code[i], 26)}
       <span class="mx">${deg(mx)}</span><svg viewBox="0 0 10 ${H}" class="rng"><rect x="2.5" y="2" width="5" height="${H - 4}" rx="2.5" fill="#eef1f5"/><defs><linearGradient id="dg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tcol(mx)}"/><stop offset="1" stop-color="${tcol(mn)}"/></linearGradient></defs><rect x="2.5" y="${y(mx) - 2}" width="5" height="${Math.max(5, y(mn) - y(mx) + 4)}" rx="2.5" fill="url(#dg${i})"/></svg><span class="mn">${deg(mn)}</span>
       <span class="pr" title="${pr.toFixed(1)} mm">${pr >= 0.2 ? `<i style="height:${Math.max(3, pr / pmax * 24)}px;background:${sn > 0.2 ? '#9db7e0' : '#3b78c3'}"></i>${pr < 10 ? pr.toFixed(1).replace('.', ',') : Math.round(pr)}` : '<i style="height:0"></i>–'}</span></div>`; }).join('')}</div>
-    <p class="note" style="margin:6px 0 0">Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)</p>`;
+    <p class="note" style="margin:6px 0 0">Pioggia in mm al giorno · <b>tocca un giorno</b> per vederlo ora per ora · previsione del modello migliore disponibile (Open-Meteo)</p><div id="h14h"></div>`;
+  HR.d = d; fillHours();
 }
+// ---- one day hour by hour: icon, temperature curve, rain with probability, wind arrow coloured by strength
+const HR = { day: 0, d: null, j: null, key: '' };
+async function hourly(p) { const key = `${p.lat},${p.lon},${p.elev}`; if (HR.j && HR.key === key && Date.now() - HR.t < 36e5) return HR.j;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&hourly=temperature_2m,precipitation,precipitation_probability,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&forecast_days=14&timezone=auto`;
+  HR.j = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); HR.key = key; HR.t = Date.now(); return HR.j; }
+const hWindCol = v => v < 10 ? '#9aa5b4' : v < 20 ? '#2e9e5b' : v < 35 ? '#d9a400' : v < 50 ? '#ef7d22' : '#d0472e';
+async function fillHours() {
+  const el = $('#h14h'); if (!el || !HR.d) return; const p = getPlace(), day = HR.d.time[HR.day];
+  el.innerHTML = '<p class="note">Caricamento delle ore…</p>';
+  let j; try { j = await hourly(p); } catch (e) { el.innerHTML = '<p class="note">Previsione oraria non disponibile al momento.</p>'; return; } if (!el.isConnected) return;
+  const H = j.hourly, now = Date.now() - 36e5; let I = H.time.map((t, i) => i).filter(i => H.time[i].startsWith(day)); if (HR.day === 0) I = I.filter(i => new Date(H.time[i]).getTime() >= now);
+  if (!I.length) { el.innerHTML = ''; return; }
+  const T = I.map(i => H.temperature_2m[i]), lo = Math.min(...T), hi = Math.max(...T), cw = 46, Wd = I.length * cw, ch = 46, y = v => 8 + (hi - v) / Math.max(1, hi - lo) * (ch - 16);
+  const pmax = Math.max(2, ...I.map(i => H.precipitation[i] || 0)), wet = I.filter(i => (H.precipitation[i] || 0) >= 0.2);
+  const sumTxt = wet.length ? `${(H.snowfall[wet[0]] || 0) > 0.05 ? 'Neve' : 'Pioggia'} dalle <b>${+H.time[wet[0]].slice(11, 13)}:00</b>${wet.length > 1 ? ` alle ${+H.time[wet[wet.length - 1]].slice(11, 13) + 1}:00` : ''} · totale ${fmt(I.reduce((t, i) => t + (H.precipitation[i] || 0), 0), 1).replace('+', '')} mm` : 'Nessuna pioggia prevista';
+  const gmax = Math.max(...I.map(i => H.wind_gusts_10m[i] || 0));
+  const curve = `<svg width="${Wd}" height="${ch}" style="display:block"><polyline fill="none" stroke="#e07a3f" stroke-width="2" stroke-linejoin="round" points="${T.map((v, k) => `${k * cw + cw / 2},${y(v).toFixed(1)}`).join(' ')}"/>${T.map((v, k) => `<circle cx="${k * cw + cw / 2}" cy="${y(v).toFixed(1)}" r="2.4" fill="#e07a3f"/><text x="${k * cw + cw / 2}" y="${(y(v) - 5).toFixed(1)}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${tcol(v)}" style="paint-order:stroke;stroke:var(--card,#fff);stroke-width:3px">${Math.round(v)}°</text>`).join('')}</svg>`;
+  const cols = I.map(i => { const pr = H.precipitation[i] || 0, pp = H.precipitation_probability[i], sn = (H.snowfall[i] || 0) > 0.05, ws = H.wind_speed_10m[i] || 0, wg = H.wind_gusts_10m[i] || 0, wd = H.wind_direction_10m[i] || 0;
+    return `<div class="hcol"><b>${H.time[i].slice(11, 13)}</b>${wIcon(H.weather_code[i], 26)}
+      <span class="hpr"><i style="height:${pr >= 0.05 ? Math.max(3, pr / pmax * 30) : 0}px;background:${sn ? '#9db7e0' : pr >= 2 ? '#1f5fbf' : '#4f93e0'}"></i></span><em>${pr >= 0.1 ? fmt(pr, 1).replace('+', '') : ''}</em><small>${pp != null && pp >= 20 ? pp + '%' : ''}</small>
+      <svg width="22" height="22" viewBox="-11 -11 22 22" style="transform:rotate(${wd + 180}deg)" aria-label="vento da ${Math.round(wd)}°"><path d="M0 -9 L6 5 L0 2 L-6 5 Z" fill="${hWindCol(ws)}"/></svg><span class="hw" style="color:${hWindCol(ws)}">${Math.round(ws)}${wg >= ws * 1.6 && wg >= 30 ? `<br><small style="color:${hWindCol(wg * 0.65)}">raff. ${Math.round(wg)}</small>` : ''}</span></div>`; }).join('');
+  el.innerHTML = `<div class="hhead"><b>${HR.day === 0 ? 'Oggi' : HR.day === 1 ? 'Domani' : dayName(day, true)}</b> · ora per ora<br><span class="note">${sumTxt}${gmax >= 40 ? ` · raffiche fino a ${Math.round(gmax)} km/h` : ''}</span></div>
+    <div class="hscroll"><div style="width:${Wd}px">${curve}<div class="hcols">${cols}</div></div></div>
+    <div class="legend" style="margin-top:4px"><span>vento km/h:</span>${[['#9aa5b4', 'calmo'], ['#2e9e5b', '<20'], ['#d9a400', '20–35'], ['#ef7d22', '35–50'], ['#d0472e', '>50']].map(([c, n]) => `<span><span class="dot" style="background:${c}"></span>${n}</span>`).join('')}</div>
+    <p class="note" style="margin:2px 0 0">La freccia indica dove va il vento · numero = velocità media, sotto le raffiche quando sono forti · barre blu = pioggia in mm, con la probabilità.</p>`;
+}
+
 async function favRow() {
   const el = $('#hFavs'); if (!el) return; const F = favs().slice(0, 8); if (!F.length) { el.remove(); return; }
   el.innerHTML = `<div class="frow">${F.map((f, i) => `<button class="fcard" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}' id="fc${i}"><span class="fn">${f.name}</span><span class="note">…</span></button>`).join('')}</div>`;
@@ -4914,6 +4947,8 @@ document.addEventListener('input', async e => { if (e.target.id !== 'rtQ') retur
   const L = [...(D_.rifugi || []).map(r => ['🏠', r]), ...(D_.impianti || []).map(r => ['🎿', r])].filter(([, r]) => r[0].toLowerCase().includes(q)).slice(0, 6);
   let towns = []; try { const C = await ensureComuni(); towns = C.filter(c => c[0].toLowerCase().startsWith(q)).slice(0, 4).map(c => ({ name: c[0], lat: c[2], lon: c[3] })); } catch (x) {}
   el.innerHTML = L.map(([i, r]) => `<button class="chip" data-rtpt="${r[1]}|${r[2]}|${r[0].replace(/"/g, '')}" style="margin:6px 6px 0 0">${i} ${r[0]}</button>`).join('') + towns.map(t => `<button class="chip" data-rtpt="${t.lat}|${t.lon}|${String(t.name).replace(/"/g, '')}" style="margin:6px 6px 0 0">📍 ${t.name}</button>`).join(''); });
+document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-dday]'); if (!c) return; HR.day = +c.dataset.dday;
+  document.querySelectorAll('[data-dday]').forEach(x => x.classList.toggle('now', x === c)); fillHours(); });
 // ---------- navigation ----------
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01'],
