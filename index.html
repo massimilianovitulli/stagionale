@@ -3326,7 +3326,7 @@ async function rtNearHuts(r, S) { const D_ = await mntData(); if (!D_) return []
   const out = []; (D_.rifugi || []).forEach(h => { let bd = 1e9, bi = 0; for (let i = 0; i < r.pts.length; i += 2) { const d = kmTo(h[1], h[2], r.pts[i][0], r.pts[i][1]); if (d < bd) { bd = d; bi = i; } }
     if (bd < 0.6) out.push({ n: h[0], d: S.cum[bi], e: h[3] || (S.sm[bi] ?? 0), i: bi }); }); return out.sort((a, b) => a.d - b.d); }
 // trails from OpenStreetMap: hiking relations around a point, chained into one line
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function opQuery(q) { let err = null;
   for (const u of OVERPASS) { try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
       const t = await r.text(); if (r.ok && t.trim().startsWith('{')) return JSON.parse(t); err = new Error(r.status + ' ' + t.slice(0, 120)); } catch (e) { err = e; } }
