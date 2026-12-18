@@ -230,6 +230,7 @@ main.mappe .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(98p
 #chatTab{padding:7px 9px 7px 11px!important;transition:transform .25s,opacity .25s}#chatTab span{font-size:18px!important}#chatTab i{top:5px!important;left:6px!important;width:7px!important;height:7px!important}#chatTab.hid{transform:translateX(100%);opacity:0}
 header .upd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header h1{min-width:0}header{transition:padding .2s}header h1 small,header .upd{transition:opacity .2s,max-height .2s;max-height:20px}
 header.compact{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}header.compact h1 small,header.compact .upd{opacity:0;max-height:0;overflow:hidden}
+.psel{width:100%;appearance:none;-webkit-appearance:none;padding:11px 40px 11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:15px;font-weight:650;color:inherit;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23889' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;margin-bottom:8px;cursor:pointer}html.dark .psel option{background:#1b2433;color:#e8edf4}
 </style>
 </head>
 <body>
@@ -1384,6 +1385,7 @@ Object.assign(EN, {"Neve da effetto lago (Grandi Laghi)": "Lake-effect snow (Gre
 Object.assign(EN, {"Acqua alta a Venezia": "Venice high water", "In arrivo: stau alpino.": "Coming soon: Alpine stau.", "Marea a Venezia: livello misurato a Punta della Salute nelle ultime 24 ore e massimi e minimi previsti dal Centro Previsioni e Segnalazioni Maree del Comune di Venezia (dati aperti), in cm sullo zero di Punta Salute. Sopra 80 cm l'acqua comincia a entrare in Piazza San Marco; da 110 cm l'alta marea è molto sostenuta e di norma si alza il MOSE; da 140 cm è eccezionale.": "Venice tide: level measured at Punta della Salute in the last 24 hours and the high and low tides forecast by the City of Venice Tide Forecast Centre (open data), in cm above the Punta Salute datum. Above 80 cm water starts to enter St Mark's Square; from 110 cm the high tide is very high and the MOSE barriers are normally raised; from 140 cm it is exceptional.", "Previsione della marea non disponibile in questo momento.": "Tide forecast not available right now.", "Marea eccezionale prevista": "Exceptional tide expected", "Alta marea molto sostenuta prevista": "Very high tide expected", "Alta marea sostenuta: acqua in Piazza San Marco": "High tide: water in St Mark's Square", "Nessuna acqua alta prevista": "No high water expected", "massimo": "peak", "Adesso a Punta della Salute:": "Now at Punta della Salute:", "· previsione emessa": "· forecast issued", "acqua in Piazza San Marco": "water in St Mark's Square", "molto sostenuta · MOSE": "very high · MOSE", "eccezionale": "exceptional", "misurata (ultime 24 ore)": "measured (last 24 hours)", "prevista (massimi e minimi del Centro Maree)": "forecast (Tide Centre highs and lows)"});
 Object.assign(EN, {"🥾 Quando andare in montagna?": "🥾 When to go to the mountains?", "🌡 Che temperature ci saranno?": "🌡 What temperatures are coming?", "Quando andare in montagna?": "When to go to the mountains?", "Che temperature ci saranno?": "What temperatures are coming?", "Rifugi e zero termico ›": "Huts and freezing level ›", "Massima e, sotto, minima giorno per giorno.": "Maximum and, below, minimum day by day.", "Massima e, sotto, minima o pioggia del giorno.": "Maximum and, below, minimum or rain of the day.", "Nessuna pioggia importante nei prossimi 7 giorni.": "No significant rain in the next 7 days.", "➡ Temperature stabili nei prossimi giorni.": "➡ Steady temperatures in the coming days.", "Voto per un'escursione: pioggia, temporali, raffiche e nuvole. Sotto, lo zero termico a mezzogiorno: sopra quella quota si trova gelo e, con precipitazioni, neve.": "Score for a hike: rain, thunderstorms, gusts and clouds. Below, the freezing level at noon: above that height expect frost and, with precipitation, snow."});
 Object.assign(EN, {"Sinottica": "Synoptic", "Tendenze": "Trends", "prossimi 10 giorni": "next 10 days", "settimane e mesi": "weeks and months", "per comune": "by town", "onde e vento": "waves and wind", "fenomeni locali": "local phenomena", "🎯 Quanto ci abbiamo preso": "🎯 How right we were", "più fredda": "colder", "norma": "normal", "più mite": "milder", "Avevamo detto ": "We said ", ", è andata ": ", it turned out ", "Temperatura massima in Italia rispetto alla media 1991–2020. ": "Maximum temperature in Italy vs the 1991–2020 average. "});
+Object.assign(EN, {"❄ Neve al suolo": "❄ Snow on the ground", "Centro Italia": "Central Italy", "Dove c'è neve oggi in montagna · analisi giornaliera a 1 km, anche sotto le nuvole": "Where there is snow in the mountains today · daily 1 km analysis, even under clouds", "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Snow map not available right now: try again later."});
 // ---- end EN extension ----
 const WORDS = { fr: { Gelo: 'Gel', Neve: 'Neige', 'Pioggia forte': 'Pluie forte', Vento: 'Vent', Caldo: 'Chaleur', Sole: 'Soleil', Rischi: 'Risques', Weekend: 'Week-end', "L'inverno": "L'hiver", 'Previsione MV': 'Prévision MV', a: 'à', oggi: "aujourd'hui", domani: 'demain', basso: 'faible', moderato: 'modéré', elevato: 'élevé', alto: 'très élevé', high: 'max.', low: 'min.', notti: 'nuits de gel', altri: 'Afficher plus', segn: 'signalements', segnIt: 'signalements en Italie', neve3: 'cm de neige fraîche en 3 jours', mare: 'Mer calme', per: 'pour', da: 'de', settimane: 'semaines', inverno: 'Hiver', ontano: 'aulne', betulla: 'bouleau', graminacee: 'graminées', artemisia: 'armoise', olivo: 'olivier', ambrosia: 'ambroisie' },
   es: { Gelo: 'Helada', Neve: 'Nieve', 'Pioggia forte': 'Lluvia fuerte', Vento: 'Viento', Caldo: 'Calor', Sole: 'Sol', Rischi: 'Riesgos', Weekend: 'Fin de semana', "L'inverno": 'El invierno', 'Previsione MV': 'Previsión MV', a: 'en', oggi: 'hoy', domani: 'mañana', basso: 'bajo', moderato: 'moderado', elevato: 'elevado', alto: 'muy alto', high: 'máx.', low: 'mín.', notti: 'noches de helada', altri: 'Mostrar más', segn: 'avisos', segnIt: 'avisos en Italia', neve3: 'cm de nieve nueva en 3 días', mare: 'Mar en calma', per: 'para', da: 'desde', settimane: 'semanas', inverno: 'Invierno', ontano: 'aliso', betulla: 'abedul', graminacee: 'gramíneas', artemisia: 'artemisa', olivo: 'olivo', ambrosia: 'ambrosía' } };
@@ -2097,7 +2099,7 @@ async function drawRisk() {
 function riskPage() {
   const st = RK.st = riskState();
   return back() + `<div class="card"><h2>Rischi per comune</h2><p class="sub">Livello di rischio previsto in ogni comune · media pesata degli scenari</p>
-    <div class="chips">${RISKS.map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${n}</button>`).join('')}${Object.entries(CONT).map(([k, c]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-rk="${k}">${c.n}</button>`).join('')}<button class="chip ${st.k === 'mareg' ? 'on' : ''}" data-rk="mareg">🌊 Mareggiate</button></div>
+    ${pickSel('rk', RISKS.concat(Object.entries(CONT).map(([k, c]) => [k, c.n]), [['mareg', '🌊 Mareggiate']]), st.k)}
     <div class="mapbox"><canvas id="rkCv" style="display:block;width:100%;touch-action:none"></canvas><div class="zbtn"><button data-rz="1.7">+</button><button data-rz="0.6">−</button><button data-rz="0">⟲</button></div>${mshareBtn('rischi')}<div id="rkTip" class="maptip"></div></div>
     ${st.k === 'mareg' ? `<div class="seg" style="margin-top:10px">${['Oggi', 'Domani', 'Dopodomani', 'Peggiore dei 3 giorni'].map((n, i) => `<button class="${(st.d ?? 3) === i ? 'on' : ''}" data-mgd="${i}">${n}</button>`).join('')}</div>` : `<div class="row" style="margin-top:10px;gap:10px"><button class="play" id="rkPlay" aria-label="Animazione">${RK.timer ? '❚❚' : '▶'}</button>
       <div style="flex:1"><b id="rkLab">${perName(st.p)}</b><input type="range" min="0" max="${NP() - 1}" step="1" value="${st.p}" id="rkRange" aria-label="Periodo">
@@ -2448,7 +2450,7 @@ function premPage() {
   const SEC = premSec(st), inSec = SEC[2].filter(k => PMAPS[k]);
   if (inSec.length && !inSec.includes(st.m)) { st.m = inSec[0]; st.i = 0; st.ex = false; }
   const chips = `<div class="chips" style="margin-bottom:6px">${PSEC.map(([k, n]) => `<button class="chip ${k === SEC[0] ? 'on' : ''}" data-psec="${k}">${n}</button>`).join('')}</div>`
-    + (inSec.length ? `<div class="chips">${inSec.map(k => `<button class="chip ${k === st.m ? 'on' : ''}" data-pm="${k}">${PMAPS[k][0]}</button>`).join('')}</div>` : '')
+    + (inSec.length ? pickSel('pm', inSec.map(k => [k, PMAPS[k][0]]), st.m) : '')
     + `<p class="note" style="margin:6px 0 0">${SEC[3]}</p>`;
   if (!inSec.length) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}</div>`;
   const CS = premCases(st.m), exb = CS.length ? `<div class="seg" style="margin-top:8px">${[[false, 'Prossime 72 ore'], [true, 'Esempio reale']].map(([v, n]) => `<button class="${v === !!st.ex ? 'on' : ''}" data-pmex="${v ? 1 : 0}">${n}</button>`).join('')}</div>${st.ex && CS.length > 1 ? `<select id="pmCase" style="margin-top:8px;width:100%">${CS.map(c => `<option value="${c.id}" ${c.id === (src && src.ex && src.ex.id) ? 'selected' : ''}>${c.label || new Date(c.start + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</option>`).join('')}</select>` : ''}` : '';
@@ -3187,31 +3189,57 @@ async function mntFc(lat, lon, elev) { // forecast at a given height: daily weat
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&elevation=${elev}&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,wind_gusts_10m_max&hourly=freezing_level_height,snow_depth&timezone=auto&forecast_days=10`;
   const d = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); store.set(key, { t: Date.now(), d }); return d;
 }
-const SNW = { z: 'alpi', d: 1, ph: false };
+// ---- snow on the ground: NOAA IMS daily analysis (1 km, no holes under clouds), with zoom and pan
+const SNW = { z: 'alpi', v: null, ims: null, meta: null, drag: null, pts: new Map() };
+const SNZ = { alpi: [6.0, 14.2, 43.6, 47.4], centro: [10.4, 16.2, 40.7, 44.5], it: null };
+const SNBOX = [6.0, 19.0, 36.0, 47.5];
+async function snowIms() { if (SNW.ims !== null) return SNW.ims;
+  try { SNW.meta = await fetch(LIVE_URL + 'snow_ims.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+    SNW.ims = SNW.meta ? await new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(false); i.src = LIVE_URL + 'snow_ims.png?d=' + SNW.meta.date; }) : false; } catch (e) { SNW.ims = false; }
+  return SNW.ims; }
 async function fillSnow() {
   const cv = $('#snwCv'); if (!cv) return; const b = GM.regions.it, [base, lines] = await mapImgs('it');
-  const Z = SNW.z === 'alpi' ? [6.0, 14.2, 43.6, 47.4] : [b.lon0, b.lon0 + b.nx * b.dlon, b.lat0 - b.ny * b.dlat, b.lat0];
-  const [x0, y0] = lonlatToPx(b, Z[0], Z[3]), [x1, y1] = lonlatToPx(b, Z[1], Z[2]), cw = cv.clientWidth, ch = cw * (y1 - y0) / (x1 - x0), dpr = window.devicePixelRatio || 1;
-  cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(base, x0, y0, x1 - x0, y1 - y0, 0, 0, cw, ch);
-  const day = new Date(Date.now() - SNW.d * 864e5).toISOString().slice(0, 10), W = Math.min(1024, Math.round(cw * dpr)), H = Math.round(W * ch / cw);
-  const url = L => `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=${L}&STYLES=&CRS=EPSG:4326&BBOX=${Z[2]},${Z[0]},${Z[3]},${Z[1]}&WIDTH=${W}&HEIGHT=${H}&FORMAT=image/png&TRANSPARENT=true&TIME=${day}`;
-  const img = u => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
-  const note = $('#snwNote'); note.textContent = 'Caricamento…';
-  const [ph, sn] = await Promise.all([SNW.ph ? img(url('MODIS_Terra_CorrectedReflectance_TrueColor')) : null, SNW.ph ? null : img(url('MODIS_Terra_NDSI_Snow_Cover')).then(i => i || img(url('MODIS_Terra_Snow_Cover')))]); if (!cv.isConnected) return;
-  if (ph) x.drawImage(ph, 0, 0, cw, ch); if (sn) { x.globalAlpha = 0.9; x.drawImage(sn, 0, 0, cw, ch); x.globalAlpha = 1; }
+  const Zf = SNZ[SNW.z] || [b.lon0, b.lon0 + b.nx * b.dlon, b.lat0 - b.ny * b.dlat, b.lat0];
+  if (!SNW.v || SNW.v.zone !== SNW.z) SNW.v = { zone: SNW.z, z: 1, cx: (Zf[0] + Zf[1]) / 2, cy: (Zf[2] + Zf[3]) / 2 };
+  const V = SNW.v, hw = (Zf[1] - Zf[0]) / 2 / V.z, hh = (Zf[3] - Zf[2]) / 2 / V.z, Z = [V.cx - hw, V.cx + hw, V.cy - hh, V.cy + hh];
+  const [x0, y0] = lonlatToPx(b, Z[0], Z[3]), [x1, y1] = lonlatToPx(b, Z[1], Z[2]), [fx0, fy0] = lonlatToPx(b, Zf[0], Zf[3]), [fx1, fy1] = lonlatToPx(b, Zf[1], Zf[2]);
+  const cw = cv.clientWidth, ch = cw * (fy1 - fy0) / (fx1 - fx0), dpr = window.devicePixelRatio || 1;
+  cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.imageSmoothingEnabled = true; x.drawImage(base, x0, y0, x1 - x0, y1 - y0, 0, 0, cw, ch);
+  const im = await snowIms(); if (!cv.isConnected) return;
+  if (im) { const sx = (Z[0] - SNBOX[0]) / (SNBOX[1] - SNBOX[0]) * im.width, sy = (SNBOX[3] - Z[3]) / (SNBOX[3] - SNBOX[2]) * im.height,
+      sw = (Z[1] - Z[0]) / (SNBOX[1] - SNBOX[0]) * im.width, sh = (Z[3] - Z[2]) / (SNBOX[3] - SNBOX[2]) * im.height;
+    x.imageSmoothingEnabled = V.z < 2.5; x.drawImage(im, sx, sy, sw, sh, 0, 0, cw, ch); x.imageSmoothingEnabled = true; }
   x.drawImage(lines, x0, y0, x1 - x0, y1 - y0, 0, 0, cw, ch);
-  note.innerHTML = (ph || sn) ? `${SNW.ph ? 'Foto a colori reali' : 'Copertura nevosa (indice NDSI: più è chiaro, più la neve è continua)'} del ${new Date(day + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}, satellite Terra intorno alle 11. Sotto le nuvole il satellite non vede la neve: se una zona sembra vuota, guarda la "foto" o prova un altro giorno. Fonte: NASA GIBS / MODIS.` : 'Immagine del satellite non disponibile al momento.';
+  const note = $('#snwNote'); if (note) note.innerHTML = im ? `Neve al suolo del <b>${new Date(SNW.meta.date + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long' })}</b> (bianco, bordo azzurro) · analisi giornaliera NOAA IMS a 1 km, che unisce satelliti, radar e stazioni: vede la neve anche sotto le nuvole. Due dita, rotellina o + e − per ingrandire, trascina per spostarti.`
+    : 'Mappa della neve non disponibile in questo momento: riprova più tardi.';
 }
-function mntPage() { setTimeout(fillSnow, 0);
+function snowZoom(f, px, py) { const cv = $('#snwCv'), V = SNW.v; if (!cv || !V) return; const Zf = SNZ[SNW.z] || (b => [b.lon0, b.lon0 + b.nx * b.dlon, b.lat0 - b.ny * b.dlat, b.lat0])(GM.regions.it);
+  const nz = Math.max(1, Math.min(8, V.z * f)), W = (Zf[1] - Zf[0]), H = (Zf[3] - Zf[2]);
+  if (px != null) { const fx = px / cv.clientWidth - 0.5, fy = py / cv.clientHeight - 0.5; V.cx += fx * W * (1 / V.z - 1 / nz); V.cy -= fy * H * (1 / V.z - 1 / nz); }
+  V.z = nz; snowClamp(Zf); fillSnow(); }
+function snowClamp(Zf) { const V = SNW.v, hw = (Zf[1] - Zf[0]) / 2 / V.z, hh = (Zf[3] - Zf[2]) / 2 / V.z;
+  V.cx = Math.max(Zf[0] + hw, Math.min(Zf[1] - hw, V.cx)); V.cy = Math.max(Zf[2] + hh, Math.min(Zf[3] - hh, V.cy)); }
+function snowPointer() { const cv = $('#snwCv'); if (!cv || cv.dataset.ptr) return; cv.dataset.ptr = 1; cv.style.touchAction = 'none';
+  const Zf = () => SNZ[SNW.z] || (b => [b.lon0, b.lon0 + b.nx * b.dlon, b.lat0 - b.ny * b.dlat, b.lat0])(GM.regions.it);
+  let pinch = null, raf = 0; const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; fillSnow(); }); };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); SNW.pts.set(e.pointerId, [e.offsetX, e.offsetY]); if (SNW.pts.size === 2) { const [a, c] = [...SNW.pts.values()]; pinch = { d: Math.hypot(a[0] - c[0], a[1] - c[1]), z: SNW.v.z }; } });
+  cv.addEventListener('pointermove', e => { if (!SNW.pts.has(e.pointerId)) return; const p0 = SNW.pts.get(e.pointerId); SNW.pts.set(e.pointerId, [e.offsetX, e.offsetY]); const V = SNW.v, Z = Zf();
+    if (SNW.pts.size === 2 && pinch) { const [a, c] = [...SNW.pts.values()]; V.z = Math.max(1, Math.min(8, pinch.z * Math.hypot(a[0] - c[0], a[1] - c[1]) / pinch.d)); snowClamp(Z); redraw(); return; }
+    V.cx -= (e.offsetX - p0[0]) / cv.clientWidth * (Z[1] - Z[0]) / V.z; V.cy += (e.offsetY - p0[1]) / cv.clientHeight * (Z[3] - Z[2]) / V.z; snowClamp(Z); redraw(); });
+  const up = e => { SNW.pts.delete(e.pointerId); if (SNW.pts.size < 2) pinch = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); snowZoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY); }, { passive: false });
+  cv.addEventListener('dblclick', e => snowZoom(2, e.offsetX, e.offsetY)); }
+function mntPage() { setTimeout(() => { fillSnow(); snowPointer(); }, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>⛰ Montagna</h2><button class="chip" data-go="sci">♛ Classifica neve ›</button></div>
     <p class="sub">Impianti sciistici e rifugi d'Italia: previsione alla loro quota, neve, zero termico e tendenza delle prossime settimane</p>
     <div class="seg">${[['impianti', '🎿 Impianti'], ['rifugi', '🏠 Rifugi']].map(([k, n]) => `<button class="${MNT.tab === k ? 'on' : ''}" data-mtab="${k}">${n}</button>`).join('')}</div>
     <div class="search" style="margin-top:8px"><input id="mntQ" placeholder="Cerca per nome…" value="${MNT.q.replace(/"/g, '&quot;')}" autocomplete="off"></div>
     <div id="mntList" style="margin-top:6px"><p class="note">Caricamento…</p></div>
     <p class="note" style="font-size:10.5px" id="mntSrc">Previsioni Open-Meteo alla quota del luogo.</p></div>
-    <div class="card"><h2>❄ Neve al suolo da satellite</h2><p class="sub">Copertura nevosa vista dal satellite MODIS della NASA · dove c'erano nuvole il suolo non si vede</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">${[['alpi', 'Alpi'], ['it', 'Italia']].map(([k, n]) => `<button class="chip ${SNW.z === k ? 'on' : ''}" data-snz="${k}">${n}</button>`).join('')}<span style="width:6px"></span>${[1, 2, 3].map(d => `<button class="chip ${SNW.d === d ? 'on' : ''}" data-snd="${d}">${d === 1 ? 'Ieri' : d + ' giorni fa'}</button>`).join('')}<label class="note" style="display:flex;align-items:center;gap:4px;margin:0 0 0 4px"><input type="checkbox" id="snwPh" ${SNW.ph ? 'checked' : ''}> foto</label></div>
-    <div class="mapbox"><canvas id="snwCv" style="display:block;width:100%"></canvas></div><p class="note" id="snwNote" style="margin:6px 0 0">Caricamento…</p></div>`;
+    <div class="card"><h2>❄ Neve al suolo</h2><p class="sub">Dove c'è neve oggi in montagna · analisi giornaliera a 1 km, anche sotto le nuvole</p>
+    <div class="seg" style="margin-bottom:8px">${[['alpi', 'Alpi'], ['centro', 'Centro Italia'], ['it', 'Italia']].map(([k, n]) => `<button class="${SNW.z === k ? 'on' : ''}" data-snz="${k}">${n}</button>`).join('')}</div>
+    <div class="mapbox"><canvas id="snwCv" style="display:block;width:100%"></canvas><div class="zbtn"><button data-snzoom="1.6">+</button><button data-snzoom="0.625">−</button><button data-snzoom="0">⟲</button></div></div><p class="note" id="snwNote" style="margin:6px 0 0">Caricamento…</p></div>`;
 }
 async function fillMnt() {
   const el = $('#mntList'); if (!el) return; const D_ = await mntData(); if (!el.isConnected) return;
@@ -4381,7 +4409,7 @@ function mapPage() {
   const st = MV.st = mapState(); MV.field = null; if (st.k === 'j') st.r = 'eu';   /* the jet stream only makes sense on the scale of Europe and the Atlantic */
   const kc = Object.entries(MAPKS()).map(([k, n]) => `<button class="chip ${k === st.k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('');
   const w = mapWeights(st);
-  return `<div class="card"><div class="chips">${kc}</div>
+  return `<div class="card">${pickSel('mk', Object.entries(MAPKS()), st.k)}
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">${st.k === 'j' ? '<span class="note" style="align-self:center">Corrente a getto: vista Europa e Atlantico</span>' : `<div class="seg">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === st.r ? 'on' : ''}" data-mr="${k}">${n}</button>`).join('')}</div>`}
     ${isMVk(st.k) ? '<span class="crown">♛ Premium · scenario unico</span>' : 'hkdo'.includes(st.k) ? '<span class="note" style="margin:0">' + (st.k === 'd' ? 'ECMWF SEAS5' : st.k === 'o' ? 'ECMWF EC46 e SEAS5' : 'media dei modelli Copernicus') + '</span>' : `<div class="seg">${[['A', 'A'], ['W', 'Media'], ['B', 'B']].concat(CDok() ? [['C', 'C'], ['D', 'D']] : []).map(([k, n]) => `<button class="${k === st.m ? 'on' : ''}" data-mm="${k}">${n}</button>`).join('')}</div>`}</div>
     <div class="mapbox"><canvas id="mapCv" aria-label="Mappa interattiva"></canvas>
@@ -4685,6 +4713,10 @@ if (matchMedia('(pointer:fine)').matches) document.addEventListener('mouseover',
     if (h) h.classList.toggle('compact', y > 40);
     if (c && !c.classList.contains('on')) { if (y > lastY + 4) c.classList.add('hid'); clearTimeout(tmr); tmr = setTimeout(() => c.classList.remove('hid'), 900); }
     lastY = y; }, { passive: true }); }
+// ---- drop-down menu in place of long rows of buttons: picking an option "presses" the matching button (same handlers)
+const pickSel = (attr, items, cur) => `<select class="psel" data-psel="${attr}">${items.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${String(n).replace(/<[^>]+>/g, '')}</option>`).join('')}</select>`;
+document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('select[data-psel]'); if (!s) return;
+  const b = document.createElement('button'); b.style.display = 'none'; b.setAttribute('data-' + s.dataset.psel, s.value); s.parentNode.appendChild(b); b.click(); b.remove(); });
 // ---------- navigation ----------
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01'],
@@ -4813,8 +4845,7 @@ document.addEventListener('click', e => {
   const zm = T.closest('[data-zm]'); if (zm) { const Z = zm.dataset.zm === 'pm' ? PMZ : BZ, t = zm.dataset.zt; if (t === '⌂') Z.reset(); else Z.zoom(t === '+' ? 1.6 : 1 / 1.6); return; }
   const adz = T.closest('[data-adz]'); if (adz) { const t = adz.dataset.adz; if (ADS.k === 'r' || !ADS.v) return; if (t === '⌂') { ADS.v.z = 1; adsDraw(); } else adsZoom(t === '+' ? 1.6 : 1 / 1.6); return; }
   const snz = T.closest('[data-snz]'); if (snz) { SNW.z = snz.dataset.snz; document.querySelectorAll('[data-snz]').forEach(e => e.classList.toggle('on', e === snz)); fillSnow(); return; }
-  const snd = T.closest('[data-snd]'); if (snd) { SNW.d = +snd.dataset.snd; document.querySelectorAll('[data-snd]').forEach(e => e.classList.toggle('on', e === snd)); fillSnow(); return; }
-  if (T.id === 'snwPh') { SNW.ph = T.checked; fillSnow(); return; }
+  const snzm = T.closest('[data-snzoom]'); if (snzm) { const f = +snzm.dataset.snzoom; if (!f) { SNW.v = null; fillSnow(); } else snowZoom(f); return; }
   if (T.closest('#chatTab')) { $('#chatBox').classList.contains('on') ? closeChat() : openChat(); return; }
   if (T.closest('[data-chatx]')) { closeChat(); return; }
   const chq = T.closest('[data-chq]'); if (chq) { chatAsk(chq.dataset.chq); return; }
