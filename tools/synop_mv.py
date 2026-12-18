@@ -16,7 +16,7 @@ def log(*a): print('[mv]', *a, flush=True)
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/synopmv'; TEST = '--test' in sys.argv
 LAT = np.arange(18, 72.01, 0.5); LON = np.arange(-135, 45.01, 0.5)        # common grid (Italy is cut from Europe)
 DOM = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}
-STEPS = list(range(6, 241, 6))
+STEPS = [int(x) for x in os.environ['MV_STEPS'].split(',')] if os.environ.get('MV_STEPS') else list(range(6, 241, 6))
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
 
 def crop(vals, la0, lo0, dla, dlo, ni, nj):
@@ -206,9 +206,9 @@ def main():
     frames, pg, pe = [], {}, {}
     for f in STEPS:
         t0 = time.time(); M = []
-        try: M += gefs_step(cyc, f, pg)
+        try: M += gefs_step(cyc, f, pg); log(f'  GEFS {len(M)} membri, {time.time() - t0:.0f} s')
         except Exception as e: log('GEFS errore', f, str(e)[:150])
-        try: M += ens_step(client, cyc, f, pe)
+        try: M += ens_step(client, cyc, f, pe); log(f'  +ENS {len(M)} membri, {time.time() - t0:.0f} s')
         except Exception as e: log('ENS errore', f, str(e)[:150])
         if len(M) < 20: log('troppi pochi membri a', f, len(M)); continue
         render(M, f, cyc, frames); log(f'  {len(M)} membri, {time.time() - t0:.0f} s')

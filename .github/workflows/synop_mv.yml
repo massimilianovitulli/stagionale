@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: '13 9,21 * * *'    # ECMWF ENS open data of the 00/12 runs is complete about 8-9 hours later
   workflow_dispatch:
+    inputs:
+      steps: { description: 'solo questi passi (prova), es. 6,12', required: false, default: '' }
 permissions:
   contents: write
 concurrency: synopmv
@@ -16,10 +18,12 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy scipy matplotlib pillow eccodes ecmwf-opendata
       - run: python -u tools/synop_mv.py /tmp/synopmv
+        env: { MV_STEPS: '${{ github.event.inputs.steps }}' }
       - name: Pubblica sul ramo synopmv (solo l'ultima corsa, senza storia)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           test -f /tmp/synopmv/index.json || exit 0
+          test -z "${{ github.event.inputs.steps }}" || exit 0
           cd /tmp/synopmv && git init -q -b synopmv
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A && git commit -qm "Carta sinottica MV $(date -u +%Y-%m-%d_%H)"
