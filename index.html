@@ -237,6 +237,21 @@ header.compact{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6
 .dcol[data-dday]:hover{background:rgba(127,140,160,.1)}
 .zbox{position:relative;overflow:hidden;border-radius:12px;background:#dfe9f1;touch-action:pan-y}.zbox img{display:block;width:100%;transform-origin:0 0;user-select:none;-webkit-user-drag:none}
 .i2leg{display:flex;height:12px;border-radius:4px;overflow:hidden;margin-top:8px}.i2leg span{flex:1}.i2lab{display:flex;font-size:9px;opacity:.75}.i2lab span{flex:1;text-align:left}
+/* ---- tablet and computer (iPad landscape, PC): navigation in a left sidebar, wider content, larger maps */
+@media (min-width:900px){
+  nav{top:0;bottom:0;right:auto;width:196px;flex-direction:column;justify-content:flex-start!important;gap:4px;padding:calc(76px + env(safe-area-inset-top)) 10px 16px;border-top:0;border-right:1px solid var(--line);overflow-y:auto}
+  nav button{flex:0 0 auto!important;flex-direction:row!important;justify-content:flex-start;gap:12px!important;width:100%;padding:11px 14px!important;border-radius:12px;font-size:14.5px!important;text-align:left}
+  nav button svg{width:22px;height:22px;flex:none}
+  nav button.on{background:rgba(127,140,160,.14)}
+  body{padding-left:196px}
+  header{padding-left:22px;padding-right:22px}
+  main{max-width:980px;padding:18px 22px 32px}
+  main.wide,main.mappe{max-width:1180px}
+  body[data-page=mappe] .tbar{bottom:12px}
+  .otiles{grid-template-columns:repeat(3,1fr)}
+  .mgrid{grid-template-columns:repeat(6,1fr)}
+}
+@media (min-width:1400px){main.wide,main.mappe{max-width:1320px}}
 </style>
 </head>
 <body>
