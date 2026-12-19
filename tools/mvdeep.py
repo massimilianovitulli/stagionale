@@ -377,7 +377,8 @@ def extra(ref_run, tlat, tlon, now, st3):
         lv = np.arange(max(0, (np.nanmin(z0s) // 100) * 100), min(np.nanmax(z0s), 4500) + 100, 100)
         ttl = f'MV Deep · quota neve (colori) e zero termico (linee ogni 100 m) · {t1:%d/%m %H}:00 UTC'
         if FG is not None:
-            qf = FG['up'](q); zf = FG['up'](np.where(np.isfinite(z0s), z0s, -9999)); zf[zf < -1000] = np.nan; gnd = (FG['z'] >= qf) & (FG['z'] > 50)
+            qf = FG['up'](q); zf = FG['up'](ndimage.gaussian_filter(z0f, 2.5)); zf[FG['up'](np.isnan(z0s).astype(np.float32)) > 0.5] = np.nan;   # fill before upsampling: no jagged lines at the edges of the cold areas
+            gnd = (FG['z'] >= qf) & (FG['z'] > 50)
             info[key]['max']['quota']['suolo'] = round(float(gnd.mean() * 100), 1)
             for ar in I2.AREAS: I2.draw(FG['lat'], FG['lon'], {'q': qf, 'z': zf, 'g': gnd.astype(np.float32)}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
                                         paint=lambda Z: _qfill(Z['q'], Z['g']), contour=('z', lv, 100), k=1)
