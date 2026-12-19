@@ -2377,7 +2377,7 @@ function autoLook() { // dark in the evening and at night; otherwise the colour 
   return { dark, acc };
 }
 function applyTheme() {
-  const t = THEME(), r = document.documentElement, b = document.body, au = t.mode === 'auto' ? autoLook() : null, prem = typeof page !== 'undefined' && page === 'mappe' && store.get('mapMode', 'deep') === 'prem', dark = t.mode === 'dark' || prem;   // dark only when chosen, and always for the Premium maps
+  const t = THEME(), r = document.documentElement, b = document.body, au = t.mode === 'auto' ? autoLook() : null, prem = (() => { try { return page === 'mappe' && store.get('mapMode', 'deep') === 'prem'; } catch (e) { return false; } })(), dark = t.mode === 'dark' || prem;   // dark only when chosen, and always for the Premium maps
   r.classList.toggle('dark', !!dark);
   r.style.setProperty('--navy', t.mode === 'custom' ? t.accent : dark ? '#111a27' : au ? au.acc : '#1b2f4e');
   if (t.mode === 'custom') { r.style.setProperty('--bg', t.bg); } else if (au && !dark) { r.style.setProperty('--bg', `color-mix(in srgb, ${au.acc} 9%, #f5f6f8)`); } else r.style.removeProperty('--bg');
