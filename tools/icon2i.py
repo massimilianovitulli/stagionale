@@ -66,7 +66,7 @@ def periods(run):
         t = nxt
     return P + [(0, 72)]
 
-def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None):
+def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=None):
     lab, (lo0, lo1, la0, la1) = AREAS[area]; name, unit, lev, col = VARS[var]
     i0, i1 = np.searchsorted(lat, la0 - .1), np.searchsorted(lat, la1 + .1); j0, j1 = np.searchsorted(lon, lo0 - .1), np.searchsorted(lon, lo1 + .1)
     from scipy import ndimage   # smoother band edges: the 2.2 km cells interpolated 3x (bilinear), then the same discrete colours
@@ -93,6 +93,11 @@ def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None):
         LO_, LA_ = np.meshgrid(lo[::sj], la[::si])
         ax.quiver(LO_[ok], LA_[ok], (U[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok], (V[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok],
                   color='#1b2430', scale=34, width=0.0022, headwidth=4, headlength=4.5, zorder=4, alpha=.85)
+    if contour is not None:     # thin isolines with their value (e.g. freezing level every 100 m)
+        cn, levs, step_lab = contour; C_ = Z[cn]
+        cs = ax.contour(lo, la, C_, levels=levs, colors='#3a2a1a', linewidths=0.32, alpha=.8, zorder=2.6)
+        lab = [l for l in cs.levels if l % step_lab == 0]
+        if lab: ax.clabel(cs, levels=lab, fmt=lambda v: f'{int(v)}', fontsize=6.2, inline=True, inline_spacing=2, colors='#2a1d10')
     for l in COAST['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#1a1a1a', lw=1.0, zorder=3)
     for l in COAST['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#555', lw=0.8, zorder=3)
     for l in GEO['reg']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#2b2b2b', lw=0.55, alpha=.75, zorder=3)

@@ -227,6 +227,9 @@ def paint_clouds(Z):
     return out
 W_LEV = {'vento': [5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 110, 1e9], 'raffiche': [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 1e9]}
 W_COL = ['#e8f4f8', '#c3e6ee', '#8fd3d9', '#5cbfb0', '#7fc65c', '#d8d43a', '#f2a72e', '#ea6a2a', '#d4302b', '#a3195b', '#6d1a7a']
+Q_LEV = [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 1e9]
+Q_COL = ['#4a54c4', '#5a74d8', '#6f93e6', '#8eb0ee', '#b3cbf1', '#d6e2f1', '#ecebe4', '#f3e2c6', '#f2d2a8', '#efbf8a', '#e9a96f', '#e09257', '#d27b45', '#bf6538', '#a8512f', '#8f402a']
+I2.VARS['quota'] = ('Quota neve (colori) e zero termico (linee ogni 100 m)', 'm', Q_LEV, Q_COL)
 I2.VARS['vento'] = ('Vento medio a 10 m', 'km/h', W_LEV['vento'], W_COL); I2.VARS['raffiche'] = ('Raffiche massime a 10 m', 'km/h', W_LEV['raffiche'], W_COL)
 I2.VARS['tipo'] = ('Tipo di precipitazione', 'mm', [0.1, 1e9], ['#000000']); I2.VARS['nubi'] = ('Nuvolosità', '%', [0, 1e9], ['#000000'])
 def extra(ref_run, tlat, tlon, now, st3):
@@ -310,6 +313,31 @@ def extra(ref_run, tlat, tlon, now, st3):
             ttl = f'MV Deep · raffiche massime a 10 m (km/h) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC'
             for ar in I2.AREAS: I2.draw(tlat, tlon, {'s': gst, 'u': u, 'v': v}, 'raffiche', ar, os.path.join(OUT, f'raffiche_{ar}_{key}.png'), ttl, paint=lambda Z: _wfill(Z['s'], 'raffiche'), arrows=True)
     log('vento fatto')
+    # --- snow level (colours) and freezing level (isolines every 100 m, each one labelled)
+    HZ, SL = collect('HZEROCL', False), collect('SNOWLMT', False)
+    from scipy import ndimage
+    for h, t0, t1 in wins:
+        key = f'h{h:02d}'; hz, sl, W, WS = [], [], [], []
+        for i in HZ:
+            s_ = steps_for(mem[i][2], t0, t1)[0]
+            if s_ in HZ[i]: hz.append(HZ[i][s_]); W.append(mem[i][3])
+            if i in SL and s_ in SL[i]: sl.append(SL[i][s_]); WS.append(mem[i][3])
+        if not hz: continue
+        z0 = np.nansum(np.stack(hz) * np.array(W)[:, None, None], 0) / np.nansum(np.isfinite(np.stack(hz)) * np.array(W)[:, None, None], 0)
+        if sl:
+            S_ = np.stack(sl); q = np.nansum(np.nan_to_num(S_) * np.array(WS)[:, None, None], 0) / np.maximum(np.nansum(np.isfinite(S_) * np.array(WS)[:, None, None], 0), 1e-6)
+            q = np.where(np.isfinite(S_).any(0), q, z0 - 300)
+        else: q = z0 - 300                       # no snowfall limit given: about 300 m below the freezing level
+        q = np.clip(q, 0, None); z0s = ndimage.gaussian_filter(np.nan_to_num(z0, nan=np.nanmean(z0)), 2.5)
+        info.setdefault(key, {}).setdefault('max', {})['quota'] = {'min': int(np.nanmin(q)), 'zmin': int(np.nanmin(z0s)), 'zmax': int(np.nanmax(z0s))}
+        lv = np.arange(max(0, (np.nanmin(z0s) // 100) * 100), np.nanmax(z0s) + 100, 100)
+        ttl = f'MV Deep · quota neve (colori) e zero termico (linee ogni 100 m) · {t1:%d/%m %H}:00 UTC'
+        for ar in I2.AREAS: I2.draw(tlat, tlon, {'q': q, 'z': z0s}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
+                                    paint=lambda Z: _qfill(Z['q']), contour=('z', lv, 100))
+    log('quota neve e zero termico fatti')
+def _qfill(q):
+    lev = Q_LEV; c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in Q_COL]); i = np.clip(np.searchsorted(lev, q, 'right') - 1, 0, len(Q_COL) - 1)
+    out = np.zeros(q.shape + (4,), np.float32); out[..., :3] = c[i]; out[..., 3] = 0.78; return out
 def _wfill(sp, var):
     lev = W_LEV[var]; c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in W_COL]); i = np.clip(np.searchsorted(lev, sp, 'right') - 1, -1, len(W_COL) - 1)
     out = np.zeros(sp.shape + (4,), np.float32); m = i >= 0; out[m, :3] = c[i[m]]; out[m, 3] = 0.82; return out
@@ -330,6 +358,6 @@ def main():
     J = json.load(open(os.path.join(OUT, 'index.json')))
     try: extra(ref, tlat, tlon, now, J.get('steps3', []))
     except Exception as e: log('mappe aggiuntive non completate:', str(e)[:200])
-    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche')}); J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'vento', 'raffiche')})
+    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'vento', 'raffiche', 'quota')})
     json.dump(J, open(os.path.join(OUT, 'index.json'), 'w'))
 if __name__ == '__main__': main()
