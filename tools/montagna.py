@@ -23,11 +23,11 @@ def elevations(pts):
     for i in range(0, len(pts), 100):
         ch = pts[i:i + 100]
         u = 'https://api.open-meteo.com/v1/elevation?' + urllib.parse.urlencode({'latitude': ','.join(f'{p[0]:.4f}' for p in ch), 'longitude': ','.join(f'{p[1]:.4f}' for p in ch)})
-        for k in range(4):
+        for k in range(8):
             try: out += json.loads(urllib.request.urlopen(u, timeout=60).read())['elevation']; break
-            except Exception as e: log('quota non letta, riprovo', str(e)[:80]); time.sleep(15)
+            except Exception as e: log('quota non letta, riprovo', str(e)[:80]); time.sleep(65 if '429' in str(e) else 15)
         else: out += [None] * len(ch)
-        time.sleep(0.4)
+        time.sleep(1.5)
     return out
 # ---- ski areas: OpenSkiMap (OpenStreetMap data with lift/run statistics, elevations included)
 def skimap():
