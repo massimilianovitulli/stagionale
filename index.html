@@ -4957,17 +4957,18 @@ let EUROPA = null; const ZONE_DB = {}, ZONE_FILE = { eu: 'data/europa.json', na:
 async function suggest(input) {
   const q = norm(input.value), box = $('#' + input.id + 'S'); if (!box) return;
   if (q.length < 2) { box.innerHTML = ''; return; }
+  const fh = input.id === 'gq' ? featHits(input.value) : '';
   const zn = store.get('zone', 'it');
   if (ZONE_FILE[zn]) {
     if (!ZONE_DB[zn]) ZONE_DB[zn] = await fetch(ZONE_FILE[zn]).then(r => r.json()).catch(() => []); EUROPA = ZONE_DB[zn];
     const nm = c => LANG === 'it' ? c[0] : c[7], st0 = c => norm(c[0]).startsWith(q) || norm(c[7]).startsWith(q), hits = EUROPA.filter(st0).concat(EUROPA.filter(c => !st0(c) && (norm(c[0]).includes(q) || norm(c[7]).includes(q)))).slice(0, 8);
-    box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
+    box.innerHTML = fh + hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
     return;
   }
   await ensureComuni();
   const hits = []; for (const c of COMUNI) { const n = norm(c[0]); if (n.startsWith(q)) hits.push(c); if (hits.length >= 8) break; }
   if (hits.length < 8) for (const c of COMUNI) { const n = norm(c[0]); if (!n.startsWith(q) && n.includes(q)) hits.push(c); if (hits.length >= 8) break; }
-  box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: c[6] ? 'it:' + c[0] : null }).replace(/'/g, '&#39;')}'>${c[0]} <small>${c[1]}${c[6] ? ' · capoluogo' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessun comune trovato</p>';
+  box.innerHTML = fh + hits.map(c => `<button data-pick='${JSON.stringify({ name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: c[6] ? 'it:' + c[0] : null }).replace(/'/g, '&#39;')}'>${c[0]} <small>${c[1]}${c[6] ? ' · capoluogo' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessun comune trovato</p>';
 }
 
 // ================= interactive map =================
@@ -5367,9 +5368,55 @@ function scenSheet() {
   <label class="opt"><input type="checkbox" id="sAuto" ${sel.auto ? 'checked' : ''}> Automatico (probabilità dei modelli)</label>
   ${opt('A')}${opt('B')}${CDok() ? opt('C') + opt('D') + '<p class="note">A+B e C+D sono due modi diversi di dividere gli stessi membri: ogni coppia fa 100%. Se accendi entrambe le coppie, la media le pesa a metà ciascuna.</p>' : ''}`); }
 $('#findBtn').onclick = findSheet;
+// ---- universal search: besides places, the features of the app ("aurora", "radar", "neve Emilia", "bolletta"...)
+const goHash = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
+const goMap = (mode, extra) => { if (extra) extra(); store.set('mapMode', mode); render.keepMap = true; goHash('mappe'); };
+const goPrem = m => goMap('prem', () => { const sec = (PSEC.find(x => x[2].includes(m)) || PSEC[0])[0]; store.set('prem1', Object.assign(premState(), { sec, m, i: 0, ex: false })); });
+const goDeep = (v, z) => goMap('deep', () => store.set('syn1', Object.assign(synState(), { h3: 1, v, ...(z ? { z } : {}) })));
+const goAds = (k, r) => { ADS.k = k; if (r) ADS.r = r; goHash('adesso'); };
+const FEATS = [
+  ['🌧', 'Radar: pioggia in arrivo', 'radar pioggia adesso precipitazioni ora temporale', () => goHash('radar')],
+  ['🌡', 'Temperature adesso (stazioni)', 'temperatura ora stazioni misurate adesso gradi', () => goAds('t')],
+  ['💧', 'Pioggia caduta oggi', 'pioggia oggi caduta cumulata pluviometri millimetri', () => goAds('p')],
+  ['💨', 'Raffiche di vento adesso', 'vento raffiche ora', () => goAds('g')],
+  ['🇺🇸', 'Adesso in Nord America', 'america stati uniti canada usa temperature', () => goAds('t', 'na')],
+  ['🏔', 'Quota neve e zero termico', 'quota neve zero termico freezing', () => { goSnowLevel(); render.keepMap = true; goHash('mappe'); }],
+  ['❄', 'Neve sul rilievo (500 m)', 'neve montagna rilievo emilia appennino alpi nevicata', () => goDeep('neve5')],
+  ['❄', 'Neve Emilia e Appennino', 'neve emilia bologna modena parma appennino cuscinetto stau gelicidio', () => goPrem('emsnow')],
+  ['❄', 'Neve nord-ovest', 'neve piemonte cuneo torino alessandria liguria genova cuscinetto', () => goPrem('nwsnow')],
+  ['❄', 'Neve dall\'Adriatico (ASE)', 'ase adriatico neve marche abruzzo puglia effetto mare', () => goPrem('ase')],
+  ['🌬', 'Föhn', 'fohn foehn vento caldo alpi', () => goPrem('foehn')], ['🌬', 'Bora', 'bora trieste vento', () => goPrem('bora')],
+  ['🌬', 'Maestrale', 'maestrale sardegna mistral vento', () => goPrem('maestrale')], ['🌬', 'Garbino', 'garbino libeccio vento caldo romagna marche', () => goPrem('garbino')],
+  ['🌪', 'Trombe d\'aria e tornado', 'tornado tromba aria marina', () => goPrem('tornado')], ['🧊', 'Grandine', 'grandine temporali', () => goPrem('hail')],
+  ['🏜', 'Sabbia dal Sahara', 'sabbia polvere sahara deserto', () => goPrem('dust')], ['🏜', 'Calima Spagna', 'calima spagna polvere', () => goPrem('calima')],
+  ['🏜', 'Calima Canarie', 'calima canarie tenerife lanzarote', () => goPrem('calima_ca')], ['⛈', 'DANA / gota fría', 'dana gota fria valencia spagna alluvione', () => goPrem('dana')],
+  ['🌊', 'Acqua alta a Venezia', 'acqua alta venezia marea mose', () => goPrem('acqua')], ['🌊', 'Onde giganti a Nazaré', 'nazare onde portogallo surf', () => goPrem('nazare')],
+  ['🌀', 'Uragani (Atlantico)', 'uragani uragano atlantico caraibi', () => goPrem('tc_atl')], ['🌀', 'Tifoni e uragani (Pacifico)', 'tifoni tifone pacifico giappone filippine', () => goPrem('tc_pac')],
+  ['🌀', 'Cicloni (Oceano Indiano)', 'cicloni ciclone indiano india madagascar australia', () => goPrem('tc_ind')], ['🌌', 'Aurora boreale', 'aurora boreale polare kp norvegia islanda', () => goPrem('aurora')],
+  ['❄', 'Neve da effetto lago (Grandi Laghi)', 'grandi laghi buffalo lake effect', () => goPrem('les')],
+  ['🎯', 'Prossimi 3 giorni (MV Deep)', 'pioggia 72 ore 3 giorni mv deep alta risoluzione', () => goMap('deep')],
+  ['🗺', 'Prossimi 10 giorni (carte)', '10 giorni sinottica carte pressione mv standard', () => goMap('sin')],
+  ['🧭', 'Carta del Polo Nord', 'polo nord artico vortice polare', () => goMap('sin', () => store.set('syn1', Object.assign(synState(), { a: 'np' })))],
+  ['📅', 'Settimane e mesi', 'tendenza mese stagione settimane long range lungo termine', () => goMap('meteo')],
+  ['♛', 'MV Model: la stagione', 'mv model stagione inverno estate tendenza stagionale', () => goHash('mv')],
+  ['⚠', 'Rischi per comune', 'rischi allerta comune pericolo', () => goMap('rischi')],
+  ['🌊', 'Mare: onde e spiagge', 'mare onde spiaggia temperatura acqua mareggiata', () => goHash('mare')],
+  ['⛰', 'Montagna e rifugi', 'montagna rifugi bivacchi escursione trekking', () => goHash('montagna')], ['⛷', 'Neve sulle piste', 'sci piste neve impianti', () => goHash('sci')],
+  ['🥾', 'Meteo del percorso (GPX)', 'percorso gpx sentiero traccia', () => goHash('percorso')], ['🏃', 'Corsa e bici', 'corsa correre bici ciclismo running', () => goHash('sport')],
+  ['🌱', 'Terreni e agricoltura', 'agricoltura gelate terreno orto trattamenti semina', () => goHash('agricoltura')], ['🏞', 'Fiumi', 'fiumi portata piena secca', () => goHash('fiumi')],
+  ['💶', 'Bolletta del riscaldamento', 'bolletta riscaldamento gas condizionatore risparmio', () => goHash('bolletta')], ['★', 'Preferiti e confronto', 'preferiti confronto confronta', () => goHash('preferiti')],
+  ['📈', 'Indici (NAO, AO, MJO…)', 'indici nao ao mjo stratosfera vortice', () => goHash('indici')], ['🎲', 'Incertezza della previsione', 'incertezza affidabilita scenari', () => goHash('incert')],
+  ['✅', 'Quanto ci abbiamo preso', 'verifica affidabilita errore previsto osservato', () => goHash('verifica')], ['📄', 'Bollettino mensile', 'bollettino pdf mensile', () => goHash('bollettino')],
+  ['⚙', 'Impostazioni, tema e lingua', 'impostazioni tema scuro lingua carattere', () => goHash('impostazioni')], ['🔗', 'Condividi l\'app', 'condividi qr link amici', () => goHash('condividi')],
+  ['💬', 'Chiedi all\'assistente', 'chiedi domanda chat assistente', () => goHash('chiedi')]];
+function featHits(q) {
+  const W = q.split(/\s+/).map(norm).filter(w => w.length >= 2); if (!W.length) return '';
+  const sc = FEATS.map((f, i) => { const t = norm(f[1]) + ' ' + f[2].split(' ').map(norm).join(' '); const L = norm(f[1]); return [i, W.every(w => t.includes(w)) ? 2 + W.filter(w => L.includes(w)).length + (L.startsWith(W[0]) ? 0.5 : 0) : 0]; }).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return sc.length ? `<div class="note" style="margin:4px 4px 2px">Nell'app</div>${sc.map(([i]) => `<button data-feat="${i}">${FEATS[i][0]} ${FEATS[i][1]}</button>`).join('')}<div class="note" style="margin:6px 4px 2px">Luoghi</div>` : '';
+}
 function findSheet() {   // search from anywhere: Italian towns and European places; choosing one opens it in Città
-  openSheet(`<h2 style="margin-top:0">🔍 Cerca</h2><div class="search"><input id="gq" type="search" placeholder="Cerca un comune o una città europea…" autocomplete="off" aria-label="Cerca un luogo"><div class="sugg" id="gqS"></div></div>
-    <p class="note" style="margin-top:8px">Tutti i comuni italiani e le principali città europee · scegli un luogo per aprire le sue previsioni.</p>
+  openSheet(`<h2 style="margin-top:0">🔍 Cerca</h2><div class="search"><input id="gq" type="search" placeholder="Cerca un luogo o una funzione (aurora, radar, neve…)" autocomplete="off" aria-label="Cerca un luogo o una funzione"><div class="sugg" id="gqS"></div></div>
+    <p class="note" style="margin-top:8px">Comuni italiani, città del mondo e tutte le funzioni dell'app: scrivi un luogo oppure quello che cerchi, per esempio «aurora», «quota neve», «bolletta», «uragani».</p>
     ${favs().length ? `<h3 style="margin:12px 0 6px">★ Preferiti</h3><div class="row" style="gap:6px;flex-wrap:wrap">${favs().slice(0, 8).map(f => `<button class="chip" data-pick='${JSON.stringify(f).replace(/'/g, '&#39;')}'>${f.name}</button>`).join('')}</div>` : ''}`);
   setTimeout(() => { const i = $('#gq'); if (i) i.focus(); }, 120); }
 $('#gearBtn').onclick = () => { location.hash = 'impostazioni'; };
@@ -5508,6 +5555,7 @@ document.addEventListener('click', e => {
   const stb = T.closest('[data-soilt]'); if (stb) { store.set('soilT', stb.dataset.soilt); const y = window.scrollY; fillAgri().then(() => window.scrollTo(0, y)); return; }
   if (T.closest('[data-auro]')) { store.set('prem1', Object.assign(premState(), { sec: 'mondo', m: 'aurora', ex: false })); store.set('mapMode', 'prem'); render.keepMap = true; location.hash = 'mappe'; return; }
   const nzd = T.closest('[data-nzday]'); if (nzd) { NZ.day = +nzd.dataset.nzday; fillNaz(); return; }
+  const ft = T.closest('[data-feat]'); if (ft) { closeSheet(); FEATS[+ft.dataset.feat][3](); return; }
   const rkg = T.closest('[data-riskgo]'); if (rkg) { const st = riskState(); st.k = rkg.dataset.riskgo; store.set('risk2', st); store.set('mapMode', 'rischi'); render.keepMap = true; location.hash = 'mappe'; return; }
   const mkd = T.closest('[data-mkind]'); if (mkd) { MNT.kind = mkd.dataset.mkind; MNT.n = MNT.g >= 0 ? 60 : 8; MNT.open = null; fillMnt(); return; }
   const isp = T.closest('[data-indspan]'); if (isp) { store.set('indSpan', +isp.dataset.indspan); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
