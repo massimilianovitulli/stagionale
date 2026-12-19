@@ -2679,8 +2679,10 @@ async function fillAur() {
   x.fillStyle = '#16233a'; x.fillRect(0, 0, cw, ch); x.fillStyle = '#2c3a4f'; x.strokeStyle = 'rgba(200,210,225,.45)'; x.lineWidth = 0.7;
   NZ.land.forEach(r => { if (r.length < 3 || !r.some(p => p[0] > B[0] - 10 && p[0] < B[1] + 10 && p[1] > B[2] - 5)) return; x.beginPath(); r.forEach((p, j) => { const [a, b] = Q(p[0], p[1]); j ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fill(); x.stroke(); });
   // OVATION now
-  const ov = (AU.d.ovation || {}).pts || [], cx = cw / (B[1] - B[0]) * 1.2, cy = ch / (B[3] - B[2]) * 1.2;
-  ov.forEach(([lo, la, p]) => { const L = lo > 180 ? lo - 360 : lo; if (L < B[0] - 1 || L > B[1] + 1 || la < B[2]) return; const [a, b] = Q(L + 0.5, la + 0.5); x.fillStyle = p >= 50 ? 'rgba(230,60,60,.55)' : p >= 25 ? 'rgba(240,200,60,.5)' : p >= 10 ? 'rgba(80,220,120,.45)' : 'rgba(80,220,120,.22)'; x.fillRect(a - cx / 2, b - cy / 2, cx, cy); });
+  const ov = (AU.d.ovation || {}).pts || [];
+  { const nx = B[1] - B[0], ny = B[3] - B[2], off = document.createElement('canvas'); off.width = nx; off.height = ny; const ox = off.getContext('2d'), im = ox.createImageData(nx, ny);
+    ov.forEach(([lo, la, p]) => { const L = lo > 180 ? lo - 360 : lo, j = L - B[0], i = B[3] - 1 - la; if (j < 0 || j >= nx || i < 0 || i >= ny) return; const c = p >= 50 ? [230, 60, 60, 170] : p >= 25 ? [240, 200, 60, 160] : p >= 10 ? [80, 220, 120, 140] : [80, 220, 120, 70]; im.data.set(c, (i * nx + j) * 4); });
+    ox.putImageData(im, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(off, 0, 0, cw, ch); }
   // view lines for the three nights: contour of the geomagnetic latitude
   const colN = ['#7CFFB2', '#ffd75e', '#ff8fa0'];
   nights.forEach((n, j) => { if (n.kp == null) return; const v = auView(n.kp); x.strokeStyle = colN[j]; x.lineWidth = 2; x.setLineDash(j ? [6, 4] : []); x.beginPath(); let st = false;
