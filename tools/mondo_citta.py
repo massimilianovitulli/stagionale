@@ -17,14 +17,14 @@ def gn_rows(name):
     else: return []
     z = zipfile.ZipFile(io.BytesIO(b)); f = [n for n in z.namelist() if n.endswith('.txt') and 'readme' not in n.lower()][0]
     return [l.split('\t') for l in z.read(f).decode('utf-8').splitlines()]
-IT = {'Mexico City': 'Città del Messico', 'Philadelphia': 'Filadelfia', 'Ho Chi Minh City': 'Città di Ho Chi Minh', 'Jakarta': 'Giacarta', 'Hanoi': 'Hanoi', 'Singapore': 'Singapore',
+IT = {'New York City': 'New York', 'Mexico City': 'Città del Messico', 'Philadelphia': 'Filadelfia', 'Ho Chi Minh City': 'Città di Ho Chi Minh', 'Jakarta': 'Giacarta', 'Hanoi': 'Hanoi', 'Singapore': 'Singapore',
       'Quebec': 'Québec', 'Montreal': 'Montréal', 'Havana': 'L\'Avana', 'Malacca': 'Malacca', 'Rangoon': 'Yangon', 'Yangon': 'Yangon', 'Hue': 'Huế', 'Manila': 'Manila'}
 def row(r, cap=None):
-    en = r[2] or r[1]; el = r[16] if r[16] not in ('', '-9999') else (r[15] or '0')
+    en = {'New York City': 'New York'}.get(r[2], r[2]) or r[1]; el = r[16] if r[16] not in ('', '-9999') else (r[15] or '0')
     return [IT.get(en, r[1]), r[8], round(float(r[4]), 4), round(float(r[5]), 4), int(float(el)), int(r[14] or 0), 1 if (cap if cap is not None else r[7] == 'PPLC') else 0, en]
 ALL = gn_rows('cities1000.zip'); log('GeoNames cities1000', len(ALL))
 def cities(iso, minpop):
-    out = [row(r) for r in ALL if r[8] == iso and r[6] == 'P' and (int(r[14] or 0) >= minpop or r[7] == 'PPLC')]
+    out = [row(r) for r in ALL if r[8] == iso and r[6] == 'P' and r[7] != 'PPLX' and (int(r[14] or 0) >= minpop or r[7] == 'PPLC')]
     log(iso, len(out)); return out
 def extras(names, iso):
     """tourist places below the population threshold (towns, islands, lakes, parks), looked up by name in the country dump"""
