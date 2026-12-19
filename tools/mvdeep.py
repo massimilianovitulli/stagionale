@@ -217,23 +217,25 @@ def paint_ptype(Z):
         m = (t == k) & (a >= 0.1)
         if m.any(): out[m] = fn(a[m])
     return out
+SKY = (78, 150, 222)
 def paint_clouds(Z):
-    out = np.zeros(Z['high'].shape + (4,), np.float32)
+    out = np.zeros(Z['high'].shape + (4,), np.float32); out[..., :3] = np.array(SKY) / 255; out[..., 3] = 0.72     # clear sky: light blue, like a satellite picture
     def over(rgb, alpha):
         a = np.clip(alpha, 0, 1)[..., None]; a0 = out[..., 3:]; na = a + a0 * (1 - a)                        # 'over' compositing on straight alpha
         out[..., :3] = np.where(na > 0, (np.array(rgb) / 255 * a + out[..., :3] * a0 * (1 - a)) / np.maximum(na, 1e-6), 0); out[..., 3:] = na
-    over((214, 170, 226), Z['high'] / 100 * 0.6); over((90, 150, 215), Z['mid'] / 100 * 0.65); over((70, 76, 86), Z['low'] / 100 * 0.78)
+    over((236, 236, 246), Z['high'] / 100 * 0.55); over((255, 255, 255), Z['mid'] / 100 * 0.8); over((196, 202, 212), Z['low'] / 100 * 0.92)
     cb = Z['cb'] >= 0.5; out[cb] = (0.82, 0.12, 0.10, 0.9)
     return out
 def paint_layer(Z, nm, rgb, amax):
-    """one cloud layer alone: colour stronger with the cover (%), clear sky left transparent"""
-    a = np.clip(Z[nm] / 100, 0, 1); out = np.zeros(a.shape + (4,), np.float32); out[..., :3] = np.array(rgb) / 255; out[..., 3] = np.where(a >= 0.05, 0.12 + a * amax, 0); return out
+    """one cloud layer alone: light blue where the sky is clear, turning white (grey for the low layer) as the cover grows"""
+    a = np.clip(Z[nm] / 100, 0, 1)[..., None]; out = np.zeros(a.shape[:2] + (4,), np.float32)
+    out[..., :3] = (np.array(SKY) * (1 - a) + np.array(rgb) * a) / 255; out[..., 3] = 0.72 + a[..., 0] * (amax - 0.72); return out
 def paint_cb(Z):
     """cumulonimbus: share of the models with lightning potential (20-50% light, from 50% red)"""
     p = Z['cb']; out = np.zeros(p.shape + (4,), np.float32)
     out[p >= 0.2] = (0.98, 0.70, 0.35, 0.75); out[p >= 0.5] = (0.82, 0.12, 0.10, 0.9); out[p >= 0.8] = (0.55, 0.05, 0.12, 0.95); return out
-CLOUD_ONE = {'nubib': ('low', (70, 76, 86), 0.8, 'nuvolosità bassa (sotto 2 km)'), 'nubim': ('mid', (60, 120, 200), 0.75, 'nuvolosità media (2-6 km)'),
-             'nubia': ('high', (170, 110, 200), 0.7, 'nuvolosità alta (sopra 6 km)')}
+CLOUD_ONE = {'nubib': ('low', (200, 205, 214), 0.95, 'nuvolosità bassa (sotto 2 km)'), 'nubim': ('mid', (255, 255, 255), 0.93, 'nuvolosità media (2-6 km)'),
+             'nubia': ('high', (246, 246, 252), 0.9, 'nuvolosità alta (sopra 6 km)')}
 W_LEV = {'vento': [5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 110, 1e9], 'raffiche': [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 1e9]}
 W_COL = ['#e8f4f8', '#c3e6ee', '#8fd3d9', '#5cbfb0', '#7fc65c', '#d8d43a', '#f2a72e', '#ea6a2a', '#d4302b', '#a3195b', '#6d1a7a']
 Q_LEV = [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 1e9]
