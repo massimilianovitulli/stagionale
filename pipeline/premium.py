@@ -64,12 +64,12 @@ def adriatic_side(pts):
     """1 east of the Apennine watershed (garbino = downslope wind on the Adriatic side), 0 elsewhere"""
     la_, lo_ = zip(*CREST); return np.array([1.0 if x > np.interp(y, la_, lo_) else 0.0 for x, y in pts])
 VT = 'cape,lifted_index,precipitation,temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,wind_speed_850hPa,wind_direction_850hPa,temperature_850hPa'
-def tornado_map(out, FCU, TP, model='icon_seamless', box=(6.6, 18.8, 36.6, 47.0), st=0.4, key='tornado'):
+def tornado_map(out, FCU, TP, model='icon_seamless', box=(6.6, 18.8, 36.6, 47.0), st=0.4, key='tornado', tz='Europe/Rome', towns=None):
     """tornado / landspout risk: convective energy, low-level wind shear (10 m to about 1.500 m), low cloud base and showers;
     waterspout risk (sea): warm sea under cold air (sea - 850 hPa temperature, Szilagyi), light winds and showers"""
     xs = np.round(np.arange(box[0], box[1] + 1e-6, st), 2); ys = np.round(np.arange(box[2], box[3] + 1e-6, st), 2)
     pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
-    res = F.om_points(FCU, pts, {'models': model, 'hourly': VT, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VT))
+    res = F.om_points(FCU, pts, {'models': model, 'hourly': VT, **TP, 'timezone': tz}, weight=wt(VT))
     G = {k: np.array([f3(arr(r, k), 'max' if k in ('cape', 'precipitation') else 'mean') for r in res]) for k in VT.split(',')}
     def uv(sk, dk):
         U, V = [], []
@@ -92,8 +92,48 @@ def tornado_map(out, FCU, TP, model='icon_seamless', box=(6.6, 18.8, 36.6, 47.0)
     dTs = SST[:, None] - T85
     wsp = SEA[:, None] * np.nan_to_num(cl((dTs - 10) / 8) * cl((45 - W10) / 30) * ((PR >= 0.2) | (CAPE >= 50)) * (0.6 + 0.4 * cl(CAPE / 800)))
     out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, tl=lev(tor).T.tolist(), wl=lev(wsp).T.tolist(),
-                                  cape=np.round(CAPE).astype(int).T.tolist(), shear=np.round(shear).astype(int).T.tolist())
+                                  cape=np.round(CAPE).astype(int).T.tolist(), shear=np.round(shear).astype(int).T.tolist(), **({'times': res[0]['hourly']['time'][:72:3], 'towns': [[n, x, y] for n, x, y in towns]} if towns else {}))
     log(key, len(pts), 'punti · celle tornado', int((lev(tor) > 0).sum()), '· trombe marine', int((lev(wsp) > 0).sum()))
+US_TOR = [('Oklahoma City', -97.52, 35.47), ('Tulsa', -95.99, 36.15), ('Dallas', -96.8, 32.78), ('Wichita', -97.34, 37.69), ('Kansas City', -94.58, 39.1), ('Omaha', -95.94, 41.26),
+          ('Des Moines', -93.61, 41.59), ('St. Louis', -90.2, 38.63), ('Memphis', -90.05, 35.15), ('Nashville', -86.78, 36.16), ('Birmingham', -86.8, 33.52), ('Jackson', -90.18, 32.3),
+          ('Little Rock', -92.29, 34.75), ('Houston', -95.37, 29.76), ('Chicago', -87.63, 41.88), ('Indianapolis', -86.16, 39.77), ('Denver', -104.99, 39.74), ('Atlanta', -84.39, 33.75), ('New Orleans', -90.07, 29.95)]
+# Mediterranean cyclones and medicanes: closed lows over the sea, wind around them, and how "tropical" they look (warm sea under cold air aloft, symmetric strong wind, convection)
+VM = 'pressure_msl,wind_gusts_10m,wind_speed_10m,temperature_500hPa,precipitation,cape'
+MED_TOWNS = [('Roma', 12.5, 41.9), ('Napoli', 14.27, 40.85), ('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Bari', 16.87, 41.12), ('Atene', 23.73, 37.98),
+             ('Tunisi', 10.18, 36.8), ('Tripoli', 13.19, 32.89), ('Bengasi', 20.07, 32.12), ('Malta', 14.51, 35.9), ('Marsiglia', 5.37, 43.3), ('Barcellona', 2.17, 41.39), ('Algeri', 3.06, 36.75), ('Heraklion', 25.14, 35.34), ('Genova', 8.93, 44.41)]
+def medicane_map(out, FCU, TP, model='icon_seamless'):
+    st = 0.5; xs = np.round(np.arange(-5.5, 36.0 + 1e-6, st), 2); ys = np.round(np.arange(30.0, 46.0 + 1e-6, st), 2)
+    pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]; nx, ny = len(xs), len(ys)
+    LAND = _land50(pts)
+    res = F.om_points(FCU, pts, {'models': model, 'hourly': VM, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VM))
+    times = res[0]['hourly']['time'][:72:3]
+    P3 = np.array([f3(arr(r, 'pressure_msl')) for r in res]); GU = np.array([f3(arr(r, 'wind_gusts_10m'), 'max') for r in res]); W = np.array([f3(arr(r, 'wind_speed_10m')) for r in res])
+    T5 = np.array([f3(arr(r, 'temperature_500hPa')) for r in res]); CA = np.array([f3(arr(r, 'cape'), 'max') for r in res]); PR = np.array([np.nansum(arr(r, 'precipitation')[:72].reshape(24, 3), 1) for r in res])
+    try:
+        sea = [k for k in range(len(pts)) if not LAND[k]][::2]
+        sr = F.om_points('https://marine-api.open-meteo.com/v1/marine', [pts[k] for k in sea], {'hourly': 'sea_surface_temperature', 'forecast_days': 1, 'timezone': 'Europe/Rome'}, weight=1.0)
+        SST = float(np.nanmean([np.nanmean(arr(r, 'sea_surface_temperature')) for r in sr]))
+    except Exception as e: log('mare non disponibile:', str(e)[:120]); SST = 17.0
+    lows = []
+    for j in range(24):
+        G = P3[:, j].reshape(ny, nx); L = []
+        for a in range(2, ny - 2):
+            for b in range(2, nx - 2):
+                v = G[a, b]
+                if not np.isfinite(v) or v > 1008 or v > np.nanmin(G[a - 2:a + 3, b - 2:b + 3]): continue
+                ring = np.concatenate([G[a - 2, b - 2:b + 3], G[a + 2, b - 2:b + 3], G[a - 1:a + 2, b - 2], G[a - 1:a + 2, b + 2]]); depth = float(np.nanmean(ring) - v)
+                if depth < 2.0: continue
+                k = a * nx + b; near = [(a + da) * nx + (b + db) for da in range(-3, 4) for db in range(-3, 4) if 0 <= a + da < ny and 0 <= b + db < nx]
+                wq = [W[q, j] for q in near if np.isfinite(W[q, j])]; quad = [np.nanmax([W[(a + da) * nx + (b + db), j] for da in r1_ for db in r2_ if 0 <= a + da < ny and 0 <= b + db < nx] or [0]) for r1_, r2_ in ((range(-3, 0), range(-3, 0)), (range(-3, 0), range(1, 4)), (range(1, 4), range(-3, 0)), (range(1, 4), range(1, 4)))]
+                sym = float(min(quad) / max(1, max(quad))); gmax = float(np.nanmax([GU[q, j] for q in near])); seafrac = float(np.mean([not LAND[q] for q in near]))
+                warm = SST - float(np.nan_to_num(T5[k, j], nan=-20))   # sea minus 500 hPa: above ~40 °C the column is very unstable over the sea
+                trop = (seafrac >= 0.6) * (0.35 * cl((gmax - 60) / 50) + 0.25 * cl((sym - 0.3) / 0.4) + 0.2 * cl((warm - 38) / 8) + 0.2 * cl(float(np.nanmax([CA[q, j] for q in near])) / 600))
+                L.append([float(xs[b]), float(ys[::-1][a]), int(round(v)), int(round(gmax)), round(float(trop), 2), round(depth, 1)])
+        L.sort(key=lambda z: z[2]); lows.append(L[:6])
+    iv = lambda a: [None if not np.isfinite(v) else int(round(v)) for v in a]
+    out['maps']['medicane'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': nx, 'ny': ny, 'step': st}, times=times, g=[iv(GU[:, j]) for j in range(24)], p=[iv(P3[:, j]) for j in range(24)],
+                                   lows=lows, sst=round(SST, 1), towns=[[n, x, y] for n, x, y in MED_TOWNS])
+    log('medicane', len(pts), 'punti · minimi', sum(len(l) for l in lows), '· tropicali', sum(1 for l in lows for z in l if z[4] >= 0.6), '· mare', round(SST, 1), '°C')
 CEV_TOWNS = [('Nîmes', 4.36, 43.84), ('Alès', 4.08, 44.12), ('Montpellier', 3.88, 43.61), ('Avignon', 4.81, 43.95), ('Privas', 4.6, 44.73), ('Aubenas', 4.39, 44.62),
              ('Mende', 3.5, 44.52), ('Le Vigan', 3.6, 43.99), ('Béziers', 3.22, 43.34), ('Valence', 4.89, 44.93), ('Marseille', 5.37, 43.3), ('Nice', 7.26, 43.7)]
 VW = 'wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation'
@@ -122,7 +162,27 @@ WINDS = {
     'pampero': dict(box=(-65.0, -53.8, -39.2, -30.5), st=0.25, model='gfs_seamless', tz='America/Argentina/Buenos_Aires',
                     parts=[(-99, 99, -99, 99, 170, 260, ((-62.27, -38.72), (-58.98, -27.45)))],
                     towns=[('Buenos Aires', -58.38, -34.6), ('La Plata', -57.95, -34.92), ('Montevideo', -56.16, -34.9), ('Rosario', -60.64, -32.95), ('Mar del Plata', -57.55, -38.0),
-                           ('Bahía Blanca', -62.27, -38.72), ('Santa Rosa', -64.29, -36.62), ('Córdoba', -64.18, -31.42), ('Punta del Este', -54.95, -34.96), ('Colonia', -57.84, -34.46), ('Paraná', -60.53, -31.73)])}
+                           ('Bahía Blanca', -62.27, -38.72), ('Santa Rosa', -64.29, -36.62), ('Córdoba', -64.18, -31.42), ('Punta del Este', -54.95, -34.96), ('Colonia', -57.84, -34.46), ('Paraná', -60.53, -31.73)]),
+    # meltemi: N-NE summer wind over the Aegean (high over the Balkans, Sofia, thermal low over Anatolia, Adana); NW in the southern Aegean
+    'meltemi': dict(box=(22.5, 28.5, 35.0, 41.0), st=0.15, model='icon_seamless', tz='Europe/Athens',
+                    parts=[(-99, 99, -99, 99, 300, 50, ((23.32, 42.7), (35.32, 37.0)))],
+                    towns=[('Atene', 23.73, 37.98), ('Salonicco', 22.94, 40.64), ('Mykonos', 25.33, 37.45), ('Santorini', 25.43, 36.42), ('Naxos', 25.38, 37.1), ('Paros', 25.15, 37.08),
+                           ('Rodi', 28.22, 36.43), ('Kos', 27.29, 36.89), ('Mitilene', 26.55, 39.11), ('Chio', 26.14, 38.37), ('Heraklion', 25.14, 35.34), ('Bodrum', 27.43, 37.03), ('Smirne', 27.14, 38.42), ('Skiathos', 23.49, 39.16)]),
+    # levante (E) and poniente (W) through the Strait of Gibraltar: the strait funnels them; Tarifa is the kitesurf capital
+    'levante': dict(box=(-7.0, -2.5, 35.4, 37.2), st=0.08, model='icon_seamless', tz='Europe/Madrid',
+                    parts=[(-99, 99, -99, 99, 45, 135, ((-0.48, 38.35), (-6.95, 37.26))), (-99, 99, -99, 99, 225, 315, ((-6.95, 37.26), (-0.48, 38.35)))],
+                    towns=[('Tarifa', -5.6, 36.01), ('Algeciras', -5.45, 36.13), ('Gibilterra', -5.35, 36.14), ('Cadice', -6.29, 36.53), ('Barbate', -5.92, 36.19), ('Bolonia', -5.77, 36.09),
+                           ('Málaga', -4.42, 36.72), ('Marbella', -4.88, 36.51), ('Tangeri', -5.83, 35.77), ('Ceuta', -5.32, 35.89), ('Conil', -6.09, 36.28)]),
+    # zonda: hot dry W-NW wind falling from the Andes on Mendoza and San Juan (higher pressure on the Chilean side)
+    'zonda': dict(box=(-70.5, -66.5, -35.5, -31.0), st=0.1, model='gfs_seamless', tz='America/Argentina/Mendoza',
+                  parts=[(-99, 99, -99, 99, 240, 340, ((-70.67, -33.45), (-68.84, -32.89)))],
+                  towns=[('Mendoza', -68.84, -32.89), ('San Juan', -68.54, -31.54), ('San Rafael', -68.33, -34.62), ('Uspallata', -69.35, -32.59), ('Tunuyán', -69.02, -33.58),
+                         ('Malargüe', -69.59, -35.48), ('Potrerillos', -69.2, -32.96), ('Santiago del Cile', -70.67, -33.45)]),
+    # scirocco: warm humid SE wind over Italy (low to the west, Sardinia-Balearics, higher pressure to the east, Greece); with it, high water in Venice and storm surges in the Adriatic
+    'scirocco': dict(box=(7.0, 19.0, 36.5, 46.5), st=0.25, model='icon_seamless', tz='Europe/Rome',
+                     parts=[(-99, 99, -99, 99, 100, 170, ((23.73, 37.98), (9.11, 39.22)))],
+                     towns=[('Venezia', 12.33, 45.44), ('Trieste', 13.77, 45.65), ('Ancona', 13.52, 43.62), ('Pescara', 14.21, 42.46), ('Bari', 16.87, 41.12), ('Lecce', 18.17, 40.35),
+                            ('Reggio Calabria', 15.65, 38.11), ('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Napoli', 14.27, 40.85), ('Roma', 12.5, 41.9), ('Genova', 8.93, 44.41), ('Cagliari', 9.11, 39.22)])}
 def wind_map(out, FCU, TP, key, model=None):
     """regional wind map (gusts, direction, pressure push), like the mistral over Sardinia: one direction sector and one pressure pair per part of the map"""
     W_ = WINDS[key]; b = W_['box']; st = W_['st']
@@ -365,10 +425,16 @@ def run(today, start=None, only=None):
     if not only or 'cevenol' in only:
         try: dana_map(out, FCU, TP, 'meteofrance_arome_france', 'cevenol', (1.6, 7.4, 42.8, 45.6), 0.1, (110, 200), CEV_TOWNS, 'Europe/Paris')
         except Exception as e: log('cévenol non disponibile:', str(e)[:200])
-    for k in ('mistral', 'cierzo', 'santaana', 'chinook', 'pampero'):
+    for k in ('mistral', 'cierzo', 'santaana', 'chinook', 'pampero', 'meltemi', 'levante', 'zonda', 'scirocco'):
         if not only or k in only:
             try: wind_map(out, FCU, TP, k)
             except Exception as e: log(k, 'non disponibile:', str(e)[:200])
+    if not only or 'tornado_us' in only:
+        try: tornado_map(out, FCU, TP, 'gfs_seamless', (-104.0, -80.0, 26.0, 46.0), 0.4, 'tornado_us', 'America/Chicago', US_TOR)
+        except Exception as e: log('tornado USA non disponibile:', str(e)[:200])
+    if not only or 'medicane' in only:
+        try: medicane_map(out, FCU, TP)
+        except Exception as e: log('medicane non disponibile:', str(e)[:200])
     if not only or 'jpsnow' in only:
         try: jk_snow(out, FCU, TP)
         except Exception as e: log('neve dal mare in Giappone e Corea non disponibile:', str(e)[:200])
@@ -426,7 +492,7 @@ def hail_map(out, FCU, TP, model='icon_seamless'):
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
     hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
     out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
-GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'emsnow'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}, 'emilia': {'emsnow'}, 'usa': {'santaana', 'chinook'}, 'sudam': {'pampero'}, 'jk': {'jpsnow'}, 'sabbia': {'sabbia'}}
+GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'emsnow'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}, 'emilia': {'emsnow'}, 'usa': {'santaana', 'chinook'}, 'sudam': {'pampero'}, 'jk': {'jpsnow'}, 'sabbia': {'sabbia'}, 'grecia': {'meltemi'}, 'stretti': {'levante', 'zonda'}, 'usa2': {'tornado_us'}, 'med2': {'medicane', 'scirocco'}}
 if __name__ == '__main__':
     import sys
     run(dt.date.today(), only=GROUPS.get(sys.argv[1]) if len(sys.argv) > 1 else None)
