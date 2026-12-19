@@ -4385,7 +4385,7 @@ const PAGES = {
     const p = getPlace();
     const zone = store.get('zone', 'it');
     const outEu = !(p.lat >= 33 && p.lat <= 72 && p.lon >= -25 && p.lon <= 45);
-    return `<div class="card"><div class="seg" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America'], ['sea', 'Sud-est asiatico']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}" style="white-space:nowrap">${n}</button>`).join('')}</div>
+    return `<div class="card"><div class="seg" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America'], ['sea', 'Sud-est asiatico'], ['jk', 'Giappone e Corea']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}" style="white-space:nowrap">${n}</button>`).join('')}</div>
       <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
       <p class="note" style="margin:4px 0 0">${{ it: 'Tutti i comuni italiani', eu: 'Capitali e capoluoghi regionali europei', na: 'Città di Stati Uniti, Canada e Messico (dai 150.000 abitanti) e località turistiche', sea: 'Città e località turistiche di Thailandia, Malesia, Indonesia, Laos, Cambogia, Myanmar, Vietnam, Filippine, Singapore' }[zone] || ''}</p>
       <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'prossimi 45 giorni · scorri i grafici verso sinistra'}</div></div>
@@ -4872,7 +4872,7 @@ async function fillPlace(el, p, full) {
 function searchBox(id) {
   return `<div class="search"><input id="${id}" type="search" placeholder="Cerca un comune…" autocomplete="off" aria-label="Cerca un comune"><div class="sugg" id="${id}S"></div></div>`;
 }
-let EUROPA = null; const ZONE_DB = {}, ZONE_FILE = { eu: 'data/europa.json', na: 'data/nordamerica.json', sea: 'data/sudestasiatico.json' };
+let EUROPA = null; const ZONE_DB = {}, ZONE_FILE = { eu: 'data/europa.json', na: 'data/nordamerica.json', sea: 'data/sudestasiatico.json', jk: 'data/giapponecorea.json' };
 async function suggest(input) {
   const q = norm(input.value), box = $('#' + input.id + 'S'); if (!box) return;
   if (q.length < 2) { box.innerHTML = ''; return; }

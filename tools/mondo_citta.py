@@ -17,14 +17,14 @@ def gn_rows(name):
     else: return []
     z = zipfile.ZipFile(io.BytesIO(b)); f = [n for n in z.namelist() if n.endswith('.txt') and 'readme' not in n.lower()][0]
     return [l.split('\t') for l in z.read(f).decode('utf-8').splitlines()]
-IT = {'New York City': 'New York', 'Mexico City': 'Città del Messico', 'Philadelphia': 'Filadelfia', 'Ho Chi Minh City': 'Città di Ho Chi Minh', 'Jakarta': 'Giacarta', 'Hanoi': 'Hanoi', 'Singapore': 'Singapore',
+IT = {'Seoul': 'Seul', 'Tokyo': 'Tokyo', 'Kyoto': 'Kyoto', 'New York City': 'New York', 'Mexico City': 'Città del Messico', 'Philadelphia': 'Filadelfia', 'Ho Chi Minh City': 'Città di Ho Chi Minh', 'Jakarta': 'Giacarta', 'Hanoi': 'Hanoi', 'Singapore': 'Singapore',
       'Quebec': 'Québec', 'Montreal': 'Montréal', 'Havana': 'L\'Avana', 'Malacca': 'Malacca', 'Rangoon': 'Yangon', 'Yangon': 'Yangon', 'Hue': 'Huế', 'Manila': 'Manila'}
 def row(r, cap=None):
     en = {'New York City': 'New York'}.get(r[2], r[2]) or r[1]; el = r[16] if r[16] not in ('', '-9999') else (r[15] or '0')
     return [IT.get(r[2], IT.get(en, r[1])), r[8], round(float(r[4]), 4), round(float(r[5]), 4), int(float(el)), int(r[14] or 0), 1 if (cap if cap is not None else r[7] == 'PPLC') else 0, en]
 ALL = gn_rows('cities1000.zip'); log('GeoNames cities1000', len(ALL))
 def cities(iso, minpop):
-    out = [row(r) for r in ALL if r[8] == iso and r[6] == 'P' and r[7] != 'PPLX' and r[2] not in ('Brooklyn', 'Queens', 'The Bronx', 'Bronx', 'Manhattan', 'Staten Island') and (int(r[14] or 0) >= minpop or r[7] == 'PPLC')]
+    out = [row(r) for r in ALL if r[8] == iso and r[6] == 'P' and r[7] != 'PPLX' and r[2] not in ('Brooklyn', 'Queens', 'The Bronx', 'Bronx', 'Manhattan', 'Staten Island') and (int(r[14] or 0) >= minpop or r[7] in ('PPLC', 'PPLA'))]
     log(iso, len(out)); return out
 def extras(names, iso):
     """tourist places below the population threshold (towns, islands, lakes, parks), looked up by name in the country dump"""
@@ -50,10 +50,16 @@ SEA_EXTRA = {'TH': ['Phuket', 'Krabi', 'Ko Samui', 'Pai', 'Chiang Rai', 'Hua Hin
 NA_EXTRA = {'US': ['Key West', 'Aspen', 'Jackson', 'Moab', 'Flagstaff', 'Anchorage', 'Fairbanks', 'Juneau', 'Lake Tahoe', 'Yellowstone National Park', 'Honolulu'],
             'CA': ['Banff', 'Whistler', 'Jasper', 'Yellowknife', 'Whitehorse', 'Quebec City'], 'MX': ['Tulum', 'Playa del Carmen', 'Cancún', 'Oaxaca de Juárez', 'San Cristóbal de las Casas']}
 NA = []
-for iso, mp in (('US', 150000), ('CA', 100000), ('MX', 200000)): NA += cities(iso, mp)
+for iso, mp in (('US', 40000), ('CA', 10000), ('MX', 50000)): NA += cities(iso, mp)        # plus every state / province capital
 for iso, L in NA_EXTRA.items(): NA += extras(L, iso)
 NA = dedup(NA); json.dump(NA, open('data/nordamerica.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Nord America', len(NA))
 SEA = []
-for iso in ('TH', 'MY', 'ID', 'LA', 'KH', 'MM', 'VN', 'PH', 'SG', 'BN', 'TL'): SEA += cities(iso, 100000 if iso not in ('LA', 'KH', 'BN', 'TL', 'SG') else 20000)
+for iso in ('TH', 'MY', 'ID', 'LA', 'KH', 'MM', 'VN', 'PH', 'SG', 'BN', 'TL'): SEA += cities(iso, 40000 if iso not in ('LA', 'KH', 'BN', 'TL', 'SG') else 10000)
 for iso, L in SEA_EXTRA.items(): SEA += extras(L, iso)
 SEA = dedup(SEA); json.dump(SEA, open('data/sudestasiatico.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Sud-est asiatico', len(SEA))
+
+JK_EXTRA = {'JP': ['Niseko', 'Hakuba', 'Hakone', 'Nikko', 'Takayama', 'Kanazawa', 'Furano', 'Shirakawa', 'Miyajima', 'Naha', 'Ishigaki'], 'KR': ['Seogwipo', 'Gyeongju', 'Sokcho', 'Pyeongchang']}
+JK = []
+for iso, mp in (('JP', 50000), ('KR', 50000)): JK += cities(iso, mp)
+for iso, L in JK_EXTRA.items(): JK += extras(L, iso)
+JK = dedup(JK); json.dump(JK, open('data/giapponecorea.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Giappone e Corea', len(JK))
