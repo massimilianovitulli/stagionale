@@ -79,4 +79,5 @@ CA = [c for c in cities('MX', 50000) if c[2] < 22 and c[3] > -99]
 for iso in ('GT', 'BZ', 'HN', 'SV', 'NI', 'CR', 'PA', 'CU', 'DO', 'HT', 'JM', 'PR'): CA += cities(iso, 40000 if iso in ('GT', 'HN', 'CU', 'DO', 'HT') else 15000)
 for iso in ('BS', 'TC', 'KY', 'VG', 'VI', 'AI', 'KN', 'AG', 'MS', 'GP', 'DM', 'MQ', 'LC', 'VC', 'BB', 'GD', 'TT', 'AW', 'CW', 'BQ', 'SX', 'MF', 'BL'): CA += cities(iso, 5000)
 for iso, L in CA_EXTRA.items(): CA += extras(L, iso)
+CA.append(['Roatán', 'HN', 16.3167, -86.5333, 10, 0, 0, 'Roatan'])    # the island town is not a populated place in GeoNames
 CA = dedup(CA); json.dump(CA, open('data/caraibi.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('America centrale e Caraibi', len(CA))
