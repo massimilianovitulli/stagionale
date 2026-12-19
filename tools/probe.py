@@ -1,14 +1,14 @@
-"""One-off: ajax endpoints in Abruzzo Allarmeteo scripts."""
-import urllib.request, re, ssl
+"""One-off: Valle d'Aosta Centro Funzionale real-time temperature PDFs."""
+import urllib.request, subprocess, re
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
-def get(u):
+def get(u, ua=UA):
     try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=40) as r:
-            b = r.read(); print('OK', r.status, len(b), u[:140]); return b.decode('utf8', 'replace')
-    except Exception as e: print('ERR', str(e)[:80], u[:140]); return ''
-B = 'https://allarmeteo.regione.abruzzo.it/'
-for js in ('js/map.js', 'js/scripts.js', 'js/controls/controlFunctions.js', 'js/utils/myUtils.js'):
-    t = get(B + js)
-    for m in re.findall(r'.{0,80}(?:url\s*:|\$\.(?:get|post|ajax|getJSON)\(|fetch\(|\.php|\.json|\.kml|\.kmz).{0,160}', t)[:25]: print('   ', js, re.sub(r'\s+', ' ', m))
-h = get(B)
-for m in re.findall(r'.{0,100}(?:\.php|\.json|\.kml|\.kmz|ajax|getJSON).{0,140}', h)[:30]: print('   HOME', re.sub(r'\s+', ' ', m))
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': ua}), timeout=60) as r: b = r.read(); print('OK', len(b), u); return b
+    except Exception as e: print('ERR', e, u); return b''
+for z in 'ABCD':
+    b = get(f'https://cf.regione.vda.it/allegati/bollettini/dettaglio/temperature_Zona_{z}.pdf')
+    if b:
+        open('/tmp/t.pdf', 'wb').write(b); t = subprocess.run(['pdftotext', '-layout', '/tmp/t.pdf', '-'], capture_output=True, text=True).stdout
+        print('   pagine', t.count('DETTAGLIO DATI'), re.sub(r'[ \t]+', ' ', t[:1500]))
+get('https://cf.regione.vda.it/allegati/bollettini/dettaglio/temperature_Zona_A.pdf', 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)')
+t = get('https://cf.regione.vda.it/portale_dati.php').decode('utf8', 'replace'); print(re.findall(r'(?:src|href|url)\s*[=:]\s*["\']([^"\']+)', t)[:60])
