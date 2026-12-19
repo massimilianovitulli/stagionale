@@ -1,0 +1,33 @@
+name: Ricostruzione previsioni passate (hindcast)
+on:
+  workflow_dispatch:
+    inputs:
+      months: { description: 'mesi JSON, es. ["2025-12","2026-01"]', default: '["2025-12"]' }
+      models: { description: 'ana,ifs,aifs,gefs', default: 'ana,ifs,aifs,gefs' }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        month: ${{ fromJSON(inputs.months) }}
+    env: { GH_TOKEN: '${{ github.token }}', HIND_MODELS: '${{ inputs.models }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy eccodes
+      - name: Già fatti (asset della release hindcast)
+        run: |
+          gh release view hindcast >/dev/null 2>&1 || gh release create hindcast --title "Hindcast (dati, non è una versione dell'app)" --notes "Previsioni passate ricostruite per la verifica dei modelli. Generato da tools/hindcast.py." --prerelease || true
+          mkdir -p /tmp/hind; M=$(echo ${{ matrix.month }} | tr -d -)
+          for f in $(gh release view hindcast --json assets -q '.assets[].name' | grep "_${M}.npz" || true); do touch /tmp/hind/$f; done
+          ls /tmp/hind
+      - run: python -u tools/hindcast.py ${{ matrix.month }}
+      - name: Carica
+        run: |
+          cd /tmp/hind; for f in *.npz; do [ -s "$f" ] && gh release upload hindcast "$f" --clobber -R ${GITHUB_REPOSITORY}; done; ls -la
