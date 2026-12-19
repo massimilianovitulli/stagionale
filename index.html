@@ -2662,7 +2662,7 @@ function deepPage() {
   if (SYN.idx.deep === undefined) { synIndex('deep').then(() => { if (page === 'mappe' && store.get('mapMode', 'deep') === 'deep') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
   if (!SYN.idx.deep) return '<div class="card"><h2>🎯 MV Deep</h2><p class="note">Carte non disponibili in questo momento.</p></div>';
   if (st.v === 'quota' && !(SYN.idx.deep.extra || []).includes('quota')) st.v = 'pioggia';
-  const I = SYN.idx.deep, H3 = st.h3 && (I.steps3 || []).length, S3 = I.steps3 || [], i3 = Math.min(st.i3 || 0, Math.max(0, S3.length - 1)), s3 = S3[i3] || {};
+  const I = SYN.idx.deep, S3 = d3List(), H3 = st.h3 && S3.length, i3 = d3Idx(), s3 = S3[i3] || {};
   if (H3 && st.v === 'prob') st.v = 'pioggia';
   if (!H3 && ['tipo', 'nubi', 'vento', 'raffiche'].includes(st.v)) st.v = 'pioggia';
   const P = I.periods || [], run = new Date(I.run.replace('Z', ':00Z'));
@@ -5241,12 +5241,15 @@ document.addEventListener('click', e => { const T = e.target; if (!T.closest) re
   const p = T.closest('[data-i2p]'); if (p) { store.set('syn1', Object.assign(synState(), { p: p.dataset.i2p })); render(); return; }
   const zb = T.closest('[data-zimg]'); if (zb) { const box = zb.closest('.zbox'); zoomImg(box); box.zoom(+zb.dataset.zimg); return; } });
 new MutationObserver(() => { const b = document.getElementById('i2box'); if (b) zoomImg(b); }).observe(document.documentElement, { childList: true, subtree: true });
-function d3Set(i) { const st = synState(), n = ((SYN.idx.deep || {}).steps3 || []).length; if (!n) return; st.i3 = (i + n) % n; store.set('syn1', st);
+// 3-hour MV Deep steps: the slots already over are dropped, and the map opens on the slot in progress (SYN.k3 is not saved, so it resets when the map is opened again)
+function d3List() { const A = (SYN.idx.deep || {}).steps3 || [], now = Date.now(), F = A.filter(s => new Date(s.to).getTime() > now); return F.length ? F : A.slice(-1); }
+function d3Idx() { const L = d3List(), i = L.findIndex(s => s.k === SYN.k3); return i < 0 ? 0 : i; }
+function d3Set(i) { const st = synState(), L = d3List(), n = L.length; if (!n) return; SYN.k3 = L[(i + n) % n].k;
   const im = $('#i2img'), S3 = SYN.idx.deep.steps3; if (im && st.h3) { render(); } }
 document.addEventListener('click', e => { const T = e.target; if (!T.closest) return;
   const m = T.closest('[data-deeph3]'); if (m) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; } store.set('syn1', Object.assign(synState(), { h3: +m.dataset.deeph3 })); render(); return; }
-  const d = T.closest('[data-d3]'); if (d) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; } d3Set((synState().i3 || 0) + +d.dataset.d3); return; }
-  if (T.closest('[data-d3p]')) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; render(); } else { SYN.d3 = setInterval(() => { if (page !== 'mappe' || store.get('mapMode', 'deep') !== 'deep' || !synState().h3) { clearInterval(SYN.d3); SYN.d3 = null; return; } d3Set((synState().i3 || 0) + 1); }, 1000); render(); } return; } });
+  const d = T.closest('[data-d3]'); if (d) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; } d3Set(d3Idx() + +d.dataset.d3); return; }
+  if (T.closest('[data-d3p]')) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; render(); } else { SYN.d3 = setInterval(() => { if (page !== 'mappe' || store.get('mapMode', 'deep') !== 'deep' || !synState().h3) { clearInterval(SYN.d3); SYN.d3 = null; return; } d3Set(d3Idx() + 1); }, 1000); render(); } return; } });
 document.addEventListener('input', e => { if (e.target.id === 'd3T') { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; } d3Set(+e.target.value); } });
 // ---------- navigation ----------
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
@@ -5279,6 +5282,7 @@ function render() {
   if (page === 'agricoltura') fillAgri();
   if (page === 'sport') fillSport();
   if (page === 'chiedi') fillAsk();
+  if (page !== 'mappe') SYN.k3 = null;
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
