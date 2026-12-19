@@ -225,7 +225,12 @@ DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
                             ('Roma', 12.5, 41.9), ('Pescara', 14.21, 42.46), ('Firenze', 11.25, 43.77), ('Bologna', 11.34, 44.49), ('Venezia', 12.33, 45.44), ('Milano', 9.19, 45.46), ('Torino', 7.69, 45.07), ('Genova', 8.93, 44.41)]),
         'calima': dict(box=(-18.6, 4.4, 26.8, 44.0), step=0.4, sub=[(-9.8, 4.4, 35.8, 44.0), (-18.6, -11.8, 26.8, 30.6)],
                        towns=[('Santa Cruz de Tenerife', -16.25, 28.47), ('Las Palmas', -15.42, 28.12), ('Arrecife', -13.55, 28.96), ('Puerto del Rosario', -13.86, 28.5), ('Sevilla', -5.98, 37.39), ('Málaga', -4.42, 36.72),
-                              ('Almería', -2.46, 36.84), ('Murcia', -1.13, 37.99), ('Valencia', -0.38, 39.47), ('Madrid', -3.7, 40.42), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Bilbao', -2.93, 43.26), ('Lisboa', -9.14, 38.72)])}
+                              ('Almería', -2.46, 36.84), ('Murcia', -1.13, 37.99), ('Valencia', -0.38, 39.47), ('Madrid', -3.7, 40.42), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Bilbao', -2.93, 43.26), ('Lisboa', -9.14, 38.72)]),
+        # sand and dust storms over the Sahara, the Sahel and the Middle East (haboob, shamal, khamsin): CAMS global, about 45 km
+        'sabbia': dict(box=(-18.0, 62.0, 8.0, 38.0), step=0.8, sub=None,
+                       towns=[('Il Cairo', 31.24, 30.04), ('Khartoum', 32.53, 15.5), ('Niamey', 2.11, 13.51), ('Nouakchott', -15.98, 18.08), ('Dakar', -17.45, 14.69), ('Marrakech', -7.99, 31.63),
+                              ('Algeri', 3.06, 36.75), ('Tripoli', 13.19, 32.89), ('Riad', 46.72, 24.69), ('Gedda', 39.17, 21.49), ('Dubai', 55.27, 25.2), ('Doha', 51.53, 25.29), ('Kuwait', 47.98, 29.38),
+                              ('Baghdad', 44.36, 33.31), ('Teheran', 51.39, 35.69), ('Karachi', 67.0, 24.86), ('N\'Djamena', 15.04, 12.13), ('Bamako', -8.0, 12.64), ('Tamanrasset', 5.52, 22.79), ('Amman', 35.93, 31.95)])}
 VD = 'precipitation,cape,wind_speed_850hPa,wind_direction_850hPa,temperature_500hPa,wind_speed_10m,wind_direction_10m,temperature_2m'
 DANA_TOWNS = [('Valencia', -0.38, 39.47), ('Castellón', -0.04, 39.99), ('Alicante', -0.49, 38.35), ('Murcia', -1.13, 37.99), ('Cartagena', -0.99, 37.6), ('Almería', -2.46, 36.84),
               ('Málaga', -4.42, 36.72), ('Granada', -3.6, 37.18), ('Albacete', -1.86, 38.99), ('Tarragona', 1.25, 41.12), ('Barcelona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Ibiza', 1.43, 38.91)]
@@ -250,9 +255,10 @@ def dana_map(out, FCU, TP, model='icon_eu', key='dana', box=(-5.4, 4.6, 36.0, 42
     out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, prec=np.round(P3, 1).T.tolist(), lev=lev(risk).T.tolist(),
                                cold=((T5 <= -20) & (T5 <= np.nanmean(T5, 0)[None, :] - 3) & (T5 <= np.nanpercentile(T5, 15, axis=0)[None, :])).astype(int).T.tolist(), t500=int(np.floor(np.nanmin(T5))), u85=np.round(U / 3.6).astype(int).T.tolist(), v85=np.round(V / 3.6).astype(int).T.tolist(), towns=towns)   # m/s
     log(key, len(pts), 'punti · pioggia max', round(float(P3.max()), 1), 'mm/3h · celle a rischio', int((lev(risk) > 0).sum()), '· T500 min', int(np.nanmin(T5)))
-def dust_maps(out, TP, start):
+def dust_maps(out, TP, start, only=None):
     """desert dust near the ground (µg/m³) and aerosol optical depth, 3-hour means, from the CAMS forecast"""
     for name, D in DUST.items():
+        if only and name not in only and not (name == 'calima' and 'calima' in only): continue
         x0, x1, y0, y1 = D['box']; st = D['step']
         xs = np.round(np.arange(x0, x1 + 1e-6, st), 2); ys = np.round(np.arange(y0, y1 + 1e-6, st), 2)
         cells = [(float(x), float(y)) for y in ys[::-1] for x in xs]
@@ -374,8 +380,8 @@ def run(today, start=None, only=None):
         try: tornado_map(out, FCU, TP, ICON2I, (6.6, 14.2, 43.8, 46.8), 0.1, 'tornado_n')
         except Exception as e: log('tornado nord non disponibile:', str(e)[:200])
     # Saharan dust (CAMS via Open-Meteo Air Quality): Italy, and Spain with the Canary Islands (calima)
-    if not only or 'dust' in only or 'calima' in only:
-        try: dust_maps(out, TP, start)
+    if not only or any(k in only for k in DUST):
+        try: dust_maps(out, TP, start, only)
         except Exception as e: log('polvere non disponibile:', str(e)[:200])
     # hail risk over Italy (ICON seamless, which provides convective energy)
     if not only or 'hail' in only:
@@ -420,7 +426,7 @@ def hail_map(out, FCU, TP, model='icon_seamless'):
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
     hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
     out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
-GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'emsnow'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}, 'emilia': {'emsnow'}, 'usa': {'santaana', 'chinook'}, 'sudam': {'pampero'}, 'jk': {'jpsnow'}}
+GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'emsnow'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}, 'emilia': {'emsnow'}, 'usa': {'santaana', 'chinook'}, 'sudam': {'pampero'}, 'jk': {'jpsnow'}, 'sabbia': {'sabbia'}}
 if __name__ == '__main__':
     import sys
     run(dt.date.today(), only=GROUPS.get(sys.argv[1]) if len(sys.argv) > 1 else None)

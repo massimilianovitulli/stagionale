@@ -2012,7 +2012,7 @@ function trendSentence(S) {
     return `<li><b>${g === 0 ? nm : lab(a, b)}</b>: ${tw(t)} (${fmt(t)} °C)${pw(p)}.</li>`; }).join('');
 }
 // ---- "da tenere d'occhio": local phenomena of the Premium maps active in the next 3 days, with a direct link
-const HOT_IC = { santaana: '🌬', chinook: '🌬', pampero: '🌬', jpsnow: '❄', foehn: '🌬', bora: '🌬', maestrale: '🌬', garbino: '🌬', mistral: '🌬', cierzo: '🌬', nwsnow: '❄', emsnow: '❄', dana: '⛈', cevenol: '⛈', hail: '🧊', dust: '🏜', calima: '🏜' };
+const HOT_IC = { sabbia: '🏜', santaana: '🌬', chinook: '🌬', pampero: '🌬', jpsnow: '❄', foehn: '🌬', bora: '🌬', maestrale: '🌬', garbino: '🌬', mistral: '🌬', cierzo: '🌬', nwsnow: '❄', emsnow: '❄', dana: '⛈', cevenol: '⛈', hail: '🧊', dust: '🏜', calima: '🏜' };
 async function hotList(pl, km) {
   const d = await premData(); if (!d || !d.maps) return [];
   const inIt = (lo, la) => la > 36 && la < 47.6 && lo > 6 && lo < 19, near = (lo, la) => pl ? ((la - pl.lat) * 111) ** 2 + ((lo - pl.lon) * 111 * Math.cos(pl.lat * Math.PI / 180)) ** 2 < km * km : inIt(lo, la);
@@ -2597,6 +2597,7 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   chinook: ['Chinook (Alberta e Montana)', 'Vento caldo da ovest-sud-ovest che scende dalle Montagne Rocciose sulle pianure di Alberta e Montana: in poche ore la temperatura può salire di 20 °C e la neve sparisce ("mangia-neve"). Colori: forza del vento con la direzione giusta e la spinta della pressione tra la costa del Pacifico e le pianure; numeri: raffiche (km/h). Modello GFS con HRRR.'],
   pampero: ['Pampero (Argentina e Uruguay)', 'Vento freddo da sud-ovest che spazza la Pampa e il Río de la Plata dietro un fronte freddo: arriva all\'improvviso, spesso con temporali e un calo brusco della temperatura. Colori: forza del vento con la direzione giusta e la spinta della pressione (alta a sud, bassa a nord); numeri: raffiche (km/h). Modello GFS.'],
   jpsnow: ['Neve dal mare (Giappone e Corea)', 'Il monsone d\'inverno porta aria siberiana gelida sul Mar del Giappone e sul Mar Giallo, molto più caldi: l\'aria si carica di umidità e scarica bande di neve sulle coste esposte (lato occidentale del Giappone, Hokkaido, Corea occidentale). Stesso meccanismo dei Grandi Laghi. Sul mare: intensità (differenza mare-aria a 1.500 m dai 13 °C, calore ceduto, energia convettiva, vento); sulla terra: neve in 3 ore. Frecce: vento a 1.500 m. Modello GFS.'],
+  sabbia: ['Tempeste di sabbia (Sahara e Medio Oriente)', 'Sabbia e polvere sollevate dal vento sul Sahara, sul Sahel e sul Medio Oriente: haboob in Sudan e nel Sahel (muri di sabbia davanti ai temporali), shamal tra Iraq e Golfo, khamsin in Egitto e harmattan verso il Golfo di Guinea. Concentrazione di polvere al suolo (µg/m³): oltre 1.000 la visibilità crolla, oltre 3.000 è tempesta di sabbia. Modello CAMS di Copernicus (circa 45 km); orari italiani.'],
   hail: ['Grandine', 'Rischio di grandine: energia convettiva (CAPE), instabilità (lifted index), differenza di vento tra suolo e 500 hPa e zero termico tra 2.300 e 4.300 m, con precipitazione in corso.'] };
 const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'rgba(200,38,38,.9)'];
 async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
@@ -2606,13 +2607,13 @@ const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'ga
   ['fr', '🇫🇷 Francia', ['cevenol', 'mistral', 'maestrale'], 'In arrivo: vent d\'autan, grandine nel Sud-Ovest.'],
   ['med', '🌊 Mediterraneo', ['dust', 'tornado'], 'In arrivo: medicane, ondate di calore marine, meltemi.'],
   ['pt', '🇵🇹 Portogallo', ['nazare'], 'Onde atlantiche sulla costa portoghese.'],
-  ['mondo', '🌍 Mondo', ['aurora', 'tc_atl', 'tc_pac', 'tc_ind'], 'Cicloni tropicali: posizione, traccia e previsioni dell\'ensemble europeo ECMWF.'],
+  ['mondo', '🌍 Mondo', ['aurora', 'sabbia', 'tc_atl', 'tc_pac', 'tc_ind'], 'Cicloni tropicali: posizione, traccia e previsioni dell\'ensemble europeo ECMWF.'],
   ['na', '🇺🇸🇨🇦 Nord America', ['les', 'santaana', 'chinook'], 'In arrivo: tornado e temporali forti, nor\'easter, proiezione stagionale.'],
   ['sa', '🇦🇷 Sud America', ['pampero'], 'In arrivo: zonda e sudestada.'],
   ['jk', '🇯🇵🇰🇷 Giappone e Corea', ['jpsnow'], 'In arrivo: tifoni e fronte delle piogge di inizio estate (baiu).']];
 const premSec = st => (st.ty && PTYPE.find(t => t[0] === st.ty) && ['t:' + st.ty, '', PTYPE.find(t => t[0] === st.ty)[2], '']) || PSEC.find(s => s[0] === st.sec) || PSEC.find(s => s[0] === ({ fr: 'fr', es: 'es' })[LANG]) || PSEC[0];
 const PTYPE = [['vento', '🌬 Vento', ['foehn', 'bora', 'maestrale', 'garbino', 'mistral', 'cierzo', 'santaana', 'chinook', 'pampero']], ['neve', '❄ Neve', ['nwsnow', 'emsnow', 'ase', 'les', 'jpsnow']], ['pioggia', '⛈ Piogge e temporali', ['dana', 'cevenol', 'tornado_n', 'tornado', 'hail']],
-  ['polvere', '🏜 Polvere', ['dust', 'calima', 'calima_ca']], ['mare', '🌊 Mare e onde', ['acqua', 'nazare']], ['cicloni', '🌀 Cicloni', ['tc_atl', 'tc_pac', 'tc_ind']], ['cielo', '🌌 Cielo', ['aurora']]];
+  ['polvere', '🏜 Polvere', ['dust', 'calima', 'calima_ca', 'sabbia']], ['mare', '🌊 Mare e onde', ['acqua', 'nazare']], ['cicloni', '🌀 Cicloni', ['tc_atl', 'tc_pac', 'tc_ind']], ['cielo', '🌌 Cielo', ['aurora']]];
 function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
 const PKEY = m => m === 'calima_ca' ? 'calima' : m;   // maps that are a different view of the same data
 function premCases(m) { m = PKEY(m); return [...(PM.ex && PM.ex[m] ? [Object.assign({ id: 'auto', label: 'Esempio scelto automaticamente' }, PM.ex[m])] : []), ...((PM.cases || {})[m] || [])]; }
@@ -3081,6 +3082,11 @@ async function drawPrem() {
     M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 10 ? 'rgba(205,190,250,.95)' : null); });
     if (!M.lev[i].some(v => v > 0)) lab(cw / 2, 24, 'Nessun rischio di nubifragi in queste ore');
     leg = `<div style="max-width:320px"><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_S, ['0,2', '3', '12', '25+'])}</div><div class="legend" style="margin-top:4px"><span>⚠ rischio di nubifragi</span><span><span class="sq" style="background:rgba(150,110,220,.35)"></span>nucleo freddo in quota (sotto −20 °C a 5.500 m)</span><span>frecce: vento a 1.500 m</span></div>`;
+  } else if (st.m === 'sabbia') {
+    sharpField(x, M, M.dust[i], v => ramp(DUST_S, v / 5), P);
+    M.towns.forEach(([n, lo, la, D_]) => { const [X, Y] = P(lo, la), v = D_[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : v >= 1000 ? fmt(v / 1000, 1).replace('+', '') + 'k' : v}`, v >= 1000 ? 'rgba(250,215,150,.95)' : null); });
+    const nS = M.dust[i].filter(v => v >= 3000).length; lab(cw / 2, 24, nS ? `Tempesta di sabbia in corso su ${nS} celle (oltre 3.000 µg/m³)` : 'Nessuna tempesta di sabbia forte in queste ore');
+    leg = `<div style="max-width:320px"><small class="note">Polvere e sabbia al suolo (µg/m³)</small>${legRamp(DUST_S, ['100', '500', '2.000', '4.000+'])}</div><p class="note" style="margin:4px 0 0">Oltre 1.000: foschia di sabbia, visibilità ridotta · oltre 3.000: tempesta di sabbia · k = migliaia</p>`;
   } else if (st.m === 'dust' || st.m === 'calima' || st.m === 'calima_ca') {
     sharpField(x, M, M.dust[i], v => ramp(DUST_S, v), P); borders();
     M.towns.forEach(([n, lo, la, D_]) => { const [X, Y] = P(lo, la), v = D_[i]; dot(X, Y); lab(X, Y - 13, `${(w => (/^(de|del|di|della)$/i.test(w[1] || '') ? w.slice(0, 3) : w.slice(0, 2)).join(' '))(n.split(' '))} ${v == null ? '–' : v}`, v >= 50 ? 'rgba(250,225,170,.95)' : null); });
@@ -3413,7 +3419,7 @@ function globeCard() {
     <div class="gldots"><i class="on"></i><i></i></div></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
-const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'Tendenze'], sport: ['🏃', 'Corsa e bici'], outdoor: ['🥾', 'Outdoor'], bolletta: ['💶', 'Bollette'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'], agricoltura: ['🚜', 'Agricoltura'], adesso: ['📡', 'Adesso e radar'], chiedi: ['💬', 'Chiedi'] };
+const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'Tendenze'], sport: ['🏃', 'Corsa e bici'], surf: ['🏄', 'Surf'], outdoor: ['🥾', 'Outdoor'], bolletta: ['💶', 'Bollette'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'], agricoltura: ['🚜', 'Agricoltura'], adesso: ['📡', 'Adesso e radar'], chiedi: ['💬', 'Chiedi'] };
 function countUse(k) { const u = store.get('use', {}); u[k] = (u[k] || 0) + 1; store.set('use', u); }
 const SHORT_DEF = ['citta', 'mappe', 'adesso', 'mare', 'montagna', 'sport', 'indici', 'chiedi'];
 function homeShortcuts() { const el = $('#hShort'); if (!el) return; const u = store.get('use', {}), rank = k => { const i = SHORT_DEF.indexOf(k); return i < 0 ? 99 : i; }, ks = Object.keys(SHORT).filter(k => k !== 'verifica').sort((a, b) => ((u[b] || 0) + (b === 'adesso' ? u.radar || 0 : 0)) - ((u[a] || 0) + (a === 'adesso' ? u.radar || 0 : 0)) || rank(a) - rank(b)).slice(0, 8);
@@ -3901,6 +3907,81 @@ function agriPage() {
 }
 const SPORT_W = { corsa: [[18, 'canotta o maglietta leggera e pantaloncini; bevi spesso'], [10, 'maglietta tecnica e pantaloncini'], [5, 'maglia tecnica a maniche lunghe, pantaloncini o leggings'], [0, 'maglia termica, leggings, guanti leggeri'], [-99, 'strati termici, leggings pesanti, guanti, berretto e scaldacollo']],
   bici: [[20, 'maglia corta e pantaloncini'], [14, 'maglia corta con manicotti o gilet antivento'], [8, 'maglia lunga, gambali, gilet antivento, guanti leggeri'], [2, 'giacca invernale, calzamaglia lunga, guanti pesanti e copriscarpe'], [-99, 'abbigliamento invernale completo, sottocasco; attenzione al ghiaccio']] };
+// ---- Surf: famous spots in Italy, Spain, Portugal, France and the United States; quality from swell (height, period, direction against the way the spot faces) and wind (offshore or onshore)
+// [name, area, lat, lon (a few km offshore, where the wave model has sea), facing: direction the spot opens to (the best swell comes from there; offshore wind from the opposite side)]
+const SURF = {
+  it: [['Capo Mannu', 'Sardegna (OR)', 40.04, 8.33, 290], ['Buggerru', 'Sardegna (SU)', 39.41, 8.36, 280], ['Porto Ferro', 'Sardegna (SS)', 40.70, 8.16, 310], ['Chia', 'Sardegna (CA)', 38.87, 8.88, 190],
+    ['Varazze · Banzai', 'Liguria (SV)', 44.34, 8.58, 190], ['Levanto', 'Liguria (SP)', 44.16, 9.60, 220], ['Viareggio', 'Toscana (LU)', 43.86, 10.20, 250], ['Santa Marinella', 'Lazio (RM)', 42.02, 11.82, 225],
+    ['Fregene', 'Lazio (RM)', 41.85, 12.16, 235], ['Sabaudia', 'Lazio (LT)', 41.25, 13.00, 215], ['Scoglitti', 'Sicilia (RG)', 36.86, 14.39, 220], ['San Vito lo Capo', 'Sicilia (TP)', 38.20, 12.71, 330],
+    ['Senigallia', 'Marche (AN)', 43.74, 13.27, 45], ['Pescara', 'Abruzzo (PE)', 42.49, 14.27, 60], ['Torre Canne', 'Puglia (BR)', 40.86, 17.52, 50]],
+  es: [['Mundaka', 'Paesi Baschi', 43.43, -2.70, 330], ['Zarautz', 'Paesi Baschi', 43.30, -2.17, 0], ['San Sebastián · Zurriola', 'Paesi Baschi', 43.33, -1.97, 350], ['Somo', 'Cantabria', 43.48, -3.73, 0],
+    ['Rodiles', 'Asturie', 43.55, -5.37, 10], ['Razo', 'Galizia', 43.31, -8.73, 320], ['Pantín', 'Galizia', 43.65, -8.12, 300], ['El Palmar', 'Andalusia (Cadice)', 36.22, -6.10, 235],
+    ['La Santa', 'Lanzarote', 29.13, -13.67, 340], ['Corralejo', 'Fuerteventura', 28.76, -13.86, 0], ['El Confital', 'Gran Canaria', 28.17, -15.45, 330], ['Las Américas', 'Tenerife', 28.05, -16.75, 230]],
+  pt: [['Nazaré · Praia do Norte', 'Leiria', 39.61, -9.11, 290], ['Peniche · Supertubos', 'Leiria', 39.34, -9.38, 230], ['Ericeira · Ribeira d\'Ilhas', 'Lisbona', 38.99, -9.44, 285], ['Carcavelos', 'Lisbona', 38.66, -9.33, 195],
+    ['Costa da Caparica', 'Setúbal', 38.62, -9.27, 260], ['Arrifana', 'Algarve', 37.29, -8.89, 285], ['Sagres · Tonel', 'Algarve', 36.99, -8.97, 260], ['Figueira da Foz', 'Coimbra', 40.13, -8.89, 280],
+    ['Espinho', 'Porto', 41.00, -8.67, 280], ['Jardim do Mar', 'Madeira', 32.73, -17.24, 230], ['Santa Bárbara', 'Azzorre (São Miguel)', 37.84, -25.53, 340]],
+  fr: [['Hossegor · La Gravière', 'Landes', 43.67, -1.47, 280], ['Biarritz · Côte des Basques', 'Paesi Baschi francesi', 43.48, -1.60, 290], ['Lacanau', 'Gironda', 45.00, -1.23, 275], ['Guéthary', 'Paesi Baschi francesi', 43.43, -1.65, 300]],
+  us: [['Pipeline', 'Hawaii (Oahu)', 21.68, -158.06, 340], ['Waimea Bay', 'Hawaii (Oahu)', 21.65, -158.08, 330], ['Jaws · Peʻahi', 'Hawaii (Maui)', 20.96, -156.30, 0], ['Mavericks', 'California', 37.48, -122.52, 280],
+    ['Ocean Beach', 'California (San Francisco)', 37.76, -122.53, 270], ['Steamer Lane', 'California (Santa Cruz)', 36.94, -122.03, 200], ['Rincon', 'California', 34.36, -119.49, 230], ['Malibu · Surfrider', 'California', 34.02, -118.68, 200],
+    ['Huntington Beach', 'California', 33.64, -118.02, 220], ['Trestles', 'California', 33.37, -117.60, 215], ['Cape Hatteras', 'Carolina del Nord', 35.23, -75.50, 110], ['Cocoa Beach', 'Florida', 28.32, -80.58, 80], ['Montauk', 'New York', 41.03, -71.92, 170]]
+};
+const SURF_C = [['it', '🇮🇹 Italia'], ['es', '🇪🇸 Spagna'], ['pt', '🇵🇹 Portogallo'], ['fr', '🇫🇷 Francia'], ['us', '🇺🇸 Stati Uniti']];
+const SURFD = {};
+const angD = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+// one hour at one spot: stars 0–5 and the reasons
+function surfRate(f, hs, tp, sd, ws, wd) {
+  if (hs == null || tp == null) return null;
+  const df = sd == null ? 0.6 : Math.max(0, Math.cos(Math.min(90, angD(sd, f) * 0.9) * Math.PI / 180)), pf = Math.min(1, Math.max(0.35, (tp - 4) / 8)), face = hs * df * (0.55 + 0.75 * pf);
+  let s = face < 0.3 ? 0 : face < 0.5 ? 1 : face < 0.8 ? 2 : face < 1.2 ? 3 : face < 3.5 ? 4 : 4.5;
+  if (tp >= 10 && face >= 0.5) s += 0.5;
+  const wa = wd == null ? 90 : angD(wd, (f + 180) % 360), off = wa < 60, on = wa > 120, w = ws || 0;
+  if (w < 8) s += 0.5; else if (off && w < 30) s += 0.5; else if (on && w >= 25) s -= 2; else if (on && w >= 14) s -= 1; else if (w >= 30) s -= 1;
+  if (w >= 40) s -= 1;
+  return { s: Math.max(0, Math.min(5, Math.round(s * 2) / 2)), face, w, wkind: w < 8 ? 'calmo' : off ? 'da terra' : on ? 'dal mare' : 'laterale', big: face >= 3.5 };
+}
+const suit = t => t == null ? '' : t >= 23 ? 'costume' : t >= 20 ? 'muta corta 2 mm' : t >= 17 ? 'muta 3/2' : t >= 14 ? 'muta 4/3' : t >= 11 ? 'muta 5/4 e calzari' : 'muta 6/5, calzari, guanti e cappuccio';
+const stars = s => s == null ? '—' : '★'.repeat(Math.floor(s)) + (s % 1 ? '½' : '') + `<span style="opacity:.25">${'★'.repeat(5 - Math.ceil(s))}</span>`;
+async function surfData(c) {
+  if (SURFD[c] && Date.now() - SURFD[c].at < 18e5) return SURFD[c];
+  const S = SURF[c], la = S.map(s => s[2]).join(','), lo = S.map(s => s[3]).join(',');
+  const get = async u => { for (let a = 0; a < 3; a++) { try { const r = await fetch(u); if (r.ok) { const j = await r.json(); return Array.isArray(j) ? j : [j]; } } catch (e) {} await new Promise(ok => setTimeout(ok, 900 * (a + 1))); } return null; };
+  const [M, W] = await Promise.all([get(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&hourly=wave_height,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height,sea_surface_temperature&forecast_days=6&timezone=auto&cell_selection=sea`),
+    get(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&forecast_days=6&timezone=auto&cell_selection=sea`)]);
+  if (!M || !W) return null;
+  return SURFD[c] = { at: Date.now(), M, W };
+}
+function surfSpot(c, k, D) {
+  const [n, area, , , f] = SURF[c][k], m = D.M[k] && D.M[k].hourly, w = D.W[k] && D.W[k].hourly; if (!m || !w) return null;
+  const H = m.time.map((t, i) => { const sw = m.swell_wave_height[i], ww = m.wind_wave_height[i], hs = sw != null ? Math.max(sw, (m.wave_height[i] || 0) * 0.8) : m.wave_height[i];
+    return { t, d: t.slice(0, 10), h: +t.slice(11, 13), day: w.is_day[i], hs, tp: m.swell_wave_period[i], sd: m.swell_wave_direction[i], ws: w.wind_speed_10m[i], wd: w.wind_direction_10m[i], wg: w.wind_gusts_10m[i], sst: m.sea_surface_temperature[i], r: surfRate(f, hs, m.swell_wave_period[i], m.swell_wave_direction[i], w.wind_speed_10m[i], w.wind_direction_10m[i]) }; });
+  const now = new Date(), nowS = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const days = [...new Set(H.map(h => h.d))].slice(0, 6).map(d => { const L = H.filter(h => h.d === d && h.day && h.r); const b = L.reduce((a, h) => !a || h.r.s > a.r.s ? h : a, null); return { d, best: b }; });
+  const loc = D.M[k].utc_offset_seconds, here = new Date(Date.now() + (loc || 0) * 1e3).toISOString().slice(0, 13).replace('T', ' ');
+  const cur = H.find(h => h.t.replace('T', ' ').slice(0, 13) >= here) || H[0];
+  return { n, area, f, H, days, cur, today: days[0] };
+}
+function surfPage() {
+  const c = store.get('surfC', 'it');
+  setTimeout(fillSurf, 0);
+  return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button><div class="card"><h2>🏄 Surf</h2><p class="sub">Gli spot più famosi: onde, periodo, direzione della mareggiata, vento e muta consigliata per i prossimi 6 giorni</p>
+    <div class="seg" style="margin:6px 0 0;overflow-x:auto;flex-wrap:nowrap">${SURF_C.map(([k, n]) => `<button class="${k === c ? 'on' : ''}" data-surfc="${k}" style="white-space:nowrap">${n}</button>`).join('')}</div></div><div id="surfOut"><div class="card"><div class="skel"></div></div></div>`;
+}
+async function fillSurf() {
+  const el = $('#surfOut'); if (!el) return; const c = store.get('surfC', 'it'), D = await surfData(c); if (!el.isConnected) return;
+  if (!D) { el.innerHTML = '<div class="card"><p class="note">Previsione del mare non disponibile al momento: riprova tra poco.</p></div>'; return; }
+  const sel = store.get('surfS', null), L = SURF[c].map((s, k) => [k, surfSpot(c, k, D)]).filter(x => x[1]).sort((a, b) => ((b[1].today.best || {}).r || { s: -1 }).s - ((a[1].today.best || {}).r || { s: -1 }).s);
+  const arrow = (deg, col) => `<svg width="16" height="16" viewBox="-8 -8 16 16" style="width:16px;height:16px;flex:none;transform:rotate(${deg + 180}deg);vertical-align:-3px"><path d="M0 -7 L5 5 L0 2 L-5 5 Z" fill="${col}"/></svg>`;
+  const num = (v, d = 1) => v == null ? '—' : fmt(v, d).replace('+', '');
+  const card = ([k, S]) => { const b = S.today.best, o = sel === c + k, h = S.cur, r = h.r || {};
+    const strip = S.days.map(({ d, best }) => `<div style="flex:1;text-align:center;font-size:11px"><div class="note" style="margin:0">${dayName(d)}</div><div style="color:#e8892a;font-size:11.5px;letter-spacing:-1px">${best ? stars(best.r.s) : '—'}</div><div>${best ? num(best.r.face) + ' m' : ''}</div></div>`).join('');
+    const hours = o ? `<div class="hscroll" style="margin-top:8px"><div style="display:flex;gap:4px">${S.H.filter((x, i) => x.day && x.h % 3 === 0 && x.t >= S.cur.t.slice(0, 11)).slice(0, 16).map(x => `<div style="flex:0 0 66px;text-align:center;font-size:11px;border:1px solid var(--line);border-radius:10px;padding:5px 2px"><b>${dayName(x.d)} ${x.h}</b><div style="color:#e8892a;letter-spacing:-1px">${x.r ? stars(x.r.s) : '—'}</div><div>${num(x.hs)} m</div><div class="note" style="margin:0">${num(x.tp, 0)} s</div><div>${x.sd == null ? '' : arrow(x.sd, '#2f7fd6')}</div><div>${arrow(x.wd || 0, x.r && x.r.wkind === 'da terra' ? '#2e9e5b' : x.r && x.r.wkind === 'dal mare' ? '#d0472e' : '#9aa5b4')} ${Math.round(x.ws || 0)}</div></div>`).join('')}</div></div>
+      <p class="note" style="margin:4px 0 0">Ogni 3 ore di luce: stelle, onda e periodo, freccia blu = da dove arriva la mareggiata, freccia del vento verde = da terra (ideale), rossa = dal mare.</p>` : '';
+    return `<div class="card" data-surfs="${c + k}" role="button" style="cursor:pointer"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:16px">${S.n}</b><div class="note" style="margin:0">${S.area} · aperto a ${['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(S.f / 45) % 8]}</div></div>
+      <div style="text-align:right"><div style="color:#e8892a;font-size:16px;letter-spacing:-1px">${b ? stars(b.r.s) : '—'}</div><div class="note" style="margin:0">${b ? `oggi il meglio alle ${b.h}` : 'oggi niente luce utile'}</div></div></div>
+      <p style="margin:6px 0 2px">Ora: <b>${num(h.hs)} m</b> · ${num(h.tp, 0)} s${h.sd == null ? '' : ' · da ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(h.sd / 45) % 8]} · vento ${Math.round(h.ws || 0)} km/h ${r.wkind || ''}${r.big ? ' · <b style="color:#d0472e">solo per esperti</b>' : ''}</p>
+      <p class="note" style="margin:0 0 6px">Acqua ${h.sst == null ? '—' : num(h.sst) + ' °C · ' + suit(h.sst)}</p><div class="row" style="gap:2px">${strip}</div>${hours}</div>`; };
+  el.innerHTML = L.map(card).join('') + `<div class="card"><p class="note" style="margin:0">Come leggiamo le onde: altezza della mareggiata (swell) moltiplicata per quanto arriva dritta verso lo spot e per il periodo (più è lungo, più l'onda cresce sotto costa); vento da terra o assente migliora, vento dal mare la rovina. Stelle: 0 piatto, 1–2 piccolo, 3 buono, 4–5 ottimo. Il fondale, le maree e i banchi di sabbia non sono considerati: guarda sempre le condizioni sul posto. Dati: Open-Meteo Marine e Forecast (CC BY 4.0).</p></div>`;
+}
 function sportPage() {
   const p = getPlace(), a = store.get('sportA', 'corsa');
   return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button><div class="card"><div class="row" style="justify-content:space-between"><h2>${a === 'bici' ? '🚴' : '🏃'} Corsa e bici · ${p.name}</h2><button class="chip" data-go="citta">Cambia città ›</button></div>
@@ -4607,7 +4688,7 @@ const PAGES = {
   },
   outdoor() {
     const T = [['montagna', '⛰', 'Montagna', 'impianti, rifugi e bivacchi per massiccio, zero termico'], ['percorso', '🥾', 'Meteo del percorso', 'traccia GPX o sentiero: meteo lungo il cammino'],
-      ['sport', '🏃', 'Corsa e bici', 'ore migliori, cosa indossare, vento, fondo bagnato e aria'], ['sci', '⛷', 'Neve sulle piste', 'dove sciare nelle prossime settimane'], ['mare', '🌊', 'Mare', 'onde, vento e temperatura dell\'acqua'],
+      ['sport', '🏃', 'Corsa e bici', 'ore migliori, cosa indossare, vento, fondo bagnato e aria'], ['sci', '⛷', 'Neve sulle piste', 'dove sciare nelle prossime settimane'], ['mare', '🌊', 'Mare', 'onde, vento e temperatura dell\'acqua'], ['surf', '🏄', 'Surf', 'gli spot famosi di Italia, Spagna, Portogallo, Francia e USA'],
       ['fiumi', '🏞', 'Fiumi', 'portata dei principali fiumi: secca o piena'], ['agricoltura', '🌱', 'Terreni e agricoltura', 'gelate, pioggia, umidità del suolo, trattamenti']];
     return `<div class="card"><h2>Outdoor</h2><p class="sub">Il meteo per quello che fai all'aperto</p><div class="otiles">${T.map(([k, i, n, d]) => `<button data-go="${k}"><span>${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>
       <div class="card"><h2>⚠ Rischi per chi sta fuori</h2><p class="sub">Apre la mappa dei rischi per comune già sul rischio scelto</p><div class="chips">${[['neve', '❄ Neve'], ['pioggia', '🌧 Piogge abbondanti'], ['idro', '⛰ Frane e alluvioni'], ['calore', '🔥 Caldo'], ['freddo', '🥶 Freddo'], ['nebbia', '🌫 Nebbia']].map(([k, n]) => `<button class="chip" data-riskgo="${k}">${n}</button>`).join('')}</div></div>`;
@@ -4617,6 +4698,7 @@ const PAGES = {
   percorso() { return routePage(); },
   agricoltura() { return agriPage(); },
   sport() { return sportPage(); },
+  surf() { return surfPage(); },
   adesso() { if (ADS.k === 'r') ADS.k = 't'; return adesso(); },
   radar() { ADS.k = 'r'; ADS.r = 'it'; return adesso(); },
   chiedi() { return askPage(); },
@@ -5453,6 +5535,7 @@ const FEATS = [
   ['🌀', 'Uragani (Atlantico)', 'uragani uragano atlantico caraibi', () => goPrem('tc_atl')], ['🌀', 'Tifoni e uragani (Pacifico)', 'tifoni tifone pacifico giappone filippine', () => goPrem('tc_pac')],
   ['🌀', 'Cicloni (Oceano Indiano)', 'cicloni ciclone indiano india madagascar australia', () => goPrem('tc_ind')], ['🌌', 'Aurora boreale', 'aurora boreale polare kp norvegia islanda', () => goPrem('aurora')],
   ['❄', 'Neve da effetto lago (Grandi Laghi)', 'grandi laghi buffalo lake effect', () => goPrem('les')],
+  ['🏜', 'Tempeste di sabbia (Sahara e Medio Oriente)', 'tempesta sabbia haboob shamal khamsin sahara deserto polvere dubai cairo', () => goPrem('sabbia')],
   ['🌬', 'Santa Ana (California)', 'santa ana california los angeles vento incendi', () => goPrem('santaana')], ['🌬', 'Chinook (Alberta e Montana)', 'chinook calgary alberta montana vento caldo', () => goPrem('chinook')],
   ['🌬', 'Pampero (Argentina e Uruguay)', 'pampero argentina buenos aires uruguay vento', () => goPrem('pampero')], ['❄', 'Neve dal mare (Giappone e Corea)', 'giappone corea neve niigata hokkaido sapporo monsone', () => goPrem('jpsnow')],
   ['🎯', 'Prossimi 3 giorni (MV Deep)', 'pioggia 72 ore 3 giorni mv deep alta risoluzione', () => goMap('deep')],
@@ -5463,7 +5546,7 @@ const FEATS = [
   ['⚠', 'Rischi per comune', 'rischi allerta comune pericolo', () => goMap('rischi')],
   ['🌊', 'Mare: onde e spiagge', 'mare onde spiaggia temperatura acqua mareggiata', () => goHash('mare')],
   ['⛰', 'Montagna e rifugi', 'montagna rifugi bivacchi escursione trekking', () => goHash('montagna')], ['⛷', 'Neve sulle piste', 'sci piste neve impianti', () => goHash('sci')],
-  ['🥾', 'Meteo del percorso (GPX)', 'percorso gpx sentiero traccia', () => goHash('percorso')], ['🏃', 'Corsa e bici', 'corsa correre bici ciclismo running', () => goHash('sport')],
+  ['🥾', 'Meteo del percorso (GPX)', 'percorso gpx sentiero traccia', () => goHash('percorso')], ['🏃', 'Corsa e bici', 'corsa correre bici ciclismo running', () => goHash('sport')], ['🏄', 'Surf', 'surf onde spot tavola muta mareggiata', () => goHash('surf')],
   ['🌱', 'Terreni e agricoltura', 'agricoltura gelate terreno orto trattamenti semina', () => goHash('agricoltura')], ['🏞', 'Fiumi', 'fiumi portata piena secca', () => goHash('fiumi')],
   ['💶', 'Bolletta del riscaldamento', 'bolletta riscaldamento gas condizionatore risparmio', () => goHash('bolletta')], ['★', 'Preferiti e confronto', 'preferiti confronto confronta', () => goHash('preferiti')],
   ['📈', 'Indici (NAO, AO, MJO…)', 'indici nao ao mjo stratosfera vortice', () => goHash('indici')], ['🎲', 'Incertezza della previsione', 'incertezza affidabilita scenari', () => goHash('incert')],
@@ -5560,7 +5643,7 @@ document.addEventListener('input', e => { if (e.target.id === 'd3T') { if (SYN.d
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['outdoor', 'Outdoor', 'M3 20l6-10 4 6 2-3 6 7zM15 7a2 2 0 1 0 0-.01'],
   ['mv', 'Tendenze', 'M3 17c3 0 4-6 7-6s4 4 7 4 4-6 4-6M3 21h18']];
-const TOP_OF = { indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe' };
+const TOP_OF = { indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', surf: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe' };
 let page = location.hash.slice(1) || 'home';
 function navHtml() {
   document.body.dataset.page = page;
@@ -5614,6 +5697,8 @@ document.addEventListener('click', e => {
   const mt = T.closest('[data-mtab]'); if (mt) { MNT.tab = mt.dataset.mtab; MNT.open = null; MNT.n = 8; render(); return; }
   const mo = T.closest('[data-mopen]'); if (mo) { const id = decodeURIComponent(mo.dataset.mopen); MNT.open = MNT.open === id ? null : id; fillMnt(); return; }
   if (T.closest('[data-mmore]')) { MNT.n += 20; fillMnt(); return; }
+  const sfc = T.closest('[data-surfc]'); if (sfc) { store.set('surfC', sfc.dataset.surfc); render(); return; }
+  const sfs = T.closest('[data-surfs]'); if (sfs && !T.closest('.hscroll')) { store.set('surfS', store.get('surfS', null) === sfs.dataset.surfs ? null : sfs.dataset.surfs); fillSurf(); return; }
   const spb = T.closest('[data-sport]'); if (spb) { store.set('sportA', spb.dataset.sport); render(); return; }
   const stb = T.closest('[data-soilt]'); if (stb) { store.set('soilT', stb.dataset.soilt); const y = window.scrollY; fillAgri().then(() => window.scrollTo(0, y)); return; }
   if (T.closest('[data-auro]')) { store.set('prem1', Object.assign(premState(), { sec: 'mondo', m: 'aurora', ex: false })); store.set('mapMode', 'prem'); render.keepMap = true; location.hash = 'mappe'; return; }
