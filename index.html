@@ -177,8 +177,8 @@ main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .hlist{background:var(--card);border-radius:var(--r);margin:0 0 12px;overflow:hidden}.hlist>button,.hlist .vstrip{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;background:none;color:var(--ink);padding:12px 14px;text-align:left;cursor:pointer;font:inherit}.hlist>button:last-child{border-bottom:0}.hlist .li{font-size:20px;width:26px;text-align:center}.hlist .lt{flex:1;display:flex;flex-direction:column}.hlist .lt b{font-size:14.5px}.hlist .lt small{color:var(--mute);font-size:12px}.hlist .la{color:var(--mute);font-size:18px}.shorts button{background:var(--card);border:0;border-radius:12px;padding:10px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,30,50,.06);cursor:pointer}.shorts span{font-size:20px}
 .glzb{position:absolute;right:4px;top:10px;display:flex;flex-direction:column;gap:6px}.glzb button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,22,38,.6);color:#fff;font-size:18px;line-height:1;cursor:pointer}.glzl{position:absolute;left:6px;top:12px;font-size:12px;color:#c8d6e6}
 .glw{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;margin-top:8px;color:#e6eef7}.glw span{color:#9fb3c8;font-size:12px}.glw input{width:18px;height:18px}
-.gltiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gltile{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e6eef7;font:600 12.5px/1.2 system-ui;text-align:center;padding:6px;cursor:pointer}.gltile span{font-size:28px;line-height:1}.gltile.on{background:#fff;color:#1c2430;border-color:#fff}
-.glpager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -2px}.glpager::-webkit-scrollbar{display:none}.glpage{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding:0 2px;box-sizing:border-box}
+.gltiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.gltile{min-width:0;overflow:hidden;overflow-wrap:anywhere;hyphens:auto;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e6eef7;font:600 12.5px/1.2 system-ui;text-align:center;padding:6px;cursor:pointer}.gltile span{font-size:28px;line-height:1}.gltile.on{background:#fff;color:#1c2430;border-color:#fff}
+.glpager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -2px}.glpager::-webkit-scrollbar{display:none}.glpage{flex:0 0 100%;min-width:0;overflow:hidden;scroll-snap-align:start;padding:0 2px;box-sizing:border-box}
 .gldots{display:flex;justify-content:center;gap:6px;margin-top:8px}.gldots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.gldots i.on{background:#fff}
 .glseg{margin-top:8px;position:relative;z-index:1}.ixleg{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:10px}.ixleg small{color:#c8d6e6;font-size:11.5px}.glidx{display:flex;flex-wrap:wrap;gap:6px}.glidx .chip{padding:5px 10px;font-size:12.5px}.glidx .chip.on{background:#fff;color:#1c2430}
 .glchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;overflow:visible;margin-top:6px}.glchips .chip{flex:0 0 auto;padding:6px 10px;font-size:12.5px}
@@ -255,6 +255,11 @@ header.compact{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6
 @media (min-width:1400px){main.wide,main.mappe{max-width:1320px}}
 h1 .hmark{width:28px;height:28px;vertical-align:-6px;margin-right:8px;flex:none}
 .hcol.hnd{position:relative;border-left:1.5px dashed var(--line)}.hcol>b.hndl{opacity:1;color:var(--navy);text-transform:capitalize}
+.placehead{flex-wrap:wrap}.phToday{flex-basis:100%;margin-top:8px}.phToday:empty{display:none}
+.pht{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:14px;background:var(--bg)}.pht .phnow{font-size:34px;line-height:1;font-weight:800}.pht>div{font-size:13px;line-height:1.35}
+.placehead.photo .pht{background:rgba(10,18,30,.52);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.famd{margin:0 0 10px}.famd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0;font-size:15px;font-weight:700;color:var(--ink)}
+.famd>summary::-webkit-details-marker{display:none}.famd>summary::after{content:'›';font-size:20px;color:var(--mute);transition:transform .2s}.famd[open]>summary::after{transform:rotate(90deg)}.famd[open]>summary{margin-bottom:8px}.famd>summary small{font-weight:500;color:var(--mute);font-size:12.5px;display:block}
 </style>
 </head>
 <body>
@@ -1872,6 +1877,7 @@ async function fillToday(p) {
     if (el.closest('.mini')) { el.innerHTML = `<div class="row" style="gap:6px;align-items:center">${wIcon(d.weather_code[0], 40)}<div><b style="font-size:26px">${f.current ? deg(f.current.temperature_2m) : deg(d.temperature_2m_max[0])}</b><div class="note" style="color:#dfe8f2;margin:0">${txt}</div></div></div>`;
       const h3 = $('#h3d'); if (h3) h3.innerHTML = `<div class="h3d">${[0, 1, 2].map(i => `<div><span>${i === 0 ? 'Oggi' : i === 1 ? 'Domani' : dayName(d.time[i])}</span>${wIcon(d.weather_code[i], 24)}<b>${deg(d.temperature_2m_max[i])}</b><i>${deg(d.temperature_2m_min[i])}</i>${(d.precipitation_sum || [])[i] >= 1 ? `<small>💧 ${Math.round(d.precipitation_sum[i])} mm</small>` : ''}</div>`).join('')}</div>`;
       fill14(d); return; }
+    if (el.classList.contains('phToday')) { el.innerHTML = `<div class="pht">${wIcon(d.weather_code[0], 44)}<b class="phnow">${f.current ? deg(f.current.temperature_2m) : deg(d.temperature_2m_max[0])}</b><div><div><b>${deg(d.temperature_2m_max[0])}</b> / <b>${deg(d.temperature_2m_min[0])}</b></div><div>${txt}</div></div></div>`; fill14(d); return; }
     el.innerHTML = `<div class="today"><div>${wIcon(d.weather_code[0], 58)}</div><div><div class="tmx"><b class="mx">${deg(d.temperature_2m_max[0])}</b><b class="mn">${deg(d.temperature_2m_min[0])}</b></div><div class="tdesc">Oggi · ${txt}${f.current ? ' · ora ' + deg(f.current.temperature_2m) : ''}</div></div>
       <div class="tom"><span>Domani</span>${wIcon(d.weather_code[1], 26)}<span><b class="mx">${deg(d.temperature_2m_max[1])}</b> <b class="mn">${deg(d.temperature_2m_min[1])}</b></span></div></div>`;
     fill14(d);
@@ -3138,7 +3144,7 @@ const PMZ = zoomCtl(PM, () => drawPrem()), BZ = zoomCtl(BEACH, () => drawBeach()
 const zoomBtns = k => `<div style="position:absolute;left:6px;top:6px;display:flex;flex-direction:column;gap:4px;z-index:2">${['+', '−', '⌂'].map(t => `<button class="chip" data-zm="${k}" data-zt="${t}" style="width:34px;height:34px;padding:0;font-size:18px;background:rgba(255,255,255,.92);color:#1c2430">${t}</button>`).join('')}</div>`;
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
 // ================= 3-D globe (orthographic projection on canvas) =================
-const GL = { anMeta: null, iceMeta: null, wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, mode: 'now', layers: { r: store.get('glR', true), m: store.get('glM', false), s: store.get('glS', false), t: false, j: true, v: true, w: false }, drag: null, last: 0 };
+const GL = { anMeta: null, iceMeta: null, wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, mode: 'now', layers: { a: store.get('glA', false), r: store.get('glR', true), m: store.get('glM', false), s: store.get('glS', false), t: false, j: true, v: true, w: false }, drag: null, last: 0 };
 async function globeData() { if (!GL.d) [GL.d, GL.land] = await Promise.all(['data/globe.json', 'data/geo/land110.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))); return GL.d; }
 function gProj(lon, lat, R, cx, cy) { const l = (lon - GL.lon0) * Math.PI / 180, p = lat * Math.PI / 180, p0 = GL.lat0 * Math.PI / 180;
   const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l); if (cosc < 0) return null;
@@ -3259,7 +3265,7 @@ async function iceLoad() {
 async function rtLoad() {
   if (GL.rtReq) return; GL.rtReq = 1;
   try { const g = await rtGrid(); GL.rtF = g.f; GL.rtTime = g.time; GL.tex = null;
-    const n = $('#rtNote'); if (n) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(g.time.endsWith('Z') ? g.time : g.time + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, NOAA GFS)`; return; } catch (e) {}
+    const n = $('#atNote'); if (n) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(g.time.endsWith('Z') ? g.time : g.time + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, NOAA GFS)`; return; } catch (e) {}
   const c = store.get('rtNow', null);
   if (c && Date.now() - c.t < 18e5) { GL.rtP = c.p; GL.rtTime = c.time; } else {
     const pts = []; for (let la = 35; la <= 71; la += 3) for (let lo = -12; lo <= 40; lo += 3) pts.push([lo, la]);          // Europe
@@ -3274,7 +3280,7 @@ async function rtLoad() {
   const n = $('#rtNote'); if (n && GL.rtTime) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(GL.rtTime + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, modelli Open-Meteo)`;
 }
 function gTexture(LAND) {
-  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.anF, GL.layers.m && !!GL.sstF, GL.layers.s && !!GL.snF, GL.layers.s && !!GL.iceF, GL.mode, !!GL.ixP, !!GL.ixS, !!GL.ixO].join();
+  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.anF, GL.layers.a && !!GL.rtF, GL.layers.m && !!GL.sstF, GL.layers.s && !!GL.snF, GL.layers.s && !!GL.iceF, GL.mode, !!GL.ixP, !!GL.ixS, !!GL.ixO].join();
   if (GL.tex && GL.tex.key === key) return GL.tex;
   const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
@@ -3302,6 +3308,7 @@ function gTexture(LAND) {
       else { const dpt = 0.5 + 0.5 * Math.cos(la * Math.PI / 180); r = 22 + 12 * dpt; g = 62 + 40 * dpt; b = 110 + 55 * dpt;
         if (GL.layers.m && GL.sstF) { const sv = gSample(GL.sstF, lo, la); if (sv != null) { const cc = sstCol(sv); r += (cc[0] - r) * 0.9; g += (cc[1] - g) * 0.9; b += (cc[2] - b) * 0.9; } } }
       if (vz) { const al = Math.max(0, Math.min(0.55, (zt - zrow[i]) / (zt - GL.zr[0] + 1) * 0.6)) * Math.min(1, (la - 45) / 8); if (al > 0.02) { r += (125 - r) * al; g += (45 - g) * al; b += (175 - b) * al; } }
+      if (GL.layers.a && GL.rtF) { const tv = gSample(GL.rtF, lo, la); if (tv != null) { const cc = rtCol(tv), al = land ? 0.88 : 0.6; r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; } }
       if (GL.layers.r && GL.anF) { const tv = gSample(GL.anF, lo, la); if (tv != null && Math.abs(tv) >= 0.3) { const cc = hexOrRgb(divColor(tv, 6)), al = (land ? 0.85 : 0.7) * Math.min(1, Math.abs(tv) / 1.2); r += (cc[0] - r) * al; g += (cc[1] - g) * al; b += (cc[2] - b) * al; } }
       if (GL.layers.s && GL.iceF && !land) { const ic = gSample(GL.iceF, lo, la); if (ic != null && ic >= 15) { const al = 0.35 + 0.6 * Math.min(1, (ic - 15) / 70); r += (236 - r) * al; g += (243 - g) * al; b += (250 - b) * al; } }
       if (GL.layers.s && GL.snF && land) { const sd = gSample(GL.snF, lo, la); if (sd != null && sd >= 1) { const al = 0.45 + 0.5 * Math.min(1, sd / 40); r += (250 - r) * al; g += (252 - g) * al; b += (255 - b) * al; } }
@@ -3394,7 +3401,7 @@ function glMode(m, scroll) { if (GL.mode === m) return; GL.mode = m; GL.tex = nu
   if (m === 'idx') { idxLoad(); if (!GL.idxSel) { const L = idxList(); if (L[0]) idxInfo(L[0].p); } } }
 async function setupGlobe() {
   GL.layers.t = GL.layers.w = false; if (GL.layers.r) { GL.layers.m = GL.layers.s = false; }
-  const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return; anLoad(); if (GL.layers.m) sstLoad(); if (GL.layers.s) { snowLoad(); iceLoad(); }
+  const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return; anLoad(); if (GL.layers.a) rtLoad(); if (GL.layers.m) sstLoad(); if (GL.layers.s) { snowLoad(); iceLoad(); }
   GL.mode = 'now'; const pg = $('#glPager'); if (pg) pg.addEventListener('scroll', () => { clearTimeout(pg._t); pg._t = setTimeout(() => glMode(pg.scrollLeft > pg.clientWidth / 2 ? 'idx' : 'now'), 80); }, { passive: true });
   cv.addEventListener('click', e => { if (GL.mode !== 'idx' || !GL.lbls) return; const rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top, h = GL.lbls.find(l => Math.abs(l.x - px) < l.w / 2 + 4 && Math.abs(l.y - py) < 14); if (h) idxInfo(h.p); });
   if (!GL.d) $('#globeNote').textContent = 'Il getto e il vortice compaiono con il prossimo aggiornamento.';
@@ -3422,7 +3429,8 @@ function globeCard() {
     <div style="position:relative"><canvas id="globeCv" style="display:block;width:100%;touch-action:none;margin-top:6px"></canvas>
     <div class="glzb"><button data-glz="+">+</button><button data-glz="-">−</button><button data-glz="0" title="Torna all'Europa">⌂</button>${mshareBtn('globe')}</div><span id="glZ" class="glzl"></span></div>
     <div class="glpager" id="glPager"><div class="glpage">
-    <div class="gltiles"><button class="gltile ${GL.layers.r ? 'on' : ''}" data-gl="r"><span>🌡</span>Anomalia temperatura<small id="glAnN" style="font-size:12px;opacity:.85">${GL.anM ? fmtA(GL.anM.global) + ' °C nel mondo' : ''}</small></button>${tile('m', '🌊', 'Mare ora')}${tile('s', '❄', 'Neve e banchisa')}${tile('j', '💨', 'Corrente a getto')}${tile('v', '🌀', 'Vortice polare')}</div>
+    <div class="gltiles">${tile('a', '🌡', 'Temperatura ora')}<button class="gltile ${GL.layers.r ? 'on' : ''}" data-gl="r"><span>🔥</span>Anomalia temperatura<small id="glAnN" style="font-size:12px;opacity:.85">${GL.anM ? fmtA(GL.anM.global) + ' °C nel mondo' : ''}</small></button>${tile('m', '🌊', 'Mare ora')}${tile('s', '❄', 'Neve e banchisa')}${tile('j', '💨', 'Corrente a getto')}${tile('v', '🌀', 'Vortice polare')}</div>
+    ${leg('atLeg', GL.layers.a, RT_STOPS, ['−30 °C', '0', '+15', '+38 °C'], 'atNote', 'Temperatura dell\'aria a 2 m adesso', '<button class="chip" data-go="adesso" style="margin-top:6px">🌡 Temperatura per comune e stazioni ›</button>')}
     ${leg('rtLeg', GL.layers.r, [-6, -4, -2, -1, 0, 1, 2, 4, 6].map(v => [v, divColor(v, 6)]), ['−6 °C', '0', '+6 °C'], 'rtNote', 'Anomalia di temperatura di oggi', '<button class="chip" data-go="adesso" style="margin-top:6px">🌡 Temperatura per comune e stazioni ›</button>')}
     ${leg('sstLeg', GL.layers.m, SST_STOPS, ['−2 °C', '+15', '+31 °C'], 'sstNote', 'Temperatura della superficie del mare', '<button class="chip" data-go="mare" style="margin-top:6px">🌊 Mari italiani e onde ›</button>')}
     ${leg('snLeg', GL.layers.s, [[0, '#9fb0c4'], [1, '#e9eef5'], [2, '#ffffff']], ['poca', '', '40 cm e oltre'], 'snNote', 'Neve al suolo', '<p class="note" id="iceNote" style="color:#c8d6e6;margin:4px 0 0"></p><button class="chip" data-go="montagna" style="margin-top:6px">⛰ Neve sulle Alpi dal satellite ›</button>')}
@@ -4634,10 +4642,9 @@ const PAGES = {
     return `<div class="card"><div class="seg" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America'], ['ca', 'America centrale e Caraibi'], ['sea', 'Sud-est asiatico'], ['jk', 'Giappone e Corea']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}" style="white-space:nowrap">${n}</button>`).join('')}</div>
       <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
       <p class="note" style="margin:4px 0 0">${{ it: 'Tutti i comuni italiani', eu: 'Capitali e capoluoghi regionali europei', na: 'Città di Stati Uniti, Canada e Messico e località turistiche', ca: 'Città e località turistiche dal Messico del sud a Panamá e nei Caraibi', jk: 'Città e località turistiche di Giappone e Corea del Sud', sea: 'Città e località turistiche di Thailandia, Malesia, Indonesia, Laos, Cambogia, Myanmar, Vietnam, Filippine, Singapore' }[zone] || ''}</p>
-      <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'prossimi 45 giorni · scorri i grafici verso sinistra'}</div></div>
-      <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button></div>
+      <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div style="flex:1;min-width:0"><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'prossimi 45 giorni · scorri i grafici verso sinistra'}</div></div>
+      <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button><div id="hToday" class="phToday"></div></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
-      <div class="card"><h2>Oggi e domani</h2><div id="hToday" class="todaybox"><div class="skel"></div></div></div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
       ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
       <div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
@@ -5052,6 +5059,8 @@ function dailyOf(perVals, L) { // per-period values -> smoothed daily series of 
   const out = []; for (let i = 0; i < L; i++) { let k = 0; while (k < NP() - 1 && i >= D.edges[k + 1]) k++; out.push(perVals[k]); }
   return out.map((v, i) => { const a = out.slice(Math.max(0, i - 2), i + 3); return a.reduce((x, y) => x + y, 0) / a.length; });
 }
+// Città: each group of charts is a closed box; tapping opens it (the charts are built anyway, so they are ready when opened)
+function famC(title, cards) { return `<details class="famd"><summary><span>${title}<small>${cards.length} ${cards.length === 1 ? 'grafico' : 'grafici'} · tocca per aprire</small></span></summary><div class="hs">${cards.join('')}</div></details>`; }
 function fam(title, cards) { return `<h3 class="famh">${title}<span class="note"> · ${cards.length} grafici ›</span></h3><div class="hs">${cards.join('')}</div>`; }
 async function fillPlace(el, p, full) {
   const S = await pointSeries(p.lat, p.lon);
@@ -5099,22 +5108,22 @@ async function fillPlace(el, p, full) {
     if (j < 0) { PD.push(0); SD.push(0); DET.push(1); continue; }
     if (om && om.daily && j >= 0 && j < om.daily.time.length && om.daily.precipitation_sum[j] != null) { PD.push(om.daily.precipitation_sum[j]); SD.push(om.daily.snowfall_sum[j] || 0); DET.push(1); }
     else { PD.push(SC3.reduce((a, z) => a + f(z) * PR[z][i], 0)); SD.push(snowRel0 ? SC3.reduce((a, z) => a + f(z) * SN[z][i], 0) / 7 : 0); DET.push(0); } }
-  const hTop = fam('Temperature, pioggia e neve', [card('Il tempo dei prossimi 45 giorni', 'Massime e minime (°C) · sotto: pioggia e neve giorno per giorno · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi, { P: PD, S: SD, det: DET, off: off0 }))]);
-  const pc = [card('Precipitazioni', '% rispetto alla norma del periodo', cityHist(cut(S.prec, n2), { n: n2, lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 }))];
+  const hTop = famC('🌡 Temperature, pioggia e neve', [card('Il tempo dei prossimi 45 giorni', 'Massime e minime (°C) · sotto: pioggia e neve giorno per giorno · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi, { P: PD, S: SD, det: DET, off: off0 }))]);
+  const pc = [];
   if (snowRel) pc.push([
     card('Neve prevista', `Neve fresca giorno per giorno a ${p.elev != null ? p.elev + ' m' : 'quota della località'} · 5 modelli`, `<div id="snowFc"><div class="skel"></div></div>` + (() => { const w = mean(SN), n = (w || []).length; const L2 = []; for (let d = lrT0() + 16; d < n; d += 7) L2.push([d, w[d]]); return L2.length ? `<p class="note" style="margin:8px 0 0">Dopo il 16° giorno, tendenza indicativa (cm a settimana): ${L2.slice(0, 5).map(([d, v]) => { const t = new Date(new Date(D.d0 + 'T12:00:00').getTime() + d * 864e5); return `${t.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })} <b>${v < 0.5 ? '0' : String(Math.round(v * 10) / 10).replace('.', ',')}</b>`; }).join(' · ')}</p>` : ''; })()),
     card('Neve fresca', rare ? 'Neve rara in questo periodo' : 'cm in più o in meno rispetto alla norma del periodo', rare ? '<p class="note">Nessuno scostamento significativo previsto.</p>' : cityHist(sdS, { n: n2, lim: snowLim, u: ' cm', dec: 0, pos: 'più neve', neg: 'meno neve', invert: true, sigK: snowLim / 6 })),
     card('Quota neve', `Quota a cui può nevicare durante le precipitazioni · il punto è a ${p.elev ?? '?'} m`, levelBars(cut(S.snowlevel, n2), p.elev, n2))]);
-  F.push([sc.p + (snowRel && !rare ? 0.3 : 0), fam(snowRel ? 'Pioggia e neve' : 'Pioggia', pc.flat()) + (snowRel ? '' : `<p class="note" style="margin:-4px 4px 10px">❄ Neve non attesa a ${elev} m nei prossimi 45 giorni.</p>`)]);
+  if (pc.length) F.push([sc.p + (snowRel && !rare ? 0.3 : 0), famC('❄ Neve', pc.flat())]);
   const gc = [];
   if (frostRel) gc.push(card('Gelo e ghiaccio', 'Giorni nei prossimi 45 giorni', `<div class="kpi"><div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div><div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div>`));
   gc.push(card('Qualità dell\'aria', 'Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS', '<div id="aqBox"><div class="skel"></div></div>'));
-  F.push([frostRel && fx(C.frost) > C.frost.N + 2 ? 0.8 : 0.1, fam(frostRel ? (heatRel ? 'Gelo, riscaldamento e aria' : 'Gelo e aria') : heatRel ? 'Riscaldamento e aria' : 'Qualità dell\'aria', gc)]);
+  F.push([frostRel && fx(C.frost) > C.frost.N + 2 ? 0.8 : 0.1, famC(frostRel ? (heatRel ? '🧊 Gelo, riscaldamento e aria' : '🧊 Gelo e aria') : heatRel ? '🔥 Riscaldamento e aria' : '🌫 Qualità dell\'aria', gc)]);
   let h = `<div class="card hilite"><h2>In evidenza</h2>${hi.sort((x, y) => y[2] - x[2]).slice(0, 3).map(x => `<p style="margin:6px 0">${x[1]}</p>`).join('')}</div>`;
-  h += hTop + fam(heatRel ? 'Tendenza e riscaldamento' : 'Tendenza stagionale', [card('Freddo e caldo anomalo', 'Probabilità (%) per l\'Italia, settimana per settimana · tratteggio = frequenza normale', coldWarm() + '<div class="legend"><span style="color:var(--red)">▲ caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div>')].concat(heatRel ? [card('Riscaldamento', 'Giorni in cui puoi abbassare il riscaldamento', '<div id="heatDays"><div class="skel"></div></div><button class="chip" data-go="bolletta" style="margin-top:6px">💶 Calcola la tua bolletta ›</button>')] : []));
+  h += hTop + famC(heatRel ? '📈 Tendenza e riscaldamento' : '📈 Tendenza stagionale', [card('Freddo e caldo anomalo', 'Probabilità (%) per l\'Italia, settimana per settimana · tratteggio = frequenza normale', coldWarm() + '<div class="legend"><span style="color:var(--red)">▲ caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div>')].concat(heatRel ? [card('Riscaldamento', 'Giorni in cui puoi abbassare il riscaldamento', '<div id="heatDays"><div class="skel"></div></div><button class="chip" data-go="bolletta" style="margin-top:6px">💶 Calcola la tua bolletta ›</button>')] : []));
   h += F.map((f, i) => [f[0] + (i === 0 ? 0.25 : 0), f[1]]).sort((x, y) => y[0] - x[0]).map(f => f[1]).join('');
 
-  el.innerHTML = h; { const hl = el.querySelector('.hilite'), tc = $('#hToday'); if (hl && tc) tc.closest('.card').before(hl); } decorate(el); airQuality(p); if (snowRel) fillSnowFc(p); if (heatRel) fillHeatDays(p, S, "heatDays", true);
+  el.innerHTML = h; { const hl = el.querySelector('.hilite'), tc = $('#placeHead'); if (hl && tc) tc.closest('.card').after(hl); } decorate(el); airQuality(p); if (snowRel) fillSnowFc(p); if (heatRel) fillHeatDays(p, S, "heatDays", true);
 }
 function searchBox(id) {
   return `<div class="search"><input id="${id}" type="search" placeholder="Cerca un comune…" autocomplete="off" aria-label="Cerca un comune"><div class="sugg" id="${id}S"></div></div>`;
@@ -5750,8 +5759,9 @@ document.addEventListener('click', e => {
   const gli = T.closest('[data-glidx]'); if (gli) { const G = idxList().find(g => g.p === gli.dataset.glidx); if (G) { GL.lon0 = G.at[0]; GL.lat0 = Math.max(-10, Math.min(75, G.at[1])); GL.z = 1; } idxInfo(gli.dataset.glidx); return; }
   const glb = T.closest('[data-gl]'); if (glb) { const k = glb.dataset.gl; GL.layers[k] = !GL.layers[k]; glb.classList.toggle('on');
     // air temperature on land and (sea temperature, snow on the ground) exclude each other, so the globe stays readable
-    const off = q => { if (!GL.layers[q]) return; GL.layers[q] = false; store.set({ r: 'glR', m: 'glM', s: 'glS', t: 'glT' }[q] || 'gl_' + q, false); const b = document.querySelector(`[data-gl="${q}"]`); if (b) b.classList.remove('on'); const lg = $({ r: '#rtLeg', m: '#sstLeg', s: '#snLeg' }[q] || '#x'); if (lg) lg.style.display = 'none'; GL.tex = null; };
-    if (GL.layers[k]) { if (k === 'r') ['m', 's'].forEach(off); if (k === 'm' || k === 's') off('r'); }
+    const off = q => { if (!GL.layers[q]) return; GL.layers[q] = false; store.set({ r: 'glR', m: 'glM', s: 'glS', t: 'glT', a: 'glA' }[q] || 'gl_' + q, false); const b = document.querySelector(`[data-gl="${q}"]`); if (b) b.classList.remove('on'); const lg = $({ r: '#rtLeg', m: '#sstLeg', s: '#snLeg', a: '#atLeg' }[q] || '#x'); if (lg) lg.style.display = 'none'; GL.tex = null; };
+    if (GL.layers[k]) { if (k === 'r') ['m', 's', 'a'].forEach(off); if (k === 'a') ['m', 's', 'r'].forEach(off); if (k === 'm' || k === 's') { off('r'); off('a'); } }
+    if (k === 'a') { store.set('glA', GL.layers.a); if (GL.layers.a) rtLoad(); else GL.tex = null; const lg = $('#atLeg'); if (lg) lg.style.display = GL.layers.a ? 'block' : 'none'; }
     if (k === 't') { GL.tex = null; store.set('glT', GL.layers.t); }
     if (k === 'r') { store.set('glR', GL.layers.r); if (GL.layers.r) anLoad(); else GL.tex = null; const lg = $('#rtLeg'); if (lg) lg.style.display = GL.layers.r ? 'block' : 'none'; }
     if (k === 's') { store.set('glS', GL.layers.s); if (GL.layers.s) { snowLoad(); iceLoad(); } else GL.tex = null; const lg = $('#snLeg'); if (lg) lg.style.display = GL.layers.s ? 'block' : 'none'; }
