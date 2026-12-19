@@ -11,13 +11,13 @@ def sparql(q):
     for k in range(4):
         try:
             u = 'https://query.wikidata.org/sparql?format=json&query=' + urllib.parse.quote(q)
-            return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=120).read())['results']['bindings']
-        except Exception as e: log('riprovo', str(e)[:80]); time.sleep(20 * (k + 1))
+            return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=70).read())['results']['bindings']
+        except Exception as e: log('riprovo', str(e)[:80]); time.sleep(10 * (k + 1))
     return []
 def cities(iso, minpop):
     q = f'''SELECT ?c ?it ?en ?pop ?coord ?cap WHERE {{
       ?country wdt:P297 "{iso}". ?c wdt:P17 ?country; wdt:P1082 ?pop; wdt:P625 ?coord.
-      ?c wdt:P31/wdt:P279* wd:Q486972. FILTER(?pop >= {minpop})
+      VALUES ?t {{ wd:Q515 wd:Q486972 wd:Q3957 wd:Q1549591 wd:Q200250 wd:Q1637706 }} ?c wdt:P31/wdt:P279? ?t. FILTER(?pop >= {minpop})
       OPTIONAL {{ ?country wdt:P36 ?cap0. FILTER(?cap0 = ?c) BIND(1 AS ?cap) }}
       OPTIONAL {{ ?c rdfs:label ?it FILTER(lang(?it) = "it") }} OPTIONAL {{ ?c rdfs:label ?en FILTER(lang(?en) = "en") }} }}'''
     out = {}
