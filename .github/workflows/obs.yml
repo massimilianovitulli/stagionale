@@ -25,6 +25,7 @@ jobs:
       - run: pip install -q rasterio pyproj && python -u tools/snow_ims.py /tmp/live || echo 'neve IMS non aggiornata'
       - run: python -u tools/sea_ice.py /tmp/live || echo 'banchisa non aggiornata'
       - run: python -u tools/gfs_anom.py /tmp/live || echo 'anomalia globale non aggiornata'
+      - run: python -u tools/aurora.py /tmp/live || echo 'aurora non aggiornata'
       - run: python -u tools/cyclones.py /tmp/live || echo 'cicloni tropicali non aggiornati'
       - run: tools/live_publish.sh "Osservazioni $(date -u +%H:%M)"
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
