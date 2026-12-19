@@ -2664,15 +2664,41 @@ const AU = { d: null, at: 0, cc: null }, AU_B = [-40, 45, 44, 80];
 const AU_PL = [['Tromsø', 69.65, 18.96], ['Abisko', 68.35, 18.83], ['Rovaniemi', 66.5, 25.73], ['Reykjavík', 64.15, -21.94], ['Oslo', 59.91, 10.75], ['Stoccolma', 59.33, 18.07], ['Helsinki', 60.17, 24.94], ['Edimburgo', 55.95, -3.19], ['Copenaghen', 55.68, 12.57], ['Berlino', 52.52, 13.4], ['Milano', 45.46, 9.19]];
 const mlat = (la, lo) => { const r = Math.PI / 180, pl = 80.7 * r, pn = -72.7 * r; return Math.asin(Math.sin(la * r) * Math.sin(pl) + Math.cos(la * r) * Math.cos(pl) * Math.cos(lo * r - pn)) / r; };
 const auView = kp => 66.5 - 2.3 * kp;   // geomagnetic latitude down to which the aurora can be seen low on the northern horizon
+const gScale = kp => kp >= 9 ? 'G5 estrema' : kp >= 8 ? 'G4 forte' : kp >= 7 ? 'G3 forte' : kp >= 6 ? 'G2 moderata' : kp >= 5 ? 'G1 debole' : kp >= 4 ? 'attiva' : 'calma';
+const kpCol = kp => kp >= 7 ? '#d6302c' : kp >= 5 ? '#f39a32' : kp >= 4 ? '#f2c83a' : '#3fae5a';
+async function auData() { if (!AU.d || Date.now() - AU.at > 6e5) { try { AU.d = await fetch(LIVE_URL + 'aurora.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json()); AU.at = Date.now(); } catch (e) { AU.d = {}; } } return AU.d; }
+function auNights() {
+  const K = (AU.d.kp || []).map(([t, v, o]) => [new Date(t).getTime(), v, o]), now = Date.now(), d0 = new Date(); d0.setUTCHours(18, 0, 0, 0); if (now > d0.getTime() + 12 * 36e5) d0.setUTCDate(d0.getUTCDate() + 1); if (now < d0.getTime() - 12 * 36e5) d0.setUTCDate(d0.getUTCDate() - 1);
+  return [0, 1, 2].map(n => { const a = d0.getTime() + n * 864e5, b = a + 12 * 36e5, ks = K.filter(k => k[0] >= a - 3 * 36e5 && k[0] < b); return { a, b, kp: ks.length ? Math.max(...ks.map(k => k[1])) : null }; });
+}
+// Kp every 3 hours: observed (last day) and forecast, bars coloured by storm level, nights shaded
+function kpChart() {
+  const K = (AU.d.kp || []).map(([t, v, o]) => [new Date(t).getTime(), v, o]).filter(k => k[0] > Date.now() - 864e5); if (!K.length) return '';
+  const W = 320, H = 110, x0 = 18, bw = (W - x0 - 4) / K.length, y = v => H - 16 - v / 9 * (H - 26);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;color:var(--mute)">${[0, 3, 5, 7, 9].map(v => `<line x1="${x0}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".2"/><text x="2" y="${y(v) + 3}" font-size="8" fill="currentColor">${v}</text>`).join('')}
+    ${K.map(([t, v, o], i) => { const h = new Date(t).getUTCHours(), night = h >= 18 || h < 6; return `${night ? `<rect x="${x0 + i * bw}" y="0" width="${bw}" height="${H - 16}" fill="#16233a" fill-opacity=".08"/>` : ''}<rect x="${x0 + i * bw + 1}" y="${y(v)}" width="${bw - 2}" height="${H - 16 - y(v)}" rx="1.5" fill="${kpCol(v)}" fill-opacity="${o === 'observed' ? 0.55 : 1}"/>`; }).join('')}
+    ${K.map(([t], i) => new Date(t).getUTCHours() === 0 ? `<text x="${x0 + i * bw}" y="${H - 4}" font-size="8" fill="currentColor">${new Date(t).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' })}</text>` : '').join('')}</svg>
+    <p class="note" style="margin:2px 0 0">Indice Kp ogni 3 ore (0–9): barre chiare = misurato, piene = previsto · da 5 tempesta geomagnetica (G1–G5) · fasce scure = notte.</p>`;
+}
+// Città: aurora card for places at geomagnetic latitude 48° or more (about 50°N in Europe, 40°N in North America)
+async function fillAurCity(p) {
+  const el = $('#auCity'); if (!el) return; el.innerHTML = ''; if (mlat(p.lat, p.lon) < 48 || p.lat < 0) return;
+  await auData(); if (!AU.d.kp || !el.isConnected) return; const N = auNights(), m = mlat(p.lat, p.lon);
+  let cc = null; try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=cloud_cover,is_day&timezone=UTC&forecast_days=4`).then(x => x.json()); cc = r.hourly; } catch (e) {}
+  if (!el.isConnected) return;
+  const ncc = n => { if (!cc) return null; const v = cc.time.map((t, i) => [new Date(t + 'Z').getTime(), cc.cloud_cover[i], cc.is_day[i]]).filter(([t, c, d]) => t >= n.a && t < n.b && !d && c != null); return v.length ? v.reduce((s, q) => s + q[1], 0) / v.length : null; };
+  const cells = N.map(n => { if (n.kp == null) return ''; const g = Math.max(0, Math.min(1, (m - auView(n.kp) + 2) / 6)), c = ncc(n), pr = Math.round(g * (c == null ? 1 : 1 - c / 100) * 100);
+    return `<div style="flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center"><small class="note">${new Date(n.a).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' })}</small><div style="font-size:22px;font-weight:800;color:${pr >= 50 ? '#1f9d55' : pr >= 20 ? '#c98a00' : 'inherit'}">${pr}%</div><small>Kp ${String(Math.round(n.kp * 10) / 10).replace('.', ',')} · ${gScale(n.kp)}</small><br><small class="note">${c == null ? '' : '☁ ' + Math.round(c) + '% di notte'}</small></div>`; }).join('');
+  el.innerHTML = `<div class="card"><h2>🌌 Aurora boreale</h2><p class="sub">Probabilità di vederla nelle prossime 3 notti a ${p.name}: attività geomagnetica prevista e nuvole di notte</p><div class="row" style="gap:6px">${cells}</div>${kpChart()}<button class="chip" data-auro style="margin-top:6px">Mappa dell'aurora ›</button></div>`;
+}
 async function fillAur() {
   const cv = $('#auCv'); if (!cv) return;
-  if (!AU.d || Date.now() - AU.at > 6e5) { try { AU.d = await fetch(LIVE_URL + 'aurora.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json()); AU.at = Date.now(); } catch (e) { AU.d = {}; } }
+  await auData();
   if (!AU.cc) { try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${AU_PL.map(p => p[1]).join(',')}&longitude=${AU_PL.map(p => p[2]).join(',')}&hourly=cloud_cover,is_day&timezone=UTC&forecast_days=4`).then(x => x.json()); AU.cc = Array.isArray(r) ? r : [r]; } catch (e) { AU.cc = []; } }
   if (!NZ.land) NZ.land = await fetch('data/geo/land50.json').then(r => r.json()).catch(() => []);
   if (!cv.isConnected) return;
   // nights: 18 UTC to 06 UTC, the highest Kp forecast in each
-  const K = (AU.d.kp || []).map(([t, v, o]) => [new Date(t).getTime(), v, o]), now = Date.now(), d0 = new Date(); d0.setUTCHours(18, 0, 0, 0); if (now > d0.getTime() + 12 * 36e5) d0.setUTCDate(d0.getUTCDate() + 1); if (now < d0.getTime() - 12 * 36e5) d0.setUTCDate(d0.getUTCDate() - 1);
-  const nights = [0, 1, 2].map(n => { const a = d0.getTime() + n * 864e5, b = a + 12 * 36e5, ks = K.filter(k => k[0] >= a - 3 * 36e5 && k[0] < b); return { a, b, kp: ks.length ? Math.max(...ks.map(k => k[1])) : null }; });
+  const nights = auNights();
   const B = AU_B, cw = cv.clientWidth, kk = Math.cos(62 * Math.PI / 180), ch = Math.min(620, cw * (B[3] - B[2]) / ((B[1] - B[0]) * kk)), dpr = window.devicePixelRatio || 1;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const Q = (lo, la) => [(lo - B[0]) / (B[1] - B[0]) * cw, (B[3] - la) / (B[3] - B[2]) * ch];
@@ -2690,7 +2716,7 @@ async function fillAur() {
   x.setLineDash([]);
   AU_PL.forEach(([n, la, lo]) => { const [a, b] = Q(lo, la); x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, 2.5, 0, 7); x.fill(); x.font = '600 10px system-ui'; x.fillText(n, a + 4, b + 3); });
   const dl = t => new Date(t).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' });
-  $('#auLeg').innerHTML = `<div class="legend">${nights.map((n, j) => n.kp == null ? '' : `<span><span class="sq" style="background:${colN[j]}"></span>notte di ${dl(n.a)}: Kp ${String(n.kp).replace('.', ',')}</span>`).join('')}<span><span class="sq" style="background:rgba(80,220,120,.7)"></span>aurora adesso</span></div>`;
+  $('#auLeg').innerHTML = `<div class="legend">${nights.map((n, j) => n.kp == null ? '' : `<span><span class="sq" style="background:${colN[j]}"></span>notte di ${dl(n.a)}: Kp ${String(Math.round(n.kp * 10) / 10).replace('.', ',')} (${gScale(n.kp)})</span>`).join('')}<span><span class="sq" style="background:rgba(80,220,120,.7)"></span>aurora adesso</span></div>${kpChart()}`;
   const nightCC = (r, n) => { if (!r || !r.hourly) return null; const v = r.hourly.time.map((t, i) => [new Date(t + 'Z').getTime(), r.hourly.cloud_cover[i], r.hourly.is_day[i]]).filter(([t, c, d]) => t >= n.a && t < n.b && !d && c != null); return v.length ? v.reduce((s, q) => s + q[1], 0) / v.length : null; };
   const rows = AU_PL.map(([nm, la, lo], k) => { const m = mlat(la, lo); return `<tr><td><b>${nm}</b></td>${nights.map(n => { if (n.kp == null) return '<td>—</td>'; const g = Math.max(0, Math.min(1, (m - auView(n.kp) + 2) / 6)), cc = nightCC(AU.cc[k], n), p = Math.round(g * (cc == null ? 1 : 1 - cc / 100) * 100);
     return `<td><b style="color:${p >= 50 ? '#1f9d55' : p >= 20 ? '#c98a00' : 'inherit'}">${p}%</b><br><small class="note">${cc == null ? '' : '☁ ' + Math.round(cc) + '%'}</small></td>`; }).join('')}</tr>`; }).join('');
@@ -4433,7 +4459,7 @@ const PAGES = {
       <div class="card"><h2>Oggi e domani</h2><div id="hToday" class="todaybox"><div class="skel"></div></div></div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
       ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
-      <div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
+      <div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
   },
   indici() {
@@ -5437,7 +5463,7 @@ function render() {
   if (page === 'chiedi') fillAsk();
   if (page !== 'mappe') { SYN.k3 = null; SEA.fromOut = false; }
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
-  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); }
+  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); fillAurCity(getPlace()); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
   if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
@@ -5464,6 +5490,7 @@ document.addEventListener('click', e => {
   if (T.closest('[data-mmore]')) { MNT.n += 20; fillMnt(); return; }
   const spb = T.closest('[data-sport]'); if (spb) { store.set('sportA', spb.dataset.sport); render(); return; }
   const stb = T.closest('[data-soilt]'); if (stb) { store.set('soilT', stb.dataset.soilt); const y = window.scrollY; fillAgri().then(() => window.scrollTo(0, y)); return; }
+  if (T.closest('[data-auro]')) { store.set('prem1', Object.assign(premState(), { sec: 'mondo', m: 'aurora', ex: false })); store.set('mapMode', 'prem'); render.keepMap = true; location.hash = 'mappe'; return; }
   const nzd = T.closest('[data-nzday]'); if (nzd) { NZ.day = +nzd.dataset.nzday; fillNaz(); return; }
   const rkg = T.closest('[data-riskgo]'); if (rkg) { const st = riskState(); st.k = rkg.dataset.riskgo; store.set('risk2', st); store.set('mapMode', 'rischi'); render.keepMap = true; location.hash = 'mappe'; return; }
   const mkd = T.closest('[data-mkind]'); if (mkd) { MNT.kind = mkd.dataset.mkind; MNT.n = MNT.g >= 0 ? 60 : 8; MNT.open = null; fillMnt(); return; }
