@@ -1,0 +1,32 @@
+name: Archivio e verifica MV Long Range / MV Season
+on:
+  workflow_run:
+    workflows: ['Aggiornamento ogni 42 ore']
+    types: [completed]
+  schedule:
+    - cron: '13 9 * * *'     # ogni giorno: verifica dei periodi conclusi (ERA5 arriva con ~5 giorni di ritardo)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: mv-archive
+jobs:
+  archive:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy
+      - name: Ramo archive
+        run: git clone -q --depth 1 -b archive "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/arc
+      - run: python -u tools/mv_archive.py /tmp/arc/mv
+      - name: Pubblica
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/arc
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "MV archivio e verifica $(date -u +%Y-%m-%d)" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" archive && git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:archive && break; sleep 15; done
