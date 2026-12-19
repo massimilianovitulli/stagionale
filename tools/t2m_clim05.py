@@ -6,13 +6,14 @@ OUT = 'pipeline/static/t2m_clim05.npz'
 c = cdsapi.Client(url='https://cds.climate.copernicus.eu/api', key=os.environ['CDSAPI_KEY'], quiet=True)
 DS = 'reanalysis-era5-single-levels-monthly-means'
 def get(req, path):
-    for k in range(20):
+    for k in range(30):
         try: c.retrieve(DS, req, path); return path
         except Exception as e:
             print('errore', k, str(e)[:300], flush=True)
-            if 'queued' in str(e).lower(): time.sleep(150); continue
+            if 'queued' in str(e).lower(): time.sleep(300); continue
             if k >= 3: raise
             time.sleep(60)
+    raise RuntimeError('CDS: richiesta non riuscita dopo tutti i tentativi')
 acc = {m: [] for m in range(1, 13)}; Z = None
 def read(path):
     global Z

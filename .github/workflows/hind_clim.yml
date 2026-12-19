@@ -4,12 +4,19 @@ on:
 permissions:
   contents: write
 jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}' }
+        run: python3 -u tools/cds_clean.py
   part:
+    needs: clean
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 2      # CDS rejects too many requests at once from the same user
+      max-parallel: 1      # CDS rejects too many queued requests per dataset from the same user
       matrix:
         job: ['hind 1991 pl', 'hind 1991 sl', 'hind 2001 pl', 'hind 2001 sl', 'hind 2011 pl', 'hind 2011 sl', 't05 1991', 't05 2001', 't05 2011', 't05 z']
     steps:

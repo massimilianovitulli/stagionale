@@ -8,13 +8,14 @@ c = cdsapi.Client(url=URL, key=KEY, quiet=True)
 LAT = np.arange(25, 72.001, 1.0); LON = np.arange(-40, 45.001, 1.0)
 AREA = [72, -40, 25, 45]
 def get(ds, req, path):
-    for k in range(20):
+    for k in range(30):
         try: c.retrieve(ds, req, path); return path
         except Exception as e:
             print('errore', k, str(e)[:300], flush=True)
-            if 'queued' in str(e).lower(): time.sleep(150); continue
+            if 'queued' in str(e).lower(): time.sleep(300); continue
             if k >= 3: raise
             time.sleep(60)
+    raise RuntimeError('CDS: richiesta non riuscita dopo tutti i tentativi')
 def read(path, acc):
     with open(path, 'rb') as fh:
         while True:
