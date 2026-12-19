@@ -340,9 +340,11 @@ def meteonetwork():
     tok = os.environ.get('METEONETWORK_TOKEN', '').strip()
     if not tok: log('MeteoNetwork: nessuna chiave, salto'); return
     L = None
-    for u in ('https://api.meteonetwork.it/v3/data-realtime/', 'https://api.meteonetwork.it/v3/data-realtime'):
+    # all stations at once: needs a BULK token (a standard token reads one station at a time)
+    for u in ('https://api.meteonetwork.it/v3/data-realtime?data_quality=true', 'https://api.meteonetwork.it/v3/data-realtime?country=IT&data_quality=true'):
         try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers=dict(UA, Authorization='Bearer ' + tok, Accept='application/json')), timeout=90) as r: L = json.loads(r.read()); break
+            with urllib.request.urlopen(urllib.request.Request(u, headers=dict(UA, Authorization='Bearer ' + tok, Accept='application/json')), timeout=120) as r: L = json.loads(r.read()); break
+        except urllib.error.HTTPError as e: log('MeteoNetwork', u, e.code, e.read()[:200])
         except Exception as e: log('MeteoNetwork', u, str(e)[:80])
     if isinstance(L, dict): L = next((v for v in L.values() if isinstance(v, list)), [])
     if not L: return
