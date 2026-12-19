@@ -28,9 +28,15 @@ def clim_at(t):
 
 # ---------- truth: analyses at 00 and 12 UTC
 TRUTH = {}
+G0 = 9.80665
+def fix_units(F):
+    """F[..., var, lat, lon] with var = z500, z850, t850, t2m: some archives give geopotential instead of height"""
+    for k, lim in ((0, 20000), (1, 5000)):
+        X = F[..., k, :, :]; m = np.nanmean(X, axis=(-2, -1), keepdims=True); F[..., k, :, :] = np.where(m > lim, X / G0, X)
+    return F
 for f in sorted(glob.glob(os.path.join(D, 'ana_*.npz'))):
     if os.path.getsize(f) == 0: continue
-    z = np.load(f); A = z['a'].astype(np.float32)
+    z = np.load(f); A = fix_units(z['a'].astype(np.float32))
     for i, d in enumerate(z['days']):
         for h in (0, 1):
             if np.isfinite(A[i, h, 0]).mean() > 0.9: TRUTH[dt.datetime.fromisoformat(str(d)) + dt.timedelta(hours=12 * h)] = A[i, h]
@@ -49,7 +55,8 @@ def load(model):
     for f in sorted(glob.glob(os.path.join(D, f'{model}_*.npz'))):
         if os.path.getsize(f) == 0: continue
         z = np.load(f)
-        for i, d in enumerate(z['inits']): out[str(d)] = (z['f'][i, :, :4].astype(np.float32), list(z['steps']))
+        F = fix_units(z['f'][:, :, :4].astype(np.float32))
+        for i, d in enumerate(z['inits']): out[str(d)] = (F[i], list(z['steps']))
     return out
 MODELS = ['ifs', 'aifs', 'gefs']; FC = {m: load(m) for m in MODELS}
 print({m: len(v) for m, v in FC.items()}, flush=True)
@@ -75,8 +82,8 @@ def bias_maps(m, skip_month=None):
         if skip_month and i[:7] == skip_month: continue
         for L, (f, o, c) in dd.items():
             if o is None: continue
-            s = acc.setdefault(wk(L), [0, 0]); s[0] = s[0] + (f - o); s[1] += 1
-    return {k: v[0] / v[1] for k, v in acc.items() if v[1] >= 3}
+            e = f - o; s = acc.setdefault(wk(L), [0, 0]); s[0] = s[0] + np.nan_to_num(e); s[1] = s[1] + np.isfinite(e)
+    return {k: np.where(v[1] >= 3, v[0] / np.maximum(v[1], 1), 0.0) for k, v in acc.items()}
 BIAS_CV = {m: {mon: bias_maps(m, mon) for mon in sorted({i[:7] for i in P[m]})} for m in MODELS}
 
 # ---------- scores
