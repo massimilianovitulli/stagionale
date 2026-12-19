@@ -1,0 +1,19 @@
+name: Rilievo Copernicus per MV Deep (una tantum)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  dem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy rasterio
+      - run: python -u tools/dem_italy.py
+      - run: |
+          gh release view static-data -R ${GITHUB_REPOSITORY} >/dev/null 2>&1 || gh release create static-data -R ${GITHUB_REPOSITORY} --title "Dati statici (non è una versione dell'app)" --notes "Rilievo Copernicus GLO-90 (© DLR e Airbus, licenza Copernicus) mediato a 0,005° per MV Deep." --prerelease
+          gh release upload static-data /tmp/dem/dem_it.npz --clobber -R ${GITHUB_REPOSITORY}
