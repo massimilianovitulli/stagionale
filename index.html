@@ -2012,7 +2012,7 @@ function trendSentence(S) {
     return `<li><b>${g === 0 ? nm : lab(a, b)}</b>: ${tw(t)} (${fmt(t)} °C)${pw(p)}.</li>`; }).join('');
 }
 // ---- "da tenere d'occhio": local phenomena of the Premium maps active in the next 3 days, with a direct link
-const HOT_IC = { foehn: '🌬', bora: '🌬', maestrale: '🌬', garbino: '🌬', mistral: '🌬', cierzo: '🌬', nwsnow: '❄', emsnow: '❄', dana: '⛈', cevenol: '⛈', hail: '🧊', dust: '🏜', calima: '🏜' };
+const HOT_IC = { santaana: '🌬', chinook: '🌬', pampero: '🌬', jpsnow: '❄', foehn: '🌬', bora: '🌬', maestrale: '🌬', garbino: '🌬', mistral: '🌬', cierzo: '🌬', nwsnow: '❄', emsnow: '❄', dana: '⛈', cevenol: '⛈', hail: '🧊', dust: '🏜', calima: '🏜' };
 async function hotList(pl, km) {
   const d = await premData(); if (!d || !d.maps) return [];
   const inIt = (lo, la) => la > 36 && la < 47.6 && lo > 6 && lo < 19, near = (lo, la) => pl ? ((la - pl.lat) * 111) ** 2 + ((lo - pl.lon) * 111 * Math.cos(pl.lat * Math.PI / 180)) ** 2 < km * km : inIt(lo, la);
@@ -2593,6 +2593,10 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   cierzo: ['Cierzo e tramontana', 'Cierzo: vento da ovest-nord-ovest che scende lungo la valle dell\'Ebro, tra Saragozza e Tortosa, spinto dall\'alta pressione sul golfo di Biscaglia. Tramontana: vento da nord-nord-est sull\'Empordà, sulla Costa Brava e sulle Baleari. Modello AROME di Météo-France. I numeri sono le raffiche più forti (km/h).'],
   les: ['Neve da effetto lago (Grandi Laghi)', 'Lake-effect snow: aria artica che attraversa i Grandi Laghi, molto più caldi, si carica di umidità e scarica bande di neve strette e intensissime sulle sponde sottovento (Buffalo, Tug Hill, sponda est del Lago Michigan, Upper Peninsula). È lo stesso meccanismo della nostra ASE. Sui laghi: intensità (50% differenza tra acqua e aria a 1.500 m, da 13 °C; 20% calore ceduto dal lago; 15% energia convettiva; 15% vento a 1.500 m). Sulla terraferma: neve in 3 ore. Frecce: vento a 1.500 m. Modello GFS con HRRR (3 km) nelle prime ore. Per le città: cm di neve nelle 3 ore.'],
   acqua: ['Acqua alta a Venezia', 'Marea a Venezia: livello misurato a Punta della Salute nelle ultime 24 ore e massimi e minimi previsti dal Centro Previsioni e Segnalazioni Maree del Comune di Venezia (dati aperti), in cm sullo zero di Punta Salute. Sopra 80 cm l\'acqua comincia a entrare in Piazza San Marco; da 110 cm l\'alta marea è molto sostenuta e di norma si alza il MOSE; da 140 cm è eccezionale.'],
+  santaana: ['Santa Ana (California)', 'Vento secco e caldo da nord-est che scende dai passi della California del sud verso la costa, quando c\'è alta pressione sul Grande Bacino (Nevada) e pressione più bassa sulla costa. Umidità bassissima e raffiche forti: è il vento degli incendi. Colori: forza del vento con la direzione giusta e la spinta della pressione; numeri: raffiche (km/h). Modello GFS con HRRR (3 km).'],
+  chinook: ['Chinook (Alberta e Montana)', 'Vento caldo da ovest-sud-ovest che scende dalle Montagne Rocciose sulle pianure di Alberta e Montana: in poche ore la temperatura può salire di 20 °C e la neve sparisce ("mangia-neve"). Colori: forza del vento con la direzione giusta e la spinta della pressione tra la costa del Pacifico e le pianure; numeri: raffiche (km/h). Modello GFS con HRRR.'],
+  pampero: ['Pampero (Argentina e Uruguay)', 'Vento freddo da sud-ovest che spazza la Pampa e il Río de la Plata dietro un fronte freddo: arriva all\'improvviso, spesso con temporali e un calo brusco della temperatura. Colori: forza del vento con la direzione giusta e la spinta della pressione (alta a sud, bassa a nord); numeri: raffiche (km/h). Modello GFS.'],
+  jpsnow: ['Neve dal mare (Giappone e Corea)', 'Il monsone d\'inverno porta aria siberiana gelida sul Mar del Giappone e sul Mar Giallo, molto più caldi: l\'aria si carica di umidità e scarica bande di neve sulle coste esposte (lato occidentale del Giappone, Hokkaido, Corea occidentale). Stesso meccanismo dei Grandi Laghi. Sul mare: intensità (differenza mare-aria a 1.500 m dai 13 °C, calore ceduto, energia convettiva, vento); sulla terra: neve in 3 ore. Frecce: vento a 1.500 m. Modello GFS.'],
   hail: ['Grandine', 'Rischio di grandine: energia convettiva (CAPE), instabilità (lifted index), differenza di vento tra suolo e 500 hPa e zero termico tra 2.300 e 4.300 m, con precipitazione in corso.'] };
 const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'rgba(200,38,38,.9)'];
 async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
@@ -2603,9 +2607,11 @@ const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'ga
   ['med', '🌊 Mediterraneo', ['dust', 'tornado'], 'In arrivo: medicane, ondate di calore marine, meltemi.'],
   ['pt', '🇵🇹 Portogallo', ['nazare'], 'Onde atlantiche sulla costa portoghese.'],
   ['mondo', '🌍 Mondo', ['aurora', 'tc_atl', 'tc_pac', 'tc_ind'], 'Cicloni tropicali: posizione, traccia e previsioni dell\'ensemble europeo ECMWF.'],
-  ['na', '🇺🇸🇨🇦 Nord America', ['les'], 'In arrivo: tornado e temporali forti, nor\'easter, proiezione stagionale.']];
+  ['na', '🇺🇸🇨🇦 Nord America', ['les', 'santaana', 'chinook'], 'In arrivo: tornado e temporali forti, nor\'easter, proiezione stagionale.'],
+  ['sa', '🇦🇷 Sud America', ['pampero'], 'In arrivo: zonda e sudestada.'],
+  ['jk', '🇯🇵🇰🇷 Giappone e Corea', ['jpsnow'], 'In arrivo: tifoni e fronte delle piogge di inizio estate (baiu).']];
 const premSec = st => (st.ty && PTYPE.find(t => t[0] === st.ty) && ['t:' + st.ty, '', PTYPE.find(t => t[0] === st.ty)[2], '']) || PSEC.find(s => s[0] === st.sec) || PSEC.find(s => s[0] === ({ fr: 'fr', es: 'es' })[LANG]) || PSEC[0];
-const PTYPE = [['vento', '🌬 Vento', ['foehn', 'bora', 'maestrale', 'garbino', 'mistral', 'cierzo']], ['neve', '❄ Neve', ['nwsnow', 'emsnow', 'ase', 'les']], ['pioggia', '⛈ Piogge e temporali', ['dana', 'cevenol', 'tornado_n', 'tornado', 'hail']],
+const PTYPE = [['vento', '🌬 Vento', ['foehn', 'bora', 'maestrale', 'garbino', 'mistral', 'cierzo', 'santaana', 'chinook', 'pampero']], ['neve', '❄ Neve', ['nwsnow', 'emsnow', 'ase', 'les', 'jpsnow']], ['pioggia', '⛈ Piogge e temporali', ['dana', 'cevenol', 'tornado_n', 'tornado', 'hail']],
   ['polvere', '🏜 Polvere', ['dust', 'calima', 'calima_ca']], ['mare', '🌊 Mare e onde', ['acqua', 'nazare']], ['cicloni', '🌀 Cicloni', ['tc_atl', 'tc_pac', 'tc_ind']], ['cielo', '🌌 Cielo', ['aurora']]];
 function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
 const PKEY = m => m === 'calima_ca' ? 'calima' : m;   // maps that are a different view of the same data
@@ -2973,6 +2979,9 @@ async function drawPrem() {
   if (st.m === 'ase' && M.asei) { const ac = v => v < 12 ? null : `rgba(${v < 35 ? '120,200,235' : v < 55 ? '70,120,230' : v < 75 ? '120,60,210' : '200,40,170'},${(0.45 + v / 220).toFixed(2)})`; const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
     M.asei[i].forEach((v, k) => { const c = ac(v); if (c) { ox.fillStyle = c; ox.fillRect(k % B.nx, Math.floor(k / B.nx), 1, 1); } });
     const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
+  if (st.m === 'jpsnow' && M.sei) { const ac = v => v < 12 ? null : `rgba(${v < 35 ? '120,200,235' : v < 55 ? '70,120,230' : v < 75 ? '120,60,210' : '200,40,170'},${(0.45 + v / 220).toFixed(2)})`; const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
+    M.sei[i].forEach((v, k) => { const c = ac(v); if (c) { ox.fillStyle = c; ox.fillRect(k % B.nx, Math.floor(k / B.nx), 1, 1); } });
+    const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
   await foreignLand(x, P, bx); if (!cv.isConnected) return;
   land();
   // clouds: bilinear upsampling x6 with a steep edge, so cloud banks look like cloud banks instead of blurred squares
@@ -3030,7 +3039,7 @@ async function drawPrem() {
       lab(X, Y - 13, `${n.split(' ')[0]} ${wet && sl != null ? `❄${sl} ` : ''}🧊${fl}`, (T.sn[i] || 0) > 0.1 ? 'rgba(220,235,255,.95)' : null); });
     leg = `<div class="ixleg" style="grid-template-columns:1fr 1fr;color:inherit">${M.prec ? `<div><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_G, ['0,2', '3', '12', '25+'])}</div>` : ''}<div><small class="note">Neve (cm in 3 ore)</small>${legRamp(SNOW_B, ['0,2', '3', '10', '18+'])}</div></div>
       ${M.cu ? '<p class="note" style="margin:4px 0 0"><span class="sq" style="display:inline-block;width:10px;height:10px;background:rgba(70,95,170,.35);vertical-align:middle"></span> cuscinetto freddo in pianura (aria fredda al suolo, più mite sopra) · <b style="color:#1e3c8c">⇧</b> stau sull\'Appennino (correnti umide da nord-est contro i versanti)</p>' : ''}${M.fzr ? '<p class="note" style="margin:4px 0 0"><b style="color:#e11e5a">≋ gelicidio</b>: pioggia che cade con 0 °C o meno al suolo e congela a contatto (aria più mite sopra, verso 1.500 m).</p>' : ''}<p class="note" style="margin:2px 0 0">Per le città (metri): ❄ quota neve minima quando precipita · 🧊 zero termico.</p>`;
-  } else if (st.m === 'maestrale' || st.m === 'bora' || st.m === 'mistral' || st.m === 'cierzo') {
+  } else if (st.m === 'maestrale' || st.m === 'bora' || st.m === 'mistral' || st.m === 'cierzo' || st.m === 'santaana' || st.m === 'chinook' || st.m === 'pampero') {
     const BC = M.dark ? null : null, colB = (l, dk) => dk ? ['', 'rgba(175,175,188,.78)', 'rgba(120,122,138,.84)', 'rgba(70,72,90,.88)'][l] : ['', 'rgba(150,215,245,.72)', 'rgba(70,165,230,.8)', 'rgba(25,95,200,.86)'][l];
     field(k => { const l = M.lev[i][k]; if (!l) return null; return st.m === 'bora' ? colB(l, M.dark && M.dark[i][k]) : PLV[l]; }); borders(); windArrows(x, M, i, P, cw);
     const B = M.box, top = M.g[i].map((g, k) => [g, k]).filter(([g, k]) => M.lev[i][k] > 0).sort((a, c) => c[0] - a[0]).slice(0, 6);
@@ -3044,6 +3053,11 @@ async function drawPrem() {
     const B = M.box, zp = []; x.font = '12px system-ui'; M.tl[i].forEach((t, k) => { const w = M.wl[i][k]; if (Math.max(t, w) < 2) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); if (zp.some(([a, b2]) => Math.abs(a - X) < 16 && Math.abs(b2 - Y) < 16)) return; zp.push([X, Y]); x.fillText(w > t ? '🌊' : '🌪', X - 7, Y + 5); });
     const nT = M.tl[i].filter(v => v > 0).length, nW = M.wl[i].filter(v => v > 0).length; if (!nT && !nW) lab(cw / 2, 24, 'Nessun rischio di trombe in queste ore');
     leg = `<div class="legend">${['possibile', 'probabile', 'alto'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>tromba d'aria ${n}</span>`).join('')}${['possibile', 'probabile', 'alto'].map((n, j) => `<span><span class="sq" style="background:${WSP[j + 1]}"></span>tromba marina ${n}</span>`).join('')}<span>🌪 / 🌊 rischio probabile o alto</span></div>`;
+  } else if (st.m === 'jpsnow') {
+    sharpField(x, M, M.snow[i], v => ramp(SNOW_B, v), P); windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.sei }, i, P, cw);
+    M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 2 ? 'rgba(220,235,255,.95)' : null); });
+    if (!M.sei[i].some(v => v >= 12)) lab(cw / 2, 24, 'Nessun effetto mare in queste ore');
+    leg = `<div class="legend"><span><span class="sq" style="background:rgba(120,200,235,.8)"></span>effetto mare debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span><span>frecce: vento a 1.500 m</span></div><div style="max-width:320px;margin-top:4px"><small class="note">Neve sulla terraferma (cm in 3 ore)</small>${legRamp(SNOW_B, ['0,2', '3', '10', '20+'])}</div>`;
   } else if (st.m === 'les') {
     const NA = await naLakes(); if (!cv.isConnected) return;
     const ring = r => r.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); });
@@ -5436,6 +5450,8 @@ const FEATS = [
   ['🌀', 'Uragani (Atlantico)', 'uragani uragano atlantico caraibi', () => goPrem('tc_atl')], ['🌀', 'Tifoni e uragani (Pacifico)', 'tifoni tifone pacifico giappone filippine', () => goPrem('tc_pac')],
   ['🌀', 'Cicloni (Oceano Indiano)', 'cicloni ciclone indiano india madagascar australia', () => goPrem('tc_ind')], ['🌌', 'Aurora boreale', 'aurora boreale polare kp norvegia islanda', () => goPrem('aurora')],
   ['❄', 'Neve da effetto lago (Grandi Laghi)', 'grandi laghi buffalo lake effect', () => goPrem('les')],
+  ['🌬', 'Santa Ana (California)', 'santa ana california los angeles vento incendi', () => goPrem('santaana')], ['🌬', 'Chinook (Alberta e Montana)', 'chinook calgary alberta montana vento caldo', () => goPrem('chinook')],
+  ['🌬', 'Pampero (Argentina e Uruguay)', 'pampero argentina buenos aires uruguay vento', () => goPrem('pampero')], ['❄', 'Neve dal mare (Giappone e Corea)', 'giappone corea neve niigata hokkaido sapporo monsone', () => goPrem('jpsnow')],
   ['🎯', 'Prossimi 3 giorni (MV Deep)', 'pioggia 72 ore 3 giorni mv deep alta risoluzione', () => goMap('deep')],
   ['🗺', 'Prossimi 10 giorni (carte)', '10 giorni sinottica carte pressione mv standard', () => goMap('sin')],
   ['🧭', 'Carta del Polo Nord', 'polo nord artico vortice polare', () => goMap('sin', () => store.set('syn1', Object.assign(synState(), { a: 'np' })))],

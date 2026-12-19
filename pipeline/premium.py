@@ -107,7 +107,22 @@ WINDS = {
     'cierzo': dict(box=(-2.6, 4.6, 38.8, 43.4), st=0.15, model='meteofrance_arome_france', tz='Europe/Madrid',
                    parts=[(-99, 0.8, -99, 99, 260, 335, ((-2.93, 43.26), (2.17, 41.39))), (0.8, 99, -99, 99, 310, 60, ((1.44, 43.6), (2.17, 41.39)))],
                    towns=[('Saragozza', -0.88, 41.65), ('Logroño', -2.45, 42.47), ('Huesca', -0.41, 42.14), ('Lleida', 0.62, 41.62), ('Tortosa', 0.52, 40.81), ('Figueres', 2.96, 42.27),
-                          ('Girona', 2.82, 41.98), ('Barcellona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Maó', 4.26, 39.89), ('Tarragona', 1.25, 41.12)])}
+                          ('Girona', 2.82, 41.98), ('Barcellona', 2.17, 41.39), ('Palma', 2.65, 39.57), ('Maó', 4.26, 39.89), ('Tarragona', 1.25, 41.12)]),
+    # Santa Ana: dry NE wind down the passes of southern California (high over the Great Basin, Tonopah, vs the coast, Los Angeles); fire weather
+    'santaana': dict(box=(-120.4, -115.8, 32.5, 35.0), st=0.08, model='gfs_seamless', tz='America/Los_Angeles',
+                     parts=[(-99, 99, -99, 99, 0, 100, ((-117.23, 38.07), (-118.24, 34.05)))],
+                     towns=[('Los Angeles', -118.24, 34.05), ('Malibu', -118.78, 34.03), ('Santa Clarita', -118.54, 34.39), ('Ventura', -119.23, 34.27), ('Santa Barbara', -119.7, 34.42),
+                            ('San Bernardino', -117.29, 34.11), ('Riverside', -117.4, 33.95), ('Anaheim', -117.91, 33.84), ('San Diego', -117.16, 32.72), ('Palm Springs', -116.55, 33.83), ('Pasadena', -118.14, 34.15)]),
+    # chinook: warm W-SW wind falling from the Rockies onto the Alberta and Montana plains (higher pressure on the Pacific side, lee trough on the plains)
+    'chinook': dict(box=(-116.5, -110.0, 47.2, 52.6), st=0.15, model='gfs_seamless', tz='America/Edmonton',
+                    parts=[(-99, 99, -99, 99, 200, 300, ((-123.1, 49.25), (-112.84, 49.69)))],
+                    towns=[('Calgary', -114.07, 51.05), ('Lethbridge', -112.84, 49.69), ('Pincher Creek', -113.95, 49.49), ('Medicine Hat', -110.68, 50.04), ('Canmore', -115.35, 51.09),
+                           ('Red Deer', -113.81, 52.27), ('High River', -113.87, 50.58), ('Cardston', -113.3, 49.2), ('Browning', -113.01, 48.56), ('Great Falls', -111.3, 47.5)]),
+    # pampero: cold S-SW wind behind a cold front over the Pampas and the Río de la Plata (high to the south, Bahía Blanca, low to the north, Resistencia)
+    'pampero': dict(box=(-65.0, -53.8, -39.2, -30.5), st=0.25, model='gfs_seamless', tz='America/Argentina/Buenos_Aires',
+                    parts=[(-99, 99, -99, 99, 170, 260, ((-62.27, -38.72), (-58.98, -27.45)))],
+                    towns=[('Buenos Aires', -58.38, -34.6), ('La Plata', -57.95, -34.92), ('Montevideo', -56.16, -34.9), ('Rosario', -60.64, -32.95), ('Mar del Plata', -57.55, -38.0),
+                           ('Bahía Blanca', -62.27, -38.72), ('Santa Rosa', -64.29, -36.62), ('Córdoba', -64.18, -31.42), ('Punta del Este', -54.95, -34.96), ('Colonia', -57.84, -34.46), ('Paraná', -60.53, -31.73)])}
 def wind_map(out, FCU, TP, key, model=None):
     """regional wind map (gusts, direction, pressure push), like the mistral over Sardinia: one direction sector and one pressure pair per part of the map"""
     W_ = WINDS[key]; b = W_['box']; st = W_['st']
@@ -129,7 +144,7 @@ def wind_map(out, FCU, TP, key, model=None):
         home = np.array([(x0 <= x < x1) and (y0 <= y < y1) for x, y in pts], float)[:, None]; dP = PP[2 * j] - PP[2 * j + 1]
         s = dirin(D10, da, db) * (np.nan_to_num(Gu) >= 45) * (0.45 * cl((np.nan_to_num(Gu) - 40) / 60) + 0.2 * cl((np.nan_to_num(W10) - 25) / 45) + 0.35 * cl((dP[None, :] - 3) / 10))
         lv = np.maximum(lv, s * (0.6 + 0.4 * home))
-    out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, u10=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v10=np.round(np.nan_to_num(V)).astype(int).T.tolist(),
+    out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=res[0]['hourly']['time'][:72:3], u10=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v10=np.round(np.nan_to_num(V)).astype(int).T.tolist(),
                             lev=lev(lv).T.tolist(), g=np.round(np.nan_to_num(Gu)).astype(int).T.tolist(), dark=((np.nan_to_num(CC) >= 60) | (PR >= 0.2)).astype(int).T.tolist(), towns=[[n, x, y] for n, x, y in W_['towns']])
     log(key, len(pts), 'punti · raffica max', int(np.nanmax(Gu)), 'km/h · celle', int((lev(lv) > 0).sum()))
 VL = 'snowfall,precipitation,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_2m,surface_temperature,cape'
@@ -169,6 +184,41 @@ def les_map(out, FCU, TP, model='gfs_seamless'):
                               snow=np.round(np.nan_to_num(SN), 1).T.tolist(), prec=np.round(np.clip(np.nan_to_num(PR) - np.nan_to_num(SN) * 0.7, 0, None), 1).T.tolist(),
                               u85=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v85=np.round(np.nan_to_num(V)).astype(int).T.tolist(), towns=towns)
     log('les', len(pts), 'punti · laghi', int(LAKE.sum()), '· neve max', round(float(np.nanmax(SN)), 1), 'cm/3h · intensità max', int(np.nanmax(I) * 100), '· acqua dei laghi', round(float(np.nanmean(TL[LAKE[:, 0] > 0])), 1), '°C')
+# Sea of Japan and Yellow Sea, rough outlines: the land mask cuts the coast, these only keep out the Pacific and the East China Sea
+JSEA = [(127.5, 34.0), (129.5, 33.6), (131.0, 34.4), (133.0, 35.6), (136.0, 35.8), (137.5, 37.0), (139.5, 38.2), (140.0, 40.0), (140.0, 41.3), (140.2, 42.4), (141.3, 43.4), (141.6, 45.5),
+        (142.2, 46.5), (140.0, 48.0), (132.0, 43.0), (129.0, 41.0), (129.5, 37.5), (128.5, 35.2)]
+YSEA = [(119.0, 35.0), (121.0, 40.5), (124.5, 40.0), (126.8, 37.5), (126.4, 34.3), (126.0, 33.0), (122.0, 31.0)]
+JK_TOWNS = [('Niigata', 139.02, 37.92), ('Toyama', 137.21, 36.7), ('Kanazawa', 136.65, 36.56), ('Fukui', 136.22, 36.06), ('Tottori', 134.24, 35.5), ('Matsue', 133.05, 35.47),
+            ('Akita', 140.1, 39.72), ('Aomori', 140.74, 40.82), ('Sapporo', 141.35, 43.06), ('Asahikawa', 142.36, 43.77), ('Niseko', 140.69, 42.8), ('Yamagata', 140.36, 38.24),
+            ('Hakuba', 137.86, 36.7), ('Tokyo', 139.69, 35.69), ('Seul', 126.98, 37.57), ('Gangneung', 128.9, 37.75), ('Gwangju', 126.85, 35.16), ('Jeonju', 127.15, 35.82), ('Fukuoka', 130.4, 33.59)]
+def _land50(pts):
+    rings = json.load(open(os.path.join(ROOT, 'data', 'geo', 'land50.json'))); x0 = min(p[0] for p in pts) - 1; x1 = max(p[0] for p in pts) + 1; y0 = min(p[1] for p in pts) - 1; y1 = max(p[1] for p in pts) + 1
+    R = [(r, (min(q[0] for q in r), max(q[0] for q in r), min(q[1] for q in r), max(q[1] for q in r))) for r in rings]
+    R = [(r, b) for r, b in R if b[1] >= x0 and b[0] <= x1 and b[3] >= y0 and b[2] <= y1]
+    return np.array([any(b[0] <= x <= b[1] and b[2] <= y <= b[3] and _inpoly(x, y, r) for r, b in R) for x, y in pts])
+def jk_snow(out, FCU, TP, model='gfs_seamless'):
+    """Sea-effect snow on Japan and Korea (the winter monsoon from Siberia over the warm Sea of Japan and Yellow Sea): same index as the Great Lakes.
+    Snow on land, intensity on the two seas only; the Pacific side stays dry with the NW monsoon."""
+    st = 0.25; xs = np.round(np.arange(124.0, 145.5 + 1e-6, st), 2); ys = np.round(np.arange(33.0, 45.5 + 1e-6, st), 2)
+    pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]
+    LAND = _land50(pts); SEA = np.array([(not l) and (_inpoly(x, y, JSEA) or _inpoly(x, y, YSEA)) for (x, y), l in zip(pts, LAND)], float)[:, None]
+    res = F.om_points(FCU, pts, {'models': model, 'hourly': VL, **TP, 'timezone': 'Asia/Tokyo'}, weight=wt(VL))
+    times = res[0]['hourly']['time'][:72:3]
+    SN = np.array([np.nansum(arr(r, 'snowfall')[:72].reshape(24, 3), 1) for r in res]) * LAND[:, None]
+    G = {k: np.array([f3(arr(r, k), 'max' if k == 'cape' else 'mean') for r in res]) for k in ('temperature_850hPa', 'temperature_2m', 'surface_temperature', 'cape', 'wind_speed_850hPa')}
+    U, V = [], []
+    for r in res:
+        w, d = arr(r, 'wind_speed_850hPa') / 3.6, np.radians(arr(r, 'wind_direction_850hPa'))
+        with np.errstate(all='ignore'): U.append(np.nanmean((-w * np.sin(d))[:72].reshape(24, 3), 1)); V.append(np.nanmean((-w * np.cos(d))[:72].reshape(24, 3), 1))
+    U, V = np.array(U), np.array(V)
+    TS = G['surface_temperature']; TS = np.where(np.isfinite(TS), TS, np.nanmean(TS[SEA[:, 0] > 0]) if (SEA > 0).any() else 10.0)
+    dT = TS - G['temperature_850hPa']
+    I = (dT >= 13) * (0.5 * cl((dT - 13) / 12) + 0.2 * cl((TS - G['temperature_2m']) / 10) + 0.15 * cl(np.nan_to_num(G['cape']) / 300) + 0.15 * cl((np.nan_to_num(G['wind_speed_850hPa']) - 15) / 40)) * SEA
+    ix = lambda x, y: int(np.argmin([(px - x) ** 2 + (py - y) ** 2 + (0 if l else 9) for (px, py), l in zip(pts, LAND)]))
+    towns = [[n, x, y, [round(float(v), 1) for v in SN[ix(x, y)]]] for n, x, y in JK_TOWNS]
+    out['maps']['jpsnow'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=times, sei=np.round(np.nan_to_num(I) * 100).astype(int).T.tolist(),
+                                 snow=np.round(np.nan_to_num(SN), 1).T.tolist(), u85=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v85=np.round(np.nan_to_num(V)).astype(int).T.tolist(), towns=towns)
+    log('jpsnow', len(pts), 'punti · mare', int(SEA.sum()), '· neve max', round(float(np.nanmax(SN)), 1), 'cm/3h · intensità max', int(np.nanmax(I) * 100), '· mare', round(float(np.nanmean(TS[SEA[:, 0] > 0])), 1), '°C')
 AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality'
 DUST = {'dust': dict(box=(6.6, 18.6, 36.6, 47.1), step=0.3, sub=None,
                      towns=[('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Reggio Calabria', 15.65, 38.11), ('Bari', 16.87, 41.12), ('Napoli', 14.27, 40.85),
@@ -309,10 +359,13 @@ def run(today, start=None, only=None):
     if not only or 'cevenol' in only:
         try: dana_map(out, FCU, TP, 'meteofrance_arome_france', 'cevenol', (1.6, 7.4, 42.8, 45.6), 0.1, (110, 200), CEV_TOWNS, 'Europe/Paris')
         except Exception as e: log('cévenol non disponibile:', str(e)[:200])
-    for k in ('mistral', 'cierzo'):
+    for k in ('mistral', 'cierzo', 'santaana', 'chinook', 'pampero'):
         if not only or k in only:
             try: wind_map(out, FCU, TP, k)
             except Exception as e: log(k, 'non disponibile:', str(e)[:200])
+    if not only or 'jpsnow' in only:
+        try: jk_snow(out, FCU, TP)
+        except Exception as e: log('neve dal mare in Giappone e Corea non disponibile:', str(e)[:200])
     if not only or 'les' in only:
         try: les_map(out, FCU, TP)
         except Exception as e: log('neve da effetto lago non disponibile:', str(e)[:200])
@@ -367,7 +420,7 @@ def hail_map(out, FCU, TP, model='icon_seamless'):
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
     hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
     out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
-GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'emsnow'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}, 'emilia': {'emsnow'}}
+GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'emsnow'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}, 'emilia': {'emsnow'}, 'usa': {'santaana', 'chinook'}, 'sudam': {'pampero'}, 'jk': {'jpsnow'}}
 if __name__ == '__main__':
     import sys
     run(dt.date.today(), only=GROUPS.get(sys.argv[1]) if len(sys.argv) > 1 else None)
