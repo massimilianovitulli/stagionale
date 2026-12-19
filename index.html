@@ -2530,7 +2530,8 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   maestrale: ['Maestrale', 'Vento da nord-ovest che scende dal Golfo del Leone su Sardegna e Corsica, spinto dall\'alta pressione sulla Francia: raffiche, direzione da NO e differenza di pressione Lione–Cagliari. I numeri sono le raffiche più forti (km/h).'],
   bora: ['Bora', 'Vento di caduta da ENE che entra dalle porte del Carso su Friuli Venezia Giulia, Istria e alto Adriatico, spinto dall\'alta pressione sui Balcani (differenza Zagabria–Trieste). Azzurro: bora chiara (cielo sereno, anticiclonica); grigio: bora scura (nuvole e precipitazioni, ciclonica). I numeri sono le raffiche più forti (km/h).'],
   dust: ['Sabbia dal Sahara', 'Polvere desertica vicino al suolo (µg/m³) prevista dal servizio europeo Copernicus CAMS, ogni 3 ore. Oltre 50 µg/m³ il cielo diventa lattiginoso e le piogge possono essere "sporche"; oltre 200 la visibilità cala. Per le città: polvere prevista nelle 3 ore.'],
-  calima: ['Calima (Spagna e Canarie)', 'Calima: polvere del Sahara su Canarie e Penisola Iberica (µg/m³, Copernicus CAMS, ogni 3 ore). Sulle Canarie arriva con i venti da est-sud-est e può far crollare la visibilità; in Spagna colora il cielo e le piogge. Per le città: polvere prevista nelle 3 ore.'],
+  calima: ['Calima (Spagna)', 'Calima: polvere del Sahara sulla Penisola Iberica (µg/m³, Copernicus CAMS, ogni 3 ore). Arriva con i venti da sud prima delle perturbazioni atlantiche: colora il cielo di giallo e rende le piogge "sporche". Per le città: polvere prevista nelle 3 ore.'],
+  calima_ca: ['Calima (Canarie)', 'Calima sulle Canarie: polvere del Sahara (µg/m³, Copernicus CAMS, ogni 3 ore) portata dai venti da est-sud-est. Può far crollare la visibilità, chiudere gli aeroporti e alzare molto le temperature. Per le città: polvere prevista nelle 3 ore.'],
   tornado: ['Trombe d\'aria e marine', 'Rischio di trombe d\'aria e tornado (giallo → rosso): energia convettiva (CAPE), forte cambio del vento tra il suolo e 1.500 m, base delle nubi bassa e rovesci in corso. Trombe marine (azzurro → viola, sul mare): mare molto più caldo dell\'aria a 1.500 m (oltre 10 °C), vento debole e rovesci. Sono condizioni favorevoli, non la previsione di un singolo vortice.'],
   tornado_n: ['Tornado Nord Italia', 'Rischio di tornado sulla Pianura Padana e sulle Prealpi con il modello italiano ICON-2I (griglia di circa 10 km): energia convettiva (CAPE), forte cambio del vento tra il suolo e 1.500 m, base delle nubi bassa e rovesci. La pianura tra Lombardia, Emilia-Romagna e Veneto è tra le zone con più tornado d\'Europa. Sono condizioni favorevoli, non la previsione di un singolo vortice.'],
   dana: ['DANA / gota fría', 'Piogge torrenziali sul versante mediterraneo della Spagna (Valencia, Murcia, Andalusia orientale, Catalogna, Baleari): una goccia di aria fredda in quota (DANA) richiama aria umida dal mare con venti da est. Colori: pioggia in 3 ore. ⚠: rischio di nubifragi (40% pioggia, 25% energia convettiva, 20% vento umido da E-NE a 1.500 m, 15% aria fredda a 5.500 m). Tratteggio viola: nucleo freddo in quota sotto −20 °C. Per le città: pioggia nelle 3 ore (mm).'],
@@ -2544,14 +2545,15 @@ const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'r
 async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
 // national sections: a map can belong to more than one (the mistral is French and Sardinian, dust and waterspouts are Mediterranean)
 const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'foehn', 'garbino', 'bora', 'maestrale', 'tornado_n', 'tornado', 'hail', 'dust', 'acqua'], 'In arrivo: stau alpino.'],
-  ['es', '🇪🇸 Spagna', ['dana', 'cierzo', 'calima'], 'In arrivo: levante e poniente.'],
+  ['es', '🇪🇸 Spagna', ['dana', 'cierzo', 'calima', 'calima_ca'], 'In arrivo: levante e poniente.'],
   ['fr', '🇫🇷 Francia', ['cevenol', 'mistral', 'maestrale'], 'In arrivo: vent d\'autan, grandine nel Sud-Ovest.'],
-  ['med', '🌊 Mediterraneo', ['dust', 'tornado', 'calima'], 'In arrivo: medicane, ondate di calore marine, meltemi.'],
+  ['med', '🌊 Mediterraneo', ['dust', 'tornado'], 'In arrivo: medicane, ondate di calore marine, meltemi.'],
   ['na', '🇺🇸🇨🇦 Nord America', ['les'], 'In arrivo: tornado e temporali forti, nor\'easter, proiezione stagionale.']];
 const premSec = st => PSEC.find(s => s[0] === st.sec) || PSEC.find(s => s[0] === ({ fr: 'fr', es: 'es' })[LANG]) || PSEC[0];
 function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
-function premCases(m) { return [...(PM.ex && PM.ex[m] ? [Object.assign({ id: 'auto', label: 'Esempio scelto automaticamente' }, PM.ex[m])] : []), ...((PM.cases || {})[m] || [])]; }
-function premSrc() { const st = PM.st; if (!st) return null; const C = premCases(st.m); if (st.ex && C.length) { const c = C.find(x => x.id === st.cid) || C[C.length - 1]; return { times: c.times, map: c.map, ex: c }; } return PM.d && PM.d.maps[st.m] ? { times: PM.d.maps[st.m].times || PM.d.times, map: PM.d.maps[st.m] } : null; }
+const PKEY = m => m === 'calima_ca' ? 'calima' : m;   // maps that are a different view of the same data
+function premCases(m) { m = PKEY(m); return [...(PM.ex && PM.ex[m] ? [Object.assign({ id: 'auto', label: 'Esempio scelto automaticamente' }, PM.ex[m])] : []), ...((PM.cases || {})[m] || [])]; }
+function premSrc() { const st = PM.st; if (!st) return null; const C = premCases(st.m); if (st.ex && C.length) { const c = C.find(x => x.id === st.cid) || C[C.length - 1]; return { times: c.times, map: c.map, ex: c }; } const k = PKEY(st.m); return PM.d && PM.d.maps[k] ? { times: PM.d.maps[k].times || PM.d.times, map: PM.d.maps[k] } : null; }
 function premPage() {
   PM.st = premState();
   if (!PM.d && !PM.loaded) { PM.loaded = true; premData().then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
@@ -2563,7 +2565,7 @@ function premPage() {
     + `<p class="note" style="margin:6px 0 0">${SEC[3]}</p>`;
   if (!inSec.length) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}</div>`;
   const CS = premCases(st.m), exb = CS.length ? `<div class="seg" style="margin-top:8px">${[[false, 'Prossime 72 ore'], [true, 'Esempio reale']].map(([v, n]) => `<button class="${v === !!st.ex ? 'on' : ''}" data-pmex="${v ? 1 : 0}">${n}</button>`).join('')}</div>${st.ex && CS.length > 1 ? `<select id="pmCase" style="margin-top:8px;width:100%">${CS.map(c => `<option value="${c.id}" ${c.id === (src && src.ex && src.ex.id) ? 'selected' : ''}>${c.label || new Date(c.start + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</option>`).join('')}</select>` : ''}` : '';
-  const vwb = st.m === 'calima' ? `<div class="seg" style="margin-top:8px">${[['es', 'Penisola iberica'], ['ca', 'Isole Canarie']].map(([v, n]) => `<button class="${(v === 'ca') === !!(PM.vw && PM.vw.ca) ? 'on' : ''}" data-pmv="${v}">${n}</button>`).join('')}</div>` : '';
+  const vwb = '';
   if (st.m === 'acqua') { setTimeout(fillAcqua, 0); return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}<div id="acqBox" style="margin-top:10px"><div class="skel"></div></div><p class="note" style="margin-top:8px">${PMAPS.acqua[1]}</p></div>`; }
   if (!src) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}<p class="note" style="margin-top:10px">Le mappe ad alta risoluzione arrivano con l'aggiornamento di domattina alle 05:41.</p></div>`;
   st.i = Math.min(st.i, src.times.length - 1);
@@ -2743,11 +2745,11 @@ const DUST_S = [[20, [250, 235, 180, 90]], [50, [240, 205, 120, 150]], [100, [22
 const legRamp = (S, labels) => `<div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${S.map((q, j) => `rgba(${q[1].slice(0, 3).join(',')},${(q[1][3] / 255).toFixed(2)}) ${j / (S.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></div><div class="gscale">${labels.map(t => `<span>${t}</span>`).join('')}</div>`;
 async function drawPrem() {
   const cv = $('#pmCv'), src = premSrc(); if (!cv || !src) return; const st = PM.st, M = src.map, i = st.i, geo = await riskGeo(); if (!cv.isConnected) return;
-  let bx; const CAN = st.m === 'calima' && PM.vw && PM.vw.ca && M.box;
-  if (CAN) {   // only the Canaries block of the data: the extent of the cells that have values west of 10°W, so nothing outside the coloured area is shown
-    const B = M.box; let a0 = 99, a1 = -99, b0 = 99, b1 = -99;
-    (M.dust[0] || []).forEach((v, k) => { if (v == null) return; const lo = B.x0 + (k % B.nx) * B.step, la = B.y1 - Math.floor(k / B.nx) * B.step; if (lo > -10) return; a0 = Math.min(a0, lo); a1 = Math.max(a1, lo); b0 = Math.min(b0, la); b1 = Math.max(b1, la); });
-    bx = a0 < 99 ? [a0 - B.step / 2, a1 + B.step / 2, b0 - B.step / 2, b1 + B.step / 2] : [-18.6, -11.8, 26.8, 30.6]; }
+  let bx; const CAN = (st.m === 'calima_ca' || st.m === 'calima') && M.box;
+  if (CAN) {   // calima: Canaries = cells with values west of 10°W, Spain = the others; the view covers only the coloured area of that block
+    const B = M.box, ca = st.m === 'calima_ca'; let a0 = 99, a1 = -99, b0 = 99, b1 = -99;
+    (M.dust[0] || []).forEach((v, k) => { if (v == null) return; const lo = B.x0 + (k % B.nx) * B.step, la = B.y1 - Math.floor(k / B.nx) * B.step; if ((lo > -10) === ca || (!ca && la < 34.5)) return; a0 = Math.min(a0, lo); a1 = Math.max(a1, lo); b0 = Math.min(b0, la); b1 = Math.max(b1, la); });
+    bx = a0 < 99 ? [a0 - B.step / 2, a1 + B.step / 2, b0 - B.step / 2, b1 + B.step / 2] : ca ? [-18.6, -11.8, 26.8, 30.6] : [-9.8, 4.6, 35.8, 44]; }
   else if (M.box) { const B = M.box; bx = [B.x0 - B.step / 2, B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step, B.y1 + B.step / 2]; } else bx = [6.3, 18.9, 36.3, 47.4];
   const b = GM.regions.it, cw = cv.clientWidth, [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]), ch = Math.min(560, cw * (qy1 - qy0) / (qx1 - qx0)), dpr = window.devicePixelRatio || 1;
   // zoom window (pinch, wheel, +/−): a smaller piece of the same map, so lines and labels stay the same size
@@ -2849,7 +2851,7 @@ async function drawPrem() {
     M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 10 ? 'rgba(205,190,250,.95)' : null); });
     if (!M.lev[i].some(v => v > 0)) lab(cw / 2, 24, 'Nessun rischio di nubifragi in queste ore');
     leg = `<div style="max-width:320px"><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_S, ['0,2', '3', '12', '25+'])}</div><div class="legend" style="margin-top:4px"><span>⚠ rischio di nubifragi</span><span><span class="sq" style="background:rgba(150,110,220,.35)"></span>nucleo freddo in quota (sotto −20 °C a 5.500 m)</span><span>frecce: vento a 1.500 m</span></div>`;
-  } else if (st.m === 'dust' || st.m === 'calima') {
+  } else if (st.m === 'dust' || st.m === 'calima' || st.m === 'calima_ca') {
     sharpField(x, M, M.dust[i], v => ramp(DUST_S, v), P); borders();
     M.towns.forEach(([n, lo, la, D_]) => { const [X, Y] = P(lo, la), v = D_[i]; dot(X, Y); lab(X, Y - 13, `${(w => (/^(de|del|di|della)$/i.test(w[1] || '') ? w.slice(0, 3) : w.slice(0, 2)).join(' '))(n.split(' '))} ${v == null ? '–' : v}`, v >= 50 ? 'rgba(250,225,170,.95)' : null); });
     leg = `<div style="max-width:320px"><small class="note">Polvere desertica al suolo (µg/m³)</small>${legRamp(DUST_S, ['20', '100', '400', '800+'])}</div>`;
