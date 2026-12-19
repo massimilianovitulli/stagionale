@@ -278,7 +278,29 @@ def toscana():
         except Exception: pass
     LOG['s'] = n; log('Toscana righe', len(rows), 'stazioni', n)
 
-for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana):
+# ---------- Valle d'Aosta (Centro Funzionale): real-time temperature bulletins in PDF, one page per station (local time)
+def vda():
+    try: from pypdf import PdfReader
+    except Exception: log('pypdf mancante'); return
+    n = 0; today = (NOW + dt.timedelta(hours=1)).date()
+    for z in 'ABCD':
+        b = get(f'https://cf.regione.vda.it/allegati/bollettini/dettaglio/temperature_Zona_{z}.pdf')
+        if not b: continue
+        for pg in PdfReader(io.BytesIO(b)).pages[1:]:
+            t = pg.extract_text() or ''
+            try:
+                m = re.search(r'ORE\s*\n(\d+) (\w+) (\d{4}) - (\d+):(\d+)\s*\n(.+?)\s*\nQuota:\s*(\d+)m.*?latitudine\s*([\d.]+);\s*longitudine\s*([\d.]+)', t, re.S)
+                if not m: continue
+                name = re.sub(r'\s+', ' ', m.group(6)).strip().title(); el = int(m.group(7)); la, lo = float(m.group(8)), float(m.group(9))
+                vals = re.findall(r'^(\d{1,2}):(\d{2}) (-?\d+(?:[.,]\d+)?)\s*$', t, re.M)
+                if not vals: continue
+                hh, mm, v = vals[-1]; tl = dt.datetime.combine(today, dt.time(int(hh), int(mm)))
+                if tl > (NOW + dt.timedelta(hours=1)).replace(tzinfo=None) + dt.timedelta(minutes=10): tl -= dt.timedelta(days=1)
+                add(name, la, lo, el, float(v.replace(',', '.')), None, None, 'v', tl.replace(tzinfo=dt.timezone.utc) - dt.timedelta(hours=1)); n += 1
+            except Exception as e: log('VdA pagina', str(e)[:80])
+    LOG['v'] = n; log("Valle d'Aosta", n)
+
+for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 # drop exact duplicates (same place) keeping the regional station
