@@ -3938,7 +3938,7 @@ async function fillAgri() {
 // ---------- first launch: choose a profile, the Home arranges itself ----------
 // ---- "Adesso": real-time map (model current corrected with stations; stations from the 'live' branch, hourly)
 // North America view of 'Adesso' (grid/base_na.jpg, lines_na.png, static_na.png from tools/na_assets.py)
-const NA_REG = { lon0: -130, lat0: 60, dlon: 0.2, dlat: 0.15, nx: 350, ny: 300, w: 1300, h: 1053 };
+const NA_REG = { lon0: -140, lat0: 72, dlon: 0.2, dlat: 0.15, nx: 440, ny: 320, w: 1300, h: 1060 };
 const ADS = { r: 'it', k: 't', st: true, obs: null, mod: {}, sel: null };
 const LIVE_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/', OBS_URL = LIVE_URL + 'obs.json';
 const GUST_STOPS = [[0, '#eef6fb'], [20, '#bde3f0'], [40, '#7cc0e0'], [60, '#f6c344'], [80, '#f08c2e'], [100, '#d7301f'], [130, '#7a0177']];
@@ -3950,8 +3950,8 @@ async function adsObs() {
   try { const o = await fetch(OBS_URL + '?t=' + Math.floor(Date.now() / 3e5), { cache: 'no-store' }).then(r => r.json()); o.at = Date.now(); return ADS.obs = o; } catch (e) { return ADS.obs = { s: [], at: Date.now() }; }
 }
 async function adsModel(r) {
-  const key = 'adsMod4_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
-  const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' ? 0.5 : 2, [lat1, lat2, lon1, lon2] = { it: [36, 47.5, 6, 19], eu: [32, 72, -26, 46], na: [16, 60, -130, -60] }[r];
+  const key = 'adsMod5_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
+  const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' ? 0.5 : 2, [lat1, lat2, lon1, lon2] = { it: [36, 47.5, 6, 19], eu: [32, 72, -26, 46], na: [26, 72, -140, -52] }[r];
   const land = (la, lo, rad) => { for (let a = -rad; a <= rad; a += rad / 2) for (let o = -rad; o <= rad; o += rad / 2) { const c = cellOf(r, la + a, lo + o); if (c >= 0 && stat.d[c] > 127) return true; } return false; };
   const pts = [], ny = Math.round((lat2 - lat1) / st) + 1, nx = Math.round((lon2 - lon1) / st) + 1;
   for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const la = lat1 + i * st, lo = lon1 + j * st; if (land(la, lo, st * 0.7)) pts.push([i, j, la, lo]); }

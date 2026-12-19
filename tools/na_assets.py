@@ -1,7 +1,7 @@
 """One-off: base map, line overlay and static grid (land mask + elevation) for the North America view of 'Adesso'.
 Same style and format as grid/base_eu.jpg, grid/lines_eu.png, grid/static_eu.png.
 Relief: Copernicus DEM GLO-90 (read from the COG overviews, about 5 km); coasts, lakes and borders: Natural Earth 1:50m/1:10m.
-Region (also hard-coded in index.html as NA_REG): lon -130..-60, lat 15..60, cells of 0.2° x 0.15°."""
+Region (also hard-coded in index.html as NA_REG): lon -140..-52, lat 24..72, cells of 0.2° x 0.15°."""
 import os, json, io, urllib.request, concurrent.futures as cf
 import numpy as np
 import rasterio, rasterio.features
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from PIL import Image
 
-LON0, LAT0, DLON, DLAT, NX, NY = -130.0, 60.0, 0.2, 0.15, 350, 300
+LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N (Central America: separate view)
 LON1, LAT1 = LON0 + NX * DLON, LAT0 - NY * DLAT
 W = 1300; H = int(round(W / ((LON1 - LON0) * np.cos(np.radians((LAT0 + LAT1) / 2)) / (LAT0 - LAT1))))
 OUT = 'grid'; NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
