@@ -70,7 +70,7 @@ def lines(feats):
             if p[:, 0].max() < LON0 - 1 or p[:, 0].min() > LON1 + 1 or p[:, 1].max() < LAT1 - 1 or p[:, 1].min() > LAT0 + 1: continue
             out.append(p)
     return out
-coast = lines(gj('ne_50m_coastline.geojson')['features']); lk = lines(lakes['features'])
+coast = lines(land['features']); lk = lines(lakes['features'])      # coast = outline of the 1:10m land (the 1:50m coastline has gaps around Hudson Bay)
 b0 = lines(gj('ne_50m_admin_0_boundary_lines_land.geojson')['features'])
 b1 = lines([f for f in gj('ne_50m_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in ('USA', 'CAN', 'MEX') or f['properties'].get('ADM0_A3') in ('USA', 'CAN', 'MEX')])
 fig = plt.figure(figsize=(W / 100, H / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.axis('off')
