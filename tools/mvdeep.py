@@ -155,7 +155,22 @@ def build(M, ref_run, tlat, tlon):
                 ttl = f'MV Deep · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                 for ar in I2.AREAS: I2.draw(tlat, tlon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, 72), 'members': used}); log('periodo', key, mx, {k: len(v) for k, v in used.items()})
-    json.dump({'run': ref_run.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep', 'periods': per, 'areas': {k: v[0] for k, v in I2.AREAS.items()},
+    # every 3 hours: rain and fresh snow of each 3-hour window, same consensus with the members that cover it
+    st3 = []
+    for h in range(0, 72, 3):
+        t0, t1 = ref_run + dt.timedelta(hours=h), ref_run + dt.timedelta(hours=h + 3); key = f'h{h:02d}'; mx = {}
+        for var, kind in (('pioggia', 'rain'), ('neve', 'snow')):
+            Fs, W = [], []
+            for m in M:
+                F = period_field(m, kind, t0, t1, tlat, tlon)
+                if F is not None: Fs.append(F); W.append(m['w'])
+            if not Fs: continue
+            C = pm_mean(Fs, W); mx[var] = round(float(np.nanmax(C)), 1); mx[var + '_n'] = len(Fs)
+            ttl = f'MV Deep · {I2.VARS[var][0]} in 3 ore ({I2.VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
+            for ar in I2.AREAS: I2.draw(tlat, tlon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl)
+        if mx: st3.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx})
+    log('passi di 3 ore', len(st3))
+    json.dump({'run': ref_run.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep', 'periods': per, 'steps3': st3, 'areas': {k: v[0] for k, v in I2.AREAS.items()},
                'legend': {v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in I2.VARS}, 'credit': I2.GEO_CREDIT}, open(os.path.join(OUT, 'index.json'), 'w'))
 
 def main():

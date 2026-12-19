@@ -371,7 +371,7 @@ const EN = {
  "Parametro": "Parameter",
  "Effetto": "Effect",
  "Modello": "Model",
- "♛ MV temperatura": "♛ MV temperature",
+ "♛ MV temperatura": "♛ MV temperature", "♛ MV temperatura a 2 m": "♛ MV 2 m temperature", "MV Model · temperatura media a 2 m prevista (°C), media dei 5 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MV": "MV Model · forecast 2 m mean temperature (°C), 5-day average · cell climate corrected for height + MV consensus anomaly",
  "♛ MV pioggia": "♛ MV rain",
  "♛ Premium · scenario unico": "♛ Premium · single scenario",
  // navigation / header
@@ -2587,21 +2587,24 @@ function synPage() {
   const sw = (c, n) => `<span><span class="sq" style="background:${c};width:${c.length > 20 ? 40 : 12}px"></span>${n}</span>`;
   const agr = inf ? (inf.agr >= 65 ? ['alto', '#2e9e5b'] : inf.agr >= 35 ? ['medio', '#d9a400'] : ['basso', '#d0472e']) : null;
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🗺 MV Standard</h2><span class="note">prossimi 10 giorni · corsa ${run.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
-    ${mseg}<div class="seg" style="margin:0 0 8px">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America']].map(([k, n]) => `<button class="${k === st.a ? 'on' : ''}" data-syna="${k}">${n}</button>`).join('')}</div>
+    ${mseg}<div class="seg" style="margin:0 0 8px">${[['prec', '🌧 Pioggia e pressione'], ['t', '🌡 Temperatura 850 hPa']].map(([k, n]) => `<button class="${k === (st.t || 'prec') ? 'on' : ''}" data-synt="${k}">${n}</button>`).join('')}</div><div class="seg" style="margin:0 0 8px;flex-wrap:wrap">${[['it', 'Italia'], ['med', 'Mediterraneo'], ['eu', 'Europa'], ['na', 'Nord America']].map(([k, n]) => `<button class="${k === st.a ? 'on' : ''}" data-syna="${k}">${n}</button>`).join('')}</div>
     ${inf ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="chip" style="border-color:${agr[1]};color:${agr[1]}">● Accordo tra i modelli: <b>${agr[0]}</b></span><span class="note">${inf.n} membri · ${inf.ex} esclusi perché troppo lontani dagli altri</span></div>` : ''}
     ${fam ? `<div class="seg" style="margin:0 0 8px">${fam.map((w, j) => `<button class="${j === fi ? 'on' : ''}" data-synf="${j}" style="white-space:normal;line-height:1.2">${Array.isArray(w) ? `${w[1]} · <b>${w[0]}%</b>` : `Famiglia ${j + 1} · ${w}%`}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">I modelli si dividono in due soluzioni diverse: una media tra le due non esisterebbe nella realtà, quindi le vedi separate con la loro probabilità. Scorrendo, ogni scenario resta sullo stesso pulsante.</p>` : ''}
-    <img id="synImg" src="${SYN_SRC[st.m]}${st.a}_${String(f).padStart(3, '0')}${fi ? 'b' : ''}.png?r=${encodeURIComponent(I.run)}" alt="" style="width:100%;border-radius:12px;display:block;background:#dde8ef">
+    <img id="synImg" src="${SYN_SRC[st.m]}${st.a}_${String(f).padStart(3, '0')}${fi ? 'b' : ''}${st.t === 't' ? '_t' : ''}.png?r=${encodeURIComponent(I.run)}" alt="" style="width:100%;border-radius:12px;display:block;background:#dde8ef">
     <div class="pmt"><b>${vd.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' })} · ore ${vd.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}</b> <span class="note">(+${f} h)</span></div>
     <div class="row" style="gap:8px;align-items:center"><button class="chip" data-synp="1">${SYN.timer ? '⏸' : '▶'}</button><button class="chip" data-synd="-1">‹</button><input type="range" id="synT" min="0" max="${F.length - 1}" value="${i}" style="flex:1"><button class="chip" data-synd="1">›</button></div>
+    ${st.t === 't' ? `<div class="i2leg" style="background:linear-gradient(90deg,#3b1f6e,#4a3fb0,#2f6fd8,#55a7ee,#9ed3f5,#e6f3fb,#fbf0d6,#f9cf7c,#f3a046,#e2682b,#c23224,#8a1530,#5b0f2a)"></div><div class="i2lab"><span>−32°</span><span>−20°</span><span>−10°</span><span>0°</span><span>+10°</span><span>+20°</span><span style="text-align:right">+32°</span></div><p class="note" style="margin:6px 0 0">Temperatura a 850 hPa (circa 1.500 m), colore ogni 2 °C: dice quanto è fredda o calda la massa d'aria, senza gli effetti del suolo. Sotto −5 °C circa, con precipitazioni, nevica fino in pianura; oltre +20 °C d'estate è aria da ondata di caldo. Linee sottili: isoterme ogni 4 °C e isobare.</p>` : `
     <div class="legend" style="margin-top:8px">${sw('linear-gradient(90deg,#a0e196 0 14%,#50be50 14% 28%,#148c32 28% 43%,#fadc28 43% 57%,#fa9614 57% 71%,#e6321e 71% 86%,#a0003c 86%)', 'pioggia')}${sw('linear-gradient(90deg,#beebff 0 17%,#78c8ff 17% 33%,#3c8cf0 33% 50%,#1e50dc 50% 67%,#6e32d2 67% 83%,#aa1ebe 83%)', 'neve')}${sw('#c85ac8', 'mista')}${sw('#e61e5a', 'gelicidio')}</div>
-    <p class="note" style="margin:6px 0 0">${st.m === 'mv' ? 'Carta MV: media dei membri GEFS ed ECMWF che concordano tra loro, escludendo quelli che vanno per conto loro. La pioggia resta dove la mette la media ma con l\'intensità realistica dei singoli membri; il tipo è quello indicato dalla maggioranza. ' : 'Una sola corsa del modello americano GFS: dettagliata, ma è un singolo scenario. '}Linee nere: isobare (hPa) con i centri di bassa (L) e alta pressione (H). Tratteggio: isoterme a 850 hPa (circa 1.500 m), rosse sopra zero, blu sotto; la linea blu spessa è lo 0 °C, il confine indicativo tra pioggia e neve in pianura. Colori: precipitazione in mm/h.</p></div>`;
+    <p class="note" style="margin:6px 0 0">${st.m === 'mv' ? 'Carta MV: media dei membri GEFS ed ECMWF che concordano tra loro, escludendo quelli che vanno per conto loro. La pioggia resta dove la mette la media ma con l\'intensità realistica dei singoli membri; il tipo è quello indicato dalla maggioranza. ' : 'Una sola corsa del modello americano GFS: dettagliata, ma è un singolo scenario. '}Linee nere: isobare (hPa) con i centri di bassa (L) e alta pressione (H). Tratteggio: isoterme a 850 hPa (circa 1.500 m), rosse sopra zero, blu sotto; la linea blu spessa è lo 0 °C, il confine indicativo tra pioggia e neve in pianura. Colori: precipitazione in mm/h.</p>`}</div>`;
 }
 // ---- ICON-2I high-resolution Italy maps: accumulated rain and fresh snow per day and over 72 h, seven areas, zoomable
 function deepPage() {
   const st = synState(), mseg = '';
   if (SYN.idx.deep === undefined) { synIndex('deep').then(() => { if (page === 'mappe' && store.get('mapMode', 'deep') === 'deep') render(); }); return '<div class="card"><p class="note">Caricamento…</p></div>'; }
   if (!SYN.idx.deep) return '<div class="card"><h2>🎯 MV Deep</h2><p class="note">Carte non disponibili in questo momento.</p></div>';
-  const I = SYN.idx.deep, P = I.periods || [], run = new Date(I.run.replace('Z', ':00Z'));
+  const I = SYN.idx.deep, H3 = st.h3 && (I.steps3 || []).length, S3 = I.steps3 || [], i3 = Math.min(st.i3 || 0, Math.max(0, S3.length - 1)), s3 = S3[i3] || {};
+  if (H3 && st.v === 'prob') st.v = 'pioggia';
+  const P = I.periods || [], run = new Date(I.run.replace('Z', ':00Z'));
   const pk = P.find(p => p.k === st.p) ? st.p : (P.find(p => !p.all && Date.now() < new Date(p.to).getTime()) || P[0] || {}).k, per = P.find(p => p.k === pk) || {};
   const pl = p => { if (p.all) return 'Totale 72 h'; const a = new Date(p.from), b = new Date(p.to), d = a.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' }), part = (b - a) < 20 * 36e5;
     const td = new Date(); const same = a.toDateString() === td.toDateString(), tom = new Date(td.getTime() + 864e5).toDateString() === a.toDateString();
@@ -2609,11 +2612,14 @@ function deepPage() {
   const [lev, col] = (I.legend || {})[st.v] || [[], []], unit = st.v === 'neve' ? 'cm' : st.v === 'prob' ? '%' : 'mm', mx = per.max ? per.max[st.v] : null, mem = (per.members || {})[st.v === 'neve' ? 'neve' : 'pioggia'] || [];
   const leg = `<div class="i2leg">${col.map((c, k) => `<span style="background:${c}"></span>`).join('')}</div><div class="i2lab">${lev.map((v, k) => k % (lev.length > 16 ? 3 : 2) ? '<span></span>' : `<span>${v}</span>`).join('')}</div>`;
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🎯 MV Deep</h2><span class="note">prossimi 3 giorni · 2 km · ${run.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
-    ${mseg}<div class="seg" style="margin:0 0 8px">${[['pioggia', '🌧 Pioggia'], ['neve', '❄ Neve fresca'], ['prob', '🎲 Probabilità']].map(([k, n]) => `<button class="${k === st.v ? 'on' : ''}" data-i2v="${k}">${n}</button>`).join('')}</div>
+    ${mseg}${(S3.length ? `<div class="seg" style="margin:0 0 8px">${[[0, '📅 Giorno per giorno'], [1, '🕒 Ogni 3 ore']].map(([k, n]) => `<button class="${!!H3 === !!k ? 'on' : ''}" data-deeph3="${k}">${n}</button>`).join('')}</div>` : '')}<div class="seg" style="margin:0 0 8px">${[['pioggia', '🌧 Pioggia'], ['neve', '❄ Neve fresca']].concat(H3 ? [] : [['prob', '🎲 Probabilità']]).map(([k, n]) => `<button class="${k === st.v ? 'on' : ''}" data-i2v="${k}">${n}</button>`).join('')}</div>
     ${pickSel('i2z', Object.entries(I.areas || {}), st.z)}
-    <div class="seg" style="margin:0 0 8px;flex-wrap:wrap">${P.map(p => `<button class="${p.k === pk ? 'on' : ''}" data-i2p="${p.k}">${pl(p)}</button>`).join('')}</div>
-    <div class="zbox" id="i2box"><img id="i2img" src="${SYN_SRC.deep}${st.v}_${st.z}_${pk}.png?r=${encodeURIComponent(I.run)}" alt="" draggable="false"><div class="zbtn"><button data-zimg="1.6">+</button><button data-zimg="0.625">−</button><button data-zimg="0">⟲</button></div></div>
-    ${mx != null ? `<p class="pmt"><b>${st.v === 'neve' ? 'Neve fresca' : st.v === 'prob' ? `Probabilità di almeno ${per.all ? 50 : 20} mm` : 'Pioggia'} ${pl(per).toLowerCase()}</b> · massimo ${String(mx).replace('.', ',')} ${unit}</p>` : ''}${mem.length ? `<p class="note" style="margin:0 0 4px">${mem.length} membri: ${mem.join(' · ')}</p>` : ''}
+    ${H3 ? (() => { const a = new Date(s3.from), b = new Date(s3.to), t = x => x.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+      return `<div class="pmt"><b>${a.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' })} · ${t(a)}–${t(b)}</b> <span class="note">${s3.max && s3.max[st.v] != null ? `· massimo ${String(s3.max[st.v]).replace('.', ',')} ${st.v === 'neve' ? 'cm' : 'mm'} · ${s3.max[st.v + '_n']} membri` : ''}</span></div>
+      <div class="row" style="gap:8px;align-items:center;margin-bottom:8px"><button class="chip" data-d3p="1">${SYN.d3 ? '⏸' : '▶'}</button><button class="chip" data-d3="-1">‹</button><input type="range" id="d3T" min="0" max="${S3.length - 1}" value="${i3}" style="flex:1"><button class="chip" data-d3="1">›</button></div>`; })()
+      : `<div class="seg" style="margin:0 0 8px;flex-wrap:wrap">${P.map(p => `<button class="${p.k === pk ? 'on' : ''}" data-i2p="${p.k}">${pl(p)}</button>`).join('')}</div>`}
+    <div class="zbox" id="i2box"><img id="i2img" src="${SYN_SRC.deep}${st.v}_${st.z}_${H3 ? s3.k : pk}.png?r=${encodeURIComponent(I.run)}" alt="" draggable="false"><div class="zbtn"><button data-zimg="1.6">+</button><button data-zimg="0.625">−</button><button data-zimg="0">⟲</button></div></div>
+    ${!H3 && mx != null ? `<p class="pmt"><b>${st.v === 'neve' ? 'Neve fresca' : st.v === 'prob' ? `Probabilità di almeno ${per.all ? 50 : 20} mm` : 'Pioggia'} ${pl(per).toLowerCase()}</b> · massimo ${String(mx).replace('.', ',')} ${unit}</p>` : ''}${mem.length ? `<p class="note" style="margin:0 0 4px">${mem.length} membri: ${mem.join(' · ')}</p>` : ''}
     ${leg}<p class="note" style="margin:6px 0 0">MV Deep è il nostro consenso ad alta risoluzione: mette insieme le ultime due corse di ICON-2I (2,2 km), le corse più recenti di ICON-2I-RUC e, quando è aggiornato, WRF a 1,5 km (modelli aperti di ItaliaMeteo-ARPAE, CIMA e LaMMA). La pioggia resta dove la mettono i modelli in media, con l'intensità realistica dei singoli membri; la probabilità è la quota pesata di membri oltre la soglia. ${st.v === 'neve' ? 'Neve fresca stimata con 1 mm d’acqua = 1 cm di neve: con freddo intenso i cm possono essere di più. ' : ''}Giorni in ora UTC (in Italia un'ora avanti). Due dita, rotellina o doppio tocco per ingrandire. Dati CC BY 4.0.</p></div>`;
 }
 // zoom and pan of an image inside a box (pinch, wheel, double tap, drag, buttons)
@@ -4576,7 +4582,7 @@ const isMVk = k => k === 'v' || k === 'w';
 const mvReady = () => !!(MVD && MVD.pts && GM.scales.v);
 const MAPKX = { h: 'T a 850 hPa', k: 'T a 500 hPa', o: 'Nuvolosità', d: 'Suolo · siccità' };   // extra layers, shown once the data exist
 const MAPKS = () => { const o = {}; Object.entries(MAPK0).forEach(([k, n]) => { o[k] = n; if (k === 'm') Object.entries(MAPKX).filter(([x]) => x !== 'd' && GM.scales[x]).forEach(([x, nx]) => o[x] = nx); });
-  if (GM.scales.d) o.d = MAPKX.d; return Object.assign(o, mvReady() ? { v: '♛ MV temperatura', w: '♛ MV pioggia' } : {}); };
+  if (GM.scales.d) o.d = MAPKX.d; return Object.assign(o, mvReady() ? { v: '♛ MV temperatura a 2 m', w: '♛ MV pioggia' } : {}); };
 const MV = { st: null, imgs: {}, field: null, view: { z: 1, ox: 0, oy: 0 }, timer: null, tip: null };
 function mapState() { const s0 = Object.assign({ k: 'z', r: 'it', p: 0, m: 'W', dd: 0 }, store.get('map2', {})); s0.dd = Math.max(0, Math.min(s0.dd || 0, lrMax())); { const P = lrParts(s0.dd).parts; s0.p = P.reduce((a, b) => b[1] > a[1] ? b : a, P[0])[0]; } if (s0.k === 't' || s0.k === 'n') s0.k = 'm'; if (!MAPKS()[s0.k]) s0.k = 'z'; s0.p = Math.min(s0.p, NP() - 1); if ((s0.m === 'C' || s0.m === 'D') && !CDok()) s0.m = 'W'; return s0; }
 function colorOf(sc, v) { const L = sc.lev; if (v < L[0]) return sc.col[0]; for (let i = 1; i < L.length; i++) if (v < L[i]) return sc.col[i - 1]; return sc.col[sc.col.length - 1]; }
@@ -4601,12 +4607,21 @@ function lrName(dd) { const { a } = lrParts(dd), d0 = new Date(D.d0 + 'T12:00:00
   const f = (x, m) => x.toLocaleDateString(LOC, m ? { day: 'numeric', month: 'short' } : { day: 'numeric' }); return (s.getMonth() === e.getMonth() ? `${f(s)}–${f(e, 1)}` : `${f(s, 1)} – ${f(e, 1)}`) + (dd === 0 ? ' · prossimi 5 giorni' : ''); }
 async function lrGrids(k, r, parts) { return Promise.all(parts.map(([p]) => grid(k, r, p))); }
 function lrValue(st, G, parts, c) { let v = 0; parts.forEach(([p, w], j) => v += w * valueAt(Object.assign({}, st, { p }), G[j], c)); return v; }
+// MV temperature as forecast 2 m daily-mean temperature (°C): cell climate (sea-level mean, corrected for the cell height) + seasonal cycle of the window + MV anomaly
+const TABS = (() => { const lev = []; for (let v = -16; v <= 30; v += 2) lev.push(v);
+  const P = ['#2a1a5e', '#3b2f99', '#2f5fcf', '#3d8fe6', '#7cbcef', '#b6dcf6', '#e3f1fb', '#fbf3d9', '#fadb9a', '#f7b866', '#f08d42', '#e0612f', '#c43a26', '#9a1c25', '#6b0f26'];
+  const col = lev.slice(0, -1).map((_, i) => { const t = i / (lev.length - 2) * (P.length - 1), a = Math.floor(t), f = t - a, c1 = P[a], c2 = P[Math.min(a + 1, P.length - 1)], h = (q, k) => parseInt(q.slice(k, k + 2), 16);
+    return '#' + [1, 3, 5].map(k => Math.round(h(c1, k) * (1 - f) + h(c2, k) * f).toString(16).padStart(2, '0')).join(''); });
+  return { lev, col, label: 'MV Model · temperatura media a 2 m prevista (°C), media dei 5 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MV' }; })();
+const scOf = k => k === 'v' ? TABS : GM.scales[k];
+function lrCoff(dd) { const { a } = lrParts(dd), C = D.coffDaily || []; let t = 0, n = 0; for (let d = a; d < a + LRW; d++) { t += C[Math.min(d, C.length - 1)] || 0; n++; } return n ? t / n : 0; }
 async function buildField(st) {
   const k = st.k === 'u' ? 't' : st.k, { parts } = lrParts(st.dd || 0), G = await lrGrids(k, st.r, parts), stat = await grid('static', st.r, 'x');
-  const sc = GM.scales[st.k], b = GM.regions[st.r], cv = document.createElement('canvas'); cv.width = b.nx; cv.height = b.ny;
-  const x = cv.getContext('2d'), im = x.createImageData(b.nx, b.ny), cache = {};
+  const sc = scOf(st.k), b = GM.regions[st.r], cv = document.createElement('canvas'); cv.width = b.nx; cv.height = b.ny;
+  const x = cv.getContext('2d'), im = x.createImageData(b.nx, b.ny), cache = {}, ABS = st.k === 'v', cl = ABS ? await grid('clim', st.r, 'x') : null, cof = ABS ? lrCoff(st.dd || 0) : 0;
   for (let c = 0; c < b.nx * b.ny * 4; c += 4) {
     const land = stat.d[c] > 127; let v = lrValue(st, G, parts, c), a = 255;
+    if (ABS) v += dec('c', cl.d[c]) - 0.0055 * stat.d[c + 1] * 16 + cof;
     if (sc.land && !land) a = 0; if (st.k === 's' && v < 1) a = 0;
     const h = colorOf(sc, v), rgb = cache[h] || (cache[h] = hex2rgb(h));
     im.data[c] = rgb[0]; im.data[c + 1] = rgb[1]; im.data[c + 2] = rgb[2]; im.data[c + 3] = a;
@@ -4636,7 +4651,7 @@ async function drawMap() {
 function star(x, cx, cy, r) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } x.closePath(); x.fill(); x.stroke(); }
 function clampView(cv) { const V = MV.view, { cw, ch } = mapGeom(cv, MV.st.r); V.z = Math.max(1, Math.min(10, V.z)); V.ox = Math.min(0, Math.max(cw - cw * V.z, V.ox)); V.oy = Math.min(0, Math.max(ch - ch * V.z, V.oy)); }
 function zoomAt(cv, f, mx, my) { const V = MV.view, z0 = V.z; V.z = Math.max(1, Math.min(10, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; clampView(cv); drawMap(); }
-function legendHtml(k) { const sc = GM.scales[k]; return `<div class="lg">${sc.col.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${k === 'a' ? '<span>basso</span><span>medio</span><span>alto</span>' : sc.lev.filter((v, i) => i % Math.ceil(sc.lev.length / 7) === 0 || i === sc.lev.length - 1).map(v => `<span>${String(v).replace('.', ',').replace('-', '−')}</span>`).join('')}</div><p class="note">${sc.label}</p>`; }
+function legendHtml(k) { const sc = scOf(k); return `<div class="lg">${sc.col.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${k === 'a' ? '<span>basso</span><span>medio</span><span>alto</span>' : sc.lev.filter((v, i) => i % Math.ceil(sc.lev.length / 7) === 0 || i === sc.lev.length - 1).map(v => `<span>${String(v).replace('.', ',').replace('-', '−')}</span>`).join('')}</div><p class="note">${sc.label}</p>`; }
 function setupMap() {
   const cv = $('#mapCv'); if (!cv) return; const pts = new Map(); let start = null, pinch = null, moved = false;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); moved = false; start = { x: e.offsetX, y: e.offsetY, t: Date.now(), ox: MV.view.ox, oy: MV.view.oy };
@@ -4664,7 +4679,8 @@ async function mapTap(cv, mx, my) {
   const com = st.r === 'it' || regionOf(lat, lon) === 'it' ? nearestComune(lat, lon) : null;
   const place = com || { name: `${lat.toFixed(2).replace('.', ',')}°N ${lon.toFixed(2).replace('.', ',')}°E`, lat: +lat.toFixed(3), lon: +lon.toFixed(3), elev: stat.d[c + 1] * 16 };
   const u = { t: '°C', n: '°C', m: '°C', p: '%', s: ' cm', z: ' m', j: ' m/s', u: ' °C', v: '°C', w: '%', h: '°C', k: '°C', d: '%', o: ' punti %' }[st.k], d = st.k === 's' || st.k === 'p' || st.k === 'z' || st.k === 'w' ? 0 : 1;
-  const w = lrValue(st, G, parts, c), vs = {}; SC3.forEach(z => vs[z] = lrValue(Object.assign({}, st, { m: z }), G, parts, c));
+  const cl0 = st.k === 'v' ? await grid('clim', st.r, 'x') : null, abs0 = st.k === 'v' ? dec('c', cl0.d[c]) - 0.0055 * stat.d[c + 1] * 16 + lrCoff(st.dd || 0) : 0;
+  const w = lrValue(st, G, parts, c) + abs0, vs = {}; SC3.forEach(z => vs[z] = lrValue(Object.assign({}, st, { m: z }), G, parts, c));
   const F = v => st.k === 's' ? Math.round(v) + ' cm' : st.k === 'u' ? '±' + v.toFixed(1).replace('.', ',') + ' °C' : st.k === 'q' ? (v < 50 ? 'fino in pianura' : 'da ' + Math.round(v / 50) * 50 + ' m') :
     st.k === 'f' ? v.toFixed(1).replace('.', ',') + ' ore al giorno' : st.k === 'a' ? (v < 0.35 ? 'basso' : v < 0.6 ? 'moderato' : 'alto') + ` (${Math.round(v * 100)}%)` : fmt(v, d) + u;
   MV.tip = place;
@@ -5025,6 +5041,13 @@ document.addEventListener('click', e => { const T = e.target; if (!T.closest) re
   const p = T.closest('[data-i2p]'); if (p) { store.set('syn1', Object.assign(synState(), { p: p.dataset.i2p })); render(); return; }
   const zb = T.closest('[data-zimg]'); if (zb) { const box = zb.closest('.zbox'); zoomImg(box); box.zoom(+zb.dataset.zimg); return; } });
 new MutationObserver(() => { const b = document.getElementById('i2box'); if (b) zoomImg(b); }).observe(document.documentElement, { childList: true, subtree: true });
+function d3Set(i) { const st = synState(), n = ((SYN.idx.deep || {}).steps3 || []).length; if (!n) return; st.i3 = (i + n) % n; store.set('syn1', st);
+  const im = $('#i2img'), S3 = SYN.idx.deep.steps3; if (im && st.h3) { render(); } }
+document.addEventListener('click', e => { const T = e.target; if (!T.closest) return;
+  const m = T.closest('[data-deeph3]'); if (m) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; } store.set('syn1', Object.assign(synState(), { h3: +m.dataset.deeph3 })); render(); return; }
+  const d = T.closest('[data-d3]'); if (d) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; } d3Set((synState().i3 || 0) + +d.dataset.d3); return; }
+  if (T.closest('[data-d3p]')) { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; render(); } else { SYN.d3 = setInterval(() => { if (page !== 'mappe' || store.get('mapMode', 'deep') !== 'deep' || !synState().h3) { clearInterval(SYN.d3); SYN.d3 = null; return; } d3Set((synState().i3 || 0) + 1); }, 1000); render(); } return; } });
+document.addEventListener('input', e => { if (e.target.id === 'd3T') { if (SYN.d3) { clearInterval(SYN.d3); SYN.d3 = null; } d3Set(+e.target.value); } });
 // ---------- navigation ----------
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['indici', 'Indici', 'M4 19h16M6 16l4-5 4 3 5-7'], ['altro', 'Altro', 'M5 12h.01M12 12h.01M19 12h.01'],
@@ -5095,6 +5118,7 @@ document.addEventListener('click', e => {
     if (k === 'm') { store.set('glM', GL.layers.m); if (GL.layers.m) sstLoad(); else GL.tex = null; const lg = $('#sstLeg'); if (lg) lg.style.display = GL.layers.m ? 'block' : 'none'; } return; }
   const sym = T.closest('[data-synm]'); if (sym) { store.set('syn1', Object.assign(synState(), { m: sym.dataset.synm, fam: 0 })); render(); return; }
   const syf = T.closest('[data-synf]'); if (syf) { store.set('syn1', Object.assign(synState(), { fam: +syf.dataset.synf })); render(); return; }
+  const syt = T.closest('[data-synt]'); if (syt) { store.set('syn1', Object.assign(synState(), { t: syt.dataset.synt })); render(); return; }
   const sya = T.closest('[data-syna]'); if (sya) { store.set('syn1', Object.assign(synState(), { a: sya.dataset.syna })); render(); return; }
   const syd = T.closest('[data-synd]'); if (syd) { if (SYN.timer) { clearInterval(SYN.timer); SYN.timer = null; } synSet(synState().i + +syd.dataset.synd); return; }
   const syp = T.closest('[data-synp]'); if (syp) { if (SYN.timer) { clearInterval(SYN.timer); SYN.timer = null; render(); } else { SYN.timer = setInterval(() => { if (page !== 'mappe' || store.get('mapMode', 'deep') !== 'sin') { clearInterval(SYN.timer); SYN.timer = null; return; } synSet(synState().i + 1); }, 900); render(); } return; }
