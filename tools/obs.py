@@ -20,12 +20,14 @@ def get(url, timeout=60, tries=3):
             log('errore', url[:90], e); time.sleep(5 * (i + 1))
     return None
 def mins(t): return max(0, round((NOW - t).total_seconds() / 60))
-def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180):
+from zoneinfo import ZoneInfo
+MID = dt.datetime.now(ZoneInfo('Europe/Rome')).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc)   # local midnight: start of today's rain
+def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
     if T is None or not (-45 < T < 50): return
     if not (33 < lat < 72 and -26 < lon < 46): return
     m = mins(t)
     if m > maxm: return
-    S.append([name[:40], round(lat, 4), round(lon, 4), None if el is None else round(el), round(T, 1), None if gust is None else round(gust), None if wind is None else round(wind), src, m])
+    S.append([name[:40], round(lat, 4), round(lon, 4), None if el is None else round(el), round(T, 1), None if gust is None else round(gust), None if wind is None else round(wind), src, m, None if rain is None or not (0 <= rain < 900) else round(rain, 1)])
 
 # ---------- METAR (Europe)
 def metar():
@@ -80,11 +82,16 @@ def arpae():
                 st['t'], st['T'] = t, v['B12101']['v'] - 273.15
             if 'B11041' in v and v['B11041'].get('v') is not None and (st.get('tg') is None or t >= st['tg']): st['tg'], st['g'] = t, v['B11041']['v'] * 3.6
             if 'B11002' in v and v['B11002'].get('v') is not None and (st.get('tw') is None or t >= st['tw']): st['tw'], st['w'] = t, v['B11002']['v'] * 3.6
+            tr = d.get('timerange') or [0, 0, 0]
+            if 'B13011' in v and v['B13011'].get('v') is not None and tr[0] == 1 and t > MID and tr[2] and t - dt.timedelta(seconds=tr[2]) >= MID - dt.timedelta(seconds=1):
+                st.setdefault('rr', {})[(t, tr[2])] = v['B13011']['v']
     n = 0
     for (lo, la), st in last.items():
         if st['T'] is None or lo is None: continue
         fresh = lambda k: st[k] if st.get('t' + k) and abs((st['t'] - st['t' + k]).total_seconds()) < 5400 else None
-        add(st['name'] or 'Stazione Arpae', la / 1e5, lo / 1e5, st['el'], st['T'], fresh('g'), fresh('w'), 'e', st['t']); n += 1
+        rr = st.get('rr') or {}; ds = sorted({k[1] for k in rr}); rain = None
+        if rr: dur = min(ds); rain = sum(v for (t_, d_), v in rr.items() if d_ == dur)      # one accumulation interval only (no double counting)
+        add(st['name'] or 'Stazione Arpae', la / 1e5, lo / 1e5, st['el'], st['T'], fresh('g'), fresh('w'), 'e', st['t'], rain=rain); n += 1
     LOG['e'] = n; log('Arpae', n)
 
 # ---------- ARPA Lombardia (Socrata)
@@ -348,7 +355,8 @@ def meteonetwork():
             if t.tzinfo is None: t = t.replace(tzinfo=dt.timezone.utc)
             gust = g(d, 'wind_gust', 'gust', 'wind_gust_kmh')
             add(g(d, 'place', 'name', 'station_name', 'station_code') or 'MeteoNetwork', float(g(d, 'latitude', 'lat')), float(g(d, 'longitude', 'lon', 'lng')), g(d, 'altitude', 'elevation'),
-                float(g(d, 'temperature', 'temp')), None if gust is None else float(gust), None, 'n', t, maxm=90); n += 1
+                float(g(d, 'temperature', 'temp')), None if gust is None else float(gust), None, 'n', t, maxm=90,
+                rain=(lambda r: None if r is None else float(r))(g(d, 'daily_rain', 'rain_daily', 'dailyrain', 'rain_day'))); n += 1
         except Exception: pass
     LOG['n'] = n; log('MeteoNetwork', n)
 
@@ -362,4 +370,4 @@ for s in sorted(S, key=lambda s: (s[7] == 'm', s[8])):
     if k in seen: continue
     seen.add(k); out.append(s)
 json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': LOG, 's': out}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
-log('scritte', len(out), 'stazioni', LOG)
+log('scritte', len(out), 'stazioni', LOG, 'con pioggia di oggi', sum(1 for x in out if x[9] is not None))
