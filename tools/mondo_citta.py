@@ -18,7 +18,7 @@ def gn_rows(name):
     z = zipfile.ZipFile(io.BytesIO(b)); f = [n for n in z.namelist() if n.endswith('.txt') and 'readme' not in n.lower()][0]
     return [l.split('\t') for l in z.read(f).decode('utf-8').splitlines()]
 IT = {'Seoul': 'Seul', 'Tokyo': 'Tokyo', 'Kyoto': 'Kyoto', 'New York City': 'New York', 'Mexico City': 'Città del Messico', 'Philadelphia': 'Filadelfia', 'Ho Chi Minh City': 'Città di Ho Chi Minh', 'Jakarta': 'Giacarta', 'Hanoi': 'Hanoi', 'Singapore': 'Singapore',
-      'Quebec': 'Québec', 'Montreal': 'Montréal', 'Havana': 'L\'Avana', 'Malacca': 'Malacca', 'Rangoon': 'Yangon', 'Yangon': 'Yangon', 'Hue': 'Huế', 'Manila': 'Manila'}
+      'Quebec': 'Québec', 'Montreal': 'Montréal', 'Havana': 'L\'Avana', 'Guatemala City': 'Città del Guatemala', 'Panamá': 'Panamá', 'Panama City': 'Panamá', 'Santo Domingo': 'Santo Domingo', 'Port of Spain': 'Port of Spain', 'Malacca': 'Malacca', 'Rangoon': 'Yangon', 'Yangon': 'Yangon', 'Hue': 'Huế', 'Manila': 'Manila'}
 def row(r, cap=None):
     en = {'New York City': 'New York'}.get(r[2], r[2]) or r[1]; el = r[16] if r[16] not in ('', '-9999') else (r[15] or '0')
     return [IT.get(r[2], IT.get(en, r[1])), r[8], round(float(r[4]), 4), round(float(r[5]), 4), int(float(el)), int(r[14] or 0), 1 if (cap if cap is not None else r[7] == 'PPLC') else 0, en]
@@ -63,3 +63,20 @@ JK = []
 for iso, mp in (('JP', 50000), ('KR', 50000)): JK += cities(iso, mp)
 for iso, L in JK_EXTRA.items(): JK += extras(L, iso)
 JK = dedup(JK); json.dump(JK, open('data/giapponecorea.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Giappone e Corea', len(JK))
+
+# ---- Central America and the Caribbean (data/caraibi.json): southern Mexico (south of 22°N, east of 99°W), Guatemala to Panama, the islands
+CA_EXTRA = {'MX': ['Cancún', 'Playa del Carmen', 'Tulum', 'Cozumel', 'Isla Mujeres', 'Holbox', 'Bacalar', 'Mérida', 'Palenque', 'San Cristóbal de las Casas', 'Puerto Escondido', 'Huatulco'],
+            'GT': ['Antigua Guatemala', 'Flores', 'Panajachel', 'Tikal'], 'BZ': ['San Pedro', 'Caye Caulker', 'Placencia', 'San Ignacio'],
+            'HN': ['Roatán', 'Copán Ruinas', 'La Ceiba', 'Utila'], 'SV': ['El Tunco', 'Suchitoto'], 'NI': ['Granada', 'San Juan del Sur', 'Ometepe'],
+            'CR': ['Tamarindo', 'La Fortuna', 'Puerto Viejo de Talamanca', 'Monteverde', 'Manuel Antonio', 'Santa Teresa'], 'PA': ['Bocas del Toro', 'Boquete', 'El Valle de Antón'],
+            'CU': ['Varadero', 'Trinidad', 'Viñales', 'Cayo Coco', 'Cayo Largo', 'Baracoa'], 'DO': ['Punta Cana', 'Puerto Plata', 'Samaná', 'La Romana', 'Bayahibe', 'Las Terrenas'],
+            'JM': ['Montego Bay', 'Negril', 'Ocho Rios', 'Port Antonio'], 'BS': ['Nassau', 'Freeport', 'George Town'], 'PR': ['Rincón', 'Culebra', 'Vieques'],
+            'AW': ['Oranjestad'], 'CW': ['Willemstad'], 'BQ': ['Kralendijk'], 'GP': ['Pointe-à-Pitre', 'Sainte-Anne'], 'MQ': ['Fort-de-France', 'Sainte-Anne'],
+            'LC': ['Castries', 'Soufrière'], 'BB': ['Bridgetown'], 'AG': ["Saint John's"], 'TC': ['Providenciales'], 'KY': ['George Town'], 'VG': ['Road Town'],
+            'VI': ['Charlotte Amalie'], 'SX': ['Philipsburg'], 'MF': ['Marigot'], 'BL': ['Gustavia'], 'TT': ['Port of Spain', 'Scarborough'], 'GD': ["Saint George's"],
+            'VC': ['Kingstown'], 'DM': ['Roseau'], 'KN': ['Basseterre'], 'AI': ['The Valley']}
+CA = [c for c in cities('MX', 50000) if c[2] < 22 and c[3] > -99]
+for iso in ('GT', 'BZ', 'HN', 'SV', 'NI', 'CR', 'PA', 'CU', 'DO', 'HT', 'JM', 'PR'): CA += cities(iso, 40000 if iso in ('GT', 'HN', 'CU', 'DO', 'HT') else 15000)
+for iso in ('BS', 'TC', 'KY', 'VG', 'VI', 'AI', 'KN', 'AG', 'MS', 'GP', 'DM', 'MQ', 'LC', 'VC', 'BB', 'GD', 'TT', 'AW', 'CW', 'BQ', 'SX', 'MF', 'BL'): CA += cities(iso, 5000)
+for iso, L in CA_EXTRA.items(): CA += extras(L, iso)
+CA = dedup(CA); json.dump(CA, open('data/caraibi.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('America centrale e Caraibi', len(CA))

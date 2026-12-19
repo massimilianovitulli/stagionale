@@ -12,11 +12,13 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from PIL import Image
 
-LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N (Central America: separate view)
+REG = os.environ.get('REG', 'na')     # na = North America; ca = Central America and the Caribbean (index.html: NA_REG, CA_REG)
+if REG == 'ca': LON0, LAT0, DLON, DLAT, NX, NY = -118.0, 33.0, 0.1, 0.1, 600, 270   # southern Mexico to Panama, Caribbean down to Trinidad (6°N)
+else: LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N
 LON1, LAT1 = LON0 + NX * DLON, LAT0 - NY * DLAT
 W = 1300; H = int(round(W / ((LON1 - LON0) * np.cos(np.radians((LAT0 + LAT1) / 2)) / (LAT0 - LAT1))))
 OUT = 'grid'; NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
-def log(*a): print('[na]', *a, flush=True)
+def log(*a): print('[' + REG + ']', *a, flush=True)
 def gj(name): return json.loads(urllib.request.urlopen(NE + name, timeout=300).read())
 
 # ---- relief at 0.05° (20 x 20 cells per 1° tile)
@@ -46,8 +48,9 @@ LK = rasterio.features.rasterize(((f['geometry'], 1) for f in lakes['features'])
 LAND = (L == 1) & (LK == 0)
 
 # ---- static grid 0.2° x 0.15° (4 x 3 blocks of 0.05°): R = land (share > 0.5), G = elevation / 16
-lb = LAND.reshape(NY, 3, NX, 4).mean((1, 3)); zb = np.clip(Z, 0, 4080).reshape(NY, 3, NX, 4).mean((1, 3))
-Image.fromarray(np.dstack([(lb > 0.5).astype(np.uint8) * 255, np.round(zb / 16).astype(np.uint8), np.zeros((NY, NX), np.uint8)]), 'RGB').save(f'{OUT}/static_na.png', optimize=True)
+BY, BX = int(round(DLAT * F)), int(round(DLON * F)); lb = LAND.reshape(NY, BY, NX, BX).mean((1, 3)); zb = np.clip(Z, 0, 4080).reshape(NY, BY, NX, BX).mean((1, 3))
+LT = 0.3 if REG == 'ca' else 0.5    # keep the small Caribbean islands
+Image.fromarray(np.dstack([(lb > LT).astype(np.uint8) * 255, np.round(zb / 16).astype(np.uint8), np.zeros((NY, NX), np.uint8)]), 'RGB').save(f'{OUT}/static_{REG}.png', optimize=True)
 
 # ---- base map: sea and land colours of the European map, land lightly shaded (sun from the north-west)
 dy = ST * 111320.0; lat_c = LAT0 - (np.arange(Z.shape[0]) + 0.5) * ST; dx = dy * np.cos(np.radians(lat_c))[:, None]
@@ -57,7 +60,7 @@ hs = np.sin(alt) * np.cos(slope) + np.cos(alt) * np.sin(slope) * np.cos(az - asp
 sh = np.clip(1 + 0.45 * (hs - np.sin(alt)), 0.75, 1.12)[..., None]
 SEA = np.array([230, 237, 245], np.float32); LND = np.array([213, 210, 193], np.float32)
 img = np.where(LAND[..., None], np.clip(LND * sh, 0, 255), SEA).astype(np.uint8)
-Image.fromarray(img).resize((W, H), Image.LANCZOS).save(f'{OUT}/base_na.jpg', quality=84)
+Image.fromarray(img).resize((W, H), Image.LANCZOS).save(f'{OUT}/base_{REG}.jpg', quality=84)
 
 # ---- line overlay: coasts, lakes, country borders, states and provinces
 def lines(feats):
@@ -71,13 +74,14 @@ def lines(feats):
             out.append(p)
     return out
 coast = lines(land['features']); lk = lines(lakes['features'])      # coast = outline of the 1:10m land (the 1:50m coastline has gaps around Hudson Bay)
+A1 = ('MEX',) if REG == 'ca' else ('USA', 'CAN', 'MEX')
 b0 = lines(gj('ne_50m_admin_0_boundary_lines_land.geojson')['features'])
-b1 = lines([f for f in gj('ne_50m_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in ('USA', 'CAN', 'MEX') or f['properties'].get('ADM0_A3') in ('USA', 'CAN', 'MEX')])
+b1 = lines([f for f in gj('ne_50m_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in A1 or f['properties'].get('ADM0_A3') in A1])
 fig = plt.figure(figsize=(W / 100, H / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.axis('off')
 ax.add_collection(LineCollection(b1, colors='#9aa0a8', linewidths=0.5))
 ax.add_collection(LineCollection(coast, colors='#3d4752', linewidths=0.9)); ax.add_collection(LineCollection(lk, colors='#3d4752', linewidths=0.7))
 ax.add_collection(LineCollection(b0, colors='#6d737b', linewidths=0.8))
 ax.set_xlim(LON0, LON1); ax.set_ylim(LAT1, LAT0); ax.set_aspect('auto')
-fig.savefig(f'{OUT}/lines_na.png', dpi=100, transparent=True); plt.close(fig)
-json.dump(dict(lon0=LON0, lat0=LAT0, dlon=DLON, dlat=DLAT, nx=NX, ny=NY, w=W, h=H), open(f'{OUT}/na_region.json', 'w'))
-log('scritte base_na.jpg, lines_na.png, static_na.png', W, H)
+fig.savefig(f'{OUT}/lines_{REG}.png', dpi=100, transparent=True); plt.close(fig)
+json.dump(dict(lon0=LON0, lat0=LAT0, dlon=DLON, dlat=DLAT, nx=NX, ny=NY, w=W, h=H), open(f'{OUT}/{REG}_region.json', 'w'))
+log('scritte base, lines, static', REG, W, H)
