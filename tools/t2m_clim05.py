@@ -3,7 +3,6 @@
 Needs the secret CDS_API_KEY."""
 import os, time, numpy as np, cdsapi, eccodes
 OUT = 'pipeline/static/t2m_clim05.npz'
-if os.path.exists(OUT): print('già presente'); raise SystemExit(0)
 c = cdsapi.Client(url='https://cds.climate.copernicus.eu/api', key=os.environ['CDSAPI_KEY'], quiet=True)
 DS = 'reanalysis-era5-single-levels-monthly-means'
 def get(req, path):
@@ -26,10 +25,17 @@ def read(path):
             if la0 < 0: v = v[::-1]
             if sn == '2t': acc[mon].append((v - 273.15).astype(np.float32))
             elif sn == 'z': Z = (v / 9.80665).astype(np.float32)
+import sys
+PARTS = 'pipeline/static/clim_parts'; os.makedirs(PARTS, exist_ok=True)
 base = dict(product_type=['monthly_averaged_reanalysis'], month=[f'{m:02d}' for m in range(1, 13)], time=['00:00'], grid=[0.5, 0.5], data_format='grib')
-for y0 in (1991, 2001, 2011):
-    read(get(dict(base, variable=['2m_temperature'], year=[str(y) for y in range(y0, y0 + 10)]), f'/tmp/t_{y0}.grib')); print('decennio', y0, sum(len(v) for v in acc.values()), flush=True)
-read(get(dict(base, variable=['geopotential'], year=['2020'], month=['01']), '/tmp/z.grib'))
-T = np.stack([np.mean(acc[m], 0) for m in range(1, 13)]).astype(np.float32)
-print('forma', T.shape, Z.shape)
-np.savez_compressed(OUT, t=T.astype(np.float16), z=Z, lat=90 - 0.5 * np.arange(T.shape[1]), lon=0.5 * np.arange(T.shape[2]), src='era5')
+if len(sys.argv) > 1:
+    y0 = sys.argv[1]; fn = f'{PARTS}/t05_{y0}.npz'
+    if not os.path.exists(fn):
+        if y0 == 'z': read(get(dict(base, variable=['geopotential'], year=['2020'], month=['01']), '/tmp/z.grib')); np.savez_compressed(fn, z=Z)
+        else: read(get(dict(base, variable=['2m_temperature'], year=[str(y) for y in range(int(y0), int(y0) + 10)]), f'/tmp/t_{y0}.grib')); np.savez_compressed(fn, t=np.stack([np.mean(acc[m], 0) for m in range(1, 13)]).astype(np.float16))
+        print('scritto', fn, flush=True)
+P = [f'{PARTS}/t05_{y}.npz' for y in ('1991', '2001', '2011', 'z')]
+if all(os.path.exists(p) for p in P):
+    T = np.mean([np.load(p)['t'].astype(np.float32) for p in P[:3]], 0); Z = np.load(P[3])['z']
+    np.savez_compressed(OUT, t=T.astype(np.float16), z=Z, lat=90 - 0.5 * np.arange(T.shape[1]), lon=0.5 * np.arange(T.shape[2]), src='era5'); print('climatologia 0.5° completa', T.shape)
+else: print('mancano', [p for p in P if not os.path.exists(p)])

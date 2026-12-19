@@ -3,11 +3,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: hind-clim
 jobs:
-  clim:
+  part:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ['hind 1991 pl', 'hind 1991 sl', 'hind 2001 pl', 'hind 2001 sl', 'hind 2011 pl', 'hind 2011 sl', 't05 1991', 't05 2001', 't05 2011', 't05 z']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,8 +18,28 @@ jobs:
       - run: pip install -q numpy cdsapi eccodes
       - env:
           CDSAPI_KEY: ${{ secrets.CDS_API_KEY }}
+        run: |
+          set -- ${{ matrix.job }}
+          if [ "$1" = hind ]; then python -u tools/hind_clim.py $2 $3; else python -u tools/t2m_clim05.py $2; fi
+      - run: |
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          for i in 1 2 3 4 5 6 7 8; do
+            git add pipeline/static/clim_parts pipeline/static/hind_clim.npz pipeline/static/t2m_clim05.npz 2>/dev/null; git commit -qm "Climatologia ERA5: ${{ matrix.job }}" || exit 0
+            git pull --rebase -X theirs -q && git push -q && break; sleep $((RANDOM % 20 + 5))
+          done
+  combine:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy cdsapi eccodes
+      - env:
+          CDSAPI_KEY: dummy
         run: python -u tools/hind_clim.py; python -u tools/t2m_clim05.py
       - run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add pipeline/static/hind_clim.npz pipeline/static/t2m_clim05.npz; git commit -m "Climatologia ERA5 per l'hindcast" || echo "nessuna modifica"
-          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done
+          git add pipeline/static/hind_clim.npz pipeline/static/t2m_clim05.npz 2>/dev/null; git commit -qm "Climatologie ERA5 complete" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; sleep 10; done
