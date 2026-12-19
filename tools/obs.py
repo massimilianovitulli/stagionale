@@ -299,7 +299,36 @@ def vda():
             except Exception as e: log('VdA stazione', str(e)[:80])
     LOG['v'] = n; log("Valle d'Aosta", n)
 
-for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda):
+# ---------- Umbria (Centro Funzionale, the same "allerta" platform as Emilia-Romagna): last value of every thermometer and anemometer
+def umbria():
+    U = 'https://cfumbria.regione.umbria.it/o/api/allerta/get-sensor-values?variabile='
+    T = json.loads(get(U + '254,0,0/103,2000,-,-/B12101') or b'[]'); W = {w.get('idstazione'): w.get('value') for w in json.loads(get(U + '254,0,0/103,10000,-,-/B11002') or b'[]') if isinstance(w, dict)}
+    n = 0
+    for r in T:
+        try:
+            if 'nomestaz' not in r or r.get('value') is None: continue
+            w = W.get(r['idstazione']); nm = r['nomestaz'].split(' - ')[0]
+            add(nm, int(r['lat']) / 1e5, int(r['lon']) / 1e5, None, float(r['value']), None, None if w is None else float(w) * 3.6, 'u', NOW - dt.timedelta(minutes=30)); n += 1
+        except Exception: pass
+    LOG['u'] = n; log('Umbria', n)
+
+# ---------- Campania (Centro Funzionale): hourly values of the last days per thermometer (local time, UTC+1 in winter)
+def campania():
+    C = 'https://centrofunzionale.regione.campania.it/CentroFunzionalePortaleRest/rest/'
+    L = (json.loads(get(C + 'utils/getAllTermometri') or b'{}').get('sensoriBeanList') or []); n = 0
+    off = dt.timedelta(hours=1 if not (3 < NOW.month < 11) else 2)
+    for s_ in L:
+        try:
+            d = json.loads(get(C + f'recuperodati/temporeale/{s_["idSensore"]}') or b'{}').get('data') or []
+            v = [x for x in d if x.get('value') is not None]
+            if not v: continue
+            last = v[-1]; t = dt.datetime.strptime(last['timestamp'], '%Y-%m-%d %H:%M:%S').replace(tzinfo=dt.timezone.utc) - off
+            add(s_['nome'].title(), float(s_['latitudine']), float(s_['longitudine']), float(s_['quota']) if s_.get('quota') else None, float(last['value']), None, None, 'c', t); n += 1
+            time.sleep(0.15)
+        except Exception as e: log('Campania sensore', str(e)[:60])
+    LOG['c'] = n; log('Campania', n, 'su', len(L))
+
+for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 # drop exact duplicates (same place) keeping the regional station
