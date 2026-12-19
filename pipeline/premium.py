@@ -8,16 +8,20 @@ FC = 'https://api.open-meteo.com/v1/forecast'
 ICON2I = 'italia_meteo_arpae_icon_2i'
 VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m,rain'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
-BOX = {'sar': (7.6, 10.4, 38.6, 43.3), 'fvg': (11.9, 15.4, 43.4, 46.7), 'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.0, 18.7, 39.8, 44.9)}
+BOX = {'sar': (7.6, 10.4, 38.6, 43.3), 'fvg': (11.9, 15.4, 43.4, 46.7), 'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.0, 18.7, 39.8, 44.9), 'emi': (9.2, 12.9, 43.6, 45.2)}
 VR = {'sar': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
       'fvg': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
       'nw': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
+      'emi': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
       'adr': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m'}
 def wt(v): return max(1.0, len(v.split(',')) / 10)      # Open-Meteo weight per location: more than 10 variables count as several calls
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
 TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
                  ('Asti', 8.21, 44.9), ('Torino', 7.69, 45.07), ('Savona', 8.48, 44.31), ('Genova', 8.93, 44.41), ('Passo dei Giovi', 8.95, 44.55),
                  ('Domodossola', 8.29, 46.12), ('Verbania', 8.55, 45.92), ('Locarno', 8.79, 46.17), ('Bellinzona', 9.02, 46.19), ('Lugano', 8.95, 46.0), ('Varese', 8.83, 45.82), ('Como', 9.08, 45.81), ('Novara', 8.62, 45.45), ('Milano', 9.19, 45.46), ('Biella', 8.05, 45.57), ('Aosta', 7.32, 45.74)],
+         'emi': [('Piacenza', 9.69, 45.05), ('Bobbio', 9.39, 44.77), ('Borgo Val di Taro', 9.77, 44.49), ('Parma', 10.33, 44.8), ('Castelnovo ne\' Monti', 10.4, 44.43), ('Reggio Emilia', 10.63, 44.7),
+                 ('Modena', 10.93, 44.65), ('Pavullo', 10.83, 44.33), ('Sestola', 10.77, 44.23), ('Bologna', 11.34, 44.49), ('Porretta Terme', 10.97, 44.15), ('Ferrara', 11.62, 44.84),
+                 ('Imola', 11.71, 44.35), ('Faenza', 11.88, 44.29), ('Forlì', 12.04, 44.22), ('Cesena', 12.24, 44.14), ('Ravenna', 12.2, 44.42), ('Mantova', 10.79, 45.16), ('Cremona', 10.02, 45.13)],
          'sar': [('Cagliari', 9.11, 39.22), ('Oristano', 8.59, 39.9), ('Alghero', 8.32, 40.56), ('Sassari', 8.56, 40.73), ('Olbia', 9.5, 40.92), ('Nuoro', 9.33, 40.32), ('Carloforte', 8.31, 39.14),
                   ('Santa Teresa Gallura', 9.19, 41.24), ('Bonifacio', 9.16, 41.39), ('Ajaccio', 8.74, 41.92), ('Calvi', 8.76, 42.57), ('Bastia', 9.45, 42.7)],
          'fvg': [('Trieste', 13.77, 45.65), ('Monfalcone', 13.53, 45.81), ('Gorizia', 13.62, 45.94), ('Udine', 13.23, 46.06), ('Grado', 13.39, 45.68), ('Lignano', 13.14, 45.68), ('Pordenone', 12.66, 45.96),
@@ -226,8 +230,8 @@ def run(today, start=None, only=None):
     sst = F.om_points('https://marine-api.open-meteo.com/v1/marine', [(13.8, 43.8), (14.6, 42.8), (15.6, 42.2), (16.6, 41.6), (17.6, 41.0), (13.0, 44.6)], {'hourly': 'sea_surface_temperature', **TP}, weight=1.0)
     SST = float(np.nanmean([np.nanmean(arr(r, 'sea_surface_temperature')) for r in sst])); out['sst_adriatico'] = round(SST, 1)
     failed = []
-    for reg in ('sar', 'fvg', 'nw', 'adr'):
-        if only and not any(m in only for m in ({'nw': ('foehn', 'nwsnow'), 'adr': ('garbino', 'ase'), 'sar': ('maestrale',), 'fvg': ('bora',)}[reg])): continue
+    for reg in ('sar', 'fvg', 'nw', 'adr', 'emi'):
+        if only and not any(m in only for m in ({'nw': ('foehn', 'nwsnow'), 'adr': ('garbino', 'ase'), 'sar': ('maestrale',), 'fvg': ('bora',), 'emi': ('emsnow',)}[reg])): continue
         xs, ys, pts = grid(BOX[reg])
         try: res = F.om_points(FCU, pts, {'models': ICON2I, 'hourly': VR[reg], **TP, 'timezone': 'Europe/Rome'}, weight=wt(VR[reg]))
         except Exception as e: log(reg, 'non disponibile:', str(e)[:160]); failed.append(reg); continue
@@ -262,6 +266,8 @@ def run(today, start=None, only=None):
             out['maps']['foehn'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(fo).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
             out['maps']['nwsnow'] = dict(box=box, snow=np.round(SN, 1).T.tolist(), prec=np.round(np.clip(PR - SN * 0.7, 0, None), 1).T.tolist(), fzr=FZR.T.tolist(), lev=lev(cl(SN / 4) * 0.6 + 0.4 * (cushion * sw * (PR > 0.2))).T.tolist(),
                                          fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
+        elif reg == 'emi':
+            out['maps']['emsnow'] = emi_snow(box, pts, T, T85, D10, D85, PR, SN, RA, FL, LAND, towns, tlab)
         elif reg == 'sar':
             # mistral: north-westerly wind from the Gulf of Lion over the sea and Sardinia/Corsica, driven by high pressure over France
             ma = dirin(D10, 265, 350) * (0.45 * cl((Gu - 30) / 60) + 0.2 * cl((W10 - 20) / 45) + 0.35 * cl((dP_mis[None, :] - 3) / 10))
@@ -339,6 +345,20 @@ def save(out, start):
     json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
     log('mappe premium scritte:', list(out['maps']), '· mare Adriatico', out.get('sst_adriatico'), '°C')
     return out
+APP_N = [(9.2, 44.62), (9.8, 44.55), (10.4, 44.42), (10.9, 44.25), (11.4, 44.15), (11.9, 44.05), (12.4, 43.9), (12.9, 43.75)]   # foot of the northern Apennine slopes (lon, lat)
+def emi_snow(box, pts, T, T85, D10, D85, PR, SN, RA, FL, LAND, towns, tlab):
+    """Emilia and the northern Apennines, two local snow situations:
+    - cold cushion: cold air trapped in the Po valley (2 m at or below about 1.5 °C, light wind from N-E along the valley, often the
+      Adriatic bora) under milder air aloft brought by southerly winds: snow or freezing rain on the plain with a high freezing level;
+    - Apennine stau: moist N-NE flow at 1.500 m pushed against the northern Apennine slopes, which lift it: heavy snow on the hills."""
+    lo_ = np.array([x for x, y in pts]); la_ = np.array([y for x, y in pts]); foot = np.interp(lo_, [p[0] for p in APP_N], [p[1] for p in APP_N])
+    plain = (la_ > foot + 0.05)[:, None]; slope = ((la_ <= foot + 0.05) & (la_ >= foot - 0.45))[:, None]
+    cushion = (T <= 1.5) * dirin(D10, 20, 140) * plain * ((T85 > T - 2) | dirin(D85, 150, 250))       # cold below, milder or southerly above
+    stau = dirin(D85, 330, 80) * slope * (PR > 0.5) * LAND
+    FZR = ((RA >= 0.2) & (T <= 0.3) & ((T85 > 0) | (FL > 300))).astype(int)
+    lv = lev(cl(SN / 4) * 0.6 + 0.25 * cushion * (PR > 0.2) + 0.15 * stau)
+    return dict(box=box, snow=np.round(SN, 1).T.tolist(), prec=np.round(np.clip(PR - SN * 0.7, 0, None), 1).T.tolist(), fzr=FZR.T.tolist(), lev=lv.T.tolist(),
+                cu=(cushion > 0).astype(int).T.tolist(), st=(stau > 0).astype(int).T.tolist(), fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
 def hail_map(out, FCU, TP, model='icon_seamless'):
     import heat; sel = heat.points()                                              # 0.75° over Italy
     res = F.om_points(FCU, sel, {'models': model, 'hourly': VB, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VB))
@@ -347,7 +367,7 @@ def hail_map(out, FCU, TP, model='icon_seamless'):
     fl_ok = ((G['freezing_level_height'] > 2300) & (G['freezing_level_height'] < 4300)).astype(float)
     hs = fl_ok * (G['precipitation'] > 0.2) * (0.4 * cl(G['cape'] / 2000) + 0.3 * cl(-G['lifted_index'] / 6) + 0.3 * cl((shear - 8) / 17))
     out['maps']['hail'] = dict(pts=[[x, y] for x, y in sel], lev=lev(np.nan_to_num(hs)).T.tolist(), cape=np.round(np.nan_to_num(G['cape'])).T.astype(int).tolist())
-GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}}
+GROUPS = {'venti': {'foehn', 'nwsnow', 'garbino', 'ase', 'maestrale', 'emsnow'}, 'extra': {'tornado', 'dust', 'calima', 'hail'}, 'nord': {'tornado_n', 'bora'}, 'spagna': {'dana'}, 'iberia': {'cierzo'}, 'francia': {'cevenol', 'mistral'}, 'na': {'les'}}
 if __name__ == '__main__':
     import sys
     run(dt.date.today(), only=GROUPS.get(sys.argv[1]) if len(sys.argv) > 1 else None)

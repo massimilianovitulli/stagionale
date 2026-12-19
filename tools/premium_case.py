@@ -10,7 +10,7 @@ import fetch as F, premium as PR
 ARCH = 'https://archive-api.open-meteo.com/v1/archive'
 mp, start = sys.argv[1], dt.date.fromisoformat(sys.argv[2]); days = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 label = sys.argv[4] if len(sys.argv) > 4 else ''
-MAPS = ('ase', 'garbino', 'foehn', 'nwsnow', 'maestrale', 'bora', 'dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana', 'cevenol', 'mistral', 'cierzo', 'les')
+MAPS = ('ase', 'garbino', 'foehn', 'nwsnow', 'emsnow', 'maestrale', 'bora', 'dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana', 'cevenol', 'mistral', 'cierzo', 'les')
 if mp not in MAPS: raise SystemExit('mappe: ' + ', '.join(MAPS))
 def save_case(M, times, src, sst=None):
     P = os.path.join(HERE, '..', 'data', 'premium_cases.json'); D = json.load(open(P)) if os.path.exists(P) else {}
@@ -40,7 +40,7 @@ if mp in ('dust', 'calima', 'tornado', 'hail', 'tornado_n', 'dana', 'cevenol', '
     M = out['maps'][mp]; mt = M.pop('times', None)
     times = mt or [(dt.datetime.combine(start, dt.time()) + dt.timedelta(hours=3 * j)).strftime('%Y-%m-%dT%H:%M') for j in range(24)]
     save_case(M, times, src); raise SystemExit(0)
-REG = {'foehn': 'nw', 'nwsnow': 'nw', 'maestrale': 'sar', 'bora': 'fvg'}.get(mp, 'adr')
+REG = {'foehn': 'nw', 'nwsnow': 'nw', 'emsnow': 'emi', 'maestrale': 'sar', 'bora': 'fvg'}.get(mp, 'adr')
 model = 'cerra' if start < dt.date(2021, 6, 1) else 'ecmwf_ifs'
 PR.STEP = 0.15
 end = start + dt.timedelta(days=days - 1); n = 24 * days
@@ -111,6 +111,10 @@ elif mp == 'nwsnow':   # snow observed by the reanalysis; the cold cushion is re
     M = dict(box=box, snow=np.round(SN, 1).T.tolist(), prec=np.round(np.clip(P3 - SN * 0.7, 0, None), 1).T.tolist(), fzr=FZR.T.tolist(), lev=PR.lev(PR.cl(SN / 4) * 0.6 + 0.4 * (cushion * (P3 > 0.2))).T.tolist(),
              fl=np.round(FL / 50).T.astype(int).tolist(), towns=[[nm, x, y, tlab(i)] for nm, x, y, i in towns])
     print('[case] neve max', round(float(SN.max()), 1), 'cm/3h', flush=True)
+elif mp == 'emsnow':   # no upper-air fields in the archive: cushion from the cold ground and the N-E surface wind, stau from the surface wind on the slopes
+    RA = np.nan_to_num(g3('rain', 'sum'))
+    M = PR.emi_snow(box, pts, T, T.copy(), D10, D10, P3, SN, RA, FL, LAND, towns, tlab)
+    print('[case] neve max', round(float(SN.max()), 1), 'cm/3h · celle con cuscinetto', int(np.array(M['cu']).sum()), '· stau', int(np.array(M['st']).sum()), flush=True)
 elif mp == 'garbino':
     RH = PR.rh(T, Td); ga = PR.dirin(D10, 200, 280) * (0.5 * PR.cl((Gu - 20) / 45) + 0.5 * PR.cl((60 - RH) / 35))
     ga = ga * LAND * (0.25 + 0.75 * PR.adriatic_side(pts)[:, None])
