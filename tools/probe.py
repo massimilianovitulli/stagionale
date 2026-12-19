@@ -1,8 +1,14 @@
-import subprocess, sys, json, os
-subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'eccodes'])
-os.makedirs('/tmp/x', exist_ok=True)
-subprocess.run([sys.executable, '-u', 'tools/cyclones.py', '/tmp/x', '--force'])
-d = json.load(open('/tmp/x/cyclones.json'))
-for s in d['storms']: print('GDACS', s['name'], s['wind'], s['lat'], s['lon'], 'past', s['past'][:3], 'fc', s['fc'][:3])
-if d['ens']:
-    for s in d['ens']['storms'][:8]: print('ENS', s['id'], s['name'], len(s['members']), s['members'][0][:4], s['members'][0][-1])
+import urllib.request, json
+UA={'User-Agent':'SeasonWeatherz/1.0'}
+u='https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001353&episodeid=1'
+L=json.loads(urllib.request.urlopen(urllib.request.Request('https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&fromdate=2026-12-10',headers=UA)).read())
+for f in L['features']:
+    p=f['properties']; u=p['url']['geometry']; print(p['eventname'], u)
+    G=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers=UA)).read())
+    seen={}
+    for g in G['features']:
+        k=(g['geometry']['type'], g['properties'].get('Class'), g['properties'].get('polygonlabel'))
+        seen.setdefault(k,0); seen[k]+=1
+        if seen[k]==1: print(k, {a:b for a,b in g['properties'].items() if a not in ('url','htmldescription','description','icon','iconoverall','affectedcountries')})
+    print(seen)
+    break
