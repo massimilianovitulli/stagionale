@@ -1,0 +1,28 @@
+name: Pioggia caduta da inizio anno (ERA5-Land, ogni giorno)
+on:
+  schedule:
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: rain-year
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archivio precedente (ramo rainyear)
+        run: |
+          git fetch -q origin rainyear && git worktree add -q ry origin/rainyear || mkdir -p ry
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy cdsapi eccodes pillow
+      - run: python -u tools/rain_year.py ry
+        env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}' }
+      - name: Pubblica sul ramo rainyear (solo lo stato attuale, senza storia)
+        run: |
+          cd ry && rm -rf .git && git init -q && git checkout -q -b rainyear
+          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Pioggia caduta da inizio anno $(date +%Y-%m-%d)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rainyear
