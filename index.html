@@ -267,6 +267,7 @@ function hideSplash() { const e = document.getElementById('splash'); if (!e || e
 setTimeout(hideSplash, 7000);</script>
 <header>
   <h1 id="title"><svg class="hmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="hmw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5aa9f0"/><stop offset=".5" stop-color="#f2f5f9"/><stop offset="1" stop-color="#f59e3b"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="rgba(255,255,255,.1)"/><path d="M96 256h320" stroke="rgba(255,255,255,.25)" stroke-width="10" stroke-linecap="round"/><path d="M96 256c40 0 56 96 96 96s56-192 96-192 56 96 96 96 32 0 32 0" fill="none" stroke="url(#hmw)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="372" cy="150" r="26" fill="#f59e3b"/></svg>Season Weather<span style="color:#f5a24b">z</span><small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Caricamento…</span></h1>
+  <button class="iconbtn" id="repBtn" aria-label="Segnala il tempo che fa" title="Segnala il tempo che fa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></button>
   <button class="iconbtn" id="findBtn" aria-label="Cerca"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
   <button class="iconbtn gear" id="gearBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
@@ -4438,7 +4439,7 @@ function reportSheet() {
   openSheet(`<h3>📍 Cosa vedi adesso?</h3><p class="note" style="margin:0 0 8px">Anonima: la posizione è arrotondata a circa 2 km e resta visibile 24 ore.</p>
     <div class="profs">${Object.entries(REPK).map(([k, [i, n]]) => `<button data-rep="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
     <input id="repNote" maxlength="80" placeholder="Nota facoltativa (es. 10 cm in 1 ora)" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);box-sizing:border-box">
-    <p class="note" id="repMsg"></p>`);
+    <p class="note" id="repMsg"></p><button class="chip" data-repmap style="margin-top:4px">🗺 Guarda le segnalazioni delle ultime 6 ore</button>`);
 }
 async function reportSend(kind, useCity) {
   const msg = $('#repMsg'); let pos = null;
@@ -5402,6 +5403,7 @@ function scenSheet() {
   <label class="opt"><input type="checkbox" id="sAuto" ${sel.auto ? 'checked' : ''}> Automatico (probabilità dei modelli)</label>
   ${opt('A')}${opt('B')}${CDok() ? opt('C') + opt('D') + '<p class="note">A+B e C+D sono due modi diversi di dividere gli stessi membri: ogni coppia fa 100%. Se accendi entrambe le coppie, la media le pesa a metà ciascuna.</p>' : ''}`); }
 $('#findBtn').onclick = findSheet;
+$('#repBtn').onclick = () => reportSheet();     // reports always one tap away (the Home strip was too far down)
 // ---- universal search: besides places, the features of the app ("aurora", "radar", "neve Emilia", "bolletta"...)
 const goHash = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 const goMap = (mode, extra) => { if (extra) extra(); store.set('mapMode', mode); render.keepMap = true; goHash('mappe'); };
@@ -5759,7 +5761,7 @@ Promise.all([
   fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/mv.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
 ]).then(([d, , gm, cfg, prev, mvd]) => {
-  D = d; GM = gm; if (GM && GM.regions && !GM.regions.na) GM.regions.na = NA_REG; if (GM && GM.regions && !GM.regions.ca) GM.regions.ca = CA_REG; CFG = Object.assign(CFG, cfg); PREV = prev; MVD = mvd;
+  D = d; GM = gm; if (GM && GM.regions && !GM.regions.na) GM.regions.na = NA_REG; if (GM && GM.regions && !GM.regions.ca) GM.regions.ca = CA_REG; CFG = Object.assign(CFG, cfg); { const rb = document.getElementById('repBtn'); if (rb) rb.style.display = SUPA() ? '' : 'none'; } PREV = prev; MVD = mvd;
   if (GM && GM.enc && GM.scales) { GM.enc.m = GM.enc.t; GM.scales.f = { lev: [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8], col: ['#eef0f3', '#dde2e7', '#c9d0d8', '#b4bdc8', '#9ba7b5', '#8291a1', '#6b7b8d', '#556476', '#3a4757'], label: 'Nebbia: ore al giorno in media nel periodo (nebbia o forte inversione termica)', land: true };
     GM.scales.m = Object.assign({}, GM.scales.t, { label: 'Temperatura a 2 m: scostamento della media giornaliera (tra massima e minima) dalla media 1991–2020 (°C) · bianco = entro ±0,25 °C' }); }   // virtual layer: mean of max and min
   $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
