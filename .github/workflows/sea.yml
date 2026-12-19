@@ -3,11 +3,14 @@ on:
   schedule:
     - cron: '41 4 * * *'     # ogni mattina alle 05:41 ora italiana
   workflow_dispatch:
+    inputs:
+      solo: { description: 'solo un gruppo di mappe premium (es. emilia); vuoto = tutto', default: '' }
 permissions:
   contents: write
 concurrency: weekly-update
 jobs:
   sea:
+    if: ${{ !inputs.solo }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -39,7 +42,7 @@ jobs:
       max-parallel: 7
       fail-fast: false
       matrix:
-        group: [venti, extra, nord, spagna, iberia, francia, na]
+        group: ${{ fromJSON(inputs.solo && format('["{0}"]', inputs.solo) || '["venti", "extra", "nord", "spagna", "iberia", "francia", "na"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
