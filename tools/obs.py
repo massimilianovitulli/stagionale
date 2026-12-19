@@ -233,11 +233,11 @@ def liguria():
 # ---------- Toscana (Centro Funzionale / SIR): last value of the thermometers, coordinates from the station registry
 def toscana():
     t = (get('https://www.cfr.toscana.it/monitoraggio/stazioni.php?type=termo') or b'').decode('utf8', 'replace')
-    rows = [re.findall(r'"([^"]*)"', a) for a in re.findall(r'dcaabebfddbef\[\d+\] = new Array\(([^)]*)\)', t)]
+    rows = [re.findall(r'"([^"]*)"', a) for a in re.findall(r'dcaabebfddbef\[\d+\] = new Array\((.*?)\);', t)]
     if not rows:   # the array names change: take the variable whose rows carry the values
         from collections import Counter
         for v, _ in Counter(re.findall(r'(\w+)\[\d+\] = new Array\(', t)).most_common(8):
-            R = [re.findall(r'"([^"]*)"', a) for a in re.findall(re.escape(v) + r'\[\d+\] = new Array\(([^)]*)\)', t)]
+            R = [re.findall(r'"([^"]*)"', a) for a in re.findall(re.escape(v) + r'\[\d+\] = new Array\((.*?)\);', t)]
             if sum(1 for r in R if len(r) > 7 and r[6] not in ('-', '')) > 20: rows = R; break
     C = {}
     for u in ('http://www.sir.toscana.it/archivio/dati.php?D=json_stations', 'https://dati.toscana.it/dataset/75bfe987-24ec-4a66-8283-28bc57220e84/resource/5c7f4728-c107-4eeb-b33c-dc61d4c0a9fe/download/anagrafica-stazioni.csv'):
@@ -245,7 +245,13 @@ def toscana():
         if not b: continue
         txt = b.decode('utf8', 'replace')
         try:
-            j = json.loads(txt); L = j if isinstance(j, list) else next(v for v in j.values() if isinstance(v, list))
+            j = json.loads(txt)
+            if isinstance(j, dict) and j.get('type') == 'FeatureCollection':
+                for f in j['features']:
+                    try: C[f['properties']['Codice']] = (float(f['geometry']['coordinates'][1]), float(f['geometry']['coordinates'][0]))
+                    except Exception: pass
+                L = []
+            else: L = j if isinstance(j, list) else next(v for v in j.values() if isinstance(v, list))
             for e in L:
                 k = {kk.lower(): vv for kk, vv in e.items()}
                 sid = next((str(v) for kk, v in k.items() if 'cod' in kk or kk in ('id', 'idstazione', 'stazione')), None)
