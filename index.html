@@ -2635,22 +2635,28 @@ async function fillTC() {
   for (let lo = Math.ceil(B[0] / 20) * 20; lo <= B[1]; lo += 20) { const [a] = P(lo > 180 ? lo - 360 : lo, 0); x.beginPath(); x.moveTo(a, 0); x.lineTo(a, ch); x.stroke(); x.fillText(`${Math.abs(lo > 180 ? lo - 360 : lo)}°${(lo > 180 ? lo - 360 : lo) < 0 ? 'O' : 'E'}`, a + 2, ch - 4); }
   for (let la = Math.ceil(B[2] / 10) * 10; la <= B[3]; la += 10) { const [, b] = P(B[0], la); x.beginPath(); x.moveTo(0, b); x.lineTo(cw, b); x.stroke(); x.fillText(`${Math.abs(la)}°${la < 0 ? 'S' : 'N'}`, 2, b - 2); }
   // ECMWF ensemble: every member's track, coloured by its wind
-  const E = TC.d.ens, sys = (E && E.storms || []).filter(s => s.members.some(t => t.some(p => inB(p[1], p[2]))));
-  x.lineWidth = 1.1; x.globalAlpha = 0.45;
-  sys.forEach(s => s.members.forEach(t => { for (let j = 1; j < t.length; j++) { const [a1, b1] = P(t[j - 1][1], t[j - 1][2]), [a2, b2] = P(t[j][1], t[j][2]); if (Math.abs(a2 - a1) > cw / 2) continue; x.strokeStyle = tcCol(t[j][3]); x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); } }));
+  // a member counts when it reaches tropical-storm strength (63 km/h) inside the tropics: winter storms caught by the tracker are left out
+  const okT = t => t.some(p => (p[3] || 0) >= 63 && Math.abs(p[2]) < 30);
+  const E = TC.d.ens, sys = (E && E.storms || []).map(s => Object.assign({}, s, { members: s.members.filter(okT) })).map(s => Object.assign(s, { n: s.members.length })).filter(s => s.n >= 5 && s.members.some(t => t.some(p => inB(p[1], p[2]))));
+  sys.forEach(s => s.members.forEach(t => { for (let j = 1; j < t.length; j++) { const [a1, b1] = P(t[j - 1][1], t[j - 1][2]), [a2, b2] = P(t[j][1], t[j][2]); if (Math.abs(a2 - a1) > cw / 2) continue; const w = t[j][3] || 0;
+    x.globalAlpha = w >= 63 ? 0.6 : 0.18; x.lineWidth = w >= 119 ? 1.8 : w >= 63 ? 1.3 : 0.8; x.strokeStyle = tcCol(w); x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); } }));
   x.globalAlpha = 1;
+  // where and when each system reaches tropical-storm strength (median of the members)
+  const med = a => a.slice().sort((p, q) => p - q)[Math.floor(a.length / 2)];
+  sys.forEach(s => { const g = s.members.map(t => t.find(p => (p[3] || 0) >= 63 && Math.abs(p[2]) < 30)); s.gt = med(g.map(p => p[0])); s.glo = med(g.map(p => X(p[1]))); s.gla = med(g.map(p => p[2])); s.mw = Math.max(...s.members.map(t => Math.max(...t.map(p => p[3] || 0)))); s.pr = Math.round(s.n / (E.size || 52) * 100); });
   // active storms: past track solid, official forecast dashed, current position
   const S = (TC.d.storms || []).filter(s => inB(s.lon, s.lat));
   S.forEach(s => { [[s.past, []], [s.fc, [5, 4]]].forEach(([L, dash]) => { x.setLineDash(dash); x.lineWidth = 3; L.forEach(g => { const [a1, b1] = P(g[1], g[2]), [a2, b2] = P(g[3], g[4]); x.strokeStyle = /^(TD|DB|LO)/.test(g[5] || '') ? tcCol(50) : /^TS/.test(g[5] || '') ? tcCol(90) : tcCol(Math.max(130, s.wind)); x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); }); }); x.setLineDash([]);
     const [a, b] = P(s.lon, s.lat); x.font = '18px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🌀', a, b); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
     x.font = '700 11px system-ui'; const t = `${s.name} · ${s.wind} km/h`, w = x.measureText(t).width + 8; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(a + 12, b - 9, w, 16); x.fillStyle = '#13202f'; x.fillText(t, a + 16, b + 3); });
   // ECMWF systems without an active storm: label at the median first position with the share of members
-  sys.forEach(s => { if (S.some(q => s.name && q.name && s.name.toLowerCase().startsWith(q.name.toLowerCase()))) return; const f = s.members.map(t => t[0]).filter(p => inB(p[1], p[2])); if (!f.length) return; const m = f[Math.floor(f.length / 2)], [a, b] = P(m[1], m[2]);
-    const pr = Math.round(s.n / (E.size || 52) * 100), t = `${pr}%`; x.font = '700 10px system-ui'; const w = x.measureText(t).width + 6; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(a - w / 2, b - 16, w, 13); x.fillStyle = '#13202f'; x.textAlign = 'center'; x.fillText(t, a, b - 6); x.textAlign = 'left'; });
+  const used = []; sys.slice().sort((a, c) => c.n - a.n).forEach(s => { if (S.some(q => s.name && q.name && s.name.toLowerCase().startsWith(q.name.toLowerCase()))) return; const [a, b] = P(s.glo > 180 ? s.glo - 360 : s.glo, s.gla);
+    if (a < 0 || a > cw || b < 0 || b > ch || used.some(([u, v]) => Math.abs(u - a) < 34 && Math.abs(v - b) < 16)) return; used.push([a, b]);
+    const t = `${s.pr}%`; x.font = '700 10px system-ui'; const w = x.measureText(t).width + 6; x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(a - w / 2, b - 7, w, 13); x.fillStyle = '#13202f'; x.textAlign = 'center'; x.fillText(t, a, b + 3); x.textAlign = 'left'; });
   $('#tcLeg').innerHTML = `<div class="legend">${[[50, 'depressione'], [90, 'tempesta'], [130, 'cat. 1'], [165, 'cat. 2'], [190, 'cat. 3'], [230, 'cat. 4'], [260, 'cat. 5']].map(([w, n]) => `<span><span class="sq" style="background:${tcCol(w)}"></span>${n}</span>`).join('')}</div><p class="note" style="margin:4px 0 0">🌀 ciclone attivo: linea piena = percorso fatto, tratteggio = previsione ufficiale. Linee sottili: i ${E ? E.size || 52 : 52} scenari dell'ensemble ECMWF${E ? ` (corsa ${new Date(E.run.replace('Z', ':00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})` : ''}, fino a 15 giorni; la percentuale indica quanti scenari prevedono quel sistema.</p>`;
   const rows = S.map(s => `<p class="arow" style="margin:4px 0"><b>🌀 ${s.name}</b> · ${tcCat(s.wind)}, vento fino a ${s.wind} km/h${s.country ? ` · ${s.country}` : ''} <span class="note">(${s.src || ''})</span></p>`).join('')
-    + sys.filter(s => !S.some(q => s.name && q.name && s.name.toLowerCase().startsWith(q.name.toLowerCase()))).sort((a, c) => c.n - a.n).slice(0, 6).map(s => { const mw = Math.max(...s.members.map(t => Math.max(...t.map(p => p[3] || 0)))), t0 = Math.min(...s.members.map(t => t[0][0]));
-      return `<p class="arow" style="margin:4px 0">🔮 Possibile nuovo sistema: <b>${Math.round(s.n / (E.size || 52) * 100)}%</b> degli scenari${t0 > 24 ? `, tra circa ${Math.round(t0 / 24)} giorni` : ''} · vento massimo negli scenari ${mw} km/h</p>`; }).join('');
+    + sys.filter(s => !S.some(q => s.name && q.name && s.name.toLowerCase().startsWith(q.name.toLowerCase()))).sort((a, c) => c.n - a.n).slice(0, 6).map(s => { const lo = s.glo > 180 ? s.glo - 360 : s.glo, pos = `${Math.abs(Math.round(s.gla))}°${s.gla < 0 ? 'S' : 'N'} ${Math.abs(Math.round(lo))}°${lo < 0 ? 'O' : 'E'}`;
+      return `<p class="arow" style="margin:4px 0">🔮 <b>${s.pr}%</b> degli scenari forma una tempesta tropicale verso ${pos}, ${s.gt < 24 ? 'già nelle prossime ore' : `tra circa ${Math.round(s.gt / 24)} ${Math.round(s.gt / 24) === 1 ? 'giorno' : 'giorni'}`} · vento massimo negli scenari ${s.mw} km/h (${tcCat(s.mw)})</p>`; }).join('');
   $('#tcInfo').innerHTML = rows || `<p class="note" style="margin:8px 0">Nessun ciclone attivo in questo bacino e nessun sistema previsto dall'ensemble ECMWF nei prossimi 15 giorni.</p>`;
 }
 async function fillAcqua() {
