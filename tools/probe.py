@@ -1,16 +1,16 @@
-"""One-off: values endpoints for Umbria (allerta platform) and Campania; FVG landing."""
-import urllib.request, re, json, datetime as dt
+"""One-off: Campania one sensor in real time; Umbria count; Umbria gust variable."""
+import urllib.request, json
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
-def get(u, data=None, hdr=None):
-    h = {'User-Agent': UA}; h.update(hdr or {})
+def get(u):
     try:
-        with urllib.request.urlopen(urllib.request.Request(u, data=data, headers=h), timeout=40) as r: b = r.read(); print('OK', len(b), u[:170]); return b.decode('utf8', 'replace')
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=40) as r: b = r.read(); print('OK', len(b), u[:170]); return b.decode('utf8', 'replace')
     except Exception as e: print('ERR', str(e)[:80], u[:170]); return ''
-U = 'https://cfumbria.regione.umbria.it'
-for q in ('/o/api/allerta/get-sensor-values-no-time?variabile=254,0,0/103,2000,-,-/B12101', '/o/api/allerta/get-sensor-values?variabile=254,0,0/103,2000,-,-/B12101', '/api/allerta/get-sensor-values-no-time?variabile=254,0,0/103,2000,-,-/B12101'):
-    t = get(U + q); print('   UMB', t[:600])
-t = get(U + '/o/allerta-frontend-js/js/am.map-data-server-new.js?v=0.73g'); i = t.find('get-sensor-values'); print('   UMBsrc', re.sub(r'\s+', ' ', t[max(0, i - 900):i + 600]))
-m = get('https://centrofunzionale.regione.campania.it/main.9f31e015e9f49c16.js')
-for k in ('temporeale/', 'getSensoreByIdAndTipo/', 'sensoriByFilters', 'valoriSensoriList'):
-    for x in [x.start() for x in re.finditer(re.escape(k), m)][:3]: print('   CAMsrc', k, re.sub(r'\s+', ' ', m[max(0, x - 250):x + 250]))
-x = get('https://www.meteo.fvg.it/index.php'); print('   FVG', x[:819])
+C = 'https://centrofunzionale.regione.campania.it/CentroFunzionalePortaleRest/rest/'
+L = json.loads(get(C + 'utils/getAllTermometri'))['sensoriBeanList']; print('   CAM termometri', len(L), L[0])
+for s in L[:2]:
+    t = get(C + f'recuperodati/temporeale/{s["idSensore"]}'); print('   CAM1', t[:700])
+    t = get(C + f'utils/getSensoreByIdAndTipo/{s["idSensore"]}/TERMOMETRO'); print('   CAM2', t[:400])
+U = 'https://cfumbria.regione.umbria.it/o/api/allerta/get-sensor-values?variabile='
+j = json.loads(get(U + '254,0,0/103,2000,-,-/B12101')); print('   UMB n', len(j), j[-1])
+for v in ('254,0,0/103,10000,-,-/B11041', '254,0,0/103,10000,-,-/B11002', '205,0,0/103,10000,-,-/B11041'):
+    x = get(U + v); print('   UMBg', v, x[:300])
