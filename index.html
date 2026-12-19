@@ -4378,8 +4378,11 @@ const PAGES = {
     return modTabs('indici') + sel + extra + cards + '<p class="note" style="margin:0 4px 12px">● = indice aggiornato automaticamente a ogni aggiornamento. Barra: valore di oggi; grafico: proiezione con il range colorato tra gli scenari.</p>';
   },
   mappe() {
-    const m = store.get('mapMode', 'deep');
-    const seg = `<div class="card famcard" style="padding:8px"><div class="mgrid">${[['deep', '🎯', 'MV Deep', '0–3 giorni · 2 km'], ['sin', '🗺', 'MV Standard', '0–10 giorni'], ['meteo', '📅', 'MV Long Range', 'settimane e mesi'], ['rischi', '⚠', 'Rischi', 'per comune'], ['mare', '🌊', 'Mare', 'onde e vento'], ['prem', '♛', 'Premium', 'fenomeni locali'], ['@adesso', '🌡', 'Adesso', 'stazioni in tempo reale'], ['@radar', '📡', 'Radar', 'pioggia in arrivo'], ['@neve', '🏔', 'Quota neve', 'zero termico, ogni 3 ore']].map(([k, i, n, d]) => k[0] === '@' ? `<button data-go="${k.slice(1)}"><span>${i}</span><b>${n}</b><small>${d}</small></button>` : `<button class="${k === m ? 'on' : ''}" data-mapmode="${k}"><span>${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`;
+    let m = store.get('mapMode', 'deep');
+    // the sea map now lives in Outdoor: reached from there it opens on its own, with a way back
+    if (m === 'mare' && SEA.fromOut) return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button>` + seaPage();
+    if (m === 'mare') { m = 'deep'; store.set('mapMode', m); }
+    const seg = `<div class="card famcard" style="padding:8px"><div class="mgrid">${[['@adesso', '🌡', 'Adesso', 'stazioni e radar'], ['deep', '🎯', 'Prossimi 3 giorni', 'MV Deep · 2 km'], ['sin', '🗺', 'Prossimi 10 giorni', 'MV Standard'], ['meteo', '📅', 'Settimane e mesi', 'MV Long Range'], ['rischi', '⚠', 'Rischi', 'per comune'], ['prem', '♛', 'Premium', 'fenomeni locali']].map(([k, i, n, d]) => k[0] === '@' ? `<button data-go="${k.slice(1)}"><span>${i}</span><b>${n}</b><small>${d}</small></button>` : `<button class="${k === m ? 'on' : ''}" data-mapmode="${k}"><span>${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`;
     return seg + (m === 'rischi' ? riskPage().replace(back(), '') : m === 'mare' ? seaPage() : m === 'prem' ? premPage() : m === 'sin' ? synPage() : m === 'deep' ? deepPage() : mapPage());
   },
   altro() {
@@ -4430,7 +4433,8 @@ const PAGES = {
     const T = [['montagna', '⛰', 'Montagna', 'impianti, rifugi e bivacchi per massiccio, zero termico'], ['percorso', '🥾', 'Meteo del percorso', 'traccia GPX o sentiero: meteo lungo il cammino'],
       ['sport', '🏃', 'Corsa e bici', 'ore migliori, cosa indossare, vento, fondo bagnato e aria'], ['sci', '⛷', 'Neve sulle piste', 'dove sciare nelle prossime settimane'], ['mare', '🌊', 'Mare', 'onde, vento e temperatura dell\'acqua'],
       ['fiumi', '🏞', 'Fiumi', 'portata dei principali fiumi: secca o piena'], ['agricoltura', '🌱', 'Terreni e agricoltura', 'gelate, pioggia, umidità del suolo, trattamenti']];
-    return `<div class="card"><h2>Outdoor</h2><p class="sub">Il meteo per quello che fai all'aperto</p><div class="otiles">${T.map(([k, i, n, d]) => `<button data-go="${k}"><span>${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`;
+    return `<div class="card"><h2>Outdoor</h2><p class="sub">Il meteo per quello che fai all'aperto</p><div class="otiles">${T.map(([k, i, n, d]) => `<button data-go="${k}"><span>${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>
+      <div class="card"><h2>⚠ Rischi per chi sta fuori</h2><p class="sub">Apre la mappa dei rischi per comune già sul rischio scelto</p><div class="chips">${[['neve', '❄ Neve'], ['pioggia', '🌧 Piogge abbondanti'], ['idro', '⛰ Frane e alluvioni'], ['calore', '🔥 Caldo'], ['freddo', '🥶 Freddo'], ['nebbia', '🌫 Nebbia']].map(([k, n]) => `<button class="chip" data-riskgo="${k}">${n}</button>`).join('')}</div></div>`;
   },
   fiumi() { return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button><div class="card"><h2>🏞 Fiumi</h2><p>In preparazione: portata giornaliera dei principali fiumi italiani (Po, Adige, Tevere, Arno, Piave, Ticino, Volturno…) confrontata con quella normale dello stesso giorno, da secca marcata a piena, con la previsione delle prossime settimane.</p><p class="note">Fonte prevista: GloFAS (Copernicus), valori calcolati dal modello e non letture degli idrometri.</p></div>`; },
   montagna() { return mntPage(); },
@@ -4457,7 +4461,7 @@ const PAGES = {
   },
   strat() { store.set('indFam', 'strat'); page = 'indici'; return PAGES.indici(); },
   circ() { store.set('indFam', 'zonal'); page = 'indici'; return PAGES.indici(); },
-  mare() { store.set('mapMode', 'mare'); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
+  mare() { store.set('mapMode', 'mare'); SEA.fromOut = true; page = 'mappe'; render.last = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
   rischi() { store.set('mapMode', 'rischi'); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
   neve() { goSnowLevel(); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
   neve_old() {
@@ -5331,7 +5335,7 @@ const TOP_OF = { indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bol
 let page = location.hash.slice(1) || 'home';
 function navHtml() {
   document.body.dataset.page = page;
-  const top = ['home', 'citta', 'mappe', 'outdoor', 'mv'].includes(page) ? page : TOP_OF[page] || '';
+  const top = page === 'mappe' && store.get('mapMode', 'deep') === 'mare' && SEA.fromOut ? 'outdoor' : ['home', 'citta', 'mappe', 'outdoor', 'mv'].includes(page) ? page : TOP_OF[page] || '';
   $('#nav').innerHTML = NAV.map(([k, n, d]) => `<button class="${k === top ? 'on' : ''}${k === 'mv' ? ' mv' : ''}" data-go="${k}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${n}</button>`).join('');
 }
 function render() {
@@ -5354,7 +5358,7 @@ function render() {
   if (page === 'agricoltura') fillAgri();
   if (page === 'sport') fillSport();
   if (page === 'chiedi') fillAsk();
-  if (page !== 'mappe') SYN.k3 = null;
+  if (page !== 'mappe') { SYN.k3 = null; SEA.fromOut = false; }
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
@@ -5383,9 +5387,10 @@ document.addEventListener('click', e => {
   if (T.closest('[data-mmore]')) { MNT.n += 20; fillMnt(); return; }
   const spb = T.closest('[data-sport]'); if (spb) { store.set('sportA', spb.dataset.sport); render(); return; }
   const stb = T.closest('[data-soilt]'); if (stb) { store.set('soilT', stb.dataset.soilt); const y = window.scrollY; fillAgri().then(() => window.scrollTo(0, y)); return; }
+  const rkg = T.closest('[data-riskgo]'); if (rkg) { const st = riskState(); st.k = rkg.dataset.riskgo; store.set('risk2', st); store.set('mapMode', 'rischi'); render.keepMap = true; location.hash = 'mappe'; return; }
   const mkd = T.closest('[data-mkind]'); if (mkd) { MNT.kind = mkd.dataset.mkind; MNT.n = MNT.g >= 0 ? 60 : 8; MNT.open = null; fillMnt(); return; }
   const isp = T.closest('[data-indspan]'); if (isp) { store.set('indSpan', +isp.dataset.indspan); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
+  const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'prem' || k === 'rischi') { store.set('mapMode', k); render.keepMap = true; location.hash = 'mappe'; } else if (k === 'mare') location.hash = 'mare'; else location.hash = k; return; }
   const prb = T.closest('[data-prof]'); if (prb) { const P = myProf(), k = prb.dataset.prof; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (T.closest('[data-profno]')) { store.set('profAsk', false); T.closest('.card').remove(); return; }
   const afb = T.closest('[data-alfb]'); if (afb) { const [kd, k, id] = afb.dataset.alfb.split('|'); alertFeedback(kd, k, id); return; }
