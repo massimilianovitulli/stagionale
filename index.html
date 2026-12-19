@@ -3896,7 +3896,7 @@ async function adsTap(ev) {
   const cv = $('#adsCv'), rc = cv.getBoundingClientRect(), px = ev.clientX - rc.left, py = ev.clientY - rc.top, b = GM.regions[ADS.r], [wx, wy, ww] = adsWin(), k = rc.width / ww;
   const X = wx + px / k, Y = wy + py / k, lon = b.lon0 + X / b.w * b.nx * b.dlon, lat = b.lat0 - Y / b.h * b.ny * b.dlat;
   let best = null, bd = 14 * 14; (ADS.st ? ADS.pts || [] : []).forEach(o => { const d = (o.px - px) ** 2 + (o.py - py) ** 2; if (d < bd) { bd = d; best = o; } });
-  const ago = mm => mm < 60 ? `${mm} min fa` : `${Math.round(mm / 60)} h fa`, SRC = { m: 'aeroporto (METAR)', e: 'Arpae Emilia-Romagna', l: 'ARPA Lombardia', b: 'Provincia di Bolzano', t: 'Meteotrentino', g: 'ARPAL Liguria', s: 'Centro Funzionale Toscana', v: "Centro Funzionale Valle d'Aosta", u: 'Centro Funzionale Umbria', c: 'Centro Funzionale Campania' };
+  const ago = mm => mm < 60 ? `${mm} min fa` : `${Math.round(mm / 60)} h fa`, SRC = { m: 'aeroporto (METAR)', e: 'Arpae Emilia-Romagna', l: 'ARPA Lombardia', b: 'Provincia di Bolzano', t: 'Meteotrentino', g: 'ARPAL Liguria', s: 'Centro Funzionale Toscana', v: "Centro Funzionale Valle d'Aosta", u: 'Centro Funzionale Umbria', c: 'Centro Funzionale Campania', n: 'MeteoNetwork (stazione amatoriale)' };
   let html;
   if (best) { const s = best.s; ADS.sel = [s[1], s[2]];
     html = `<p class="arow" style="margin:0"><b>📍 ${s[0]}</b>${s[3] != null ? ` · ${s[3]} m` : ''}</p><p class="arow" style="margin:2px 0">🌡 <b>${fmtN(s[4], 1)} °C</b>${s[5] != null ? ` · 💨 raffiche ${s[5]} km/h` : ''}${s[6] != null ? ` · vento ${s[6]} km/h` : ''}</p><p class="note" style="margin:0">Stazione ${SRC[s[7]] || ''} · misura di ${ago(s[8] + Math.round((Date.now() - new Date(ADS.obs.t)) / 6e4))}</p>`; }

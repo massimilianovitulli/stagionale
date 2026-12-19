@@ -328,7 +328,31 @@ def campania():
         except Exception as e: log('Campania sensore', str(e)[:60])
     LOG['c'] = n; log('Campania', n, 'su', len(L))
 
-for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania):
+# ---------- MeteoNetwork (amateur stations all over Italy): only with the GitHub secret METEONETWORK_TOKEN
+def meteonetwork():
+    tok = os.environ.get('METEONETWORK_TOKEN', '').strip()
+    if not tok: log('MeteoNetwork: nessuna chiave, salto'); return
+    L = None
+    for u in ('https://api.meteonetwork.it/v3/data-realtime/', 'https://api.meteonetwork.it/v3/data-realtime'):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers=dict(UA, Authorization='Bearer ' + tok, Accept='application/json')), timeout=90) as r: L = json.loads(r.read()); break
+        except Exception as e: log('MeteoNetwork', u, str(e)[:80])
+    if isinstance(L, dict): L = next((v for v in L.values() if isinstance(v, list)), [])
+    if not L: return
+    log('MeteoNetwork campi', sorted(L[0].keys())[:30])
+    g = lambda d, *ks: next((d[k] for k in ks if d.get(k) not in (None, '')), None); n = 0
+    for d in L:
+        try:
+            ts = g(d, 'observation_time_utc', 'observation_time', 'time_utc')
+            t = dt.datetime.fromisoformat(str(ts).replace('Z', '+00:00').replace(' ', 'T'))
+            if t.tzinfo is None: t = t.replace(tzinfo=dt.timezone.utc)
+            gust = g(d, 'wind_gust', 'gust', 'wind_gust_kmh')
+            add(g(d, 'place', 'name', 'station_name', 'station_code') or 'MeteoNetwork', float(g(d, 'latitude', 'lat')), float(g(d, 'longitude', 'lon', 'lng')), g(d, 'altitude', 'elevation'),
+                float(g(d, 'temperature', 'temp')), None if gust is None else float(gust), None, 'n', t, maxm=90); n += 1
+        except Exception: pass
+    LOG['n'] = n; log('MeteoNetwork', n)
+
+for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 # drop exact duplicates (same place) keeping the regional station
