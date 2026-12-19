@@ -3666,14 +3666,55 @@ function agriPage() {
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>🚜 Agricoltura · ${p.name}</h2><button class="chip" data-go="citta">Cambia città ›</button></div>
     <p class="sub">Prossimi 16 giorni: gelate, acqua, trattamenti, gradi giorno, malattie · e la tendenza della stagione</p></div><div id="agriOut"><div class="card"><div class="skel"></div></div></div>`;
 }
+const SPORT_W = { corsa: [[18, 'canotta o maglietta leggera e pantaloncini; bevi spesso'], [10, 'maglietta tecnica e pantaloncini'], [5, 'maglia tecnica a maniche lunghe, pantaloncini o leggings'], [0, 'maglia termica, leggings, guanti leggeri'], [-99, 'strati termici, leggings pesanti, guanti, berretto e scaldacollo']],
+  bici: [[20, 'maglia corta e pantaloncini'], [14, 'maglia corta con manicotti o gilet antivento'], [8, 'maglia lunga, gambali, gilet antivento, guanti leggeri'], [2, 'giacca invernale, calzamaglia lunga, guanti pesanti e copriscarpe'], [-99, 'abbigliamento invernale completo, sottocasco; attenzione al ghiaccio']] };
+function sportPage() {
+  const p = getPlace(), a = store.get('sportA', 'corsa');
+  return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button><div class="card"><div class="row" style="justify-content:space-between"><h2>${a === 'bici' ? '🚴' : '🏃'} Corsa e bici · ${p.name}</h2><button class="chip" data-go="citta">Cambia città ›</button></div>
+    <p class="sub">Le ore migliori dei prossimi 3 giorni, cosa indossare, vento, fondo bagnato e aria</p><div class="seg" style="margin:6px 0 0">${[['corsa', '🏃 Corsa'], ['bici', '🚴 Bici']].map(([k, n]) => `<button class="${a === k ? 'on' : ''}" data-sport="${k}">${n}</button>`).join('')}</div></div><div id="sportOut"><div class="card"><div class="skel"></div></div></div>`;
+}
+async function fillSport() {
+  const el = $('#sportOut'); if (!el) return; const p = getPlace(), a = store.get('sportA', 'corsa'), bk = a === 'bici';
+  const j = await omJ(p, 'hourly=temperature_2m,apparent_temperature,dew_point_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day,weather_code,uv_index&forecast_days=3');
+  if (!el.isConnected) return; if (!j || !j.hourly) { el.innerHTML = '<div class="card"><p class="note">Previsione non disponibile al momento.</p></div>'; return; }
+  let Q = null; try { const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&hourly=pm2_5,ozone&timezone=auto&forecast_days=3`); if (r.ok) Q = (await r.json()).hourly; } catch (e) {}
+  if (!el.isConnected) return;
+  const H = j.hourly, i0 = nowIdx(H), q = (k, i) => { if (!Q || !Q[k]) return null; const x = Q.time.indexOf(H.time[i]); return x < 0 ? null : Q[k][x]; };
+  const dir = v => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(((v || 0) % 360) / 45) % 8];
+  const wet = (i, h) => { let s = 0; for (let k = Math.max(0, i - h); k <= i; k++) s += H.precipitation[k] || 0; return s; };
+  const why = i => { const r = [], at = H.apparent_temperature[i], t = H.temperature_2m[i], w = H.wind_speed_10m[i] || 0, g = H.wind_gusts_10m[i] || 0, dp = H.dew_point_2m[i], pm = q('pm2_5', i), oz = q('ozone', i), uv = H.uv_index ? H.uv_index[i] || 0 : 0;
+    if ((H.precipitation[i] || 0) >= 0.3 || (H.precipitation_probability[i] || 0) >= 60) r.push(['🌧', 'pioggia', bk ? 8 : 7]); else if ((H.precipitation[i] || 0) >= 0.1) r.push(['🌦', 'pioviggine', bk ? 4 : 2]);
+    if (t <= (bk ? 2 : 1) && wet(i, 12) >= 0.2) r.push(['🧊', 'possibile ghiaccio', bk ? 8 : 4]); else if (bk && wet(i, 3) >= 0.3 && !r.length) r.push(['💦', 'strade bagnate', 2]);
+    const id = bk ? 18 : 10, tol = bk ? 4 : 5, dev = Math.max(0, Math.abs(at - id) - tol); if (dev > 0) r.push([at < id ? '🥶' : '🔥', at < id ? 'freddo' : 'caldo', dev * (bk ? 0.45 : 0.5)]);
+    if (dp != null && dp > 16) r.push(['💧', 'afa', (dp - 16) * 0.6]);
+    if (w > (bk ? 15 : 25)) r.push(['💨', 'vento', (w - (bk ? 15 : 25)) * (bk ? 0.25 : 0.15) + Math.max(0, g - 45) * 0.08]);
+    if (pm != null && pm > 35) r.push(['😷', 'polveri sottili', 2]); if (oz != null && oz > 180) r.push(['😷', 'ozono', 2]); if (uv >= 7) r.push(['🕶', 'UV alto', 1]);
+    if (H.weather_code[i] >= 45 && H.weather_code[i] <= 48) r.push(['🌫', 'nebbia', bk ? 2 : 0.5]); return r; };
+  const sc = i => H.is_day[i] ? Math.max(0, Math.min(10, Math.round(10 - why(i).reduce((a, x) => a + x[2], 0)))) : null;
+  const days = [...new Set(H.time.slice(i0).map(dayOf))].slice(0, 3).map(dd => [dd, H.time.map((t, i) => i).filter(i => i >= i0 && dayOf(H.time[i]) === dd && H.is_day[i])]).filter(([, I]) => I.length);
+  const minL = bk ? 2 : 1, win = I => { let bw = null, run = []; const push = () => { if (run.length >= minL && (!bw || run.reduce((a, i) => a + sc(i), 0) > bw.reduce((a, i) => a + sc(i), 0))) bw = run.slice(); }; for (const i of I) { if (sc(i) >= 7) run.push(i); else { push(); run = []; } } push(); return bw; };
+  const wear = at => SPORT_W[a].find(([th]) => at >= th)[1];
+  const cards = days.map(([dd, I]) => { const bw = win(I), best = bw || I.slice().sort((x, y) => sc(y) - sc(x)).slice(0, 1), m = best[Math.floor(best.length / 2)], at = H.apparent_temperature[m], w = H.wind_speed_10m[m] || 0;
+    const prob = [...new Map(why(m).map(x => [x[1], x])).values()].filter(x => x[2] >= 1);
+    const head = bw ? `<p class="big" style="margin:2px 0">Meglio dalle <b>${hrOf(H.time[bw[0]])}:00</b> alle <b>${hrOf(H.time[bw[bw.length - 1]]) + 1}:00</b></p>` : `<p class="big" style="margin:2px 0">Nessuna finestra davvero buona: meno peggio verso le <b>${hrOf(H.time[m])}:00</b>${prob.length ? ` (${prob.map(x => x[1]).join(', ')})` : ''}</p>`;
+    const strip = `<div class="hsc">${I.map(i => { const s = sc(i), wy = why(i).filter(x => x[2] >= 1).sort((x, y) => y[2] - x[2]); return `<div style="background:${scoreCol(s)}" title="${wy.map(x => x[1]).join(', ')}"><b>${hrOf(H.time[i])}</b><span>${wy.length ? wy[0][0] : H.weather_code[i] <= 1 ? '☀' : '⛅'}</span><em>${Math.round(H.apparent_temperature[i])}°</em>${bk ? `<small style="font-size:8.5px">${Math.round(H.wind_speed_10m[i] || 0)}</small>` : ''}</div>`; }).join('')}</div>`;
+    const extra = bk && w >= 8 ? ` · vento da ${dir(H.wind_direction_10m[m])} a ${Math.round(w)} km/h: parti controvento, torni a favore` : '';
+    const rainAfter = bw && H.time.slice(bw[bw.length - 1] + 1, bw[bw.length - 1] + 4).some((t, k) => (H.precipitation[bw[bw.length - 1] + 1 + k] || 0) >= 0.3) ? ' · subito dopo arriva la pioggia: non sforare' : '';
+    return `<div class="card"><h2>${dayName(dd, true)}</h2>${head}${strip}<p class="note" style="margin:6px 0 0">👕 <b>Cosa indossare</b> (${Math.round(at)}° percepiti): ${wear(at)}${(H.precipitation_probability[m] || 0) >= 30 ? ', più una giacca antipioggia leggera' : ''}${extra}${rainAfter}.</p></div>`; }).join('');
+  el.innerHTML = (cards || '<div class="card"><p class="note">Nei prossimi 3 giorni non ci sono più ore di luce da valutare.</p></div>')
+    + `<div class="card"><p class="note" style="margin:0">Voto ora per ora, solo con la luce · verde: ideale, giallo: discreto, rosso: da evitare · il numero è la temperatura percepita${bk ? ', sotto il vento in km/h' : ''}. ${bk ? 'Per la bici contano di più vento, strade bagnate e ghiaccio, e la temperatura ideale è più alta (14–22 °C percepiti) perché in discesa ci si raffredda.' : 'Per la corsa la temperatura ideale è più bassa (5–15 °C percepiti) perché il corpo si scalda; afa e smog pesano di più.'} Aria: polveri sottili e ozono dal servizio Copernicus via Open-Meteo.</p></div>`;
+}
 async function agriSoil(p) {
   const key = 'agS:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2), c = store.get(key, null); if (c && Date.now() - c.t < 36e5) return c.d;
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_temperature_54cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,soil_moisture_27_to_81cm&timezone=auto&forecast_days=8`;
   const d = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); store.set(key, { t: Date.now(), d }); return d;
 }
 // soil colour from volumetric water content (m³/m³): dry sand-beige → moist brown → saturated dark with a blue cast
-const SOILC = [[0.05, '#e6cf9f'], [0.15, '#cfa86d'], [0.25, '#9c6b3d'], [0.33, '#6e4627'], [0.42, '#3f3a4a']];
-const soilCol = v => v == null ? '#cfc6b8' : `rgb(${stopCol(SOILC, v).join(',')})`;
+// soil texture: [name, wilting point, field capacity, saturation] in m³/m³ (typical values)
+const SOILT = { sab: ['Sabbioso', 0.05, 0.12, 0.38], fsab: ['Franco-sabbioso', 0.08, 0.18, 0.41], med: ['Medio impasto', 0.12, 0.27, 0.44], farg: ['Franco-argilloso', 0.18, 0.34, 0.47], arg: ['Argilloso', 0.25, 0.40, 0.50] };
+const soilT = () => SOILT[store.get('soilT', 'med')] || SOILT.med;
+const soilC = () => { const [, w, f, sa] = soilT(); return [[w, '#e6cf9f'], [w + (f - w) / 2, '#cfa86d'], [f, '#9c6b3d'], [f + (sa - f) / 2, '#6e4627'], [sa, '#3f3a4a']]; };
+const soilCol = v => v == null ? '#cfc6b8' : `rgb(${stopCol(soilC(), v).join(',')})`;
 const tCol = v => v == null ? '#999' : v <= 0 ? '#2f6db0' : v < 8 ? '#5b8fd0' : v < 14 ? '#3e9a5a' : v < 22 ? '#d08a2e' : '#c8402c';
 function soilSvg(M, T, lab) {
   // five layers drawn with a compressed depth scale so the thin top layers stay readable
@@ -3696,16 +3737,19 @@ async function fillAgri() {
     const MV = ['soil_moisture_0_to_1cm', 'soil_moisture_1_to_3cm', 'soil_moisture_3_to_9cm', 'soil_moisture_9_to_27cm', 'soil_moisture_27_to_81cm'], TV = ['soil_temperature_0cm', 'soil_temperature_6cm', 'soil_temperature_18cm', 'soil_temperature_54cm'];
     const i0 = Math.max(0, so.time.findIndex(t => new Date(t).getTime() >= Date.now() - 36e5)), i7 = Math.min(so.time.length - 1, i0 + 168), at = (v, i) => so[v] ? so[v][i] : null;
     const m0 = MV.map(v => at(v, i0)), m7 = MV.map(v => at(v, i7)), t0 = TV.map(v => at(v, i0)), t7 = TV.map(v => at(v, i7));
-    const top = m0[2], work = top == null ? null : top < 0.14 ? ['#e0b86a', 'Secco', 'lavorazioni facili ma polverose; semina in terreno asciutto'] : top < 0.32 ? ['#8fcf86', 'In tempera', 'buono per lavorare e seminare'] : top < 0.40 ? ['#f2c46b', 'Umido', 'aspetta un paio di giorni asciutti prima delle lavorazioni'] : ['#ef8f86', 'Saturo', 'non entrare in campo: rischio di compattare il terreno'];
+    const [stN, wp, fc, sat] = soilT(), rel = v => (v - wp) / (fc - wp), top = m0[2], work = top == null ? null : rel(top) < 0.35 ? ['#e0b86a', 'Secco', 'lavorazioni facili ma polverose; semina in terreno asciutto'] : top <= fc ? ['#8fcf86', 'In tempera', 'buono per lavorare e seminare'] : top < fc + (sat - fc) / 2 ? ['#f2c46b', 'Umido', 'aspetta un paio di giorni asciutti prima delle lavorazioni'] : ['#ef8f86', 'Saturo', 'non entrare in campo: rischio di compattare il terreno'];
+    const awc = M => { const w = [1, 2, 6, 18], v = w.reduce((a, x, k) => M[k] == null ? a : a + x * Math.max(0, Math.min(1, rel(M[k]))), 0), t = w.reduce((a, x, k) => M[k] == null ? a : a + x, 0); return t ? Math.round(v / t * 100) : null; }, a0 = awc(m0), a7 = awc(m7);
     const day6 = [...new Set(so.time.map(t => t.slice(0, 10)))].slice(0, 7).map(dd => { const I = so.time.map((t, i) => i).filter(i => so.time[i].startsWith(dd) && so.soil_temperature_6cm[i] != null); return I.length ? I.reduce((a, i) => a + so.soil_temperature_6cm[i], 0) / I.length : null; }).filter(v => v != null);
     const t6 = day6.length ? day6.reduce((a, b) => a + b, 0) / day6.length : null;
     const sow = [['Frumento, orzo', 4], ['Pisello, fava', 6], ['Bietola, girasole', 8], ['Mais', 10], ['Soia, pomodoro', 13], ['Fagiolo, melone', 15]];
     soil = `<div class="card"><h2>🟫 Il terreno</h2><p class="sub">Umidità (% del volume) e temperatura alle diverse profondità · modello Open-Meteo</p>
+      <div class="seg soilseg" style="margin:4px 0 8px;display:flex;max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none">${Object.entries(SOILT).map(([k, v]) => `<button class="${soilT() === v ? 'on' : ''}" data-soilt="${k}" style="white-space:nowrap">${v[0]}</button>`).join('')}</div>
       <div class="soilw"><div>${soilSvg(m0, t0, 'Adesso')}</div><div>${soilSvg(m7, t7, 'Tra 7 giorni')}</div></div>
       <div class="sleg"><span><i style="background:#e6cf9f"></i>secco</span><span><i style="background:#9c6b3d"></i>umido</span><span><i style="background:#3f3a4a"></i>saturo</span><span><i style="background:#3e9a5a;border-radius:50%;width:9px;height:9px"></i>temperatura del suolo (°C)</span></div>
+      ${a0 != null ? `<p class="note" style="margin:8px 0 4px">Acqua disponibile per le radici nei primi 27 cm: <b>${a0}%</b> adesso, <b>${a7 ?? '–'}%</b> tra 7 giorni (100% = capacità di campo).</p>` : ''}
       ${work ? `<div class="agv"><b style="background:${work[0]}">${work[1]}</b><span>${work[2]}.</span></div>` : ''}
       ${t6 != null ? `<p class="note" style="margin:10px 0 4px">Temperatura media a 6 cm nei prossimi 7 giorni: <b>${fmt(t6, 1).replace('+', '')} °C</b> · semina possibile per:</p><div class="agl">${sow.map(([nm, th]) => `<span style="background:${t6 >= th ? '#dff0d8' : 'rgba(127,140,160,.14)'};color:${t6 >= th ? '#1c3a1c' : 'var(--mute)'}">${t6 >= th ? '✓' : '✗'} ${nm} <small>≥${th} °C</small></span>`).join('')}</div>` : ''}
-      <p class="note">Indicazioni per un terreno di medio impasto: sabbiosi e argillosi rispondono in modo diverso. Le soglie di semina sono minime indicative.</p></div>`;
+      <p class="note">Terreno ${stN.toLowerCase()}: appassimento sotto il ${Math.round(wp * 100)}%, capacità di campo ${Math.round(fc * 100)}%, saturo verso il ${Math.round(sat * 100)}%. Scegli il tuo tipo di terreno: cambiano colori, acqua disponibile e giudizio sulle lavorazioni. L'umidità viene da un modello con un suolo medio della zona, quindi è indicativa. Le soglie di semina sono minime indicative.</p></div>`;
   }
   // frost
   const fr = d.temperature_2m_min.map((v, i) => [i, v]).filter(([, v]) => v <= 1);
@@ -4002,7 +4046,7 @@ const ASKX = {
     let bw = null; rows.some(([dd, I]) => { let run = []; for (const i of I) { if (sc(i) >= 7) run.push(i); else { if (run.length >= 2 && (!bw || run.length > bw.length)) bw = run.slice(); run = []; } } if (run.length >= 2 && (!bw || run.length > bw.length)) bw = run; return bw; });
     const big = bw ? `<p class="big">Le ore migliori: <b>${dayName(dayOf(H.time[bw[0]]), true)}</b>, dalle <b>${hrOf(H.time[bw[0]])}:00</b> alle <b>${hrOf(H.time[bw[bw.length - 1]]) + 1}:00</b></p>` : '<p class="big">Oggi e domani non ci sono finestre davvero buone: scegli le ore in giallo.</p>';
     const strip = rows.map(([dd, I]) => `<p class="note" style="margin:6px 0 2px"><b>${dayName(dd, true)}</b></p><div class="hsc">${I.map(i => { const s = sc(i); return `<div style="background:${scoreCol(s)}"><b>${hrOf(H.time[i])}</b><span>${(H.precipitation[i] || 0) >= 0.1 ? '🌧' : H.weather_code[i] <= 1 ? '☀' : H.weather_code[i] >= 45 && H.weather_code[i] <= 48 ? '🌫' : '⛅'}</span><em>${Math.round(H.apparent_temperature[i])}°</em></div>`; }).join('')}</div>`).join('');
-    return card(`Uscire a ${p.name}`, big + strip + '<p class="note" style="margin:4px 0 0">Per bici, corsa o passeggiata, solo nelle ore di luce · verde: ideale, giallo: discreto, rosso: pioggia o troppo freddo/caldo · il numero è la temperatura percepita.</p>');
+    return card(`Uscire a ${p.name}`, big + strip + '<p class="note" style="margin:4px 0 0">Per bici, corsa o passeggiata, solo nelle ore di luce · verde: ideale, giallo: discreto, rosso: pioggia o troppo freddo/caldo · il numero è la temperatura percepita. <button class="chip" data-go="sport">Corsa e bici ›</button></p>');
   },
   async nebbia(p, d, card, el) {
     const j = await omJ(p, 'hourly=visibility,relative_humidity_2m,cloud_cover_low&forecast_days=3'); if (!el.isConnected || !j || !j.hourly) return null;
@@ -4312,7 +4356,7 @@ const PAGES = {
   },
   outdoor() {
     const T = [['montagna', '⛰', 'Montagna', 'impianti, rifugi e bivacchi per massiccio, zero termico'], ['percorso', '🥾', 'Meteo del percorso', 'traccia GPX o sentiero: meteo lungo il cammino'],
-      ['sci', '⛷', 'Neve sulle piste', 'dove sciare nelle prossime settimane'], ['mare', '🌊', 'Mare', 'onde, vento e temperatura dell\'acqua'],
+      ['sport', '🏃', 'Corsa e bici', 'ore migliori, cosa indossare, vento, fondo bagnato e aria'], ['sci', '⛷', 'Neve sulle piste', 'dove sciare nelle prossime settimane'], ['mare', '🌊', 'Mare', 'onde, vento e temperatura dell\'acqua'],
       ['fiumi', '🏞', 'Fiumi', 'portata dei principali fiumi: secca o piena'], ['agricoltura', '🌱', 'Terreni e agricoltura', 'gelate, pioggia, umidità del suolo, trattamenti']];
     return `<div class="card"><h2>Outdoor</h2><p class="sub">Il meteo per quello che fai all'aperto</p><div class="otiles">${T.map(([k, i, n, d]) => `<button data-go="${k}"><span>${i}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`;
   },
@@ -4320,6 +4364,7 @@ const PAGES = {
   montagna() { return mntPage(); },
   percorso() { return routePage(); },
   agricoltura() { return agriPage(); },
+  sport() { return sportPage(); },
   adesso() { if (ADS.k === 'r') ADS.k = 't'; return adesso(); },
   radar() { ADS.k = 'r'; ADS.r = 'it'; return adesso(); },
   chiedi() { return askPage(); },
@@ -5207,7 +5252,7 @@ document.addEventListener('input', e => { if (e.target.id === 'd3T') { if (SYN.d
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['outdoor', 'Outdoor', 'M3 20l6-10 4 6 2-3 6 7zM15 7a2 2 0 1 0 0-.01'],
   ['mv', 'Modelli', 'M3 18h18M4 18l-1-10 5 4 4-7 4 7 5-4-1 10']];
-const TOP_OF = { indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe' };
+const TOP_OF = { indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe' };
 let page = location.hash.slice(1) || 'home';
 function navHtml() {
   document.body.dataset.page = page;
@@ -5232,6 +5277,7 @@ function render() {
   if (page === 'sci') fillSki();
   if (page === 'montagna') fillMnt();
   if (page === 'agricoltura') fillAgri();
+  if (page === 'sport') fillSport();
   if (page === 'chiedi') fillAsk();
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
   if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); }
@@ -5259,6 +5305,8 @@ document.addEventListener('click', e => {
   const mt = T.closest('[data-mtab]'); if (mt) { MNT.tab = mt.dataset.mtab; MNT.open = null; MNT.n = 8; render(); return; }
   const mo = T.closest('[data-mopen]'); if (mo) { const id = decodeURIComponent(mo.dataset.mopen); MNT.open = MNT.open === id ? null : id; fillMnt(); return; }
   if (T.closest('[data-mmore]')) { MNT.n += 20; fillMnt(); return; }
+  const spb = T.closest('[data-sport]'); if (spb) { store.set('sportA', spb.dataset.sport); render(); return; }
+  const stb = T.closest('[data-soilt]'); if (stb) { store.set('soilT', stb.dataset.soilt); const y = window.scrollY; fillAgri().then(() => window.scrollTo(0, y)); return; }
   const mkd = T.closest('[data-mkind]'); if (mkd) { MNT.kind = mkd.dataset.mkind; MNT.n = MNT.g >= 0 ? 60 : 8; MNT.open = null; fillMnt(); return; }
   const isp = T.closest('[data-indspan]'); if (isp) { store.set('indSpan', +isp.dataset.indspan); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const shb = T.closest('[data-short]'); if (shb) { const k = shb.dataset.short; if (k === 'mare' || k === 'prem' || k === 'rischi') { store.set('mapMode', k); location.hash = 'mappe'; } else location.hash = k; return; }
