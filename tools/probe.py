@@ -1,13 +1,16 @@
-"""One-off: Piemonte ArcGIS real-time temperature; FVG via turismofvg."""
-import urllib.request, re, json
-UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
-def get(u):
+import urllib.request, json, re, datetime as dt
+UA={'User-Agent':'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+def g(u, n=600):
     try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=60) as r: b = r.read(); print('OK', len(b), u[:170]); return b.decode('utf8', 'replace')
-    except Exception as e: print('ERR', str(e)[:80], u[:170]); return ''
-for base in ('https://webgis.arpa.piemonte.it/ags/rest/services/meteorologia_clima/TR_Temperatura/MapServer', 'https://webgis.arpa.piemonte.it/server/rest/services/meteorologia_clima/TR_Temperatura/MapServer'):
-    t = get(base + '?f=json'); print('   PIE', t[:400])
-    t = get(base + '/0/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=json'); print('   PIEq', t[:1200])
-t = get('https://webgis.arpa.piemonte.it/ags/rest/services/meteorologia_clima?f=json'); print('   PIEsvc', t[:1500])
-t = get('https://www.turismofvg.it/info-utili/meteo'); i = t.find('dati OSMER'); print('   FVG', re.sub(r'\s+', ' ', t[max(0, i - 1500):i + 300]))
-for m in sorted(set(re.findall(r'["\']([^"\']*(?:osmer|meteo\.fvg|api|json)[^"\']*)["\']', t, re.I)))[:30]: print('   FVGl', m)
+        b=urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60).read(); print('OK',u,len(b)); return b
+    except Exception as e: print('ERR',u,str(e)[:120])
+d=dt.datetime.utcnow().strftime('%Y%m%d')
+for u in [f'https://data.ecmwf.int/forecasts/{d}/00z/ifs/0p25/enfo/', f'https://data.ecmwf.int/forecasts/{d}/00z/ifs/0p25/oper/', f'https://data.ecmwf.int/forecasts/{d}/00z/aifs-single/0p25/oper/']:
+    b=g(u)
+    if b: print([x for x in re.findall(r'href="([^"]+)"', b.decode()) if 'tf' in x or 'bufr' in x][:10])
+b=g('https://www.nhc.noaa.gov/CurrentStorms.json')
+if b: print(b[:400])
+b=g('https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&alertlevel=Green;Orange;Red&fromdate='+(dt.date.today()-dt.timedelta(days=5)).isoformat())
+if b:
+    j=json.loads(b); print([ (f['properties'].get('name'), f['properties'].get('eventid'), f['properties'].get('alertlevel'), f['properties'].get('fromdate')) for f in j.get('features',[])][:15])
+    if j.get('features'): print(json.dumps(j['features'][0]['properties'])[:1500])
