@@ -72,7 +72,8 @@ def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=Non
     from scipy import ndimage   # smoother band edges: the 2.2 km cells interpolated 3x (bilinear), then the same discrete colours
     k = 3 if area != 'italia' else 2; la, lo = lat[i0:i1], lon[j0:j1]
     if isinstance(F, dict):     # several fields painted together (precipitation type, cloud layers, wind)
-        Z = {n: ndimage.zoom(np.nan_to_num(a[i0:i1, j0:j1]), k, order=0 if n == 'typ' else 1) for n, a in F.items() if isinstance(a, np.ndarray)}
+        Z = {n: ndimage.zoom(np.nan_to_num(a[i0:i1, j0:j1], nan=-9999.0), k, order=0 if n == 'typ' else 1) for n, a in F.items() if isinstance(a, np.ndarray)}
+        Z = {n: (np.where(a < -1000, np.nan, a) if n == (contour or ('',))[0] else np.where(a < -1000, 0, a)) for n, a in Z.items()}
         A = next(iter(Z.values()))
     else: A = ndimage.zoom(np.nan_to_num(F[i0:i1, j0:j1]), k, order=1)
     la = np.linspace(la[0], la[-1], A.shape[0]); lo = np.linspace(lo[0], lo[-1], A.shape[1])
@@ -94,7 +95,7 @@ def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=Non
         ax.quiver(LO_[ok], LA_[ok], (U[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok], (V[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok],
                   color='#1b2430', scale=34, width=0.0022, headwidth=4, headlength=4.5, zorder=4, alpha=.85)
     if contour is not None:     # thin isolines with their value (e.g. freezing level every 100 m)
-        cn, levs, step_lab = contour; C_ = Z[cn]
+        cn, levs, step_lab = contour; C_ = np.ma.masked_invalid(Z[cn])
         cs = ax.contour(lo, la, C_, levels=levs, colors='#3a2a1a', linewidths=0.32, alpha=.8, zorder=2.6)
         lab = [l for l in cs.levels if l % step_lab == 0]
         if lab: ax.clabel(cs, levels=lab, fmt=lambda v: f'{int(v)}', fontsize=6.2, inline=True, inline_spacing=2, colors='#2a1d10')

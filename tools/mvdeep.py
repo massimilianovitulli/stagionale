@@ -323,14 +323,21 @@ def extra(ref_run, tlat, tlon, now, st3):
             if s_ in HZ[i]: hz.append(HZ[i][s_]); W.append(mem[i][3])
             if i in SL and s_ in SL[i]: sl.append(SL[i][s_]); WS.append(mem[i][3])
         if not hz: continue
+        bad = lambda a: np.where((a > 6000) | (a < -500), np.nan, a)    # undefined (frozen ground, missing): the model writes huge values
+        hz = [bad(a) for a in hz]; sl = [bad(a) for a in sl]
         z0 = np.nansum(np.stack(hz) * np.array(W)[:, None, None], 0) / np.nansum(np.isfinite(np.stack(hz)) * np.array(W)[:, None, None], 0)
         if sl:
             S_ = np.stack(sl); q = np.nansum(np.nan_to_num(S_) * np.array(WS)[:, None, None], 0) / np.maximum(np.nansum(np.isfinite(S_) * np.array(WS)[:, None, None], 0), 1e-6)
             q = np.where(np.isfinite(S_).any(0), q, z0 - 300)
         else: q = z0 - 300                       # no snowfall limit given: about 300 m below the freezing level
-        q = np.clip(q, 0, None); z0s = ndimage.gaussian_filter(np.nan_to_num(z0, nan=np.nanmean(z0)), 2.5)
+        cold = ~np.isfinite(z0)                  # freezing level below the ground: snow down to the ground there
+        q = np.where(cold | ~np.isfinite(q), 0, np.clip(q, 0, None))
+        idx = ndimage.distance_transform_edt(cold, return_distances=False, return_indices=True)
+        z0f = z0[tuple(idx)] if cold.any() and (~cold).any() else np.nan_to_num(z0, nan=0)
+        z0s = ndimage.gaussian_filter(z0f, 2.5); z0s[ndimage.binary_dilation(cold, iterations=2)] = np.nan
+        if not np.isfinite(z0s).any(): continue
         info.setdefault(key, {}).setdefault('max', {})['quota'] = {'min': int(np.nanmin(q)), 'zmin': int(np.nanmin(z0s)), 'zmax': int(np.nanmax(z0s))}
-        lv = np.arange(max(0, (np.nanmin(z0s) // 100) * 100), np.nanmax(z0s) + 100, 100)
+        lv = np.arange(max(0, (np.nanmin(z0s) // 100) * 100), min(np.nanmax(z0s), 4500) + 100, 100)
         ttl = f'MV Deep · quota neve (colori) e zero termico (linee ogni 100 m) · {t1:%d/%m %H}:00 UTC'
         for ar in I2.AREAS: I2.draw(tlat, tlon, {'q': q, 'z': z0s}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
                                     paint=lambda Z: _qfill(Z['q']), contour=('z', lv, 100))
