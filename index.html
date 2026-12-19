@@ -2819,7 +2819,7 @@ const PMZ = zoomCtl(PM, () => drawPrem()), BZ = zoomCtl(BEACH, () => drawBeach()
 const zoomBtns = k => `<div style="position:absolute;left:6px;top:6px;display:flex;flex-direction:column;gap:4px;z-index:2">${['+', '−', '⌂'].map(t => `<button class="chip" data-zm="${k}" data-zt="${t}" style="width:34px;height:34px;padding:0;font-size:18px;background:rgba(255,255,255,.92);color:#1c2430">${t}</button>`).join('')}</div>`;
 function premStep(i) { PM.st.i = i; store.set('prem1', PM.st); const r = $('#pmRange'); if (r) r.value = i; const s = premSrc(), l = $('#pmLab'); if (l && s) l.textContent = pmLab(s.times[i]); drawPrem(); }
 // ================= 3-D globe (orthographic projection on canvas) =================
-const GL = { wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, mode: 'now', layers: { r: store.get('glR', false), m: store.get('glM', false), s: store.get('glS', false), t: true, j: true, v: true, w: store.get('glW', false) }, drag: null, last: 0 };
+const GL = { wf: null, d: null, land: null, land50: null, z: 1, ptr: new Map(), lon0: 10, lat0: 38, raf: null, parts: null, mode: 'now', layers: { r: store.get('glR', true), m: store.get('glM', false), s: store.get('glS', false), t: store.get('glT', false), j: true, v: true, w: store.get('glW', false) }, drag: null, last: 0 };
 async function globeData() { if (!GL.d) [GL.d, GL.land] = await Promise.all(['data/globe.json', 'data/geo/land110.json'].map(u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null))); return GL.d; }
 function gProj(lon, lat, R, cx, cy) { const l = (lon - GL.lon0) * Math.PI / 180, p = lat * Math.PI / 180, p0 = GL.lat0 * Math.PI / 180;
   const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l); if (cosc < 0) return null;
@@ -2958,7 +2958,7 @@ function gTexture(LAND) {
     if (vz) for (let i = 0; i < W; i += 4) { const z = gZ(-180 + (i + 0.5) / W * 360, Math.min(la, 79.9)); zrow[i] = zrow[i + 1] = zrow[i + 2] = zrow[i + 3] = z == null ? 1e9 : z; }
     for (let i = 0; i < W; i++) { const k = j * W + i, lo = -180 + (i + 0.5) / W * 360, land = m[k * 4] > 127; let r, g, b;
       if (land) { r = 201; g = 194; b = 168; const ice = la < -62 || (la > 60 && lo > -75 && lo < -15); if (ice) { r = 236; g = 240; b = 244; }
-        let v = null; if (GL.anom) v = gSample(GL.anom, lo, la); if (v == null && GL.wf) v = gSample(GL.wf, lo, la);
+        let v = null; if (GL.layers.t && GL.anom) v = gSample(GL.anom, lo, la); if (v == null && GL.layers.w && GL.wf) v = gSample(GL.wf, lo, la);   // only while their tile is on
         if (v != null && Math.abs(v) >= 0.25) { const cc = hexOrRgb(divColor(v, 3)), al = 0.8 * Math.min(1, Math.abs(v) / 1.5); r = r + (cc[0] - r) * al; g = g + (cc[1] - g) * al; b = b + (cc[2] - b) * al; } }
       else { const dpt = 0.5 + 0.5 * Math.cos(la * Math.PI / 180); r = 22 + 12 * dpt; g = 62 + 40 * dpt; b = 110 + 55 * dpt;
         if (GL.layers.m && GL.sstF) { const sv = gSample(GL.sstF, lo, la); if (sv != null) { const cc = sstCol(sv); r += (cc[0] - r) * 0.9; g += (cc[1] - g) * 0.9; b += (cc[2] - b) * 0.9; } } }
@@ -3053,6 +3053,7 @@ function glMode(m, scroll) { if (GL.mode === m) return; GL.mode = m; GL.tex = nu
   if (scroll) { const pg = $('#glPager'); if (pg) pg.scrollTo({ left: m === 'idx' ? pg.clientWidth : 0, behavior: 'smooth' }); }
   if (m === 'idx') { idxLoad(); if (!GL.idxSel) { const L = idxList(); if (L[0]) idxInfo(L[0].p); } } }
 async function setupGlobe() {
+  if (GL.layers.r || GL.layers.t) { GL.layers.m = GL.layers.s = false; } if (GL.layers.r && GL.layers.t) GL.layers.t = false;
   const cv = $('#globeCv'); if (!cv) return; await globeData(); if (!cv.isConnected) return; if (GL.layers.r) rtLoad(); if (GL.layers.m) sstLoad(); if (GL.layers.s) snowLoad();
   GL.mode = 'now'; const pg = $('#glPager'); if (pg) pg.addEventListener('scroll', () => { clearTimeout(pg._t); pg._t = setTimeout(() => glMode(pg.scrollLeft > pg.clientWidth / 2 ? 'idx' : 'now'), 80); }, { passive: true });
   cv.addEventListener('click', e => { if (GL.mode !== 'idx' || !GL.lbls) return; const rc = cv.getBoundingClientRect(), px = e.clientX - rc.left, py = e.clientY - rc.top, h = GL.lbls.find(l => Math.abs(l.x - px) < l.w / 2 + 4 && Math.abs(l.y - py) < 14); if (h) idxInfo(h.p); });
@@ -3325,7 +3326,7 @@ function snowPointer() { const cv = $('#snwCv'); if (!cv || cv.dataset.ptr) retu
 // ================= weather along a hiking route =================
 // route from a GPX file or from an OpenStreetMap hiking relation; walking times with the DIN 33466 rule; weather at the right height and hour
 const RT = { r: null, day: 0, start: 8, pace: 1, wx: null, wxKey: '', near: null, nearQ: null, busy: false };
-function rtLoad() { if (!RT.r) RT.r = store.get('route1', null); return RT.r; }
+function routeLoad() { if (!RT.r) RT.r = store.get('route1', null); return RT.r; }
 function rtSave(name, pts, src) { // pts [[lat, lon, ele|null]...] → keep at most ~1500 points, rounded
   const k = Math.max(1, Math.ceil(pts.length / 1500)), P = pts.filter((p, i) => i % k === 0 || i === pts.length - 1).map(([a, b, e]) => [+a.toFixed(5), +b.toFixed(5), e == null ? null : Math.round(e)]);
   RT.r = { name, pts: P, src }; RT.wx = null; RT.wxKey = ''; store.set('route1', RT.r); }
@@ -3399,7 +3400,7 @@ function rtMapTiles(r) { // static OpenTopoMap view of the route
   const tx = (lon, z) => (lon + 180) / 360 * 2 ** z, ty = (lat, z) => (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
   return { B, tx, ty }; }
 async function rtDrawMap() {
-  const cv = $('#rtMap'), r = rtLoad(); if (!cv || !r) return; const { B, tx, ty } = rtMapTiles(r), dpr = window.devicePixelRatio || 1;
+  const cv = $('#rtMap'), r = routeLoad(); if (!cv || !r) return; const { B, tx, ty } = rtMapTiles(r), dpr = window.devicePixelRatio || 1;
   const cw = cv.clientWidth, ch = Math.round(cw * 0.62); cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   let z = 16, ts = 256; for (; z > 5; z--) { ts = Math.min(cw * 0.86 / Math.max(1e-6, tx(B[1], z) - tx(B[0], z)), ch * 0.8 / Math.max(1e-6, ty(B[2], z) - ty(B[3], z))); if (ts >= 200) break; }   // tile size closest to 256 px that fits the whole route
   ts = Math.min(ts, 380);
@@ -3439,7 +3440,7 @@ async function osmTrail(id) { const q = `[out:json][timeout:30];relation(${id});
     if (bd > 1.5) break; const g = segs.splice(bk, 1)[0]; line = line.concat(rev ? g.slice().reverse() : g); }
   return { name: rel.tags.name || (rel.tags.ref ? 'Sentiero ' + rel.tags.ref : 'Sentiero OSM'), pts: line.map(p => [p[0], p[1], null]) }; }
 function rtGpxOut(r) { return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Season Weatherz" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${(r.name || 'Percorso').replace(/[<&]/g, '')}</name><trkseg>${r.pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('')}</trkseg></trk></gpx>`; }
-function routePage() { setTimeout(fillRoute, 0); const r = rtLoad();
+function routePage() { setTimeout(fillRoute, 0); const r = routeLoad();
   const days = [...Array(7).keys()].map(d => { const t = new Date(); t.setDate(t.getDate() + d); return [d, d === 0 ? 'Oggi' : d === 1 ? 'Domani' : t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' })]; });
   return `<button class="chip" data-go="montagna" style="margin-bottom:10px">‹ Montagna</button>
   <div class="card"><h2>🥾 Meteo del percorso</h2><p class="sub">Carica la traccia della tua escursione o scegli un sentiero: calcolo i tempi di marcia e il meteo che troverai lungo il cammino, alla quota giusta e all'ora in cui ci sarai.</p>
@@ -3455,7 +3456,7 @@ function routePage() { setTimeout(fillRoute, 0); const r = rtLoad();
     <div id="rtOut" style="margin-top:8px"><p class="note">Caricamento del meteo…</p></div></div>` : ''}`; }
 async function fillRoute() {
   if (RT.nearQ) { const [a, b_, ...n] = RT.nearQ.split('|'); RT.nearQ = null; rtShowTrails(+a, +b_, n.join('|')); } else rtTrailList();
-  const r = rtLoad(), out = $('#rtOut'); if (!r || !out) return;
+  const r = routeLoad(), out = $('#rtOut'); if (!r || !out) return;
   try {
     if (r.pts.some(p => p[2] == null)) { out.innerHTML = '<p class="note">Calcolo le quote del percorso…</p>'; r.pts = await rtFillEle(r.pts); store.set('route1', r); }
     const S = rtStats(r, RT.pace); RT.near = await rtNearHuts(r, S);
@@ -3488,7 +3489,7 @@ async function fillRoute() {
 // last trail search kept (place + list) so another trail can be picked at once; trail shapes cached in memory
 const RTC = { geo: {} };
 function rtTrailList() { const el = $('#rtTrails'), S = store.get('rtSearch', null); if (!el || !S) return;
-  const cur = (rtLoad() || {}).osm, T = S.T || [];
+  const cur = (routeLoad() || {}).osm, T = S.T || [];
   el.innerHTML = T.length ? `<div class="row" style="justify-content:space-between;align-items:baseline;margin:8px 0 4px"><span class="note">${T.length} sentieri entro 3 km da <b>${S.label}</b> (OpenStreetMap)</span><button class="chip" data-rtforget="1" style="font-size:11px">✕</button></div>`
     + T.slice(0, 25).map(t => `<button class="mhead${String(t.id) === String(cur) ? ' rtcur' : ''}" data-rtosm="${t.id}" style="width:100%;text-align:left;padding:8px 6px;border-top:1px solid var(--line)">${String(t.id) === String(cur) ? '▶ ' : ''}<b>${t.n}</b>${t.dif ? ` <span class="note">· difficoltà ${t.dif.replace('_', ' ')}</span>` : ''}${RTC.geo[t.id] ? ' <span class="note">· pronto</span>' : ''}</button>`).join('')
     : `<p class="note">Nessun sentiero segnato trovato entro 3 km da ${S.label}.</p>`;
@@ -5023,7 +5024,7 @@ document.addEventListener('click', async e => { const T = e.target;
   if (T.closest('[data-rtclear]')) { RT.r = null; RT.wx = null; store.set('route1', null); render(); return; }
   const pc = T.closest('[data-rtpace]'); if (pc) { RT.pace = +pc.dataset.rtpace; document.querySelectorAll('[data-rtpace]').forEach(b => b.classList.toggle('on', b === pc)); fillRoute(); return; }
   const dy = T.closest('[data-rtday]'); if (dy) { RT.day = +dy.dataset.rtday; fillRoute(); return; }
-  if (T.closest('[data-rtgpx]')) { const r = rtLoad(); if (!r) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rtGpxOut(r)], { type: 'application/gpx+xml' })); a.download = (r.name || 'percorso').replace(/[^\w\- àèéìòù]+/g, '').trim().replace(/\s+/g, '_') + '.gpx'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if (T.closest('[data-rtgpx]')) { const r = routeLoad(); if (!r) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rtGpxOut(r)], { type: 'application/gpx+xml' })); a.download = (r.name || 'percorso').replace(/[^\w\- àèéìòù]+/g, '').trim().replace(/\s+/g, '_') + '.gpx'; document.body.appendChild(a); a.click(); a.remove(); return; }
   const tr = T.closest('[data-trails]'); if (tr) { RT.nearQ = tr.dataset.trails; page = 'percorso'; history.pushState(null, '', '#percorso'); render(); scrollTo(0, 0); return; }
 });
 document.addEventListener('change', async e => { const T = e.target;
@@ -5115,6 +5116,10 @@ document.addEventListener('click', e => {
   const glm = T.closest('[data-glmode]'); if (glm) { glMode(glm.dataset.glmode, true); return; }
   const gli = T.closest('[data-glidx]'); if (gli) { const G = idxList().find(g => g.p === gli.dataset.glidx); if (G) { GL.lon0 = G.at[0]; GL.lat0 = Math.max(-10, Math.min(75, G.at[1])); GL.z = 1; } idxInfo(gli.dataset.glidx); return; }
   const glb = T.closest('[data-gl]'); if (glb) { const k = glb.dataset.gl; GL.layers[k] = !GL.layers[k]; glb.classList.toggle('on');
+    // air temperature on land and (sea temperature, snow on the ground) exclude each other, so the globe stays readable
+    const off = q => { if (!GL.layers[q]) return; GL.layers[q] = false; store.set({ r: 'glR', m: 'glM', s: 'glS', t: 'glT' }[q] || 'gl_' + q, false); const b = document.querySelector(`[data-gl="${q}"]`); if (b) b.classList.remove('on'); const lg = $({ r: '#rtLeg', m: '#sstLeg', s: '#snLeg' }[q] || '#x'); if (lg) lg.style.display = 'none'; GL.tex = null; };
+    if (GL.layers[k]) { if (k === 'r' || k === 't') ['m', 's', k === 'r' ? 't' : 'r'].forEach(off); if (k === 'm' || k === 's') ['r', 't'].forEach(off); }
+    if (k === 't') { GL.tex = null; store.set('glT', GL.layers.t); }
     if (k === 'r') { store.set('glR', GL.layers.r); if (GL.layers.r) rtLoad(); const lg = $('#rtLeg'); if (lg) lg.style.display = GL.layers.r ? 'block' : 'none'; }
     if (k === 's') { store.set('glS', GL.layers.s); if (GL.layers.s) snowLoad(); else GL.tex = null; const lg = $('#snLeg'); if (lg) lg.style.display = GL.layers.s ? 'block' : 'none'; }
     if (k === 'm') { store.set('glM', GL.layers.m); if (GL.layers.m) sstLoad(); else GL.tex = null; const lg = $('#sstLeg'); if (lg) lg.style.display = GL.layers.m ? 'block' : 'none'; } return; }
