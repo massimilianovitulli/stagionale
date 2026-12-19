@@ -6,7 +6,7 @@ Sources (all free and open):
   b  Provincia di Bolzano – Ufficio meteorologia (CC0)
   t  Meteotrentino – Provincia autonoma di Trento (open data)
 Output: {"t": iso, "s": [[name, lat, lon, elev, T °C, gust km/h|null, wind km/h|null, src, minutes before t], ...]}"""
-import os, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse
+import os, re, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
 NOW = dt.datetime.now(dt.timezone.utc)
 OUT = os.environ.get('OBS_OUT', 'obs.json')
@@ -36,7 +36,19 @@ def metar():
             for s in json.loads(gzip.decompress(raw)): names[s.get('icaoId') or s.get('id')] = (s.get('site') or '').strip()
         except Exception as e: log('nomi stazioni METAR', e)
     raw = get('https://aviationweather.gov/data/cache/metars.cache.csv.gz')
-    if not raw: return
+    if not raw or len(raw) < 1000:
+        log('METAR cache vuota o mancante, uso l\'API')
+        j = None
+        for bb in ('34,-25,72,45',):
+            b = get('https://aviationweather.gov/api/data/metar?bbox=' + bb + '&format=json&hours=2')
+            if b: j = json.loads(b)
+        n = 0
+        for r in j or []:
+            try:
+                t = dt.datetime.fromtimestamp(r['obsTime'], dt.timezone.utc); kt = lambda v: None if v in (None, '') or isinstance(v, str) else float(v) * 1.852
+                add(names.get(r['icaoId']) or (r.get('name') or r['icaoId']).split(',')[0], r['lat'], r['lon'], r.get('elev'), r.get('temp'), kt(r.get('wgst')), kt(r.get('wspd')), 'm', t); n += 1
+            except Exception: pass
+        LOG['m'] = n; log('METAR (API)', n); return
     txt = gzip.decompress(raw).decode('utf-8', 'replace').splitlines(); i0 = next(i for i, l in enumerate(txt) if l.startswith('raw_text'))
     n = 0
     for r in csv.DictReader(txt[i0:]):
@@ -206,7 +218,61 @@ def trentino():
         if T is not None: add(nm, la, lo, el, T, G, W, 't', tT); n += 1
     LOG['t'] = n; log('Trentino', n)
 
-for f in (metar, arpae, lombardia, bolzano, trentino):
+# ---------- Liguria (ARPAL OMIRL): temperature and wind, times in UTC
+def liguria():
+    T = json.loads(get('https://omirl.regione.liguria.it/Omirl/rest/stations/Termo') or b'[]')
+    W = {w['shortCode']: w for w in json.loads(get('https://omirl.regione.liguria.it/Omirl/rest/stations/Vento') or b'[]')}
+    n = 0
+    for r in T:
+        try:
+            t = dt.datetime.fromisoformat(r['refDate']).replace(tzinfo=dt.timezone.utc); w = W.get(r['shortCode'])
+            add(r['name'], r['lat'], r['lon'], r.get('alt'), r.get('value'), None, (w or {}).get('value') if w and isinstance(w.get('value'), (int, float)) else None, 'g', t); n += 1
+        except Exception: pass
+    LOG['g'] = n; log('Liguria', n)
+
+# ---------- Toscana (Centro Funzionale / SIR): last value of the thermometers, coordinates from the station registry
+def toscana():
+    t = (get('https://www.cfr.toscana.it/monitoraggio/stazioni.php?type=termo') or b'').decode('utf8', 'replace')
+    rows = [re.findall(r'"([^"]*)"', a) for a in re.findall(r'dcaabebfddbef\[\d+\] = new Array\(([^)]*)\)', t)]
+    if not rows:   # the array names change: take the variable whose rows carry the values
+        from collections import Counter
+        for v, _ in Counter(re.findall(r'(\w+)\[\d+\] = new Array\(', t)).most_common(8):
+            R = [re.findall(r'"([^"]*)"', a) for a in re.findall(re.escape(v) + r'\[\d+\] = new Array\(([^)]*)\)', t)]
+            if sum(1 for r in R if len(r) > 7 and r[6] not in ('-', '')) > 20: rows = R; break
+    C = {}
+    for u in ('http://www.sir.toscana.it/archivio/dati.php?D=json_stations', 'https://dati.toscana.it/dataset/75bfe987-24ec-4a66-8283-28bc57220e84/resource/5c7f4728-c107-4eeb-b33c-dc61d4c0a9fe/download/anagrafica-stazioni.csv'):
+        b = get(u)
+        if not b: continue
+        txt = b.decode('utf8', 'replace')
+        try:
+            j = json.loads(txt); L = j if isinstance(j, list) else next(v for v in j.values() if isinstance(v, list))
+            for e in L:
+                k = {kk.lower(): vv for kk, vv in e.items()}
+                sid = next((str(v) for kk, v in k.items() if 'cod' in kk or kk in ('id', 'idstazione', 'stazione')), None)
+                la = next((v for kk, v in k.items() if kk.startswith('lat')), None); lo = next((v for kk, v in k.items() if kk.startswith('lon') or kk.startswith('lng')), None)
+                if sid and la and lo: C[sid] = (float(str(la).replace(',', '.')), float(str(lo).replace(',', '.')))
+        except Exception:
+            rd = list(csv.reader(txt.splitlines(), delimiter=';' if txt.count(';') > txt.count(',') else ','))
+            if rd:
+                h = [x.lower() for x in rd[0]]; log('Toscana colonne anagrafica', h[:15])
+                ic = next((i for i, x in enumerate(h) if 'cod' in x or x in ('id', 'idstazione')), 0); il = next((i for i, x in enumerate(h) if x.startswith('lat')), None); io = next((i for i, x in enumerate(h) if x.startswith('lon')), None)
+                if il is not None and io is not None:
+                    for r in rd[1:]:
+                        try: C[r[ic].strip()] = (float(r[il].replace(',', '.')), float(r[io].replace(',', '.')))
+                        except Exception: pass
+        log('Toscana anagrafica', u[:60], len(C), list(C.items())[:2])
+        if len(C) > 50: break
+    now_loc = NOW + dt.timedelta(hours=1); n = 0
+    for r in rows:
+        try:
+            if len(r) < 8 or r[6] in ('-', '') or r[0] not in C: continue
+            hh, mm = map(int, r[7].split('.')); tl = now_loc.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if tl > now_loc + dt.timedelta(minutes=5): tl -= dt.timedelta(days=1)
+            la, lo = C[r[0]]; add(re.sub(r'\s*\(RADIO\)', '', r[1]), la, lo, float(r[5]) if r[5] not in ('-', '') else None, float(r[6]), None, None, 's', tl - dt.timedelta(hours=1)); n += 1
+        except Exception: pass
+    LOG['s'] = n; log('Toscana righe', len(rows), 'stazioni', n)
+
+for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 # drop exact duplicates (same place) keeping the regional station
