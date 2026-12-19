@@ -24,7 +24,7 @@ jobs:
       - run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           for i in 1 2 3 4 5 6 7 8; do
-            git add pipeline/static/clim_parts pipeline/static/hind_clim.npz pipeline/static/t2m_clim05.npz 2>/dev/null; git commit -qm "Climatologia ERA5: ${{ matrix.job }}" || exit 0
+            git add -A pipeline/static; git commit -qm "Climatologia ERA5: ${{ matrix.job }}" || exit 0
             git pull --rebase -X theirs -q && git push -q && break; sleep $((RANDOM % 20 + 5))
           done
   combine:
@@ -41,5 +41,5 @@ jobs:
         run: python -u tools/hind_clim.py; python -u tools/t2m_clim05.py
       - run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add pipeline/static/hind_clim.npz pipeline/static/t2m_clim05.npz 2>/dev/null; git commit -qm "Climatologie ERA5 complete" || exit 0
+          git add -A pipeline/static; git commit -qm "Climatologie ERA5 complete" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; sleep 10; done
