@@ -2377,7 +2377,7 @@ function autoLook() { // dark in the evening and at night; otherwise the colour 
   return { dark, acc };
 }
 function applyTheme() {
-  const t = THEME(), r = document.documentElement, b = document.body, au = t.mode === 'auto' ? autoLook() : null, dark = t.mode === 'dark' || (au && au.dark);
+  const t = THEME(), r = document.documentElement, b = document.body, au = t.mode === 'auto' ? autoLook() : null, prem = typeof page !== 'undefined' && page === 'mappe' && store.get('mapMode', 'deep') === 'prem', dark = t.mode === 'dark' || prem;   // dark only when chosen, and always for the Premium maps
   r.classList.toggle('dark', !!dark);
   r.style.setProperty('--navy', t.mode === 'custom' ? t.accent : dark ? '#111a27' : au ? au.acc : '#1b2f4e');
   if (t.mode === 'custom') { r.style.setProperty('--bg', t.bg); } else if (au && !dark) { r.style.setProperty('--bg', `color-mix(in srgb, ${au.acc} 9%, #f5f6f8)`); } else r.style.removeProperty('--bg');
@@ -4540,7 +4540,7 @@ const PAGES = {
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
       <div class="card"><h2>🎚️ Scenari</h2><p class="note">Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.</p><button class="chip" data-scensheet="1">Scegli gli scenari ›</button></div>
       ${profSettings()}${alertSettings()}
-      <div class="card"><h2>Tema</h2><div class="seg big">${[['auto', '✨ Automatico'], ['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personale']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
+      <div class="card"><h2>Tema</h2><div class="seg big">${[['auto', '✨ Colori della stagione'], ['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personale']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
         ${THEME().mode === 'custom' ? `<div class="form" style="margin-top:10px"><label>Colore della barra in alto<input type="color" id="thAccent" value="${THEME().accent}"></label><label>Colore dello sfondo<input type="color" id="thBg" value="${THEME().bg}"></label>
           <label>Immagine di sfondo<input type="file" id="thImg" accept="image/*"></label>${THEME().img ? '<button class="chip" id="thImgX">Rimuovi immagine</button>' : ''}</div>
           <p class="note">Carica un'immagine dal telefono: resta solo su questo dispositivo.</p>` : ''}</div>
@@ -5468,7 +5468,7 @@ function render() {
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').classList.toggle('wide', page === 'citta' || page === 'mv'); $('#main').classList.toggle('mappe', page === 'mappe');
   $('#main').innerHTML = PAGES[page]();
-  navHtml(); decorate($('#main'));
+  navHtml(); decorate($('#main')); applyTheme();
   if (page === 'mappe') { const mm0 = store.get('mapMode', 'deep'); if (mm0 === 'prem') drawPrem(); else if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') setupBeach(); else setupSea(); } else if (mm0 !== 'sin' && mm0 !== 'deep') setupMap(); }
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }
   if (page === 'home') fillHome();
