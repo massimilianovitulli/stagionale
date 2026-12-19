@@ -2527,6 +2527,9 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   garbino: ['Garbino', 'Vento di caduta da SO-O sul versante adriatico dell\'Appennino, dall\'Emilia-Romagna alla Puglia: raffiche, aria secca e calda, pressione più alta sul versante tirrenico. I numeri sono le temperature nei punti più caldi.'],
   ase: ['Neve adriatica (ASE)', 'Adriatic Snow Effect: aria fredda in quota da NE-E sopra un mare più caldo di almeno 13 °C. Nuvole dal grigio chiaro al grigio scuro secondo spessore e pioggia/neve; in arancione con ⚡ i nuclei convettivi. Per le città: zero termico, quota della neve asciutta e del nevischio.'],
   emsnow: ['Neve Emilia e Appennino', 'Due situazioni tipiche dell\'Emilia. Cuscinetto freddo: aria fredda intrappolata nella Pianura Padana (vento debole da nord-est, spesso la bora che entra dall\'Adriatico) sotto aria più mite portata dai venti da sud: nevica in pianura anche con lo zero termico alto, oppure gela la pioggia. Stau appenninico: correnti umide da nord-nord-est spinte contro i versanti emiliani e romagnoli dell\'Appennino, che le sollevano: nevicate abbondanti in collina e montagna. Azzurro → viola: neve fresca nelle 3 ore. Per le città: quota neve e zero termico.'],
+  tc_atl: ['Uragani (Atlantico)', 'Uragani e tempeste tropicali dell\'Atlantico, del Golfo del Messico e dei Caraibi. Stagione: da giugno a novembre, con il massimo tra agosto e ottobre.'],
+  tc_pac: ['Tifoni e uragani (Pacifico)', 'Tifoni del Pacifico occidentale (Filippine, Giappone, Cina), uragani del Pacifico orientale (Messico, Hawaii) e cicloni del Pacifico meridionale (Australia, Figi, Polinesia). Nel Pacifico occidentale i tifoni possono formarsi in ogni mese, più spesso tra luglio e ottobre; nel Pacifico meridionale la stagione va da novembre ad aprile.'],
+  tc_ind: ['Cicloni (Oceano Indiano)', 'Cicloni del Golfo del Bengala e del Mar Arabico (aprile–giugno e ottobre–dicembre) e dell\'Indiano meridionale, tra Madagascar, Mauritius, Riunione e Australia occidentale (novembre–aprile).'],
   nwsnow: ['Neve nord-ovest', 'Neve tra Cuneese, Alessandrino, Appennino ligure, Savonese e Genovese: cuscinetto di aria fredda in pianura con venti da E-NE al suolo e aria umida da SO in quota. Azzurro → viola: neve fresca nelle 3 ore. Per le città: zero termico e quote neve.'],
   maestrale: ['Maestrale', 'Vento da nord-ovest che scende dal Golfo del Leone su Sardegna e Corsica, spinto dall\'alta pressione sulla Francia: raffiche, direzione da NO e differenza di pressione Lione–Cagliari. I numeri sono le raffiche più forti (km/h).'],
   bora: ['Bora', 'Vento di caduta da ENE che entra dalle porte del Carso su Friuli Venezia Giulia, Istria e alto Adriatico, spinto dall\'alta pressione sui Balcani (differenza Zagabria–Trieste). Azzurro: bora chiara (cielo sereno, anticiclonica); grigio: bora scura (nuvole e precipitazioni, ciclonica). I numeri sono le raffiche più forti (km/h).'],
@@ -2549,6 +2552,7 @@ const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'ga
   ['es', '🇪🇸 Spagna', ['dana', 'cierzo', 'calima', 'calima_ca'], 'In arrivo: levante e poniente.'],
   ['fr', '🇫🇷 Francia', ['cevenol', 'mistral', 'maestrale'], 'In arrivo: vent d\'autan, grandine nel Sud-Ovest.'],
   ['med', '🌊 Mediterraneo', ['dust', 'tornado'], 'In arrivo: medicane, ondate di calore marine, meltemi.'],
+  ['mondo', '🌍 Mondo', ['tc_atl', 'tc_pac', 'tc_ind'], 'Cicloni tropicali: posizione, traccia e previsioni dell\'ensemble europeo ECMWF.'],
   ['na', '🇺🇸🇨🇦 Nord America', ['les'], 'In arrivo: tornado e temporali forti, nor\'easter, proiezione stagionale.']];
 const premSec = st => PSEC.find(s => s[0] === st.sec) || PSEC.find(s => s[0] === ({ fr: 'fr', es: 'es' })[LANG]) || PSEC[0];
 function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
@@ -2567,6 +2571,7 @@ function premPage() {
   if (!inSec.length) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}</div>`;
   const CS = premCases(st.m), exb = CS.length ? `<div class="seg" style="margin-top:8px">${[[false, 'Prossime 72 ore'], [true, 'Esempio reale']].map(([v, n]) => `<button class="${v === !!st.ex ? 'on' : ''}" data-pmex="${v ? 1 : 0}">${n}</button>`).join('')}</div>${st.ex && CS.length > 1 ? `<select id="pmCase" style="margin-top:8px;width:100%">${CS.map(c => `<option value="${c.id}" ${c.id === (src && src.ex && src.ex.id) ? 'selected' : ''}>${c.label || new Date(c.start + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</option>`).join('')}</select>` : ''}` : '';
   const vwb = '';
+  if (st.m.startsWith('tc_')) { setTimeout(fillTC, 0); return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}<div class="mapbox" style="margin-top:10px"><canvas id="tcCv" style="display:block;width:100%"></canvas></div><div id="tcLeg" style="margin-top:8px"></div><div id="tcInfo"><div class="skel"></div></div><p class="note" style="margin-top:8px">${PMAPS[st.m][1]}</p><p class="note" style="font-size:10.5px">Cicloni attivi e tracce ufficiali: GDACS (Commissione europea, dai centri di allerta NHC, JTWC, Météo-France, BoM e altri). Tracce dell'ensemble: ECMWF, dati aperti (CC BY 4.0).</p></div>`; }
   if (st.m === 'acqua') { setTimeout(fillAcqua, 0); return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}<div id="acqBox" style="margin-top:10px"><div class="skel"></div></div><p class="note" style="margin-top:8px">${PMAPS.acqua[1]}</p></div>`; }
   if (!src) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}<p class="note" style="margin-top:10px">Le mappe ad alta risoluzione arrivano con l'aggiornamento di domattina alle 05:41.</p></div>`;
   st.i = Math.min(st.i, src.times.length - 1);
@@ -2609,6 +2614,45 @@ function aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch) {
 let L50 = null, L10 = null; const land50 = () => L50 || (L50 = fetch('data/geo/land50.json').then(r => r.ok ? r.json() : null).catch(() => null));
 const land10 = () => L10 || (L10 = fetch('data/geo/land10_med.json').then(r => r.ok ? r.json() : null).catch(() => null));   /* Natural Earth 1:10m, Mediterranean, Iberia and Canaries */
 // Venice tide: measured level (last 24 h) and forecast high/low tides, joined by a tide-shaped curve (half cosine between extremes)
+// ---- tropical cyclones (Mondo): GDACS active storms + ECMWF ensemble member tracks, drawn on a plain equirectangular map
+const TC = { d: null, at: 0, land: null };
+const TC_BOX = { tc_atl: [-100, -5, 0, 50], tc_pac: [100, 290, -45, 50], tc_ind: [30, 135, -45, 30] };
+const tcCol = w => w == null ? '#8aa0b8' : w < 63 ? '#5ab4e6' : w < 119 ? '#3fae5a' : w < 154 ? '#f2c83a' : w < 178 ? '#f39a32' : w < 209 ? '#ec6331' : w < 252 ? '#d6302c' : '#a1209c';
+const tcCat = w => w < 63 ? 'depressione tropicale' : w < 119 ? 'tempesta tropicale' : w < 154 ? 'categoria 1' : w < 178 ? 'categoria 2' : w < 209 ? 'categoria 3' : w < 252 ? 'categoria 4' : 'categoria 5';
+async function fillTC() {
+  const cv = $('#tcCv'); if (!cv) return; const st = PM.st, B = TC_BOX[st.m], pac = st.m === 'tc_pac';
+  if (!TC.d || Date.now() - TC.at > 6e5) { try { TC.d = await fetch(LIVE_URL + 'cyclones.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then(r => r.json()); TC.at = Date.now(); } catch (e) { TC.d = { storms: [], ens: null }; } }
+  if (!TC.land) TC.land = await fetch('data/geo/land110.json').then(r => r.json()).catch(() => []);
+  if (!cv.isConnected) return;
+  const X = lo => pac && lo < 0 ? lo + 360 : lo, inB = (lo, la) => { const x = X(lo); return x >= B[0] && x <= B[1] && la >= B[2] && la <= B[3]; };
+  const cw = cv.clientWidth, k = Math.cos((B[2] + B[3]) / 2 * Math.PI / 180), ch = Math.min(620, cw * (B[3] - B[2]) / ((B[1] - B[0]) * k)), dpr = window.devicePixelRatio || 1;
+  cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const P = (lo, la) => [(X(lo) - B[0]) / (B[1] - B[0]) * cw, (B[3] - la) / (B[3] - B[2]) * ch];
+  x.fillStyle = '#e6edf5'; x.fillRect(0, 0, cw, ch); x.fillStyle = '#d5d2c1'; x.strokeStyle = 'rgba(61,71,82,.55)'; x.lineWidth = 0.6;
+  TC.land.forEach(r => { if (r.length < 3) return; let mn = 999, mx = -999; r.forEach(p => { const v = X(p[0]); mn = Math.min(mn, v); mx = Math.max(mx, v); }); if (mx - mn > 300) return;
+    x.beginPath(); r.forEach((p, j) => { const [a, b] = P(p[0], p[1]); j ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fill(); x.stroke(); });
+  x.strokeStyle = 'rgba(80,95,115,.18)'; x.lineWidth = 0.5; x.fillStyle = 'rgba(60,70,85,.6)'; x.font = '9px system-ui';
+  for (let lo = Math.ceil(B[0] / 20) * 20; lo <= B[1]; lo += 20) { const [a] = P(lo > 180 ? lo - 360 : lo, 0); x.beginPath(); x.moveTo(a, 0); x.lineTo(a, ch); x.stroke(); x.fillText(`${Math.abs(lo > 180 ? lo - 360 : lo)}°${(lo > 180 ? lo - 360 : lo) < 0 ? 'O' : 'E'}`, a + 2, ch - 4); }
+  for (let la = Math.ceil(B[2] / 10) * 10; la <= B[3]; la += 10) { const [, b] = P(B[0], la); x.beginPath(); x.moveTo(0, b); x.lineTo(cw, b); x.stroke(); x.fillText(`${Math.abs(la)}°${la < 0 ? 'S' : 'N'}`, 2, b - 2); }
+  // ECMWF ensemble: every member's track, coloured by its wind
+  const E = TC.d.ens, sys = (E && E.storms || []).filter(s => s.members.some(t => t.some(p => inB(p[1], p[2]))));
+  x.lineWidth = 1.1; x.globalAlpha = 0.45;
+  sys.forEach(s => s.members.forEach(t => { for (let j = 1; j < t.length; j++) { const [a1, b1] = P(t[j - 1][1], t[j - 1][2]), [a2, b2] = P(t[j][1], t[j][2]); if (Math.abs(a2 - a1) > cw / 2) continue; x.strokeStyle = tcCol(t[j][3]); x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); } }));
+  x.globalAlpha = 1;
+  // active storms: past track solid, official forecast dashed, current position
+  const S = (TC.d.storms || []).filter(s => inB(s.lon, s.lat));
+  S.forEach(s => { [[s.past, []], [s.fc, [5, 4]]].forEach(([L, dash]) => { x.setLineDash(dash); x.lineWidth = 3; L.forEach(g => { const [a1, b1] = P(g[1], g[2]), [a2, b2] = P(g[3], g[4]); x.strokeStyle = /^(TD|DB|LO)/.test(g[5] || '') ? tcCol(50) : /^TS/.test(g[5] || '') ? tcCol(90) : tcCol(Math.max(130, s.wind)); x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); }); }); x.setLineDash([]);
+    const [a, b] = P(s.lon, s.lat); x.font = '18px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🌀', a, b); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+    x.font = '700 11px system-ui'; const t = `${s.name} · ${s.wind} km/h`, w = x.measureText(t).width + 8; x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(a + 12, b - 9, w, 16); x.fillStyle = '#13202f'; x.fillText(t, a + 16, b + 3); });
+  // ECMWF systems without an active storm: label at the median first position with the share of members
+  sys.forEach(s => { if (S.some(q => s.name && q.name && s.name.toLowerCase().startsWith(q.name.toLowerCase()))) return; const f = s.members.map(t => t[0]).filter(p => inB(p[1], p[2])); if (!f.length) return; const m = f[Math.floor(f.length / 2)], [a, b] = P(m[1], m[2]);
+    const pr = Math.round(s.n / (E.size || 52) * 100), t = `${pr}%`; x.font = '700 10px system-ui'; const w = x.measureText(t).width + 6; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(a - w / 2, b - 16, w, 13); x.fillStyle = '#13202f'; x.textAlign = 'center'; x.fillText(t, a, b - 6); x.textAlign = 'left'; });
+  $('#tcLeg').innerHTML = `<div class="legend">${[[50, 'depressione'], [90, 'tempesta'], [130, 'cat. 1'], [165, 'cat. 2'], [190, 'cat. 3'], [230, 'cat. 4'], [260, 'cat. 5']].map(([w, n]) => `<span><span class="sq" style="background:${tcCol(w)}"></span>${n}</span>`).join('')}</div><p class="note" style="margin:4px 0 0">🌀 ciclone attivo: linea piena = percorso fatto, tratteggio = previsione ufficiale. Linee sottili: i ${E ? E.size || 52 : 52} scenari dell'ensemble ECMWF${E ? ` (corsa ${new Date(E.run.replace('Z', ':00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})` : ''}, fino a 15 giorni; la percentuale indica quanti scenari prevedono quel sistema.</p>`;
+  const rows = S.map(s => `<p class="arow" style="margin:4px 0"><b>🌀 ${s.name}</b> · ${tcCat(s.wind)}, vento fino a ${s.wind} km/h${s.country ? ` · ${s.country}` : ''} <span class="note">(${s.src || ''})</span></p>`).join('')
+    + sys.filter(s => !S.some(q => s.name && q.name && s.name.toLowerCase().startsWith(q.name.toLowerCase()))).sort((a, c) => c.n - a.n).slice(0, 6).map(s => { const mw = Math.max(...s.members.map(t => Math.max(...t.map(p => p[3] || 0)))), t0 = Math.min(...s.members.map(t => t[0][0]));
+      return `<p class="arow" style="margin:4px 0">🔮 Possibile nuovo sistema: <b>${Math.round(s.n / (E.size || 52) * 100)}%</b> degli scenari${t0 > 24 ? `, tra circa ${Math.round(t0 / 24)} giorni` : ''} · vento massimo negli scenari ${mw} km/h</p>`; }).join('');
+  $('#tcInfo').innerHTML = rows || `<p class="note" style="margin:8px 0">Nessun ciclone attivo in questo bacino e nessun sistema previsto dall'ensemble ECMWF nei prossimi 15 giorni.</p>`;
+}
 async function fillAcqua() {
   const el = $('#acqBox'); if (!el) return; let V = null;
   try { V = await fetch(LIVE_URL + 'venezia.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null); } catch (e) {}

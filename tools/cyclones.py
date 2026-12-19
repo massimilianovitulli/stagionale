@@ -29,18 +29,18 @@ try:
               'wind': round((p.get('severitydata') or {}).get('severity') or 0), 'text': (p.get('severitydata') or {}).get('severitytext'), 'from': p.get('fromdate'), 'to': p.get('todate'),
               'lon': f['geometry']['coordinates'][0], 'lat': f['geometry']['coordinates'][1], 'past': [], 'fc': []}
         try:
+            # track as segments between successive positions, each with the category (TD, TS, HU…) and whether it is forecast
             G = json.loads(get(p['url']['geometry']))
             for g in G.get('features', []):
-                if g['geometry']['type'] != 'Point': continue
-                q = g['properties']; lo, la = g['geometry']['coordinates'][:2]
-                cls = str(q.get('Class') or q.get('class') or ''); t = q.get('trackdate') or q.get('polygondate') or q.get('todate')
-                w = q.get('windspeed') or q.get('wind_speed') or (q.get('severitydata') or {}).get('severity')
-                pt = [round(lo, 2), round(la, 2), t, None if w in (None, '') else round(float(w))]
-                if 'Forecast' in cls or 'forecast' in str(q.get('polygonlabel', '')).lower(): st['fc'].append(pt)
-                elif 'Track' in cls or 'Point_Polygon' in cls or 'Centroid' not in cls: st['past'].append(pt)
-            if not out['storms']: log('esempio proprietà geometria', json.dumps(G['features'][0]['properties'])[:600] if G.get('features') else 'nessuna')
+                q = g['properties']
+                if g['geometry']['type'] != 'LineString' or not str(q.get('Class', '')).startswith('Line_'): continue
+                c = g['geometry']['coordinates']; k = int(str(q['Class']).rsplit('_', 1)[-1]) if str(q['Class']).rsplit('_', 1)[-1].isdigit() else 0
+                (st['fc'] if q.get('forecast') else st['past']).append([k, round(c[0][0], 2), round(c[0][1], 2), round(c[-1][0], 2), round(c[-1][1], 2), q.get('polygonlabel')])
         except Exception as e: log('traccia non disponibile', st['name'], str(e)[:80])
-        st['past'].sort(key=lambda x: str(x[2])); st['fc'].sort(key=lambda x: str(x[2]))
+        st['past'].sort(key=lambda x: x[0]); st['fc'].sort(key=lambda x: x[0])
+        try:
+            if (NOW - dt.datetime.fromisoformat(st['to']).replace(tzinfo=dt.timezone.utc)).total_seconds() > 48 * 3600: log('avviso vecchio, salto', st['name'], st['to']); continue
+        except Exception: pass
         out['storms'].append(st); log('ciclone', st['name'], st['wind'], 'km/h', st['src'], len(st['past']), 'punti passati', len(st['fc']), 'previsti')
 except Exception as e: log('GDACS non disponibile', str(e)[:120])
 
@@ -91,7 +91,9 @@ try:
                     S = storms.setdefault(sid, {'id': sid, 'name': nm, 'members': []})
                     S['members'] += [t for t in tracks if len(t) >= 2]
                 finally: eccodes.codes_release(h)
-        out['ens'] = {'run': run.strftime('%Y-%m-%dT%HZ'), 'storms': [s for s in storms.values() if s['members']]}
+        # systems in at least 5 members (about 10% of the ensemble); positions to 0.1° to keep the file small
+        keep = [dict(s, n=len(s['members']), members=[[[p[0], round(p[1], 1), round(p[2], 1), p[4]] for p in t] for t in s['members']]) for s in storms.values() if len(s['members']) >= 5]
+        out['ens'] = {'run': run.strftime('%Y-%m-%dT%HZ'), 'size': 52, 'storms': keep}
         log('ECMWF', run, len(out['ens']['storms']), 'sistemi', [(s['id'], s['name'], len(s['members'])) for s in out['ens']['storms']][:20])
 except Exception as e: log('tracce ECMWF non disponibili', repr(e)[:200])
 json.dump(out, open(FN, 'w'), separators=(',', ':')); log('scritto', FN, os.path.getsize(FN) // 1024, 'kB')
