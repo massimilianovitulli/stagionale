@@ -11,7 +11,7 @@ Usage: python tools/synop_mv.py OUTDIR [--test]"""
 import os, sys, json, time, datetime as dt, urllib.request, concurrent.futures as cf
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from synop import draw, AREAS, log as _log
+from synop import draw, draw_polar, AREAS, log as _log
 def log(*a): print('[mv]', *a, flush=True)
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/synopmv'; TEST = '--test' in sys.argv
 LAT = np.arange(18, 72.001, 0.25); LON = np.arange(-135, 45.001, 0.25)    # common grid at the ECMWF resolution (Italy is cut from Europe); GEFS 0.5° is interpolated onto it
@@ -19,7 +19,8 @@ DOM = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}
 STEPS = [int(x) for x in os.environ['MV_STEPS'].split(',')] if os.environ.get('MV_STEPS') else list(range(6, 241, 6))
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
 
-def crop(vals, la0, lo0, dla, dlo, ni, nj):
+LATP = np.arange(30, 90.001, 1.0); LONP = np.arange(-180, 180, 1.0)   # North Pole chart: 1° from 30°N to the pole, all longitudes
+def crop(vals, la0, lo0, dla, dlo, ni, nj, LAT=LAT, LON=LON):
     """bilinear interpolation of a regular global lat/lon field (any scanning, 0..360 or -180..180 origin) onto the common grid"""
     A = vals.reshape(nj, ni)
     fi = (LAT - la0) / dla; fj = ((LON - lo0) % 360) / dlo
@@ -41,7 +42,7 @@ def grib_fields(path):
                 meta = {'short': k('shortName'), 'num': k('perturbationNumber') if eccodes.codes_is_defined(g, 'perturbationNumber') else 0,
                         'step': k('endStep'), 'lev': k('level'), 'tol': k('typeOfLevel')}
                 v = eccodes.codes_get_values(g); v = np.where(v == k('missingValue'), np.nan, v) if eccodes.codes_is_defined(g, 'missingValue') else v
-                yield meta, crop(v, la0, lo0, dla, dlo, ni, nj)
+                yield meta, (crop(v, la0, lo0, dla, dlo, ni, nj), crop(v, la0, lo0, dla, dlo, ni, nj, LATP, LONP))   # (main grid, polar grid)
             finally: eccodes.codes_release(g)
 
 # ---------------- NOAA GEFS from AWS (byte ranges of the needed fields only)
@@ -78,8 +79,16 @@ def gefs_step(cyc, f, prev):
             except Exception as e: log('GEFS manca', fut[fu], f, str(e)[:80])
     out = []
     for m in names:
-        o = R.get(m)
-        if not o or 'msl' not in o or 't850' not in o: continue
+        oo = R.get(m)
+        if not oo or 'msl' not in oo or 't850' not in oo: continue
+        both = []
+        for g in (0, 1):
+            o = {k: (v[g] if isinstance(v, tuple) else v) for k, v in oo.items()}; pk = m if g == 0 else m + '_p'
+            both.append(gefs_one(o, pk, f, prev))
+        both[0]['P'] = both[1]; out.append(both[0])
+    return out
+def gefs_one(o, m, f, prev):
+    if True:
         ap = o.get('apcp'); d = o.get('apcp_desc', '')
         if ap is not None and d.startswith('0-') and f > 6:                 # accumulated from the start: subtract the previous step
             pa = prev.get(m); ap = np.maximum(ap - pa, 0) if pa is not None else None
@@ -89,8 +98,7 @@ def gefs_step(cyc, f, prev):
         rain, snow, fz, ip = fl('crain'), fl('csnow'), fl('cfrzr'), fl('cicep')
         pt = np.select([fz > 0.5, (ip > 0.5) | ((rain > 0.5) & (snow > 0.5)), snow > 0.5, rain > 0.5], [4, 3, 2, 1], 1 if True else 0).astype(np.int8)
         pt = np.where((pt == 1) & (rain < 0.5) & (o['t850'] - 273.15 < -2), 2, pt)          # no flag at all: decide from 850 hPa
-        out.append(dict(sys='gefs', msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt))
-    return out
+        return dict(sys='gefs', msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt)
 
 # ---------------- ECMWF ENS open data
 def ens_ptype(t8, t2):
@@ -120,15 +128,19 @@ def ens_step(cyc, f, prev):
             try: n, p, a = fu.result(); R.setdefault(n, {})[p] = a
             except Exception as e: log('ENS campo mancante', f, str(e)[:80])
     out = []
-    for n, o in sorted(R.items()):
-        if not all(k in o for k in ('msl', '2t', 'tp', 't')): continue
-        tp = o['tp'] * 1000; pr = np.maximum(tp - prev.get(n, 0), 0) / 6; prev[n] = tp
-        t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
-        out.append(dict(sys='ens', msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2)))
+    for n, oo in sorted(R.items()):
+        if not all(k in oo for k in ('msl', '2t', 'tp', 't')): continue
+        both = []
+        for g in (0, 1):
+            o = {k: v[g] for k, v in oo.items()}; pk = (n, g)
+            tp = o['tp'] * 1000; pr = np.maximum(tp - prev.get(pk, 0), 0) / 6; prev[pk] = tp
+            t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
+            both.append(dict(sys='ens', msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2)))
+        both[0]['P'] = both[1]; out.append(both[0])
     return out
 
 # ---------------- consensus
-def consensus(M, sl, f):
+def consensus(M, sl, f, LAT=LAT):
     """M = members, sl = slice of the common grid for one area. Returns one or two families (dicts of fields + weight) and the stats."""
     n = len(M); sysn = {s: sum(m['sys'] == s for m in M) for s in ('gefs', 'ens')}
     W = np.array([0.5 / sysn[m['sys']] if all(sysn.values()) else 1 / n for m in M])
@@ -222,6 +234,16 @@ def render(M, f, cyc, frames):
                 kw = dict(smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS (dati aperti)')
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
+    # North Pole: consensus on the 1° polar grid, the main family only
+    try:
+        MP = [m['P'] for m in M if 'P' in m]
+        if len(MP) >= 20:
+            fams, st = consensus(MP, (slice(None), slice(None)), f, LATP); F = fams[0]; st['fam'] = None; info['np'] = st
+            D = dict(lat=LATP, lon=LONP, **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
+            title = f'MV Standard · Polo Nord · {F["n"]} membri · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            cr = 'MV Standard · consenso NOAA GEFS + ECMWF ENS (dati aperti)'
+            draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}.png'), credit=cr); draw_polar(D, title.replace('Polo Nord ·', 'Polo Nord · temperatura a 850 hPa ·'), os.path.join(OUT, f'np_{f:03d}_t.png'), credit=cr, mode='t850')
+    except Exception as e: log('carta polare non fatta', f, repr(e)[:150])
     info['it'] = info['med'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
 
 def main():

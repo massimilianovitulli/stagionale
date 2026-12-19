@@ -115,6 +115,69 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     from PIL import Image
     Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
 
+def draw_polar(D, title, fn, credit=None, mode='prec', W=1000):
+    """North Pole chart in polar stereographic projection (30°N to the pole, Europe at the bottom): pressure, 850 hPa temperature,
+    precipitation (green rain, blue snow) or filled 850 hPa temperature."""
+    keep = D['lat'] <= 89.5                                                # the pole row is a single point: left out
+    lat, lon = D['lat'][keep], np.append(D['lon'], D['lon'][0] + 360)          # close the circle
+    cyc = lambda a: np.concatenate([a[keep], a[keep][:, :1]], 1)
+    LO, LA = np.meshgrid(np.radians(lon), lat); R = np.tan(np.radians(90 - LA) / 2); X, Y = R * np.sin(LO), -R * np.cos(LO)
+    rmax = np.tan(np.radians(60) / 2)
+    pj = lambda lo_, la_: (np.tan(np.radians(90 - np.asarray(la_)) / 2) * np.sin(np.radians(lo_)), -np.tan(np.radians(90 - np.asarray(la_)) / 2) * np.cos(np.radians(lo_)))
+    fig = plt.figure(figsize=(W / 100, W / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(-rmax, rmax); ax.set_ylim(-rmax, rmax); ax.set_aspect(1); ax.axis('off')
+    clip = plt.Circle((0, 0), rmax, transform=ax.transData)
+    ax.add_patch(plt.Circle((0, 0), rmax, color='#dde8ef', zorder=0))
+    # land: a 0.5° mask built in lon/lat (polygons crossing the date line would fill the wrong side once projected), then drawn projected
+    global _PMASK
+    if '_PMASK' not in globals():
+        from matplotlib.path import Path
+        mla = np.arange(25, 89.76, 0.5); mlo = np.arange(-180, 180.01, 0.5); MO, MA = np.meshgrid(mlo, mla); pts = np.c_[MO.ravel(), MA.ravel()]; m = np.zeros(len(pts), bool)
+        for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land50.json'))):
+            a = np.array(r)
+            if a[:, 1].max() < 25: continue
+            m |= Path(a).contains_points(pts)
+        _PMASK = (mla, mlo, m.reshape(MA.shape).astype(float))
+    mla, mlo, mk = _PMASK; MO, MA = np.meshgrid(np.radians(mlo), mla); RR = np.tan(np.radians(90 - MA) / 2)
+    q1 = ax.contourf(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5, 2], colors=['#f4f2ec'], zorder=1); q2 = ax.contour(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5], colors=['#55606e'], linewidths=0.6, zorder=3)
+    for q in (q1, q2):
+        try: q.set_clip_path(clip)
+        except Exception: pass
+    sm = lambda a, s: ndimage.gaussian_filter(np.nan_to_num(a), (s, s), mode=('nearest', 'wrap'))
+    T = cyc(sm(D['t850'], 1.0)); P = cyc(sm(D['msl'], 1.0)); arts = []
+    if mode == 't850':
+        nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
+        arts.append(ax.contourf(X, Y, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2))
+    else:
+        pr = cyc(sm(D['prate'], 0.7)); sn = cyc(np.nan_to_num(D['csnow']))
+        lv = [0.1, 0.5, 1, 2, 4, 7, 99]
+        arts.append(ax.contourf(X, Y, np.where(sn > 0.5, 0, pr), levels=lv, colors=['#a0e196', '#50be50', '#148c32', '#fadc28', '#fa9614', '#e6321e'], alpha=0.85, zorder=2))
+        arts.append(ax.contourf(X, Y, np.where(sn > 0.5, pr, 0), levels=lv, colors=['#beebff', '#78c8ff', '#3c8cf0', '#1e50dc', '#6e32d2', '#aa1ebe'], alpha=0.85, zorder=2))
+    tl = np.arange(-40, 41, 4)
+    for lev, c in ((tl[tl < 0], '#2f6fc4' if mode != 't850' else '#1d2a44'), (tl[tl > 0], '#d0472e' if mode != 't850' else '#3a1a12')):
+        cs = ax.contour(X, Y, T, levels=lev, colors=c, linewidths=0.6, linestyles='--', zorder=4); arts.append(cs)
+    cs = ax.contour(X, Y, P, levels=np.arange(940, 1061, 4), colors='#1d232b', linewidths=0.7, zorder=5); ax.clabel(cs, fmt='%d', fontsize=6.5, inline=True); arts.append(cs)
+    for a_ in arts:
+        try: a_.set_clip_path(clip)
+        except Exception:
+            for c_ in getattr(a_, 'collections', []): c_.set_clip_path(clip)
+    for la_ in (40, 50, 60, 70, 80):
+        t = np.linspace(0, 2 * np.pi, 361); r_ = np.tan(np.radians(90 - la_) / 2); ax.plot(r_ * np.sin(t), -r_ * np.cos(t), color='#8b96a3', lw=0.35, ls=':', zorder=3)
+    for lo_ in range(0, 360, 30):
+        x0, y0 = pj(lo_, 30); ax.plot([0, x0], [0, y0], color='#8b96a3', lw=0.35, ls=':', zorder=3)
+    E_, kept = sorted(extrema(lat, D['lon'], sm(D['msl'], 1.0)[keep], 15), key=lambda e: -abs(e[3] - 1013)), []
+    gc = lambda a, b: np.degrees(np.arccos(np.clip(np.sin(np.radians(a[2])) * np.sin(np.radians(b[2])) + np.cos(np.radians(a[2])) * np.cos(np.radians(b[2])) * np.cos(np.radians(a[1] - b[1])), -1, 1)))
+    for e in E_:                                   # one centre per 18° (about 2,000 km), at most 14
+        if e[2] >= 33 and len(kept) < 14 and all(gc(e, k) > 18 for k in kept): kept.append(e)
+    for kind, x_, y_, v in kept:
+        px, py = pj(x_, y_); c = '#c62828' if kind == 'L' else '#1f5fbf'
+        ax.text(px, py, kind, color=c, fontsize=15, fontweight='bold', ha='center', va='center', zorder=6); ax.text(px, py - 0.035, f'{v:.0f}', color=c, fontsize=7.5, fontweight='bold', ha='center', va='top', zorder=6)
+    ax.add_patch(plt.Circle((0, 0), rmax, fill=False, ec='#55606e', lw=0.8, zorder=7))
+    ax.text(-rmax * 0.98, rmax * 0.98, title, fontsize=7.5, ha='left', va='top', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
+    if credit: ax.text(rmax * 0.98, -rmax * 0.98, credit, fontsize=7, ha='right', va='bottom', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
+    fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
+    from PIL import Image
+    Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic fields: a deep low over the Gulf of Genoa with cold air on its back
