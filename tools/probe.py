@@ -1,14 +1,11 @@
-import urllib.request, json
-UA={'User-Agent':'SeasonWeatherz/1.0'}
-u='https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001353&episodeid=1'
-L=json.loads(urllib.request.urlopen(urllib.request.Request('https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&alertlevel=Green;Orange;Red&fromdate=2026-12-10',headers=UA)).read())
-for f in L['features']:
-    p=f['properties']; u=p['url']['geometry']; print(p['eventname'], u)
-    G=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers=UA)).read())
-    seen={}
-    for g in G['features']:
-        k=(g['geometry']['type'], g['properties'].get('Class'), g['properties'].get('polygonlabel'))
-        seen.setdefault(k,0); seen[k]+=1
-        if seen[k]==1: print(k, {a:b for a,b in g['properties'].items() if a not in ('url','htmldescription','description','icon','iconoverall','affectedcountries')})
-    print(seen)
-    break
+"""probe: does the marine model have data at every surf spot? (coordinates parsed from index.html)"""
+import re, json, urllib.request
+s = open('index.html').read(); blk = s[s.index('const SURF = {'):s.index('const SURF_C')]
+spots = re.findall(r"\['([^']+(?:\\'[^']*)?)', '[^']*', (-?[\d.]+), (-?[\d.]+), (\d+)\]", blk)
+print(len(spots), 'spot')
+for i in range(0, len(spots), 20):
+    S = spots[i:i + 20]
+    u = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + ','.join(x[1] for x in S) + '&longitude=' + ','.join(x[2] for x in S) + '&hourly=swell_wave_height,swell_wave_period,sea_surface_temperature&forecast_days=1&cell_selection=sea'
+    J = json.loads(urllib.request.urlopen(u, timeout=60).read()); J = J if isinstance(J, list) else [J]
+    for x, j in zip(S, J):
+        h = j['hourly']; print(f"{x[0]:32s} {j['latitude']:.2f},{j['longitude']:.2f}  swell {h['swell_wave_height'][12]}  T {h['swell_wave_period'][12]}  sst {h['sea_surface_temperature'][12]}")
