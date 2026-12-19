@@ -3084,8 +3084,8 @@ async function drawPrem() {
     leg = `<div style="max-width:320px"><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_S, ['0,2', '3', '12', '25+'])}</div><div class="legend" style="margin-top:4px"><span>⚠ rischio di nubifragi</span><span><span class="sq" style="background:rgba(150,110,220,.35)"></span>nucleo freddo in quota (sotto −20 °C a 5.500 m)</span><span>frecce: vento a 1.500 m</span></div>`;
   } else if (st.m === 'sabbia') {
     sharpField(x, M, M.dust[i], v => ramp(DUST_S, v / 5), P);
-    M.towns.forEach(([n, lo, la, D_]) => { const [X, Y] = P(lo, la), v = D_[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : v >= 1000 ? fmt(v / 1000, 1).replace('+', '') + 'k' : v}`, v >= 1000 ? 'rgba(250,215,150,.95)' : null); });
-    const nS = M.dust[i].filter(v => v >= 3000).length; lab(cw / 2, 24, nS ? `Tempesta di sabbia in corso su ${nS} celle (oltre 3.000 µg/m³)` : 'Nessuna tempesta di sabbia forte in queste ore');
+    M.towns.forEach(([n, lo, la, D_]) => { if (lo > 62) return; const [X, Y] = P(lo, la), v = D_[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : v >= 1000 ? fmt(v / 1000, 1).replace('+', '') + 'k' : v}`, v >= 1000 ? 'rgba(250,215,150,.95)' : null); });
+    const nS = M.dust[i].filter(v => v >= 3000).length; lab(cw / 2, 24, nS ? `Tempesta di sabbia: ${nS} zone oltre 3.000` : 'Nessuna tempesta di sabbia forte');
     leg = `<div style="max-width:320px"><small class="note">Polvere e sabbia al suolo (µg/m³)</small>${legRamp(DUST_S, ['100', '500', '2.000', '4.000+'])}</div><p class="note" style="margin:4px 0 0">Oltre 1.000: foschia di sabbia, visibilità ridotta · oltre 3.000: tempesta di sabbia · k = migliaia</p>`;
   } else if (st.m === 'dust' || st.m === 'calima' || st.m === 'calima_ca') {
     sharpField(x, M, M.dust[i], v => ramp(DUST_S, v), P); borders();
