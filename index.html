@@ -5478,7 +5478,9 @@ if (matchMedia('(pointer:fine)').matches) document.addEventListener('mouseover',
 });
 // ---- on scroll: compact header, chat bubble out of the way (back when scrolling stops)
 { let lastY = 0, tmr = null; addEventListener('scroll', () => { const y = scrollY, h = document.querySelector('header'), c = document.getElementById('chatTab');
-    if (h) h.classList.toggle('compact', y > 40);
+    // hysteresis: shrinking the header moves the page up by ~45 px, so a single threshold made it flicker on and off (and on short pages it never settled)
+    if (h) { const on = h.classList.contains('compact'), room = document.documentElement.scrollHeight - innerHeight;
+      if (!on && y > 90 && room > 260) h.classList.add('compact'); else if (on && y < 12) h.classList.remove('compact'); }
     if (c && !c.classList.contains('on')) { if (y > lastY + 4) c.classList.add('hid'); clearTimeout(tmr); tmr = setTimeout(() => c.classList.remove('hid'), 900); }
     lastY = y; }, { passive: true }); }
 // ---- drop-down menu in place of long rows of buttons: picking an option "presses" the matching button (same handlers)
