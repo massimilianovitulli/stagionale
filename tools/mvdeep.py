@@ -128,7 +128,7 @@ def pm_mean(Fs, W):
     pick = pool[(np.arange(G) * n + n // 2).clip(0, pool.size - 1)]
     out = np.empty(G, np.float32); out[np.argsort(-mean.ravel(), kind='stable')] = pick; return out.reshape(mean.shape)
 
-RAIN3 = {}
+RAIN3 = {}; SNOW3 = {}; TTL3 = {}
 def build(M, ref_run, tlat, tlon):
     os.makedirs(OUT, exist_ok=True); per = []
     I2.GEO_CREDIT = 'MV Deep · consenso ' + ', '.join(sorted({m['name'] for m in M})) + ' · ItaliaMeteo-ARPAE, CIMA, LaMMA (CC BY 4.0)'
@@ -168,6 +168,7 @@ def build(M, ref_run, tlat, tlon):
             if not Fs: continue
             C = pm_mean(Fs, W); mx[var] = round(float(np.nanmax(C)), 1); mx[var + '_n'] = len(Fs)
             if var == 'pioggia': RAIN3[key] = C
+            else: SNOW3[key] = C; TTL3[key] = (t0, t1, len(Fs))
             ttl = f'MV Deep · {I2.VARS[var][0]} in 3 ore ({I2.VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
             for ar in I2.AREAS: I2.draw(tlat, tlon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl)
         if mx: st3.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx})
@@ -211,6 +212,13 @@ PT = {1: stops([(0.1, (165, 225, 150, 235)), (0.5, (85, 190, 85, 240)), (1, (25,
       2: stops([(0.1, (195, 235, 255, 235)), (0.5, (125, 200, 255, 240)), (1, (60, 140, 240, 245)), (3, (30, 80, 220, 248)), (6, (110, 50, 210, 250)), (12, (170, 30, 190, 255))]),
       3: stops([(0.1, (240, 175, 230, 235)), (1, (205, 95, 205, 245)), (4, (140, 30, 150, 252))]),
       4: stops([(0.1, (255, 140, 170, 240)), (1, (230, 30, 90, 250)), (4, (150, 0, 50, 255))])}
+MIX_RGBA = (0.62, 0.85, 0.50, 0.9)          # light green: rain and snow mixed (sleet)
+def paint_snowmix(Z):
+    """fresh snow in 3 hours with the usual colours, plus light green where most models give rain and snow mixed
+    and the snow does not settle (under 2 cm): wet snow, sleet, the rain-snow boundary"""
+    s = np.nan_to_num(Z['s']); L = I2.VARS['neve'][2]; C = np.array([[int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)] + [1.0] for c in I2.VARS['neve'][3]], np.float32)
+    out = np.zeros(s.shape + (4,), np.float32); k = np.clip(np.searchsorted(L, s, 'right') - 1, 0, len(C) - 1); m = s >= L[0]; out[m] = C[k[m]]
+    mx = (Z['mix'] > 0.5) & (s < 2); out[mx] = MIX_RGBA; return out
 def paint_ptype(Z):
     a, t = Z['amt'], Z['typ']; out = np.zeros(a.shape + (4,), np.float32)
     for k, fn in PT.items():
@@ -287,6 +295,12 @@ def extra(ref_run, tlat, tlon, now, st3):
         info.setdefault(key, {}).setdefault('max', {})['tipo'] = share
         ttl = f'MV Deep · tipo di precipitazione in 3 ore · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC'
         for ar in I2.AREAS: I2.draw(tlat, tlon, {'amt': amt, 'typ': typ}, 'tipo', ar, os.path.join(OUT, f'tipo_{ar}_{key}.png'), ttl, paint=paint_ptype)
+        # fresh snow map of the same window redrawn with the rain-and-snow (sleet) zones in light green
+        mix = ((typ == 3) & (amt >= 0.1)).astype(np.float32)
+        if key in SNOW3 and mix.any():
+            a_, b_, n_ = TTL3[key]; info[key]['max']['mista'] = round(float(mix.sum() / max(1, (amt >= 0.1).sum()) * 100))
+            ttl = f'MV Deep · neve fresca in 3 ore (cm) e pioggia mista a neve (verde) · {a_:%d/%m %H}:00 → {b_:%d/%m %H}:00 UTC · {n_} membri'
+            for ar in I2.AREAS: I2.draw(tlat, tlon, {'s': SNOW3[key], 'mix': mix}, 'neve', ar, os.path.join(OUT, f'neve_{ar}_{key}.png'), ttl, paint=paint_snowmix)
     del WW; log('tipo di precipitazione fatto')
     # --- clouds and cumulonimbus (lightning potential)
     CL = {v: collect(v, False) for v in ('CLCL', 'CLCM', 'CLCH')}; LP = collect('LPI', True)
