@@ -3802,6 +3802,8 @@ async function fillAgri() {
 }
 // ---------- first launch: choose a profile, the Home arranges itself ----------
 // ---- "Adesso": real-time map (model current corrected with stations; stations from the 'live' branch, hourly)
+// North America view of 'Adesso' (grid/base_na.jpg, lines_na.png, static_na.png from tools/na_assets.py)
+const NA_REG = { lon0: -130, lat0: 60, dlon: 0.2, dlat: 0.15, nx: 350, ny: 300, w: 1300, h: 1053 };
 const ADS = { r: 'it', k: 't', st: true, obs: null, mod: {}, sel: null };
 const LIVE_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/', OBS_URL = LIVE_URL + 'obs.json';
 const GUST_STOPS = [[0, '#eef6fb'], [20, '#bde3f0'], [40, '#7cc0e0'], [60, '#f6c344'], [80, '#f08c2e'], [100, '#d7301f'], [130, '#7a0177']];
@@ -3813,8 +3815,8 @@ async function adsObs() {
   try { const o = await fetch(OBS_URL + '?t=' + Math.floor(Date.now() / 3e5), { cache: 'no-store' }).then(r => r.json()); o.at = Date.now(); return ADS.obs = o; } catch (e) { return ADS.obs = { s: [], at: Date.now() }; }
 }
 async function adsModel(r) {
-  const key = 'adsMod3_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
-  const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' ? 0.5 : 2, lat1 = r === 'it' ? 36 : 34, lat2 = r === 'it' ? 47.5 : 71, lon1 = r === 'it' ? 6 : -14, lon2 = r === 'it' ? 19 : 42;
+  const key = 'adsMod4_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
+  const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' ? 0.5 : 2, [lat1, lat2, lon1, lon2] = { it: [36, 47.5, 6, 19], eu: [32, 72, -26, 46], na: [16, 60, -130, -60] }[r];
   const land = (la, lo, rad) => { for (let a = -rad; a <= rad; a += rad / 2) for (let o = -rad; o <= rad; o += rad / 2) { const c = cellOf(r, la + a, lo + o); if (c >= 0 && stat.d[c] > 127) return true; } return false; };
   const pts = [], ny = Math.round((lat2 - lat1) / st) + 1, nx = Math.round((lon2 - lon1) / st) + 1;
   for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const la = lat1 + i * st, lo = lon1 + j * st; if (land(la, lo, st * 0.7)) pts.push([i, j, la, lo]); }
@@ -3860,7 +3862,7 @@ function adsResidP(m, obs) {
 function adesso() {
   setTimeout(fillAds, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>🌡 Adesso</h2><p class="sub" id="adsSub">Caricamento…</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${n}</button>`).join('')}<span style="width:8px"></span>${[['t', '🌡 Temperatura'], ['p', '💧 Pioggia oggi'], ['g', '💨 Raffiche'], ['r', '🌧 Radar']].map(([k, n]) => `<button class="chip ${ADS.k === k ? 'on' : ''}" data-adk="${k}">${n}</button>`).join('')}<label class="note" id="adsStL" style="display:flex;align-items:center;gap:4px;margin:0 0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> stazioni</label></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America']].map(([k, n]) => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${n}</button>`).join('')}<span style="width:8px"></span>${[['t', '🌡 Temperatura'], ['p', '💧 Pioggia oggi'], ['g', '💨 Raffiche'], ['r', '🌧 Radar']].map(([k, n]) => `<button class="chip ${ADS.k === k ? 'on' : ''}" data-adk="${k}">${n}</button>`).join('')}<label class="note" id="adsStL" style="display:flex;align-items:center;gap:4px;margin:0 0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> stazioni</label></div>
     <div class="mapbox" style="position:relative"><canvas id="adsCv" style="display:block;width:100%;touch-action:none"></canvas><div style="position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px">${['+', '−', '⌂'].map(t => `<button class="chip" data-adz="${t}" style="width:32px;height:32px;padding:0;background:rgba(255,255,255,.9);color:#1c2430">${t}</button>`).join('')}</div></div>
     <div id="adsLeg" style="margin-top:6px"></div><div id="adsInfo" style="margin-top:8px"></div></div><div id="adsTop"></div>
     <div class="card" id="adsCred"><p class="note" style="margin:0">Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data), ARPAL Liguria (OMIRL), Centro Funzionale della Toscana (SIR), Centro Funzionale della Valle d'Aosta, Centri Funzionali di Umbria e Campania. Tocca la mappa per il valore di un comune o di una stazione.</p></div>`;
@@ -3869,7 +3871,7 @@ const RAD = { d: null, i: -1, play: null };
 async function fillRadar() {
   const cv = $('#adsCv'); if (!cv) return; const b = GM.regions.it, [base, lines] = await mapImgs('it');
   if (!RAD.d || Date.now() - RAD.at > 3e5) { try { RAD.d = await fetch(LIVE_URL + 'radar.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }).then(r => r.json()); RAD.at = Date.now(); RAD.i = RAD.d.frames.length - 1; } catch (e) { RAD.d = { frames: [] }; } }
-  ['#adsStL', '#adsCred', '[data-adr="eu"]'].forEach(q => { const e = $(q); if (e) e.style.display = 'none'; });
+  ['#adsStL', '#adsCred', '[data-adr="eu"]', '[data-adr="na"]'].forEach(q => { const e = $(q); if (e) e.style.display = 'none'; });
   const F = RAD.d.frames || [], cw = cv.clientWidth, ch = b.h * cw / b.w, dpr = window.devicePixelRatio || 1;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(base, 0, 0, cw, ch);
   const hm = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
@@ -3893,7 +3895,7 @@ function radToggle() {
 async function fillAds() {
   if (ADS.k === 'r') { if (ADS.r !== 'it') { ADS.r = 'it'; document.querySelectorAll('[data-adr]').forEach(e => e.classList.toggle('on', e.dataset.adr === 'it')); } return fillRadar(); }
   const cv = $('#adsCv'); if (!cv) return; const r = ADS.r, b = GM.regions[r];
-  ['#adsStL', '#adsCred', '[data-adr="eu"]'].forEach(q => { const e = $(q); if (e) e.style.display = ''; });
+  ['#adsStL', '#adsCred', '[data-adr="eu"]', '[data-adr="na"]'].forEach(q => { const e = $(q); if (e) e.style.display = ''; });
   const [[base, lines], stat, obs, m] = await Promise.all([mapImgs(r), grid('static', r, 'x'), adsObs(), adsModel(r)]); if (!cv.isConnected) return;
   const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c + 1] * 16 : 0; };
   const res = ADS.k === 't' && m.time ? adsResid(m, obs, elevAt) : ADS.k === 'p' && m.P ? adsResidP(m, obs) : () => 0;
@@ -5485,7 +5487,7 @@ Promise.all([
   fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/mv.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
 ]).then(([d, , gm, cfg, prev, mvd]) => {
-  D = d; GM = gm; CFG = Object.assign(CFG, cfg); PREV = prev; MVD = mvd;
+  D = d; GM = gm; if (GM && GM.regions && !GM.regions.na) GM.regions.na = NA_REG; CFG = Object.assign(CFG, cfg); PREV = prev; MVD = mvd;
   if (GM && GM.enc && GM.scales) { GM.enc.m = GM.enc.t; GM.scales.f = { lev: [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8], col: ['#eef0f3', '#dde2e7', '#c9d0d8', '#b4bdc8', '#9ba7b5', '#8291a1', '#6b7b8d', '#556476', '#3a4757'], label: 'Nebbia: ore al giorno in media nel periodo (nebbia o forte inversione termica)', land: true };
     GM.scales.m = Object.assign({}, GM.scales.t, { label: 'Temperatura a 2 m: scostamento della media giornaliera (tra massima e minima) dalla media 1991–2020 (°C) · bianco = entro ±0,25 °C' }); }   // virtual layer: mean of max and min
   $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
