@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 MID = dt.datetime.now(ZoneInfo('Europe/Rome')).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc)   # local midnight: start of today's rain
 def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
     if T is None or not (-45 < T < 50): return
-    if not (33 < lat < 72 and -26 < lon < 46): return
+    if not ((33 < lat < 72 and -26 < lon < 46) or (15 < lat < 60 and -130 < lon < -60)): return
     m = mins(t)
     if m > maxm: return
     S.append([name[:40], round(lat, 4), round(lon, 4), None if el is None else round(el), round(T, 1), None if gust is None else round(gust), None if wind is None else round(wind), src, m, None if rain is None or not (0 <= rain < 900) else round(rain, 1)])
@@ -41,9 +41,9 @@ def metar():
     if not raw or len(raw) < 1000:
         log('METAR cache vuota o mancante, uso l\'API')
         j = None
-        for bb in ('34,-25,72,45',):
+        for bb in ('34,-25,72,45', '15,-130,60,-60'):
             b = get('https://aviationweather.gov/api/data/metar?bbox=' + bb + '&format=json&hours=2')
-            if b: j = json.loads(b)
+            if b: j = (j or []) + json.loads(b)
         n = 0
         for r in j or []:
             try:
@@ -56,7 +56,7 @@ def metar():
     for r in csv.DictReader(txt[i0:]):
         try:
             lat, lon = float(r['latitude']), float(r['longitude'])
-            if not (34 < lat < 72 and -25 < lon < 45) or not r['temp_c']: continue
+            if not ((34 < lat < 72 and -25 < lon < 45) or (15 < lat < 60 and -130 < lon < -60)) or not r['temp_c']: continue
             t = dt.datetime.fromisoformat(r['observation_time'].replace('Z', '+00:00'))
             kt = lambda k: float(r[k]) * 1.852 if r.get(k) not in (None, '') else None
             sid = r['station_id']; nm = names.get(sid) or sid

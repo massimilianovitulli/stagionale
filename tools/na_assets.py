@@ -1,0 +1,83 @@
+"""One-off: base map, line overlay and static grid (land mask + elevation) for the North America view of 'Adesso'.
+Same style and format as grid/base_eu.jpg, grid/lines_eu.png, grid/static_eu.png.
+Relief: Copernicus DEM GLO-90 (read from the COG overviews, about 5 km); coasts, lakes and borders: Natural Earth 1:50m/1:10m.
+Region (also hard-coded in index.html as NA_REG): lon -130..-60, lat 15..60, cells of 0.2° x 0.15°."""
+import os, json, io, urllib.request, concurrent.futures as cf
+import numpy as np
+import rasterio, rasterio.features
+from rasterio.transform import from_origin
+from rasterio.enums import Resampling
+import matplotlib; matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.collections import LineCollection
+from PIL import Image
+
+LON0, LAT0, DLON, DLAT, NX, NY = -130.0, 60.0, 0.2, 0.15, 350, 300
+LON1, LAT1 = LON0 + NX * DLON, LAT0 - NY * DLAT
+W = 1300; H = int(round(W / ((LON1 - LON0) * np.cos(np.radians((LAT0 + LAT1) / 2)) / (LAT0 - LAT1))))
+OUT = 'grid'; NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
+def log(*a): print('[na]', *a, flush=True)
+def gj(name): return json.loads(urllib.request.urlopen(NE + name, timeout=300).read())
+
+# ---- relief at 0.05° (20 x 20 cells per 1° tile)
+F = 20; ST = 1 / F
+Z = np.zeros((int(round((LAT0 - LAT1) * F)), int(round((LON1 - LON0) * F))), np.float32)
+def tile(la, lo):
+    n = f"Copernicus_DSM_COG_30_{'N' if la >= 0 else 'S'}{abs(la):02d}_00_{'E' if lo >= 0 else 'W'}{abs(lo):03d}_00_DEM"
+    try:
+        with rasterio.open(f'/vsicurl/https://copernicus-dem-90m.s3.amazonaws.com/{n}/{n}.tif') as src:
+            a = src.read(1, out_shape=(F, F), resampling=Resampling.average).astype(np.float32)
+        a[a < -500] = 0; return la, lo, a
+    except Exception: return la, lo, None
+os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR'); os.environ.setdefault('CPL_VSIL_CURL_ALLOWED_EXTENSIONS', '.tif')
+jobs = [(la, lo) for la in range(int(LAT1), int(LAT0)) for lo in range(int(LON0), int(LON1))]
+n = 0
+with cf.ThreadPoolExecutor(32) as ex:
+    for la, lo, a in ex.map(lambda t: tile(*t), jobs):
+        if a is None: continue
+        i0 = int(round((LAT0 - (la + 1)) * F)); j0 = int(round((lo - LON0) * F)); Z[i0:i0 + F, j0:j0 + F] = a; n += 1
+log('tile', n, 'di', len(jobs), 'quota max', int(Z.max()))
+
+# ---- land mask from Natural Earth 1:10m land minus lakes, rasterised on the 0.05° grid
+tr = from_origin(LON0, LAT0, ST, ST)
+land = gj('ne_10m_land.geojson'); lakes = gj('ne_50m_lakes.geojson')
+L = rasterio.features.rasterize(((f['geometry'], 1) for f in land['features']), out_shape=Z.shape, transform=tr, fill=0, dtype='uint8')
+LK = rasterio.features.rasterize(((f['geometry'], 1) for f in lakes['features']), out_shape=Z.shape, transform=tr, fill=0, dtype='uint8')
+LAND = (L == 1) & (LK == 0)
+
+# ---- static grid 0.2° x 0.15° (4 x 3 blocks of 0.05°): R = land (share > 0.5), G = elevation / 16
+lb = LAND.reshape(NY, 3, NX, 4).mean((1, 3)); zb = np.clip(Z, 0, 4080).reshape(NY, 3, NX, 4).mean((1, 3))
+Image.fromarray(np.dstack([(lb > 0.5).astype(np.uint8) * 255, np.round(zb / 16).astype(np.uint8), np.zeros((NY, NX), np.uint8)]), 'RGB').save(f'{OUT}/static_na.png', optimize=True)
+
+# ---- base map: sea and land colours of the European map, land lightly shaded (sun from the north-west)
+dy = ST * 111320.0; lat_c = LAT0 - (np.arange(Z.shape[0]) + 0.5) * ST; dx = dy * np.cos(np.radians(lat_c))[:, None]
+gy, gx = np.gradient(Z); gy = -gy / dy; gx = gx / dx
+slope = np.arctan(np.hypot(gx, gy)); asp = np.arctan2(-gx, gy); az, alt = np.radians(315), np.radians(45)
+hs = np.sin(alt) * np.cos(slope) + np.cos(alt) * np.sin(slope) * np.cos(az - asp)
+sh = np.clip(1 + 0.45 * (hs - np.sin(alt)), 0.75, 1.12)[..., None]
+SEA = np.array([230, 237, 245], np.float32); LND = np.array([213, 210, 193], np.float32)
+img = np.where(LAND[..., None], np.clip(LND * sh, 0, 255), SEA).astype(np.uint8)
+Image.fromarray(img).resize((W, H), Image.LANCZOS).save(f'{OUT}/base_na.jpg', quality=84)
+
+# ---- line overlay: coasts, lakes, country borders, states and provinces
+def lines(feats):
+    out = []
+    for f in feats:
+        g = f['geometry']; t = g['type']; C = g['coordinates']
+        parts = [C] if t == 'LineString' else C if t == 'MultiLineString' else [r for r in C] if t == 'Polygon' else [r for p in C for r in p]
+        for p in parts:
+            p = np.array(p)[:, :2]
+            if p[:, 0].max() < LON0 - 1 or p[:, 0].min() > LON1 + 1 or p[:, 1].max() < LAT1 - 1 or p[:, 1].min() > LAT0 + 1: continue
+            out.append(p)
+    return out
+coast = lines(gj('ne_50m_coastline.geojson')['features']); lk = lines(lakes['features'])
+b0 = lines(gj('ne_50m_admin_0_boundary_lines_land.geojson')['features'])
+b1 = lines([f for f in gj('ne_50m_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in ('USA', 'CAN', 'MEX') or f['properties'].get('ADM0_A3') in ('USA', 'CAN', 'MEX')])
+fig = plt.figure(figsize=(W / 100, H / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.axis('off')
+ax.add_collection(LineCollection(b1, colors='#9aa0a8', linewidths=0.3))
+ax.add_collection(LineCollection(coast, colors='#3d4752', linewidths=0.45)); ax.add_collection(LineCollection(lk, colors='#3d4752', linewidths=0.4))
+ax.add_collection(LineCollection(b0, colors='#6d737b', linewidths=0.5))
+ax.set_xlim(LON0, LON1); ax.set_ylim(LAT1, LAT0); ax.set_aspect('auto')
+fig.savefig(f'{OUT}/lines_na.png', dpi=100, transparent=True); plt.close(fig)
+json.dump(dict(lon0=LON0, lat0=LAT0, dlon=DLON, dlat=DLAT, nx=NX, ny=NY, w=W, h=H), open(f'{OUT}/na_region.json', 'w'))
+log('scritte base_na.jpg, lines_na.png, static_na.png', W, H)
