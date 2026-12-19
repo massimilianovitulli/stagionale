@@ -9,6 +9,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 2      # CDS rejects too many requests at once from the same user
       matrix:
         job: ['hind 1991 pl', 'hind 1991 sl', 'hind 2001 pl', 'hind 2001 sl', 'hind 2011 pl', 'hind 2011 sl', 't05 1991', 't05 2001', 't05 2011', 't05 z']
     steps:
