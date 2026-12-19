@@ -66,20 +66,33 @@ def periods(run):
         t = nxt
     return P + [(0, 72)]
 
-def draw(lat, lon, F, var, area, fn, title):
+def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None):
     lab, (lo0, lo1, la0, la1) = AREAS[area]; name, unit, lev, col = VARS[var]
     i0, i1 = np.searchsorted(lat, la0 - .1), np.searchsorted(lat, la1 + .1); j0, j1 = np.searchsorted(lon, lo0 - .1), np.searchsorted(lon, lo1 + .1)
-    A = F[i0:i1, j0:j1]; la, lo = lat[i0:i1], lon[j0:j1]
     from scipy import ndimage   # smoother band edges: the 2.2 km cells interpolated 3x (bilinear), then the same discrete colours
-    k = 3 if area != 'italia' else 2; A = ndimage.zoom(np.nan_to_num(A), k, order=1); la = np.linspace(la[0], la[-1], A.shape[0]); lo = np.linspace(lo[0], lo[-1], A.shape[1])
+    k = 3 if area != 'italia' else 2; la, lo = lat[i0:i1], lon[j0:j1]
+    if isinstance(F, dict):     # several fields painted together (precipitation type, cloud layers, wind)
+        Z = {n: ndimage.zoom(np.nan_to_num(a[i0:i1, j0:j1]), k, order=0 if n == 'typ' else 1) for n, a in F.items() if isinstance(a, np.ndarray)}
+        A = next(iter(Z.values()))
+    else: A = ndimage.zoom(np.nan_to_num(F[i0:i1, j0:j1]), k, order=1)
+    la = np.linspace(la[0], la[-1], A.shape[0]); lo = np.linspace(lo[0], lo[-1], A.shape[1])
     asp = 1 / np.cos(np.radians((la0 + la1) / 2)); W = 9.6; H = W * (la1 - la0) * asp / (lo1 - lo0)
     fig = plt.figure(figsize=(W, H), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp); ax.axis('off')
     ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dfe9f1', zorder=0))
     for r in LAND:
         if any(lo0 - 2 <= q[0] <= lo1 + 2 and la0 - 2 <= q[1] <= la1 + 2 for q in r[::4]): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f3ef', lw=0, zorder=0.5)
-    cm = ListedColormap(col); cm.set_under((0, 0, 0, 0)); nm = BoundaryNorm(lev, cm.N)
-    M = np.ma.masked_less(np.nan_to_num(A), lev[0])
-    ax.pcolormesh(lo, la, M, cmap=cm, norm=nm, shading='nearest', zorder=1, rasterized=True)
+    if paint is not None: ax.imshow(paint(Z), origin='lower', extent=(lo[0], lo[-1], la[0], la[-1]), interpolation='nearest', aspect='auto', zorder=1)
+    else:
+        cm = ListedColormap(col); cm.set_under((0, 0, 0, 0)); nm = BoundaryNorm(lev, cm.N)
+        M = np.ma.masked_less(np.nan_to_num(A), lev[0])
+        ax.pcolormesh(lo, la, M, cmap=cm, norm=nm, shading='nearest', zorder=1, rasterized=True)
+    ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
+    if arrows is not None:      # wind arrows on a regular screen grid
+        U, V = Z['u'], Z['v']; n = 22 if area == 'italia' else 18; si, sj = max(1, U.shape[0] // n), max(1, U.shape[1] // n)
+        sp = np.hypot(U, V)[::si, ::sj]; ok = sp > 1.5
+        LO_, LA_ = np.meshgrid(lo[::sj], la[::si])
+        ax.quiver(LO_[ok], LA_[ok], (U[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok], (V[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok],
+                  color='#1b2430', scale=34, width=0.0022, headwidth=4, headlength=4.5, zorder=4, alpha=.85)
     for l in COAST['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#1a1a1a', lw=1.0, zorder=3)
     for l in COAST['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#555', lw=0.8, zorder=3)
     for l in GEO['reg']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#2b2b2b', lw=0.55, alpha=.75, zorder=3)
@@ -97,7 +110,7 @@ def draw(lat, lon, F, var, area, fn, title):
     ax.text(lo0 + (lo1 - lo0) * .01, la1 - (la1 - la0) * .01, title, fontsize=9, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=.85, pad=2))
     fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
     from PIL import Image
-    Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=128, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
+    Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=220, method=Image.FASTOCTREE).save(fn); os.remove(fn + '.tmp.png')
 
 def build(lat, lon, acc, run):
     """acc = {'pioggia': {step: accumulated mm}, 'neve': {step: accumulated cm}}"""

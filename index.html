@@ -4552,8 +4552,6 @@ async function fillPlace(el, p, full) {
     card('Qualità dell\'aria', 'Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS', '<div id="aqBox"><p class="note">Caricamento…</p></div>')]);
   const PH = D.phases;
   h += fam('Tendenza stagionale in Italia', [
-    card('Centro-Nord: fasi calde e fredde', 'Temperatura massima rispetto alla media 1991–2020 (°C)', tchart({ S: PH.CN, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 }) + legend()),
-    card('Centro-Sud: fasi calde e fredde', 'Temperatura massima rispetto alla media 1991–2020 (°C)', tchart({ S: PH.CS, lim: 5, ylo: -5, yhi: 4.5, top: 'fase calda', bottom: 'fase fredda', eps: 0.06 }) + legend() + `<p class="note">${(PH.list || []).map(q => `<b>${q.n}</b> ${q.t}`).join(' · ')}</p>`),
     card('Freddo e caldo anomalo', 'Probabilità (%) per l\'Italia, settimana per settimana · tratteggio = frequenza normale', coldWarm() + '<div class="legend"><span style="color:var(--red)">▲ caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div>')]);
   el.innerHTML = h; decorate(el); airQuality(p);
 }

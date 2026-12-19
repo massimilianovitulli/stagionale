@@ -128,6 +128,7 @@ def pm_mean(Fs, W):
     pick = pool[(np.arange(G) * n + n // 2).clip(0, pool.size - 1)]
     out = np.empty(G, np.float32); out[np.argsort(-mean.ravel(), kind='stable')] = pick; return out.reshape(mean.shape)
 
+RAIN3 = {}
 def build(M, ref_run, tlat, tlon):
     os.makedirs(OUT, exist_ok=True); per = []
     I2.GEO_CREDIT = 'MV Deep · consenso ' + ', '.join(sorted({m['name'] for m in M})) + ' · ItaliaMeteo-ARPAE, CIMA, LaMMA (CC BY 4.0)'
@@ -166,12 +167,152 @@ def build(M, ref_run, tlat, tlon):
                 if F is not None: Fs.append(F); W.append(m['w'])
             if not Fs: continue
             C = pm_mean(Fs, W); mx[var] = round(float(np.nanmax(C)), 1); mx[var + '_n'] = len(Fs)
+            if var == 'pioggia': RAIN3[key] = C
             ttl = f'MV Deep · {I2.VARS[var][0]} in 3 ore ({I2.VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
             for ar in I2.AREAS: I2.draw(tlat, tlon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl)
         if mx: st3.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx})
     log('passi di 3 ore', len(st3))
     json.dump({'run': ref_run.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep', 'periods': per, 'steps3': st3, 'areas': {k: v[0] for k, v in I2.AREAS.items()},
                'legend': {v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in I2.VARS}, 'credit': I2.GEO_CREDIT}, open(os.path.join(OUT, 'index.json'), 'w'))
+
+# ================= every 3 hours: precipitation type, clouds (low, middle, high, cumulonimbus), 10 m wind and gusts =================
+def read_inst(path, steps):
+    """instantaneous (or per-hour) fields {step: array} for the wanted steps, on the grid of the file"""
+    import eccodes
+    out, lat, lon, shape = {}, None, None, None
+    with open(path, 'rb') as fh:
+        while True:
+            g = eccodes.codes_grib_new_from_file(fh)
+            if g is None: break
+            try:
+                st = eccodes.codes_get(g, 'endStep', ktype=int)
+                if st not in steps: continue
+                if lat is None:
+                    k = lambda n: eccodes.codes_get(g, n); gt = k('gridType'); ni, nj = k('Ni'), k('Nj'); shape = (nj, ni)
+                    if gt == 'regular_ll':
+                        lat = np.linspace(k('latitudeOfFirstGridPointInDegrees'), k('latitudeOfLastGridPointInDegrees'), nj); lon = ((np.linspace(k('longitudeOfFirstGridPointInDegrees'), k('longitudeOfLastGridPointInDegrees'), ni) + 180) % 360) - 180
+                    else: lat = eccodes.codes_get_array(g, 'latitudes').reshape(nj, ni); lon = ((eccodes.codes_get_array(g, 'longitudes').reshape(nj, ni) + 180) % 360) - 180
+                v = eccodes.codes_get_values(g).reshape(shape).astype(np.float32); v[v > 1e19] = np.nan; out[st] = v
+            finally: eccodes.codes_release(g)
+    return lat, lon, out
+def inst_member(ds, run, var, steps, tlat, tlon):
+    d = I2.get(f'{NWP}{ds}/{run}/{var}/').decode('utf8', 'replace'); f = re.findall(r'href="([^"]+\.grib)"', d)[0]
+    pth = f'/tmp/mvx_{var}.grib'; open(pth, 'wb').write(I2.get(f'{NWP}{ds}/{run}/{var}/{f}')); lat, lon, F = read_inst(pth, steps); os.remove(pth)
+    same = lat is not None and lat.ndim == 1 and len(lat) == len(tlat) and np.allclose(np.sort(lat), tlat) and np.allclose(lon, tlon)
+    return {s_: (a if lat[0] < lat[-1] else a[::-1]) if same else to_grid(lat, lon, a, tlat, tlon) for s_, a in F.items()}
+def ww_type(w):
+    """WMO present-weather code -> 0 none, 1 rain, 2 snow, 3 rain and snow, 4 freezing rain/drizzle"""
+    w = np.nan_to_num(w).astype(int)
+    return np.select([np.isin(w, [56, 57, 66, 67]), np.isin(w, [68, 69, 83, 84]), np.isin(w, [70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 85, 86, 87, 88]), (w >= 50) & (w <= 99)], [4, 3, 2, 1], 0).astype(np.int8)
+def stops(S):
+    v = np.array([q[0] for q in S], float); c = np.array([q[1] for q in S], float) / 255
+    return lambda x: c[np.clip(np.searchsorted(v, x, 'right') - 1, 0, len(v) - 1)]
+PT = {1: stops([(0.1, (165, 225, 150, 235)), (0.5, (85, 190, 85, 240)), (1, (25, 140, 55, 245)), (3, (250, 220, 40, 248)), (6, (250, 150, 20, 250)), (12, (230, 50, 30, 252)), (25, (150, 0, 60, 255))]),
+      2: stops([(0.1, (195, 235, 255, 235)), (0.5, (125, 200, 255, 240)), (1, (60, 140, 240, 245)), (3, (30, 80, 220, 248)), (6, (110, 50, 210, 250)), (12, (170, 30, 190, 255))]),
+      3: stops([(0.1, (240, 175, 230, 235)), (1, (205, 95, 205, 245)), (4, (140, 30, 150, 252))]),
+      4: stops([(0.1, (255, 140, 170, 240)), (1, (230, 30, 90, 250)), (4, (150, 0, 50, 255))])}
+def paint_ptype(Z):
+    a, t = Z['amt'], Z['typ']; out = np.zeros(a.shape + (4,), np.float32)
+    for k, fn in PT.items():
+        m = (t == k) & (a >= 0.1)
+        if m.any(): out[m] = fn(a[m])
+    return out
+def paint_clouds(Z):
+    out = np.zeros(Z['high'].shape + (4,), np.float32)
+    def over(rgb, alpha):
+        a = np.clip(alpha, 0, 1)[..., None]; a0 = out[..., 3:]; na = a + a0 * (1 - a)                        # 'over' compositing on straight alpha
+        out[..., :3] = np.where(na > 0, (np.array(rgb) / 255 * a + out[..., :3] * a0 * (1 - a)) / np.maximum(na, 1e-6), 0); out[..., 3:] = na
+    over((214, 170, 226), Z['high'] / 100 * 0.6); over((90, 150, 215), Z['mid'] / 100 * 0.65); over((70, 76, 86), Z['low'] / 100 * 0.78)
+    cb = Z['cb'] >= 0.5; out[cb] = (0.82, 0.12, 0.10, 0.9)
+    return out
+W_LEV = {'vento': [5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 110, 1e9], 'raffiche': [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 1e9]}
+W_COL = ['#e8f4f8', '#c3e6ee', '#8fd3d9', '#5cbfb0', '#7fc65c', '#d8d43a', '#f2a72e', '#ea6a2a', '#d4302b', '#a3195b', '#6d1a7a']
+I2.VARS['vento'] = ('Vento medio a 10 m', 'km/h', W_LEV['vento'], W_COL); I2.VARS['raffiche'] = ('Raffiche massime a 10 m', 'km/h', W_LEV['raffiche'], W_COL)
+I2.VARS['tipo'] = ('Tipo di precipitazione', 'mm', [0.1, 1e9], ['#000000']); I2.VARS['nubi'] = ('Nuvolosità', '%', [0, 1e9], ['#000000'])
+def extra(ref_run, tlat, tlon, now, st3):
+    """members: last two ICON-2I runs (and RUC for the first 24 h), the same weights as the precipitation consensus"""
+    R = runs_of('ICON-2I_SURFACE_PRESSURE_LEVELS'); mem = []
+    for r, w in zip(reversed(R[-2:]), (0.35, 0.2)):
+        rr = dt.datetime.strptime(r, '%Y%m%d%H')
+        if rr <= ref_run: mem.append(('ICON-2I_SURFACE_PRESSURE_LEVELS', r, rr, w))
+    try:
+        RR = runs_of('ICON_2I_RUC')
+        for r in list(reversed(RR))[:2]: mem.append(('ICON_2I_RUC', r, dt.datetime.strptime(r, '%Y%m%d%H'), 0.15))
+    except Exception as e: log('RUC', str(e)[:80])
+    wins = [(h, ref_run + dt.timedelta(hours=h), ref_run + dt.timedelta(hours=h + 3)) for h in range(0, 72, 3)]
+    def steps_for(rr, t0, t1, hourly=False):
+        a, b = int((t0 - rr).total_seconds() // 3600), int((t1 - rr).total_seconds() // 3600)
+        return list(range(a + 1, b + 1)) if hourly else [b]
+    def collect(var, hourly):
+        """{member index: {step: field}} for all windows"""
+        out = {}
+        for i, (ds, r, rr, w) in enumerate(mem):
+            want = set(s_ for _, t0, t1 in wins for s_ in steps_for(rr, t0, t1, hourly) if s_ >= 0)
+            try: out[i] = inst_member(ds, r, var, want, tlat, tlon); log('  ', var, ds, r, len(out[i]))
+            except Exception as e: log('  manca', var, ds, r, str(e)[:80])
+        return out
+    info = {x['k']: x for x in st3}
+    # --- precipitation type
+    WW = collect('WW', True)
+    for h, t0, t1 in wins:
+        key = f'h{h:02d}'; amt = RAIN3.get(key)
+        if amt is None: continue
+        votes = np.zeros((5,) + amt.shape, np.float32)
+        for i, F in WW.items():
+            rr, w = mem[i][2], mem[i][3]
+            for s_ in steps_for(rr, t0, t1, True):
+                if s_ in F: t = ww_type(F[s_]); [votes.__setitem__(c, votes[c] + w * (t == c)) for c in (1, 2, 3, 4)]
+        if not votes[1:].sum(): continue
+        typ = np.where(votes[1:].sum(0) > 0, votes[1:].argmax(0) + 1, 1).astype(np.int8)
+        share = {n: round(float(((typ == c) & (amt >= 0.1)).sum() / max(1, (amt >= 0.1).sum()) * 100)) for c, n in ((2, 'neve'), (3, 'mista'), (4, 'gelicidio'))}
+        info.setdefault(key, {}).setdefault('max', {})['tipo'] = share
+        ttl = f'MV Deep · tipo di precipitazione in 3 ore · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC'
+        for ar in I2.AREAS: I2.draw(tlat, tlon, {'amt': amt, 'typ': typ}, 'tipo', ar, os.path.join(OUT, f'tipo_{ar}_{key}.png'), ttl, paint=paint_ptype)
+    del WW; log('tipo di precipitazione fatto')
+    # --- clouds and cumulonimbus (lightning potential)
+    CL = {v: collect(v, False) for v in ('CLCL', 'CLCM', 'CLCH')}; LP = collect('LPI', True)
+    for h, t0, t1 in wins:
+        key = f'h{h:02d}'; L = {}
+        for v, nm in (('CLCL', 'low'), ('CLCM', 'mid'), ('CLCH', 'high')):
+            Fs, W = [], []
+            for i, F in CL[v].items():
+                s_ = steps_for(mem[i][2], t0, t1)[0]
+                if s_ in F: Fs.append(np.nan_to_num(F[s_])); W.append(mem[i][3])
+            if Fs: L[nm] = np.tensordot(np.array(W) / sum(W), np.stack(Fs), 1)
+        if len(L) < 3: continue
+        Fs, W = [], []
+        for i, F in LP.items():
+            ss = [F[s_] for s_ in steps_for(mem[i][2], t0, t1, True) if s_ in F]
+            if ss: Fs.append((np.nanmax(np.stack(ss), 0) >= 1.5).astype(np.float32)); W.append(mem[i][3])
+        L['cb'] = np.tensordot(np.array(W) / sum(W), np.stack(Fs), 1) if Fs else np.zeros_like(L['low'])
+        info.setdefault(key, {}).setdefault('max', {})['nubi'] = {'cb': round(float((L['cb'] >= 0.5).mean() * 100), 1)}
+        ttl = f'MV Deep · nuvolosità (basse, medie, alte) e cumulonembi · {t1:%d/%m %H}:00 UTC'
+        for ar in I2.AREAS: I2.draw(tlat, tlon, L, 'nubi', ar, os.path.join(OUT, f'nubi_{ar}_{key}.png'), ttl, paint=paint_clouds)
+    del CL, LP; log('nubi fatte')
+    # --- 10 m wind (vector mean, speed from the mean of the speeds) and gusts
+    U, V, G = collect('U_10M', False), collect('V_10M', False), collect('VMAX_10M', True)
+    for h, t0, t1 in wins:
+        key = f'h{h:02d}'; us, vs, sp, W, gs, WG = [], [], [], [], [], []
+        for i in U:
+            s_ = steps_for(mem[i][2], t0, t1)[0]
+            if s_ in U[i] and i in V and s_ in V[i]: u_, v_ = np.nan_to_num(U[i][s_]), np.nan_to_num(V[i][s_]); us.append(u_); vs.append(v_); sp.append(np.hypot(u_, v_)); W.append(mem[i][3])
+        for i in G:
+            ss = [G[i][s_] for s_ in steps_for(mem[i][2], t0, t1, True) if s_ in G[i]]
+            if ss: gs.append(np.nan_to_num(np.nanmax(np.stack(ss), 0))); WG.append(mem[i][3])
+        if not us: continue
+        w_ = np.array(W) / sum(W); u = np.tensordot(w_, np.stack(us), 1); v = np.tensordot(w_, np.stack(vs), 1); spd = np.tensordot(w_, np.stack(sp), 1) * 3.6
+        info.setdefault(key, {}).setdefault('max', {})['vento'] = round(float(np.nanmax(spd)))
+        ttl = f'MV Deep · vento medio a 10 m (km/h) · {t1:%d/%m %H}:00 UTC'
+        for ar in I2.AREAS: I2.draw(tlat, tlon, {'s': spd, 'u': u, 'v': v}, 'vento', ar, os.path.join(OUT, f'vento_{ar}_{key}.png'), ttl,
+                                    paint=lambda Z: _wfill(Z['s'], 'vento'), arrows=True)
+        if gs:
+            gst = np.tensordot(np.array(WG) / sum(WG), np.stack(gs), 1) * 3.6; info[key]['max']['raffiche'] = round(float(np.nanmax(gst)))
+            ttl = f'MV Deep · raffiche massime a 10 m (km/h) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC'
+            for ar in I2.AREAS: I2.draw(tlat, tlon, {'s': gst, 'u': u, 'v': v}, 'raffiche', ar, os.path.join(OUT, f'raffiche_{ar}_{key}.png'), ttl, paint=lambda Z: _wfill(Z['s'], 'raffiche'), arrows=True)
+    log('vento fatto')
+def _wfill(sp, var):
+    lev = W_LEV[var]; c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in W_COL]); i = np.clip(np.searchsorted(lev, sp, 'right') - 1, -1, len(W_COL) - 1)
+    out = np.zeros(sp.shape + (4,), np.float32); m = i >= 0; out[m, :3] = c[i[m]]; out[m, 3] = 0.82; return out
 
 def main():
     if TEST:
@@ -185,6 +326,10 @@ def main():
     if not ic: log('nessuna corsa ICON-2I disponibile'); return
     ref = max(m['run'] for m in ic); g = next(m for m in ic if m['run'] == ref); tlat, tlon = g['lat'], g['lon']
     if tlat[0] > tlat[-1]: tlat = tlat[::-1]
-    old = os.path.join(OUT, 'index.json')
     build(M, ref, tlat, tlon)
+    J = json.load(open(os.path.join(OUT, 'index.json')))
+    try: extra(ref, tlat, tlon, now, J.get('steps3', []))
+    except Exception as e: log('mappe aggiuntive non completate:', str(e)[:200])
+    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche')}); J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'vento', 'raffiche')})
+    json.dump(J, open(os.path.join(OUT, 'index.json'), 'w'))
 if __name__ == '__main__': main()
