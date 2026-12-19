@@ -212,6 +212,8 @@ PT = {1: stops([(0.1, (165, 225, 150, 235)), (0.5, (85, 190, 85, 240)), (1, (25,
       2: stops([(0.1, (195, 235, 255, 235)), (0.5, (125, 200, 255, 240)), (1, (60, 140, 240, 245)), (3, (30, 80, 220, 248)), (6, (110, 50, 210, 250)), (12, (170, 30, 190, 255))]),
       3: stops([(0.1, (240, 175, 230, 235)), (1, (205, 95, 205, 245)), (4, (140, 30, 150, 252))]),
       4: stops([(0.1, (255, 140, 170, 240)), (1, (230, 30, 90, 250)), (4, (150, 0, 50, 255))])}
+# areas of the snow map on the 500 m relief (Emilia: Apennine snow with cold air trapped in the Po valley, a local case)
+AREAS5 = {'nordovest': I2.AREAS['nordovest'], 'emilia': ('Emilia e Appennino', (9.2, 12.9, 43.6, 45.2)), 'nordest': I2.AREAS['nordest'], 'centro': I2.AREAS['centro']}
 MIX_RGBA = (0.62, 0.85, 0.50, 0.9)          # light green: rain and snow mixed (sleet)
 def paint_snowmix(Z):
     """fresh snow in 3 hours with the usual colours, plus light green where most models give rain and snow mixed
@@ -379,6 +381,19 @@ def extra(ref_run, tlat, tlon, now, st3):
             info[key]['max']['quota']['suolo'] = round(float(gnd.mean() * 100), 1)
             for ar in I2.AREAS: I2.draw(FG['lat'], FG['lon'], {'q': qf, 'z': zf, 'g': gnd.astype(np.float32)}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
                                         paint=lambda Z: _qfill(Z['q'], Z['g']), contour=('z', lv, 100), k=1)
+            # fresh snow on the 500 m relief: the consensus precipitation of the window falls as snow where the terrain is above the snow
+            # level (all snow 150 m above it, all rain 150 m below), mixed in between; snow depth from water with a ratio rising with height
+            P3 = RAIN3.get(key)
+            if P3 is not None:
+                Pf = np.clip(FG['up'](np.nan_to_num(P3)), 0, None); d = FG['z'] - qf
+                frac = np.clip((d + 150) / 300, 0, 1); cm = Pf * frac * (0.9 + 0.6 * np.clip(d / 900, 0, 1))
+                mix = ((frac > 0.1) & (frac < 0.9) & (Pf >= 0.2)).astype(np.float32)
+                info[key]['max']['neve5'] = round(float(np.nanmax(cm)), 1)
+                ttl = f'MV Deep · neve fresca in 3 ore sul rilievo a 500 m (cm) e pioggia mista a neve (verde) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC'
+                for ar, bb in AREAS5.items():
+                    I2.AREAS.setdefault(ar, bb); I2.draw(FG['lat'], FG['lon'], {'s': cm, 'mix': mix}, 'neve', ar, os.path.join(OUT, f'neve5_{ar}_{key}.png'), ttl, paint=paint_snowmix, k=1)
+                for ar in AREAS5:
+                    if ar not in ('nordovest', 'nordest', 'centro'): I2.AREAS.pop(ar, None)
         else:
             for ar in I2.AREAS: I2.draw(tlat, tlon, {'q': q, 'z': z0s}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
                                         paint=lambda Z: _qfill(Z['q']), contour=('z', lv, 100))
@@ -449,6 +464,6 @@ def main():
     J = json.load(open(os.path.join(OUT, 'index.json')))
     try: extra(ref, tlat, tlon, now, J.get('steps3', []))
     except Exception as e: log('mappe aggiuntive non completate:', str(e)[:200])
-    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['legend']['t2m'] = [T_LEV[1:-1], T_COL[1:len(T_LEV) - 1]]; J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'nubib', 'nubim', 'nubia', 'cb', 'vento', 'raffiche', 'quota', 't2m')})
+    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['legend']['t2m'] = [T_LEV[1:-1], T_COL[1:len(T_LEV) - 1]]; J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'nubib', 'nubim', 'nubia', 'cb', 'vento', 'raffiche', 'quota', 't2m', 'neve5')}); J['areas5'] = {k: v[0] for k, v in AREAS5.items()}
     json.dump(J, open(os.path.join(OUT, 'index.json'), 'w'))
 if __name__ == '__main__': main()
