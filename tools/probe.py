@@ -1,17 +1,18 @@
-"""One-off: API URLs inside the Umbria and Campania web apps."""
-import urllib.request, re
+"""One-off: Campania REST, Umbria data server, Friuli VG pages."""
+import urllib.request, re, json
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/124 Safari/537.36'
-def get(u):
+def get(u, data=None, hdr=None):
+    h = {'User-Agent': UA}; h.update(hdr or {})
     try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=40) as r: b = r.read(); print('OK', len(b), u[:150]); return b.decode('utf8', 'replace')
+        with urllib.request.urlopen(urllib.request.Request(u, data=data, headers=h), timeout=40) as r: b = r.read(); print('OK', len(b), u[:150]); return b.decode('utf8', 'replace')
     except Exception as e: print('ERR', str(e)[:80], u[:150]); return ''
-U = 'https://cfumbria.regione.umbria.it'
-for js in ('/o/allerta-frontend-js/js/am.data-map.js?v=0.93', '/o/allerta-frontend-js/js/am.map-data-render.js', '/o/allerta-frontend-js/js/am.map-config-new.js?v=1.7'):
+C = 'https://centrofunzionale.regione.campania.it/CentroFunzionalePortaleRest/rest/'
+for p in ('utils/getAllTermometri', 'utils/getAllStazioni', 'recuperodati/temporeale/', 'recuperodati/temporeale/TERMOMETRO', 'utils/getAllVentoRaffica'):
+    t = get(C + p); print('   CAM', t[:500].replace('\n', ' '))
+U = 'https://cfumbria.regione.umbria.it/o/allerta-frontend-js/js/'
+for js in ('am.map-data-server-new.js?v=0.73g', 'am.map-data-scenario-temperature.js?v=1.1', 'am.map-data-scenario-sensore.js?v=2.09'):
     t = get(U + js)
-    for m in sorted(set(re.findall(r'["\'`]([^"\'`\s]*(?:/o/|api|\.json|getJSON|realtime|sensor|termo|stazion)[^"\'`\s]*)["\'`]', t, re.I)))[:40]: print('   UMB', js[25:45], m)
-t = get(U + '/dati-in-tempo-reale')
-for m in sorted(set(re.findall(r'["\']([^"\'\s]*(?:/o/|api|\.json|realtime|sensor|termo|stazion)[^"\'\s]*)["\']', t, re.I)))[:40]: print('   UMBPAGE', m)
-C = 'https://centrofunzionale.regione.campania.it/'
-t = get(C + 'main.9f31e015e9f49c16.js')
-for m in sorted(set(re.findall(r'["\'`](https?://[^"\'`\s]+|/[A-Za-z0-9_./-]*(?:api|rest|sensor|dati|json|stazion)[^"\'`\s]*)["\'`]', t, re.I)))[:60]: print('   CAM', m)
-for m in re.findall(r'.{0,60}(?:apiUrl|baseUrl|API_URL|environment).{0,120}', t)[:10]: print('   CAMenv', m)
+    for m in sorted(set(re.findall(r'["\'`]([^"\'`\s]{3,}(?:/o/|/api|\.json|realtime|sensor|termo|stazion|Url|URL)[^"\'`\s]*)["\'`]', t)))[:30]: print('   UMB', js[:25], m)
+    for m in re.findall(r'.{0,80}(?:url\s*[:=]|\$\.(?:get|ajax|getJSON)|fetch\().{0,140}', t)[:12]: print('   UMBc', js[:25], re.sub(r'\s+', ' ', m))
+t = get('https://www.meteo.fvg.it/index.php')
+for m in sorted(set(re.findall(r'(?:href|src)=["\']([^"\']*(?:osserv|stazion|dati|json|xml|termo|temp)[^"\']*)["\']', t, re.I)))[:40]: print('   FVG', m)
