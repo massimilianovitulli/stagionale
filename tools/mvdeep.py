@@ -387,7 +387,7 @@ def extra(ref_run, tlat, tlon, now, st3):
             P3 = RAIN3.get(key)
             if P3 is not None:
                 Pf = np.clip(FG['up'](np.nan_to_num(P3)), 0, None); d = FG['z'] - qf
-                frac = np.clip((d + 150) / 300, 0, 1); cm = Pf * frac * (0.9 + 0.6 * np.clip(d / 900, 0, 1))
+                frac = np.clip((d + 150) / 300, 0, 1); cm = Pf * frac * (0.7 + 0.4 * np.clip(d / 1000, 0, 1))      # wet heavy snow near the snow level (about 7:1), drier higher up
                 mix = ((frac > 0.1) & (frac < 0.9) & (Pf >= 0.2)).astype(np.float32)
                 info[key]['max']['neve5'] = round(float(np.nanmax(cm)), 1)
                 ttl = f'MV Deep · neve fresca in 3 ore sul rilievo a 500 m (cm) e pioggia mista a neve (verde) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC'
