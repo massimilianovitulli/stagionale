@@ -12,8 +12,10 @@ import os, sys, glob, json, datetime as dt
 import numpy as np
 D = sys.argv[1] if len(sys.argv) > 1 else '/tmp/hind'; OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp/hind_verif.json'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CL = np.load(os.path.join(ROOT, 'pipeline', 'static', 'hind_clim.npz')); CLIM = CL['c'].astype(np.float32)        # var, month, lat, lon
-LAT, LON = CL['lat'], CL['lon']; VARS = ['z500', 'z850', 't850', 't2m']
+CP = os.path.join(ROOT, 'pipeline', 'static', 'hind_clim.npz'); VARS = ['z500', 'z850', 't850', 't2m']
+LAT = np.arange(25, 72.001, 1.0); LON = np.arange(-40, 45.001, 1.0)
+CLIM_SRC = 'ERA5 1991-2020' if os.path.exists(CP) else None
+CLIM = np.load(CP)['c'].astype(np.float32) if CLIM_SRC else None                                         # var, month, lat, lon
 W0 = np.cos(np.radians(LAT))[:, None] * np.ones((1, len(LON)))
 def box(lo0, lo1, la0, la1): return ((LON[None, :] >= lo0) & (LON[None, :] <= lo1) & (LAT[:, None] >= la0) & (LAT[:, None] <= la1))
 AREAS = {'eatl': box(-40, 45, 25, 72), 'eu': box(-10, 30, 35, 62), 'it': box(5, 20, 36, 48)}
@@ -33,6 +35,13 @@ for f in sorted(glob.glob(os.path.join(D, 'ana_*.npz'))):
         for h in (0, 1):
             if np.isfinite(A[i, h, 0]).mean() > 0.9: TRUTH[dt.datetime.fromisoformat(str(d)) + dt.timedelta(hours=12 * h)] = A[i, h]
 print('analisi:', len(TRUTH), 'istanti', flush=True)
+if CLIM is None:   # provisional: monthly means of the analyses themselves (2023-2026), until the ERA5 climatology is ready
+    CLIM = np.zeros((5, 12, len(LAT), len(LON)), np.float32)
+    for m in range(12):
+        X = [a for t, a in TRUTH.items() if t.month == m + 1]
+        if X: CLIM[:4, m] = np.nanmean(X, 0)
+    CLIM_SRC = 'media delle analisi 2023-2026 (provvisoria)'
+print('climatologia:', CLIM_SRC, flush=True)
 
 # ---------- forecasts -> daily-mean pairs (forecast, truth, climatology) per lead day
 def load(model):
@@ -111,7 +120,7 @@ res = []
 for (name, v, a, kind, lead), s in sorted(R.items()):
     res.append({'m': name, 'v': v, 'a': a, 'k': kind, 'l': lead, 'n': len(s['acc']), 'acc': round(float(np.nanmean(s['acc'])), 3),
                 'rmse': round(float(np.nanmean(s['rmse'])), 2), 'bias': round(float(np.nanmean(s['bias'])), 2)})
-json.dump({'updated': dt.date.today().isoformat(), 'inits': len(inits), 'first': inits[0] if inits else None, 'last': inits[-1] if inits else None,
+json.dump({'updated': dt.date.today().isoformat(), 'clim': CLIM_SRC, 'inits': len(inits), 'first': inits[0] if inits else None, 'last': inits[-1] if inits else None,
            'n': {m: len(P[m]) for m in MODELS}, 'truth': len(TRUTH), 'rows': res}, open(OUT, 'w'), separators=(',', ':'))
 # full-sample bias maps for the MV correction
 BM = {m: bias_maps(m) for m in MODELS}
@@ -128,3 +137,14 @@ for v in VARS:
                 if r: cells.append(f"{m}={r['acc']:.2f}")
             line.append(f'{k}{l}: ' + ' '.join(cells))
         print(v, 'ACC Europa |', ' | '.join(line), flush=True)
+for a in ('eu', 'it'):
+    for v in VARS:
+        for k, ls in (('d', (1, 3, 5, 7, 10, 15)), ('w', (1, 2, 3, 4, 5))):
+            out = []
+            for l in ls:
+                c = []
+                for m in ('ifs', 'aifs', 'gefs', 'MEDIA'):
+                    r0, r1 = pick(m, v, a, k, l), pick(m + '+corr', v, a, k, l)
+                    if r0: c.append(f"{m} acc {r0['acc']:.2f}/{r1['acc'] if r1 else float('nan'):.2f} rmse {r0['rmse']:.1f}/{r1['rmse'] if r1 else float('nan'):.1f} bias {r0['bias']:+.1f} n{r0['n']}")
+                out.append(f'{k}{l}: ' + '; '.join(c))
+            print('RIEPILOGO', a, v, ' || '.join(out), flush=True)
