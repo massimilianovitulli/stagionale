@@ -143,7 +143,7 @@ def draw_polar(D, title, fn, credit=None, mode='prec', W=1000):
         try: q.set_clip_path(clip)
         except Exception: pass
     sm = lambda a, s: ndimage.gaussian_filter(np.nan_to_num(a), (s, s), mode=('nearest', 'wrap'))
-    T = cyc(sm(D['t850'], 1.0)); P = cyc(sm(D['msl'], 1.0)); arts = []
+    T = cyc(sm(D['t850'], 1.2)); P = cyc(sm(D['msl'], 1.8)); arts = []   # more smoothing for the pressure: over Greenland and Siberia it is extrapolated below high ground
     if mode == 't850':
         nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
         arts.append(ax.contourf(X, Y, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2))

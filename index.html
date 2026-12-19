@@ -1660,7 +1660,7 @@ async function fillSnowFc(p) {
   const snowy = ok.filter(r => r.med >= 1);
   el.innerHTML = `<p style="margin:0 0 6px;font-size:15px">${snowy.length ? `<b>${Math.round(tot)} cm</b> in 16 giorni · ${snowy.length} giorni con neve, il primo ${dayName(snowy[0].t, true)}` : 'Nessuna nevicata significativa nei prossimi 16 giorni'}</p><div class="chart">${svg}</div>
     <div class="legend"><span><span class="sq" style="background:#6c55c2"></span>neve, modelli d'accordo</span><span><span class="sq" style="background:#b4a7d6"></span>solo alcuni modelli</span><span><i style="border-color:#7f6fb3;border-top-style:solid"></i>da minimo a massimo dei modelli</span></div>
-    <p class="note" style="margin:4px 0 0">Valore centrale dei modelli ICON, ECMWF, GFS, Météo-France e UKMO alla quota della località (scala compressa per leggere anche le nevicate deboli). Oltre i 7–10 giorni restano solo ECMWF e GFS: più incerto.</p>`;
+    <p class="note" style="margin:4px 0 0">Valore centrale dei modelli ICON, ECMWF, GFS, Météo-France e UKMO alla quota della località (scala compressa per leggere anche le nevicate deboli). Oltre i 7–10 giorni restano solo ECMWF e GFS: più incerto.</p>`; if (snowy.length) el.insertAdjacentHTML('beforeend', '<div class="chips" style="margin-top:8px"><button class="chip" data-snowlv>🏔 Quota neve ogni 3 ore ›</button></div>');
 }
 function tminmax(TX, TN, nX, nN, ylo, yhi, X = null) {
   const W = 340, H = 268, l = 34, r = 6, t = 8, b = 98, n = TX.A.length, id = 'g' + (++gid), on = shown(TX);
@@ -2596,7 +2596,9 @@ const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'ga
   ['pt', '🇵🇹 Portogallo', ['nazare'], 'Onde atlantiche sulla costa portoghese.'],
   ['mondo', '🌍 Mondo', ['aurora', 'tc_atl', 'tc_pac', 'tc_ind'], 'Cicloni tropicali: posizione, traccia e previsioni dell\'ensemble europeo ECMWF.'],
   ['na', '🇺🇸🇨🇦 Nord America', ['les'], 'In arrivo: tornado e temporali forti, nor\'easter, proiezione stagionale.']];
-const premSec = st => PSEC.find(s => s[0] === st.sec) || PSEC.find(s => s[0] === ({ fr: 'fr', es: 'es' })[LANG]) || PSEC[0];
+const premSec = st => (st.ty && PTYPE.find(t => t[0] === st.ty) && ['t:' + st.ty, '', PTYPE.find(t => t[0] === st.ty)[2], '']) || PSEC.find(s => s[0] === st.sec) || PSEC.find(s => s[0] === ({ fr: 'fr', es: 'es' })[LANG]) || PSEC[0];
+const PTYPE = [['vento', '🌬 Vento', ['foehn', 'bora', 'maestrale', 'garbino', 'mistral', 'cierzo']], ['neve', '❄ Neve', ['nwsnow', 'emsnow', 'ase', 'les']], ['pioggia', '⛈ Piogge e temporali', ['dana', 'cevenol', 'tornado_n', 'tornado', 'hail']],
+  ['polvere', '🏜 Polvere', ['dust', 'calima', 'calima_ca']], ['mare', '🌊 Mare e onde', ['acqua', 'nazare']], ['cicloni', '🌀 Cicloni', ['tc_atl', 'tc_pac', 'tc_ind']], ['cielo', '🌌 Cielo', ['aurora']]];
 function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
 const PKEY = m => m === 'calima_ca' ? 'calima' : m;   // maps that are a different view of the same data
 function premCases(m) { m = PKEY(m); return [...(PM.ex && PM.ex[m] ? [Object.assign({ id: 'auto', label: 'Esempio scelto automaticamente' }, PM.ex[m])] : []), ...((PM.cases || {})[m] || [])]; }
@@ -2607,8 +2609,10 @@ function premPage() {
   const st = PM.st = premState(), src = premSrc();
   const SEC = premSec(st), inSec = SEC[2].filter(k => PMAPS[k]);
   if (inSec.length && !inSec.includes(st.m)) { st.m = inSec[0]; st.i = 0; st.ex = false; }
-  const chips = `<div class="chips" style="margin-bottom:6px">${PSEC.map(([k, n]) => `<button class="chip ${k === SEC[0] ? 'on' : ''}" data-psec="${k}">${n}</button>`).join('')}</div>`
-    + (inSec.length ? pickSel('pm', inSec.map(k => [k, PMAPS[k][0]]), st.m) : '')
+  const hot = new Set((PM.hot || []).map(h => h.k)); if (!PM.hot) hotList(null).then(L => { PM.hot = L; });
+  const chips = `<p class="note" style="margin:0 0 4px">Per fenomeno</p><div class="chips" style="margin-bottom:6px">${PTYPE.map(([k, n, L]) => `<button class="chip ${'t:' + k === SEC[0] ? 'on' : ''}" data-pty="${k}">${n}${L.some(m => hot.has(m)) ? ' <b style="color:#e0457a">●</b>' : ''}</button>`).join('')}</div>
+    <p class="note" style="margin:6px 0 4px">Per zona</p><div class="chips" style="margin-bottom:6px">${PSEC.map(([k, n]) => `<button class="chip ${k === SEC[0] ? 'on' : ''}" data-psec="${k}">${n}</button>`).join('')}</div>`
+    + (inSec.length ? pickSel('pm', inSec.map(k => [k, PMAPS[k][0] + (hot.has(k) ? ' ● attivo nei prossimi giorni' : '')]), st.m) : '')
     + `<p class="note" style="margin:6px 0 0">${SEC[3]}</p>`;
   if (!inSec.length) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}</div>`;
   const CS = premCases(st.m), exb = CS.length ? `<div class="seg" style="margin-top:8px">${[[false, 'Prossime 72 ore'], [true, 'Esempio reale']].map(([v, n]) => `<button class="${v === !!st.ex ? 'on' : ''}" data-pmex="${v ? 1 : 0}">${n}</button>`).join('')}</div>${st.ex && CS.length > 1 ? `<select id="pmCase" style="margin-top:8px;width:100%">${CS.map(c => `<option value="${c.id}" ${c.id === (src && src.ex && src.ex.id) ? 'selected' : ''}>${c.label || new Date(c.start + 'T12:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</option>`).join('')}</select>` : ''}` : '';
@@ -2841,7 +2845,7 @@ function synPage() {
   const sw = (c, n) => `<span><span class="sq" style="background:${c};width:${c.length > 20 ? 40 : 12}px"></span>${n}</span>`;
   const agr = inf ? (inf.agr >= 65 ? ['alto', '#2e9e5b'] : inf.agr >= 35 ? ['medio', '#d9a400'] : ['basso', '#d0472e']) : null;
   setTimeout(() => [-1, 1, 2, 3].forEach(d => { const q = F[(i + d + F.length) % F.length]; if (q) { const im = new Image(); im.src = `${SYN_SRC[st.m]}${st.a}_${String(q[0]).padStart(3, '0')}${fi ? 'b' : ''}${st.t === 't' ? '_t' : ''}.png?r=${encodeURIComponent(I.run)}`; } }), 300);
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🗺 MV Standard</h2><span class="note">prossimi 10 giorni · corsa ${run.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🗺 Prossimi 10 giorni <small class="note" style="font-weight:500">MV Standard</small></h2><span class="note">prossimi 10 giorni · corsa ${run.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
     ${mseg}<div class="seg" style="margin:0 0 8px">${[['prec', '🌧 Pioggia e pressione'], ['t', '🌡 Temperatura 850 hPa']].map(([k, n]) => `<button class="${k === (st.t || 'prec') ? 'on' : ''}" data-synt="${k}">${n}</button>`).join('')}</div><div class="seg" style="margin:0 0 8px;flex-wrap:wrap">${[['it', 'Italia'], ['med', 'Mediterraneo'], ['eu', 'Europa'], ['na', 'Nord America'], ...(info && info.np ? [['np', 'Polo Nord']] : [])].map(([k, n]) => `<button class="${k === st.a ? 'on' : ''}" data-syna="${k}">${n}</button>`).join('')}</div>
     ${inf ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="chip" style="border-color:${agr[1]};color:${agr[1]}">● Accordo tra i modelli: <b>${agr[0]}</b></span><span class="note">${inf.n} membri · ${inf.ex} esclusi perché troppo lontani dagli altri</span></div>` : ''}
     ${fam ? `<div class="seg" style="margin:0 0 8px">${fam.map((w, j) => `<button class="${j === fi ? 'on' : ''}" data-synf="${j}" style="white-space:normal;line-height:1.2">${Array.isArray(w) ? `${w[1]} · <b>${w[0]}%</b>` : `Famiglia ${j + 1} · ${w}%`}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">I modelli si dividono in due soluzioni diverse: una media tra le due non esisterebbe nella realtà, quindi le vedi separate con la loro probabilità. Scorrendo, ogni scenario resta sullo stesso pulsante.</p>` : ''}
@@ -2856,7 +2860,7 @@ function synPage() {
 function deepPage() {
   const st = synState(), mseg = '';
   if (SYN.idx.deep === undefined) { synIndex('deep').then(() => { if (page === 'mappe' && store.get('mapMode', 'deep') === 'deep') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
-  if (!SYN.idx.deep) return '<div class="card"><h2>🎯 MV Deep</h2><p class="note">Carte non disponibili in questo momento.</p></div>';
+  if (!SYN.idx.deep) return '<div class="card"><h2>🎯 Prossimi 3 giorni</h2><p class="note">Carte non disponibili in questo momento.</p></div>';
   if (st.v === 'quota' && !(SYN.idx.deep.extra || []).includes('quota')) st.v = 'pioggia';
   const I = SYN.idx.deep, S3 = d3List(), H3 = st.h3 && S3.length, i3 = d3Idx(), s3 = S3[i3] || {};
   if (H3 && st.v === 'prob') st.v = 'pioggia';
@@ -2870,7 +2874,7 @@ function deepPage() {
   const [lev, col] = (I.legend || {})[st.v === 'neve5' ? 'neve' : st.v] || [[], []], unit = st.v === 'neve' ? 'cm' : st.v === 'prob' ? '%' : 'mm', mx = per.max ? per.max[st.v] : null, mem = (per.members || {})[st.v === 'neve' ? 'neve' : 'pioggia'] || [];
   const leg = `<div class="i2leg">${col.map((c, k) => `<span style="background:${c}"></span>`).join('')}</div><div class="i2lab">${lev.map((v, k) => k % (lev.length > 16 ? 3 : 2) ? '<span></span>' : `<span>${v}</span>`).join('')}</div>`;
   setTimeout(() => { const keys = H3 ? [-1, 1, 2, 3].map(d => (S3[(i3 + d + S3.length) % S3.length] || {}).k) : P.map(p => p.k); keys.forEach(k => { if (k) { const im = new Image(); im.src = `${SYN_SRC.deep}${st.v}_${st.z}_${k}.png?r=${encodeURIComponent(I.run)}`; } }); }, 300);
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🎯 MV Deep</h2><span class="note">prossimi 3 giorni · 2 km · ${run.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🎯 Prossimi 3 giorni <small class="note" style="font-weight:500">MV Deep</small></h2><span class="note">prossimi 3 giorni · 2 km · ${run.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
     ${mseg}${(S3.length ? `<div class="seg" style="margin:0 0 8px">${[[0, '📅 Giorno per giorno'], [1, '🕒 Ogni 3 ore']].map(([k, n]) => `<button class="${!!H3 === !!k ? 'on' : ''}" data-deeph3="${k}">${n}</button>`).join('')}</div>` : '')}${H3 ? pickSel('i2v', [['pioggia', '🌧 Pioggia in 3 ore'], ['neve', '❄ Neve fresca in 3 ore'], ['neve5', '❄ Neve sul rilievo (500 m)'], ['tipo', '🌨 Tipo di precipitazione'], ['nubi', '☁ Nuvolosità: tutti gli strati'], ['nubib', '☁ Nubi basse'], ['nubim', '☁ Nubi medie'], ['nubia', '☁ Nubi alte'], ['cb', '⛈ Cumulonembi'], ['vento', '🌬 Vento medio a 10 m'], ['raffiche', '💨 Raffiche'], ['quota', '🏔 Quota neve e zero termico'], ['t2m', '🌡 Temperatura a 2 m (rilievo 500 m)']].filter(([k]) => k === 'pioggia' || k === 'neve' || (I.extra || []).includes(k)), st.v) : `<div class="seg" style="margin:0 0 8px">${[['pioggia', '🌧 Pioggia'], ['neve', '❄ Neve fresca'], ['prob', '🎲 Probabilità']].map(([k, n]) => `<button class="${k === st.v ? 'on' : ''}" data-i2v="${k}">${n}</button>`).join('')}</div>`}
     ${pickSel('i2z', Object.entries(AR), st.z)}
     ${H3 ? (() => { const a = new Date(s3.from), b = new Date(s3.to), t = x => x.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
@@ -3382,10 +3386,10 @@ function globeCard() {
     <div class="gldots"><i class="on"></i><i></i></div></div>`;
 }
 // ---------- Home that learns: shortcuts ordered by use ----------
-const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'MV Model'], bolletta: ['💶', 'Bollette'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'], agricoltura: ['🚜', 'Agricoltura'], adesso: ['🌡', 'Adesso'], radar: ['🌧', 'Radar'], chiedi: ['💬', 'Chiedi'] };
+const SHORT = { citta: ['📍', 'Città'], mappe: ['🗺', 'Mappe'], rischi: ['⚠', 'Rischi'], mare: ['🌊', 'Mare'], prem: ['♛', 'Premium'], indici: ['📈', 'Indici'], mv: ['♛', 'Tendenze'], sport: ['🏃', 'Corsa e bici'], outdoor: ['🥾', 'Outdoor'], bolletta: ['💶', 'Bollette'], preferiti: ['★', 'Preferiti'], sci: ['⛷', 'Neve piste'], montagna: ['⛰', 'Montagna'], agricoltura: ['🚜', 'Agricoltura'], adesso: ['📡', 'Adesso e radar'], chiedi: ['💬', 'Chiedi'] };
 function countUse(k) { const u = store.get('use', {}); u[k] = (u[k] || 0) + 1; store.set('use', u); }
-const SHORT_DEF = ['citta', 'mappe', 'radar', 'adesso', 'mare', 'montagna', 'indici', 'chiedi'];
-function homeShortcuts() { const el = $('#hShort'); if (!el) return; const u = store.get('use', {}), rank = k => { const i = SHORT_DEF.indexOf(k); return i < 0 ? 99 : i; }, ks = Object.keys(SHORT).filter(k => k !== 'verifica').sort((a, b) => (u[b] || 0) - (u[a] || 0) || rank(a) - rank(b)).slice(0, 8);
+const SHORT_DEF = ['citta', 'mappe', 'adesso', 'mare', 'montagna', 'sport', 'indici', 'chiedi'];
+function homeShortcuts() { const el = $('#hShort'); if (!el) return; const u = store.get('use', {}), rank = k => { const i = SHORT_DEF.indexOf(k); return i < 0 ? 99 : i; }, ks = Object.keys(SHORT).filter(k => k !== 'verifica').sort((a, b) => ((u[b] || 0) + (b === 'adesso' ? u.radar || 0 : 0)) - ((u[a] || 0) + (a === 'adesso' ? u.radar || 0 : 0)) || rank(a) - rank(b)).slice(0, 8);
   el.innerHTML = `<div class="shorts">${ks.map(k => `<button data-short="${k}"><span>${SHORT[k][0]}</span>${SHORT[k][1]}</button>`).join('')}</div>`; }
 // ---------- "Cosa succede se…": move the predictors and see the MV Model change ----------
 const WI = { v: null, k: 2 };
@@ -3786,7 +3790,7 @@ async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!e
   el.innerHTML = `<p class="note">Cerco i sentieri vicino a ${label}…</p>`;
   try { const T = await osmTrails(lat, lon); store.set('rtSearch', { lat, lon, label, T, t: Date.now() }); rtTrailList(); }
   catch (e) { if (el.isConnected) el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
-function mntPage() { setTimeout(() => { fillSnow(); snowPointer(); }, 0);
+function mntPage() { setTimeout(() => { fillSnow(); snowPointer(); const c = $('#main .card'); if (c && !c.querySelector('[data-snowlv]')) c.insertAdjacentHTML('beforeend', `<div class="chips" style="margin-top:8px"><button class="chip" data-snowlv>🏔 Quota neve, ogni 3 ore ›</button><button class="chip" data-feat="${FEATS.findIndex(f => f[1].startsWith('Neve sul rilievo'))}">❄ Neve sul rilievo a 500 m ›</button></div>`); }, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>⛰ Montagna</h2><span class="row" style="gap:6px;flex-wrap:wrap"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici e rifugi d'Italia: previsione alla loro quota, neve, zero termico e tendenza delle prossime settimane</p>
     <div class="seg">${[['impianti', '🎿 Impianti'], ['rifugi', '🏠 Rifugi e bivacchi']].map(([k, n]) => `<button class="${MNT.tab === k ? 'on' : ''}" data-mtab="${k}">${n}</button>`).join('')}</div>
@@ -4164,7 +4168,7 @@ async function adsTap(ev) {
     html = v == null ? '<p class="note" style="margin:0">Nessun dato in questo punto.</p>' : `<p class="arow" style="margin:0"><b>${c ? `📍 ${c.name} (${c.prov}) · ${c.elev} m` : `📍 ${lat.toFixed(2)}°, ${lon.toFixed(2)}°`}</b></p><p class="arow" style="margin:2px 0">${ADS.k === 't' ? `🌡 circa <b>${fmtN(v, 1)} °C</b>` : ADS.k === 'p' ? `💧 circa <b>${fmtN(v, 1)} mm</b> da mezzanotte` : `💨 raffiche fino a circa <b>${Math.round(v)} km/h</b>`}</p><p class="note" style="margin:0">Stima del modello${ADS.k === 't' ? ' adattata all\'altitudine e alle stazioni vicine' : ''}.</p>`; }
   $('#adsInfo').innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 10px">${html}</div>`; adsDraw();
 }
-const PROF_SHORT = { meteo: ['adesso', 'indici', 'mv', 'mappe'], sci: ['montagna', 'sci', 'mappe'], surf: ['mare', 'radar', 'mappe'], pesca: ['mare', 'radar', 'mappe'], agri: ['agricoltura', 'mappe', 'rischi'], pend: ['citta', 'rischi'], alle: ['citta'], trek: ['montagna', 'radar', 'mappe'] };
+const PROF_SHORT = { meteo: ['adesso', 'indici', 'mv', 'mappe'], sci: ['montagna', 'sci', 'mappe'], surf: ['mare', 'adesso', 'mappe'], pesca: ['mare', 'adesso', 'mappe'], agri: ['agricoltura', 'mappe', 'rischi'], pend: ['citta', 'rischi'], alle: ['citta'], trek: ['montagna', 'adesso', 'mappe'] };
 function onboarding() {
   const P = myProf();
   openSheet(`<h3>Benvenuto in Season Weatherz</h3><p class="note" style="margin:0 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
@@ -5395,7 +5399,7 @@ $('#findBtn').onclick = findSheet;
 // ---- universal search: besides places, the features of the app ("aurora", "radar", "neve Emilia", "bolletta"...)
 const goHash = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
 const goMap = (mode, extra) => { if (extra) extra(); store.set('mapMode', mode); render.keepMap = true; goHash('mappe'); };
-const goPrem = m => goMap('prem', () => { const sec = (PSEC.find(x => x[2].includes(m)) || PSEC[0])[0]; store.set('prem1', Object.assign(premState(), { sec, m, i: 0, ex: false })); });
+const goPrem = m => goMap('prem', () => { const sec = (PSEC.find(x => x[2].includes(m)) || PSEC[0])[0]; store.set('prem1', Object.assign(premState(), { sec, ty: '', m, i: 0, ex: false })); });
 const goDeep = (v, z) => goMap('deep', () => store.set('syn1', Object.assign(synState(), { h3: 1, v, ...(z ? { z } : {}) })));
 const goAds = (k, r) => { ADS.k = k; if (r) ADS.r = r; goHash('adesso'); };
 const FEATS = [
@@ -5520,7 +5524,7 @@ document.addEventListener('input', e => { if (e.target.id === 'd3T') { if (SYN.d
 // ---------- navigation ----------
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['outdoor', 'Outdoor', 'M3 20l6-10 4 6 2-3 6 7zM15 7a2 2 0 1 0 0-.01'],
-  ['mv', 'Modelli', 'M3 18h18M4 18l-1-10 5 4 4-7 4 7 5-4-1 10']];
+  ['mv', 'Tendenze', 'M3 18h18M4 18l-1-10 5 4 4-7 4 7 5-4-1 10']];
 const TOP_OF = { indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe' };
 let page = location.hash.slice(1) || 'home';
 function navHtml() {
@@ -5579,6 +5583,7 @@ document.addEventListener('click', e => {
   const stb = T.closest('[data-soilt]'); if (stb) { store.set('soilT', stb.dataset.soilt); const y = window.scrollY; fillAgri().then(() => window.scrollTo(0, y)); return; }
   if (T.closest('[data-auro]')) { store.set('prem1', Object.assign(premState(), { sec: 'mondo', m: 'aurora', ex: false })); store.set('mapMode', 'prem'); render.keepMap = true; location.hash = 'mappe'; return; }
   const nzd = T.closest('[data-nzday]'); if (nzd) { NZ.day = +nzd.dataset.nzday; fillNaz(); return; }
+  if (T.closest('[data-snowlv]')) { goSnowLevel(); render.keepMap = true; goHash('mappe'); return; }
   const ht = T.closest('[data-hot]'); if (ht) { goPrem(ht.dataset.hot); return; }
   const ft = T.closest('[data-feat]'); if (ft) { closeSheet(); FEATS[+ft.dataset.feat][3](); return; }
   const rkg = T.closest('[data-riskgo]'); if (rkg) { const st = riskState(); st.k = rkg.dataset.riskgo; store.set('risk2', st); store.set('mapMode', 'rischi'); render.keepMap = true; location.hash = 'mappe'; return; }
@@ -5610,7 +5615,8 @@ document.addEventListener('click', e => {
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); render(); return; }
   const sl = T.closest('[data-sl]'); if (sl) { if (BEACH.timer) { clearInterval(BEACH.timer); BEACH.timer = null; } SEA.st.l = sl.dataset.sl; SEA.st.i = 0; store.set('sea1', SEA.st); render(); return; }
   const sr = T.closest('[data-sr]'); if (sr) { SEA.st.r = sr.dataset.sr; store.set('sea1', SEA.st); render(); return; }
-  const psb = T.closest('[data-psec]'); if (psb) { PM.st.sec = psb.dataset.psec; const L = (PSEC.find(x => x[0] === PM.st.sec) || PSEC[0])[2]; if (L.length && !L.includes(PM.st.m)) { PM.st.m = L[0]; PM.st.i = 0; PM.st.ex = false; } PM.vw = null; store.set('prem1', PM.st); render(); return; }
+  const pty = T.closest('[data-pty]'); if (pty) { PM.st.ty = PM.st.ty === pty.dataset.pty ? '' : pty.dataset.pty; const L = (PTYPE.find(x => x[0] === PM.st.ty) || [0, 0, []])[2]; if (L.length && !L.includes(PM.st.m)) { PM.st.m = L[0]; PM.st.i = 0; PM.st.ex = false; } PM.vw = null; store.set('prem1', PM.st); render(); return; }
+  const psb = T.closest('[data-psec]'); if (psb) { PM.st.ty = ''; PM.st.sec = psb.dataset.psec; const L = (PSEC.find(x => x[0] === PM.st.sec) || PSEC[0])[2]; if (L.length && !L.includes(PM.st.m)) { PM.st.m = L[0]; PM.st.i = 0; PM.st.ex = false; } PM.vw = null; store.set('prem1', PM.st); render(); return; }
   const pmb = T.closest('[data-pm]'); if (pmb) { PM.st.m = pmb.dataset.pm; PM.st.i = 0; PM.vw = null; store.set('prem1', PM.st); if (PM.timer) { clearInterval(PM.timer); PM.timer = null; } render(); return; }
   const pmv = T.closest('[data-pmv]'); if (pmv) { PM.vw = { z: 1, fx: 0.5, fy: 0.5, ca: pmv.dataset.pmv === 'ca' ? 1 : 0 }; render(); return; }
   const pmx = T.closest('[data-pmex]'); if (pmx) { PM.st.ex = pmx.dataset.pmex === '1'; PM.st.i = 0; store.set('prem1', PM.st); render(); return; }
