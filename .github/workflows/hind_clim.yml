@@ -15,8 +15,8 @@ jobs:
       - run: pip install -q numpy cdsapi eccodes
       - env:
           CDSAPI_KEY: ${{ secrets.CDS_API_KEY }}
-        run: python -u tools/hind_clim.py
+        run: python -u tools/hind_clim.py; python -u tools/t2m_clim05.py
       - run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add pipeline/static/hind_clim.npz && git commit -m "Climatologia ERA5 per l'hindcast" || echo "nessuna modifica"
+          git add pipeline/static/hind_clim.npz pipeline/static/t2m_clim05.npz; git commit -m "Climatologia ERA5 per l'hindcast" || echo "nessuna modifica"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done

@@ -21,5 +21,7 @@ jobs:
       - run: timeout 360 python -u tools/gfs_idx.py /tmp/live || echo 'campi degli indici non aggiornati'
       - run: python -u tools/venezia.py /tmp/live || echo 'marea di Venezia non aggiornata'
       - run: pip install -q rasterio pyproj && python -u tools/snow_ims.py /tmp/live || echo 'neve IMS non aggiornata'
+      - run: python -u tools/sea_ice.py /tmp/live || echo 'banchisa non aggiornata'
+      - run: python -u tools/gfs_anom.py /tmp/live || echo 'anomalia globale non aggiornata'
       - run: tools/live_publish.sh "Osservazioni $(date -u +%H:%M)"
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
