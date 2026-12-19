@@ -1,13 +1,18 @@
 """Ski areas and mountain huts of Italy from OpenStreetMap (ODbL) -> data/geo/montagna.json
 impianti: [name, lat, lon, base_m, top_m]   (landuse=winter_sports areas; base/top sampled from the terrain inside the area)
-rifugi:   [name, lat, lon, ele_m]           (tourism=alpine_hut)"""
-import os, json, time, urllib.request, urllib.parse
+rifugi:   [name, lat, lon, ele_m, prov, kind, group]   kind 'r' rifugio (tourism=alpine_hut) or 'b' bivacco (tourism=wilderness_hut,
+          amenity=shelter + shelter_type=basic_hut, or named "Bivacco"); group = index in gruppi
+gruppi:   [[name, belt]]  mountain group (nearest anchor of a hand-made list of Italian massifs within 45 km) and belt
+          (Alpi occidentali / centrali / orientali / Dolomiti / Prealpi / Appennino settentrionale / centrale / meridionale / Isole).
+Sources merged: OpenStreetMap (nodes and ways) and Wikidata, duplicates within 300 m removed."""
+import os, sys, json, time, urllib.request, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'data', 'geo', 'montagna.json')
-OVP = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
+OVP = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
 UA = 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'
 def log(*a): print('[montagna]', *a, flush=True)
 def overpass(q):
-    for u in OVP:
+    for u in OVP * 2:
         try:
             rq = urllib.request.Request(u, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': UA})
             return json.loads(urllib.request.urlopen(rq, timeout=600).read())['elements']
@@ -60,20 +65,35 @@ def wikihuts():
         out[r['h']['value']] = [nm, round(float(c[1]), 4), round(float(c[0]), 4), z]
     return list(out.values())
 imp = skimap(); log('impianti OpenSkiMap', len(imp))
-rif = []
+rif = []; src = []
 try:
-    hut = overpass('[out:json][timeout:300];(node["tourism"="alpine_hut"]["name"](36.5,6.5,47.2,18.6););out;')
-    rif = [[e['tags']['name'].strip(), round(e['lat'], 4), round(e['lon'], 4), None] for e in hut]
-    for r, e in zip(rif, hut):
-        try: r[3] = int(float(str(e['tags'].get('ele', '')).replace(',', '.').split()[0]))
+    hut = overpass('[out:json][timeout:600];(nwr["tourism"="alpine_hut"]["name"](36.5,6.5,47.2,18.6);nwr["tourism"="wilderness_hut"]["name"](36.5,6.5,47.2,18.6);'
+                   'nwr["amenity"="shelter"]["shelter_type"="basic_hut"]["name"](36.5,6.5,47.2,18.6);nwr["name"~"^[Bb]ivacco"](36.5,6.5,47.2,18.6););out center tags;')
+    for e in hut:
+        t = e.get('tags', {}); la = e.get('lat', (e.get('center') or {}).get('lat')); lo = e.get('lon', (e.get('center') or {}).get('lon'))
+        if la is None or t.get('disused') == 'yes' or 'abandoned' in ' '.join(t): continue
+        nm = t['name'].strip(); kind = 'b' if (t.get('tourism') == 'wilderness_hut' or t.get('amenity') == 'shelter' or nm.lower().startswith('bivacco')) and not nm.lower().startswith('rifugio') else 'r'
+        z = None
+        try: z = int(float(str(t.get('ele', '')).replace(',', '.').split()[0]))
         except Exception: pass
-    src = 'OpenStreetMap'
-except Exception as e:
-    log('rifugi da OpenStreetMap non disponibili, uso Wikidata'); rif = wikihuts(); src = 'Wikidata'
-log('rifugi', len(rif), 'da', src)
+        rif.append([nm, round(la, 4), round(lo, 4), z, kind])
+    src.append('© OpenStreetMap contributors (ODbL)'); log('OpenStreetMap', len(rif))
+except Exception as e: log('OpenStreetMap non disponibile', e)
+try:
+    W = wikihuts(); n0 = len(rif)
+    for w in W:
+        if not any(abs(r[1] - w[1]) < 0.003 and abs(r[2] - w[2]) < 0.004 for r in rif): rif.append(w + ['b' if w[0].lower().startswith('bivacco') else 'r'])
+    src.append('Wikidata (CC0)'); log('Wikidata aggiunti', len(rif) - n0)
+except Exception as e: log('Wikidata non disponibile', e)
+# duplicates (the same hut as node and way, or twice in OSM)
+U = []
+for r in sorted(rif, key=lambda r: (r[3] is None, r[0])):
+    if not any(abs(u[1] - r[1]) < 0.003 and abs(u[2] - r[2]) < 0.004 and (u[0].lower() == r[0].lower() or abs(u[1] - r[1]) < 0.0012) for u in U): U.append(r)
+rif = U
+log('rifugi e bivacchi', len(rif), 'da', ' + '.join(src))
 miss = [k for k, r in enumerate(rif) if r[3] is None or r[3] < 200 or r[3] > 4810]
 for k, z in zip(miss, elevations([(rif[k][1], rif[k][2]) for k in miss])): rif[k][3] = int(z) if z is not None else None
-rif = [r for r in rif if r[3] and r[3] >= 500]
+rif = [r for r in rif if r[3] and r[3] >= 400]
 # keep only places inside Italy (regional borders, point in polygon) and add the province of the nearest comune
 import math
 T = json.load(open(os.path.join(ROOT, 'data', 'geo', 'regioni.topo.json'))); sc, tr = T['transform']['scale'], T['transform']['translate']
@@ -98,7 +118,23 @@ def prov(lat, lon):
     if not inside(lat, lon): return None
     return min(COM, key=lambda c: (c[2] - lat) ** 2 + ((c[3] - lon) * math.cos(math.radians(lat))) ** 2)[1]
 imp = [r + [prov(r[1], r[2])] for r in imp]; imp = [r for r in imp if r[-1]]
-rif = [r + [prov(r[1], r[2])] for r in rif]; rif = [r for r in rif if r[-1]]
+rif = [r[:4] + [prov(r[1], r[2]), r[4]] for r in rif]; rif = [r for r in rif if r[4]]
+from massicci import MASSICCI
+GR = [[m[0], m[1]] for m in MASSICCI]
+def group(lat, lon):
+    best, bk = 1e9, None
+    for k, m in enumerate(MASSICCI):
+        for a in m[2]:
+            d = math.hypot(lat - a[0], (lon - a[1]) * math.cos(math.radians(lat))) * 111
+            if d < best: best, bk = d, k
+    if best <= 45: return bk
+    belt = 'Alpi' if lat > 45.4 else 'Isole' if lat < 38.4 or lon < 9.9 and lat < 41.3 else 'Appennino settentrionale' if lat > 43.6 else 'Appennino centrale' if lat > 41.4 else 'Appennino meridionale'
+    nm = 'Altre montagne · ' + belt
+    for k, g in enumerate(GR):
+        if g[0] == nm: return k
+    GR.append([nm, belt]); return len(GR) - 1
+rif = [r + [group(r[1], r[2])] for r in rif]
+log('bivacchi', sum(r[5] == 'b' for r in rif), 'rifugi', sum(r[5] == 'r' for r in rif))
 imp.sort(key=lambda r: r[0].lower()); rif.sort(key=lambda r: r[0].lower())
-json.dump({'impianti': imp, 'rifugi': rif, 'fonte': 'Impianti: OpenSkiMap, © OpenStreetMap contributors (ODbL) · rifugi: ' + ('© OpenStreetMap contributors (ODbL)' if src == 'OpenStreetMap' else 'Wikidata (CC0)')}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'impianti': imp, 'rifugi': rif, 'gruppi': GR, 'fonte': 'Impianti: OpenSkiMap, © OpenStreetMap contributors (ODbL) · rifugi e bivacchi: ' + ' + '.join(src)}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritti', len(imp), 'impianti e', len(rif), 'rifugi')

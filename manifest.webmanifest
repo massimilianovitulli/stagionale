@@ -1,33 +1,112 @@
 {
-  "id": "/stagionale/index.html",
-  "name": "Season Weatherz",
-  "short_name": "Season Weatherz",
-  "description": "Proiezioni stagionali gratuite per Italia ed Europa: tendenza delle prossime settimane, indici atmosferici, fasi calde e fredde, mappe interattive a 5 km, rischi per comune e previsioni per tutti i comuni italiani. Developed by Massimiliano Vitulli.",
-  "lang": "it",
-  "dir": "ltr",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f5f6f8",
-  "theme_color": "#1b2f4e",
-  "categories": ["weather"],
-  "prefer_related_applications": false,
-  "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "screenshots": [
-    { "src": "icons/screens/1-home.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Home: il globo con anomalie di temperatura, corrente a getto e vortice polare" },
-    { "src": "icons/screens/2-citta.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Città: previsioni dei prossimi giorni e tendenza stagionale per ogni comune" },
-    { "src": "icons/screens/3-mappe.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Mappe: anomalie di temperatura, piogge e neve a 5 km per scenario" },
-    { "src": "icons/screens/4-indici.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Indici: NAO, vortice polare, MJO e le altre oscillazioni atmosferiche" }
-  ],
-  "shortcuts": [
-    { "name": "Città", "short_name": "Città", "description": "Previsioni e tendenza per il tuo comune", "url": "./index.html#citta", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Mappe", "short_name": "Mappe", "description": "Mappe meteo, rischi e mare", "url": "./index.html#mappe", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Indici", "short_name": "Indici", "description": "Indici atmosferici e stratosfera", "url": "./index.html#indici", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
-  ]
+ "id": "/stagionale/index.html",
+ "name": "Season Weatherz",
+ "short_name": "Season Weatherz",
+ "description": "Meteo gratuito per Italia ed Europa: previsioni ora per ora, MV Deep a 2 km, mappe sinottiche, montagna e rifugi, mare, rischi per comune e tendenze stagionali. Developed by Massimiliano Vitulli.",
+ "lang": "it",
+ "dir": "ltr",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f5f6f8",
+ "theme_color": "#1b2f4e",
+ "categories": [
+  "weather"
+ ],
+ "prefer_related_applications": false,
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "icons/screens/1-home.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Home: il globo con anomalie di temperatura, corrente a getto e vortice polare"
+  },
+  {
+   "src": "icons/screens/2-citta.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Città: previsioni dei prossimi giorni e tendenza stagionale per ogni comune"
+  },
+  {
+   "src": "icons/screens/3-mappe.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Mappe: anomalie di temperatura, piogge e neve a 5 km per scenario"
+  },
+  {
+   "src": "icons/screens/4-indici.png",
+   "sizes": "1080x1920",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Indici: NAO, vortice polare, MJO e le altre oscillazioni atmosferiche"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Città",
+   "short_name": "Città",
+   "description": "Previsioni e tendenza per il tuo comune",
+   "url": "./index.html#citta",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Mappe",
+   "short_name": "Mappe",
+   "description": "Mappe meteo, rischi e mare",
+   "url": "./index.html#mappe",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Indici",
+   "short_name": "Indici",
+   "description": "Indici atmosferici e stratosfera",
+   "url": "./index.html#indici",
+   "icons": [
+    {
+     "src": "icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
 }
