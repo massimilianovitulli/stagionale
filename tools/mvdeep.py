@@ -225,6 +225,15 @@ def paint_clouds(Z):
     over((214, 170, 226), Z['high'] / 100 * 0.6); over((90, 150, 215), Z['mid'] / 100 * 0.65); over((70, 76, 86), Z['low'] / 100 * 0.78)
     cb = Z['cb'] >= 0.5; out[cb] = (0.82, 0.12, 0.10, 0.9)
     return out
+def paint_layer(Z, nm, rgb, amax):
+    """one cloud layer alone: colour stronger with the cover (%), clear sky left transparent"""
+    a = np.clip(Z[nm] / 100, 0, 1); out = np.zeros(a.shape + (4,), np.float32); out[..., :3] = np.array(rgb) / 255; out[..., 3] = np.where(a >= 0.05, 0.12 + a * amax, 0); return out
+def paint_cb(Z):
+    """cumulonimbus: share of the models with lightning potential (20-50% light, from 50% red)"""
+    p = Z['cb']; out = np.zeros(p.shape + (4,), np.float32)
+    out[p >= 0.2] = (0.98, 0.70, 0.35, 0.75); out[p >= 0.5] = (0.82, 0.12, 0.10, 0.9); out[p >= 0.8] = (0.55, 0.05, 0.12, 0.95); return out
+CLOUD_ONE = {'nubib': ('low', (70, 76, 86), 0.8, 'nuvolosità bassa (sotto 2 km)'), 'nubim': ('mid', (60, 120, 200), 0.75, 'nuvolosità media (2-6 km)'),
+             'nubia': ('high', (170, 110, 200), 0.7, 'nuvolosità alta (sopra 6 km)')}
 W_LEV = {'vento': [5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 110, 1e9], 'raffiche': [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 1e9]}
 W_COL = ['#e8f4f8', '#c3e6ee', '#8fd3d9', '#5cbfb0', '#7fc65c', '#d8d43a', '#f2a72e', '#ea6a2a', '#d4302b', '#a3195b', '#6d1a7a']
 Q_LEV = [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 1e9]
@@ -291,6 +300,11 @@ def extra(ref_run, tlat, tlon, now, st3):
         info.setdefault(key, {}).setdefault('max', {})['nubi'] = {'cb': round(float((L['cb'] >= 0.5).mean() * 100), 1)}
         ttl = f'MV Deep · nuvolosità (basse, medie, alte) e cumulonembi · {t1:%d/%m %H}:00 UTC'
         for ar in I2.AREAS: I2.draw(tlat, tlon, L, 'nubi', ar, os.path.join(OUT, f'nubi_{ar}_{key}.png'), ttl, paint=paint_clouds)
+        for v, (nm, rgb, amax, lab) in CLOUD_ONE.items():
+            t_ = f'MV Deep · {lab} · {t1:%d/%m %H}:00 UTC'
+            for ar in I2.AREAS: I2.draw(tlat, tlon, L, 'nubi', ar, os.path.join(OUT, f'{v}_{ar}_{key}.png'), t_, paint=lambda Z, nm=nm, rgb=rgb, amax=amax: paint_layer(Z, nm, rgb, amax))
+        t_ = f'MV Deep · cumulonembi (quota di modelli con fulmini possibili) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC'
+        for ar in I2.AREAS: I2.draw(tlat, tlon, L, 'nubi', ar, os.path.join(OUT, f'cb_{ar}_{key}.png'), t_, paint=paint_cb)
     del CL, LP; log('nubi fatte')
     # --- 10 m wind (vector mean, speed from the mean of the speeds) and gusts
     U, V, G = collect('U_10M', False), collect('V_10M', False), collect('VMAX_10M', True)
@@ -365,6 +379,6 @@ def main():
     J = json.load(open(os.path.join(OUT, 'index.json')))
     try: extra(ref, tlat, tlon, now, J.get('steps3', []))
     except Exception as e: log('mappe aggiuntive non completate:', str(e)[:200])
-    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'vento', 'raffiche', 'quota')})
+    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'nubib', 'nubim', 'nubia', 'cb', 'vento', 'raffiche', 'quota')})
     json.dump(J, open(os.path.join(OUT, 'index.json'), 'w'))
 if __name__ == '__main__': main()
