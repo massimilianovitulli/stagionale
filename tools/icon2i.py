@@ -66,16 +66,25 @@ def periods(run):
         t = nxt
     return P + [(0, 72)]
 
-def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=None):
+_DEM = None
+def dem():
+    """Copernicus GLO-90 averaged to 0.005° (file from the release static-data), or None"""
+    global _DEM
+    if _DEM is None:
+        p = os.environ.get('DEM', '/tmp/dem_it.npz')
+        _DEM = dict(np.load(p)) if os.path.exists(p) else False
+    return _DEM or None
+def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=None, k=None, relief=True):
     lab, (lo0, lo1, la0, la1) = AREAS[area]; name, unit, lev, col = VARS[var]
     i0, i1 = np.searchsorted(lat, la0 - .1), np.searchsorted(lat, la1 + .1); j0, j1 = np.searchsorted(lon, lo0 - .1), np.searchsorted(lon, lo1 + .1)
     from scipy import ndimage   # smoother band edges: the 2.2 km cells interpolated 3x (bilinear), then the same discrete colours
-    k = 3 if area != 'italia' else 2; la, lo = lat[i0:i1], lon[j0:j1]
+    k = k or (3 if area != 'italia' else 2); la, lo = lat[i0:i1], lon[j0:j1]
+    zm = (lambda a, order: a) if k == 1 else (lambda a, order: ndimage.zoom(a, k, order=order))
     if isinstance(F, dict):     # several fields painted together (precipitation type, cloud layers, wind)
-        Z = {n: ndimage.zoom(np.nan_to_num(a[i0:i1, j0:j1], nan=-9999.0), k, order=0 if n == 'typ' else 1) for n, a in F.items() if isinstance(a, np.ndarray)}
+        Z = {n: zm(np.nan_to_num(a[i0:i1, j0:j1], nan=-9999.0), 0 if n == 'typ' else 1) for n, a in F.items() if isinstance(a, np.ndarray)}
         Z = {n: (np.where(a < -1000, np.nan, a) if n == (contour or ('',))[0] else np.where(a < -1000, 0, a)) for n, a in Z.items()}
         A = next(iter(Z.values()))
-    else: A = ndimage.zoom(np.nan_to_num(F[i0:i1, j0:j1]), k, order=1)
+    else: A = zm(np.nan_to_num(F[i0:i1, j0:j1]), 1)
     la = np.linspace(la[0], la[-1], A.shape[0]); lo = np.linspace(lo[0], lo[-1], A.shape[1])
     asp = 1 / np.cos(np.radians((la0 + la1) / 2)); W = 9.6; H = W * (la1 - la0) * asp / (lo1 - lo0)
     fig = plt.figure(figsize=(W, H), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp); ax.axis('off')
@@ -94,6 +103,13 @@ def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=Non
         LO_, LA_ = np.meshgrid(lo[::sj], la[::si])
         ax.quiver(LO_[ok], LA_[ok], (U[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok], (V[::si, ::sj] / np.maximum(np.hypot(U, V)[::si, ::sj], .1))[ok],
                   color='#1b2430', scale=34, width=0.0022, headwidth=4, headlength=4.5, zorder=4, alpha=.85)
+    D_ = dem() if relief else None
+    if D_ is not None:          # shaded relief (Copernicus DEM) over the colours: valleys and ridges readable on every map
+        a0, a1 = np.searchsorted(D_['lat'], la0), np.searchsorted(D_['lat'], la1); b0, b1 = np.searchsorted(D_['lon'], lo0), np.searchsorted(D_['lon'], lo1)
+        st = max(1, int((b1 - b0) / 1400)); hs = D_['hs'][a0:a1:st, b0:b1:st].astype(np.float32) / 255; zz = D_['z'][a0:a1:st, b0:b1:st]
+        sh = np.zeros(hs.shape + (4,), np.float32); d = hs - 0.62
+        sh[..., 3] = np.where(zz > 30, np.clip(np.abs(d) * (0.9 if d.mean() < 0 else 0.8), 0, 0.42), 0); sh[d > 0, :3] = 1.0
+        ax.imshow(sh, origin='lower', extent=(D_['lon'][b0], D_['lon'][b1 - 1], D_['lat'][a0], D_['lat'][a1 - 1]), interpolation='bilinear', aspect='auto', zorder=2.4)
     if contour is not None:     # thin isolines with their value (e.g. freezing level every 100 m)
         cn, levs, step_lab = contour; C_ = np.ma.masked_invalid(Z[cn])
         cs = ax.contour(lo, la, C_, levels=levs, colors='#3a2a1a', linewidths=0.32, alpha=.8, zorder=2.6)

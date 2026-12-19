@@ -9,12 +9,15 @@ concurrency: mvdeep
 jobs:
   mvdeep:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q numpy scipy matplotlib pillow eccodes
+      - name: Rilievo Copernicus (release static-data)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release download static-data -p dem_it.npz -D /tmp -R ${GITHUB_REPOSITORY} || echo 'rilievo non disponibile'
       - run: python -u tools/mvdeep.py /tmp/mvdeep
       - name: Pubblica sul ramo mvdeep (solo l'ultima elaborazione, senza storia)
         env: { GH_TOKEN: '${{ github.token }}' }

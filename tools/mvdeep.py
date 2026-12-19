@@ -239,6 +239,10 @@ W_COL = ['#e8f4f8', '#c3e6ee', '#8fd3d9', '#5cbfb0', '#7fc65c', '#d8d43a', '#f2a
 Q_LEV = [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 1e9]
 Q_COL = ['#4a54c4', '#5a74d8', '#6f93e6', '#8eb0ee', '#b3cbf1', '#d6e2f1', '#ecebe4', '#f3e2c6', '#f2d2a8', '#efbf8a', '#e9a96f', '#e09257', '#d27b45', '#bf6538', '#a8512f', '#8f402a']
 I2.VARS['quota'] = ('Quota neve (colori) e zero termico (linee ogni 100 m)', 'm', Q_LEV, Q_COL)
+T_LEV = [-1e9] + list(range(-20, 41, 2)) + [1e9]
+T_COL = ['#3b0f70', '#45208a', '#4b3aa3', '#4a57b6', '#4674c2', '#4a90c8', '#56a9c8', '#6cbfc2', '#8cd0b9', '#b2ddb2', '#d6e8aa', '#eef0a6', '#fbe79a', '#fdd486', '#fcbd72',
+         '#f9a35f', '#f3874f', '#e96a43', '#db4f3a', '#c83833', '#b1262e', '#972029', '#7c1a24', '#62141f', '#4b1019', '#380c13', '#2a090e', '#1f070a', '#170507', '#100304', '#0b0203', '#070102']
+I2.VARS['t2m'] = ('Temperatura a 2 m (°C), rilievo a 500 m', '°C', T_LEV, T_COL[:len(T_LEV) - 1])
 I2.VARS['vento'] = ('Vento medio a 10 m', 'km/h', W_LEV['vento'], W_COL); I2.VARS['raffiche'] = ('Raffiche massime a 10 m', 'km/h', W_LEV['raffiche'], W_COL)
 I2.VARS['tipo'] = ('Tipo di precipitazione', 'mm', [0.1, 1e9], ['#000000']); I2.VARS['nubi'] = ('Nuvolosità', '%', [0, 1e9], ['#000000'])
 def extra(ref_run, tlat, tlon, now, st3):
@@ -264,6 +268,7 @@ def extra(ref_run, tlat, tlon, now, st3):
             except Exception as e: log('  manca', var, ds, r, str(e)[:80])
         return out
     info = {x['k']: x for x in st3}
+    FG = fine_grid(tlat, tlon); log('rilievo 500 m', 'sì' if FG is not None else 'no')
     # --- precipitation type
     WW = collect('WW', True)
     for h, t0, t1 in wins:
@@ -353,12 +358,61 @@ def extra(ref_run, tlat, tlon, now, st3):
         info.setdefault(key, {}).setdefault('max', {})['quota'] = {'min': int(np.nanmin(q)), 'zmin': int(np.nanmin(z0s)), 'zmax': int(np.nanmax(z0s))}
         lv = np.arange(max(0, (np.nanmin(z0s) // 100) * 100), min(np.nanmax(z0s), 4500) + 100, 100)
         ttl = f'MV Deep · quota neve (colori) e zero termico (linee ogni 100 m) · {t1:%d/%m %H}:00 UTC'
-        for ar in I2.AREAS: I2.draw(tlat, tlon, {'q': q, 'z': z0s}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
-                                    paint=lambda Z: _qfill(Z['q']), contour=('z', lv, 100))
+        if FG is not None:
+            qf = FG['up'](q); zf = FG['up'](np.where(np.isfinite(z0s), z0s, -9999)); zf[zf < -1000] = np.nan; gnd = (FG['z'] >= qf) & (FG['z'] > 50)
+            info[key]['max']['quota']['suolo'] = round(float(gnd.mean() * 100), 1)
+            for ar in I2.AREAS: I2.draw(FG['lat'], FG['lon'], {'q': qf, 'z': zf, 'g': gnd.astype(np.float32)}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
+                                        paint=lambda Z: _qfill(Z['q'], Z['g']), contour=('z', lv, 100), k=1)
+        else:
+            for ar in I2.AREAS: I2.draw(tlat, tlon, {'q': q, 'z': z0s}, 'quota', ar, os.path.join(OUT, f'quota_{ar}_{key}.png'), ttl,
+                                        paint=lambda Z: _qfill(Z['q']), contour=('z', lv, 100))
     log('quota neve e zero termico fatti')
-def _qfill(q):
+    # --- 2 m temperature brought onto the 500 m relief
+    if FG is not None:
+        T2 = collect('T_2M', False)
+        for h, t0, t1 in wins:
+            key = f'h{h:02d}'; Fs, W = [], []
+            for i in T2:
+                s_ = steps_for(mem[i][2], t0, t1)[0]
+                if s_ in T2[i]: Fs.append(T2[i][s_]); W.append(mem[i][3])
+            if not Fs: continue
+            A = np.stack(Fs); A = A - 273.15 if np.nanmean(A) > 150 else A
+            T = np.nansum(A * np.array(W)[:, None, None], 0) / np.nansum(np.isfinite(A) * np.array(W)[:, None, None], 0)
+            tf = downscale_t(T.astype(np.float32), FG)
+            info.setdefault(key, {}).setdefault('max', {})['t2m'] = {'min': round(float(np.nanmin(tf)), 1), 'max': round(float(np.nanmax(tf)), 1)}
+            ttl = f'MV Deep · temperatura a 2 m sul rilievo a 500 m · {t1:%d/%m %H}:00 UTC'
+            for ar in I2.AREAS: I2.draw(FG['lat'], FG['lon'], {'t': tf}, 't2m', ar, os.path.join(OUT, f't2m_{ar}_{key}.png'), ttl, paint=lambda Z: _tfill(Z['t']), k=1)
+        log('temperatura a 2 m fatta')
+def fine_grid(tlat, tlon):
+    """the 0.005° grid of the Copernicus relief and helpers to bring model fields (2.2 km) onto it"""
+    D = I2.dem()
+    if D is None: return None
+    from scipy import ndimage
+    flat, flon, z = D['lat'], D['lon'], D['z'].astype(np.float32)
+    fi = np.interp(flat, tlat, np.arange(len(tlat))); fj = np.interp(flon, tlon, np.arange(len(tlon)))
+    FI, FJ = np.meshgrid(fi, fj, indexing='ij')
+    up = lambda A: ndimage.map_coordinates(np.nan_to_num(A, nan=np.nanmean(A)), [FI, FJ], order=1, mode='nearest').astype(np.float32)
+    # orography as the model sees it: the relief averaged on the 2.2 km cells and smoothed
+    zi = np.interp(tlat, flat, np.arange(len(flat))); zj = np.interp(tlon, flon, np.arange(len(flon)))
+    zm = ndimage.gaussian_filter(ndimage.uniform_filter(z, 5), 1.5)
+    ZM = ndimage.map_coordinates(zm, np.meshgrid(zi, zj, indexing='ij'), order=1).astype(np.float32)
+    return dict(lat=flat, lon=flon, z=z, up=up, zmodel=ZM)
+def downscale_t(T, G):
+    """2 m temperature on the 500 m relief: local vertical gradient of the model (regression of T on height in ~35 km windows,
+    from -9.8 to +6 °C/km so that valley inversions survive; -6.5 where the ground is flat), applied to the height difference"""
+    from scipy import ndimage
+    z = G['zmodel']; m = lambda a: ndimage.uniform_filter(a, 15)
+    cov = m(T * z) - m(T) * m(z); var = m(z * z) - m(z) ** 2
+    lap = np.where(var > 150 ** 2, np.clip(cov / np.maximum(var, 1), -0.0098, 0.006), -0.0065)
+    return G['up'](T) + G['up'](lap) * (G['z'] - G['up'](z))
+def _tfill(t):
+    lev = np.array(T_LEV); c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in T_COL]); i = np.clip(np.searchsorted(lev, t, 'right') - 1, 0, len(T_COL) - 1)
+    out = np.zeros(t.shape + (4,), np.float32); out[..., :3] = c[i]; out[..., 3] = 0.9; return out
+def _qfill(q, g=None):
     lev = Q_LEV; c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in Q_COL]); i = np.clip(np.searchsorted(lev, q, 'right') - 1, 0, len(Q_COL) - 1)
-    out = np.zeros(q.shape + (4,), np.float32); out[..., :3] = c[i]; out[..., 3] = 0.78; return out
+    out = np.zeros(q.shape + (4,), np.float32); out[..., :3] = c[i]; out[..., 3] = 0.78
+    if g is not None: m = g > 0.5; out[m] = (0.97, 0.98, 1.0, 0.95)      # terrain above the snow level: snow reaches the ground
+    return out
 def _wfill(sp, var):
     lev = W_LEV[var]; c = np.array([[int(h[k:k + 2], 16) / 255 for k in (1, 3, 5)] for h in W_COL]); i = np.clip(np.searchsorted(lev, sp, 'right') - 1, -1, len(W_COL) - 1)
     out = np.zeros(sp.shape + (4,), np.float32); m = i >= 0; out[m, :3] = c[i[m]]; out[m, 3] = 0.82; return out
@@ -379,6 +433,6 @@ def main():
     J = json.load(open(os.path.join(OUT, 'index.json')))
     try: extra(ref, tlat, tlon, now, J.get('steps3', []))
     except Exception as e: log('mappe aggiuntive non completate:', str(e)[:200])
-    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'nubib', 'nubim', 'nubia', 'cb', 'vento', 'raffiche', 'quota')})
+    J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['legend']['t2m'] = [T_LEV[1:-1], T_COL[1:len(T_LEV) - 1]]; J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'nubib', 'nubim', 'nubia', 'cb', 'vento', 'raffiche', 'quota', 't2m')})
     json.dump(J, open(os.path.join(OUT, 'index.json'), 'w'))
 if __name__ == '__main__': main()
