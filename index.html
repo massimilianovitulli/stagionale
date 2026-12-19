@@ -4220,16 +4220,17 @@ const PAGES = {
   citta() {
     const p = getPlace();
     const zone = store.get('zone', 'it');
-    return `<div class="card"><div class="seg" style="margin-bottom:8px">${[['it', 'Italia'], ['eu', 'Europa']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}">${n}</button>`).join('')}</div>
+    const outEu = !(p.lat >= 33 && p.lat <= 72 && p.lon >= -25 && p.lon <= 45);
+    return `<div class="card"><div class="seg" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America'], ['sea', 'Sud-est asiatico']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}" style="white-space:nowrap">${n}</button>`).join('')}</div>
       <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
-      <p class="note" style="margin:4px 0 0">${zone === 'it' ? 'Tutti i comuni italiani' : 'Capitali e capoluoghi regionali europei'}</p>
-      <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · prossimi 45 giorni · scorri i grafici verso sinistra</div></div>
+      <p class="note" style="margin:4px 0 0">${{ it: 'Tutti i comuni italiani', eu: 'Capitali e capoluoghi regionali europei', na: 'Città di Stati Uniti, Canada e Messico (dai 150.000 abitanti) e località turistiche', sea: 'Città e località turistiche di Thailandia, Malesia, Indonesia, Laos, Cambogia, Myanmar, Vietnam, Filippine, Singapore' }[zone] || ''}</p>
+      <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'prossimi 45 giorni · scorri i grafici verso sinistra'}</div></div>
       <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       <div class="card"><h2>Oggi e domani</h2><div id="hToday" class="todaybox"><div class="skel"></div></div></div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
-      <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
-      <div id="placeFull"><div class="card"><div class="skel"></div></div></div>
+      ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
+      <div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
   },
   indici() {
@@ -4696,12 +4697,13 @@ async function fillPlace(el, p, full) {
 function searchBox(id) {
   return `<div class="search"><input id="${id}" type="search" placeholder="Cerca un comune…" autocomplete="off" aria-label="Cerca un comune"><div class="sugg" id="${id}S"></div></div>`;
 }
-let EUROPA = null;
+let EUROPA = null; const ZONE_DB = {}, ZONE_FILE = { eu: 'data/europa.json', na: 'data/nordamerica.json', sea: 'data/sudestasiatico.json' };
 async function suggest(input) {
   const q = norm(input.value), box = $('#' + input.id + 'S'); if (!box) return;
   if (q.length < 2) { box.innerHTML = ''; return; }
-  if (store.get('zone', 'it') === 'eu') {
-    if (!EUROPA) EUROPA = await fetch('data/europa.json').then(r => r.json()).catch(() => []);
+  const zn = store.get('zone', 'it');
+  if (ZONE_FILE[zn]) {
+    if (!ZONE_DB[zn]) ZONE_DB[zn] = await fetch(ZONE_FILE[zn]).then(r => r.json()).catch(() => []); EUROPA = ZONE_DB[zn];
     const nm = c => LANG === 'it' ? c[0] : c[7], st0 = c => norm(c[0]).startsWith(q) || norm(c[7]).startsWith(q), hits = EUROPA.filter(st0).concat(EUROPA.filter(c => !st0(c) && (norm(c[0]).includes(q) || norm(c[7]).includes(q)))).slice(0, 8);
     box.innerHTML = hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
     return;
