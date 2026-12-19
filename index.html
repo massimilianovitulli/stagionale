@@ -260,6 +260,10 @@ h1 .hmark{width:28px;height:28px;vertical-align:-6px;margin-right:8px;flex:none}
 .placehead.photo .pht{background:rgba(10,18,30,.52);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .famd{margin:0 0 10px}.famd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0;font-size:15px;font-weight:700;color:var(--ink)}
 .famd>summary::-webkit-details-marker{display:none}.famd>summary::after{content:'›';font-size:20px;color:var(--mute);transition:transform .2s}.famd[open]>summary::after{transform:rotate(90deg)}.famd[open]>summary{margin-bottom:8px}.famd>summary small{font-weight:500;color:var(--mute);font-size:12.5px;display:block}
+.ry2{position:relative;height:30px;margin-top:8px}.ry2 input{position:absolute;left:0;right:0;width:100%;top:4px;margin:0;padding:0;border:0;box-shadow:none;border-radius:0;min-height:0;pointer-events:none;background:none!important;-webkit-appearance:none;appearance:none;height:22px}.ry2 input::-webkit-slider-runnable-track{background:none;height:22px}.ry2 input::-moz-range-track{background:none}
+.ry2::before{content:'';position:absolute;left:8px;right:8px;top:14px;height:4px;border-radius:2px;background:var(--line)}
+.ry2 input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#e8892a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+.ry2 input::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:#e8892a;border:2px solid #fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2630,7 +2634,61 @@ function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store
 const PKEY = m => m === 'calima_ca' ? 'calima' : m;   // maps that are a different view of the same data
 function premCases(m) { m = PKEY(m); return [...(PM.ex && PM.ex[m] ? [Object.assign({ id: 'auto', label: 'Esempio scelto automaticamente' }, PM.ex[m])] : []), ...((PM.cases || {})[m] || [])]; }
 function premSrc() { const st = PM.st; if (!st) return null; const C = premCases(st.m); if (st.ex && C.length) { const c = C.find(x => x.id === st.cid) || C[C.length - 1]; return { times: c.times, map: c.map, ex: c }; } const k = PKEY(st.m); return PM.d && PM.d.maps[k] ? { times: PM.d.maps[k].times || PM.d.times, map: PM.d.maps[k] } : null; }
+// ---- rain fallen since 1 January (ERA5-Land, branch 'rainyear'): one cumulative image per day, a period = end minus the day before the start
+const RY_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/rainyear/';
+const RY_BOX = { it: [6.3, 18.9, 36.3, 47.4, 'Italia'], es: [-9.8, 4.4, 35.8, 44.0, 'Spagna'], pt: [-9.8, -6.0, 36.8, 42.2, 'Portogallo'], fr: [-5.2, 9.6, 41.3, 51.2, 'Francia'] };
+const RY = { idx: null, img: {}, y: null, a: 0, b: null };
+const RY_S = [[1, [235, 243, 250, 120]], [0.06, [200, 228, 246, 200]], [0.12, [150, 205, 240, 220]], [0.22, [95, 165, 225, 232]], [0.35, [50, 120, 205, 240]], [0.5, [35, 80, 175, 245]], [0.7, [95, 55, 170, 248]], [1, [165, 45, 150, 252]]];
 function premPage() {
+  const h = premPage0(), sec = (premSec(PM.st || premState()) || [])[0];
+  if (!RY_BOX[sec]) return h; setTimeout(() => fillRy(sec), 0);
+  return h + `<div class="card" id="ryCard"><div class="row" style="justify-content:space-between"><h2>🌧 Pioggia caduta · ${RY_BOX[sec][4]}</h2><span class="note" id="ryYears"></span></div><p class="sub" id="rySub">Caricamento…</p>
+    <div class="mapbox" style="margin-top:8px"><canvas id="ryCv" style="display:block;width:100%"></canvas><div id="ryTip" class="maptip"></div></div>
+    <div class="ry2"><input type="range" id="ryA" min="0" max="1" value="0" aria-label="Inizio del periodo"><input type="range" id="ryB" min="0" max="1" value="1" aria-label="Fine del periodo"></div>
+    <div class="row" style="justify-content:space-between"><b id="ryLab"></b><span class="note" id="ryMax"></span></div><div id="ryLeg" style="margin-top:6px"></div>
+    <div class="chips" style="margin-top:6px">${[['ytd', 'Da inizio anno'], ['m1', 'Ultimo mese'], ['m3', 'Ultimi 3 mesi'], ['w1', 'Ultima settimana']].map(([k, n]) => `<button class="chip" data-ryq="${k}">${n}</button>`).join('')}</div>
+    <p class="note" style="margin:6px 0 0">Pioggia e neve fusa cadute nel periodo scelto (mm), muovendo i due cursori. Tocca la mappa per il valore in un punto. Fonte: rianalisi ERA5-Land di Copernicus (circa 9 km), pubblicata con circa 5 giorni di ritardo: è una ricostruzione del modello, vicina ma non uguale ai pluviometri.</p></div>`;
+}
+const ryDate = (y, k) => { const d = new Date(Date.UTC(y, 0, 1 + k)); return d.toISOString().slice(0, 10); };
+function ryImg(y, k) { const key = y + ':' + k; if (k < 0) return Promise.resolve(null); if (!RY.img[key]) RY.img[key] = new Promise((ok, ko) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = ko; im.src = `${RY_URL}${y}/${ryDate(y, k)}.png?v=${RY.idx && RY.idx.updated}`; }).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; }); return RY.img[key]; }
+async function fillRy(sec) {
+  const card = $('#ryCard'); if (!card) return;
+  if (!RY.idx) RY.idx = await fetch(RY_URL + 'index.json?t=' + Math.floor(Date.now() / 36e5), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!card.isConnected) return; const I = RY.idx;
+  if (!I || !I.years || !Object.keys(I.years).length) { $('#rySub').textContent = 'Archivio in preparazione: la prima elaborazione dei dati del 2026 è in corso e dura qualche ora.'; card.querySelectorAll('.mapbox,.ry2,.chips').forEach(e => e.style.display = 'none'); return; }
+  const Ys = Object.keys(I.years).sort(); if (!RY.y || !I.years[RY.y]) RY.y = Ys[Ys.length - 1];
+  $('#ryYears').innerHTML = Ys.length > 1 ? Ys.map(y => `<button class="chip ${y === RY.y ? 'on' : ''}" data-ryy="${y}">${y}</button>`).join('') : RY.y;
+  const Y = I.years[RY.y], y = +RY.y, n = Math.round((Date.parse(Y.last) - Date.parse(Y.first)) / 864e5);
+  if (RY.b == null || RY.b > n) RY.b = n; RY.a = Math.min(RY.a, RY.b);
+  const A = $('#ryA'), B = $('#ryB'); A.max = B.max = n; A.value = RY.a; B.value = RY.b;
+  const dl = k => new Date(ryDate(y, k) + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+  $('#rySub').textContent = `Dati dal 1° gennaio al ${new Date(Y.last + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const draw = async () => {
+    const a = +A.value, b = +B.value; $('#ryLab').textContent = `${dl(a)} – ${dl(b)} ${RY.y} · ${b - a + 1} giorni`;
+    let E, S; try { [E, S] = await Promise.all([ryImg(y, b), ryImg(y, a - 1)]); } catch (e) { $('#ryLab').textContent = 'Dati di questo periodo non disponibili al momento'; return; } if (!card.isConnected || +A.value !== a || +B.value !== b) return;
+    const G = I.box, V = new Array(G.nx * G.ny); for (let k = 0; k < V.length; k++) { const q = k * 4; V[k] = E[q + 2] < 128 ? null : (E[q] * 256 + E[q + 1]) - (S ? S[q] * 256 + S[q + 1] : 0); }
+    const [x0, x1, y0, y1] = RY_BOX[sec], cv = $('#ryCv'), cw = cv.clientWidth, kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), ch = Math.round(cw * (y1 - y0) / ((x1 - x0) * kx)), dpr = window.devicePixelRatio || 1;
+    cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const P = (lo, la) => [(lo - x0) / (x1 - x0) * cw, (y1 - la) / (y1 - y0) * ch];
+    // colour scale from the period: the wettest 2% of the land in the country sets the top
+    const inC = V.map((v, k) => { const lo = G.x0 + (k % G.nx) * G.step, la = G.y1 - Math.floor(k / G.nx) * G.step; return v != null && lo >= x0 && lo <= x1 && la >= y0 && la <= y1 ? v : null; }).filter(v => v != null).sort((p, q) => p - q);
+    const top = Math.max(10, inC.length ? inC[Math.floor(inC.length * 0.98)] : 10), nice = [10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 4000].find(t => t >= top) || 5000;
+    const S2 = RY_S.map(([f, c], j) => [j === 0 ? 1 : f * nice, c]);
+    x.fillStyle = '#d8e8f2'; x.fillRect(0, 0, cw, ch); await foreignLand(x, P, [x0, x1, y0, y1]); if (!cv.isConnected) return;
+    sharpField(x, { box: G }, V, v => ramp(S2, v), P);
+    if (sec === 'it') { const geo = await riskGeo(); if (geo && RK.reg) { x.save(); const sx = cw / (x1 - x0); x.lineWidth = 0.8; x.strokeStyle = 'rgba(70,80,95,.5)'; const b = GM.regions.it; RK.reg.forEach(f => { x.save(); const [ax, ay] = lonlatToPx(b, x0, y1), [bx, by] = lonlatToPx(b, x1, y0); x.setTransform(dpr * cw / (bx - ax), 0, 0, dpr * ch / (by - ay), -ax * dpr * cw / (bx - ax), -ay * dpr * ch / (by - ay)); x.lineWidth = 0.8 * (bx - ax) / cw; x.stroke(f.path); x.restore(); }); x.restore(); } }
+    $('#ryMax').textContent = inC.length ? `massimo ${Math.round(inC[inC.length - 1]).toLocaleString(LOC)} mm` : '';
+    $('#ryLeg').innerHTML = legRamp(S2, [`${Math.round(nice * 0.12)}`, `${Math.round(nice * 0.35)}`, `${Math.round(nice * 0.7)}`, `${nice}+ mm`]);
+    cv.onclick = ev => { const r = cv.getBoundingClientRect(), lo = x0 + (ev.clientX - r.left) / cw * (x1 - x0), la = y1 - (ev.clientY - r.top) / ch * (y1 - y0), j = Math.round((lo - G.x0) / G.step), i = Math.round((G.y1 - la) / G.step), v = i >= 0 && j >= 0 && i < G.ny && j < G.nx ? V[i * G.nx + j] : null;
+      const c = sec === 'it' ? nearestComune(la, lo, 15) : null, t = $('#ryTip'); t.style.display = 'block'; t.style.left = Math.min(cw - 150, ev.clientX - r.left + 8) + 'px'; t.style.top = (ev.clientY - r.top + 8) + 'px'; t.innerHTML = `${c ? '<b>' + c.name + '</b><br>' : ''}${v == null ? 'mare' : Math.round(v).toLocaleString(LOC) + ' mm'}`; };
+  };
+  let tm = null; const go = () => { if (+A.value > +B.value) { if (document.activeElement === A) B.value = A.value; else A.value = B.value; } RY.a = +A.value; RY.b = +B.value; $('#ryLab').textContent = ''; clearTimeout(tm); tm = setTimeout(draw, 120); };
+  A.oninput = go; B.oninput = go;
+  card.querySelectorAll('[data-ryq]').forEach(bt => bt.onclick = () => { const q = bt.dataset.ryq; B.value = n; A.value = q === 'ytd' ? 0 : Math.max(0, n - ({ m1: 30, m3: 91, w1: 6 })[q]); go(); });
+  card.querySelectorAll('[data-ryy]').forEach(bt => bt.onclick = () => { RY.y = bt.dataset.ryy; RY.a = 0; RY.b = null; fillRy(sec); });
+  draw();
+}
+function premPage0() {
   PM.st = premState();
   if (!PM.d && !PM.loaded) { PM.loaded = true; premData().then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
   const st = PM.st = premState(), src = premSrc();
@@ -5926,7 +5984,7 @@ window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = st
   new MutationObserver(() => { if (!t) t = setTimeout(mark, 60); }).observe(document.getElementById('main'), { childList: true, subtree: true }); })();
 // ◀ ▶ beside every time slider: one step back or forward (reuses the slider's own handler)
 (() => { let t = null; const add = () => { t = null; document.querySelectorAll('#main input[type=range]').forEach(r => {
-    if (r.dataset.arr || r.closest('.wi') || r.id === 'synT' || r.id === 'd3T' || r.previousElementSibling && r.previousElementSibling.matches('[data-synd],[data-d3]')) return; r.dataset.arr = 1; const w = document.createElement('div'); w.className = 'tstep tbar'; r.parentNode.insertBefore(w, r);
+    if (r.dataset.arr || r.closest('.wi,.ry2') || r.id === 'synT' || r.id === 'd3T' || r.previousElementSibling && r.previousElementSibling.matches('[data-synd],[data-d3]')) return; r.dataset.arr = 1; const w = document.createElement('div'); w.className = 'tstep tbar'; r.parentNode.insertBefore(w, r);
     const mk = (d, txt) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tarr'; b.textContent = txt; b.setAttribute('aria-label', d < 0 ? 'Indietro' : 'Avanti');
       b.onclick = () => { const v = Math.max(+r.min, Math.min(+r.max, +r.value + d)); if (v === +r.value) return; r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; return b; };
     w.appendChild(mk(-1, '‹')); w.appendChild(r); w.appendChild(mk(1, '›')); }); };
