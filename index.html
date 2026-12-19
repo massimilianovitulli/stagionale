@@ -4222,7 +4222,6 @@ const PAGES = {
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       <div class="card"><h2>Oggi e domani</h2><div id="hToday" class="todaybox"><div class="skel"></div></div></div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
-      <div class="card"><h2>Linea del tempo</h2><div id="tLine"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
       <div id="placeFull"><div class="card"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
