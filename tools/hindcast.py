@@ -26,7 +26,7 @@ def get(url, rng=None, tries=6):
             with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=40) as r: return r.read()
         except urllib.error.HTTPError as e:
             if e.code in (403, 404): raise
-            time.sleep(2 + 3 * k)
+            time.sleep(3 + 5 * k)
         except Exception:
             if k == tries - 1: raise
             time.sleep(2 + 3 * k)
@@ -45,10 +45,10 @@ def decode(buf):
         v = eccodes.codes_get_values(g)
         return regrid(v, k('latitudeOfFirstGridPointInDegrees'), k('longitudeOfFirstGridPointInDegrees'), dla, k('iDirectionIncrementInDegrees'), k('Ni'), k('Nj'))
     finally: eccodes.codes_release(g)
-def to_unit(var, a):
+def to_unit(var, a, src='ec'):
     if var in ('t850', 't2m'): return a - 273.15 if np.nanmean(a) > 150 else a
     if var in ('z500', 'z850'): return a / 9.80665 if np.nanmean(a) > 20000 else a     # geopotential -> height
-    if var == 'tp': return a * 1000 if np.nanmax(a) < 5 else a                          # m -> mm
+    if var == 'tp': return a * 1000 if src == 'ec' else a                               # ECMWF m -> mm; GEFS already kg/m² (6-hour sums)
     return a
 
 # ---------- ECMWF (IFS, AIFS)
@@ -60,7 +60,7 @@ def ec_files(model, d, hh, step):
     cands = [_pref[key]] if key in _pref else PREFIX[model]
     for p in cands:
         base = f'{EC}/{ds}/{hh:02d}z/{p}/{ds}{hh:02d}0000-{step}h-oper-fc'
-        try: idx = get(base + '.index', tries=3)
+        try: idx = get(base + '.index', tries=7)
         except Exception: continue
         _pref[key] = p; return base, [json.loads(l) for l in idx.decode().strip().split('\n')]
     return None, None
@@ -91,7 +91,7 @@ def gefs_step(d, step, ex):
         futs[v] = ex.submit(get, url, (off[i], end))
     out = {}
     for v, fu in futs.items():
-        try: out[v] = to_unit(v, decode(fu.result()))
+        try: out[v] = to_unit(v, decode(fu.result()), 'gefs')
         except Exception as e: log('gefs', d, step, v, 'mancante', str(e)[:80])
     return out
 
@@ -103,7 +103,7 @@ def build(model, month, ex):
     fn = os.path.join(OUT, f'{model}_{month.replace("-", "")}.npz')
     if os.path.exists(fn): log(fn, 'già presente'); return
     I = inits(month); S = STEPS[model]; F = np.full((len(I), len(S), len(VARS), len(LAT), len(LON)), np.nan, np.float16); ok = []
-    with cf.ThreadPoolExecutor(8) as exs:
+    with cf.ThreadPoolExecutor(4) as exs:
         for i, d in enumerate(I):
             t0 = time.time(); n = 0
             first = gefs_step(d, S[0], ex) if model == 'gefs' else ec_step(model, d, 0, S[0], ex)
