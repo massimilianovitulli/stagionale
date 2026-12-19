@@ -1647,7 +1647,7 @@ async function fillSnowFc(p) {
     <div class="legend"><span><span class="sq" style="background:#6c55c2"></span>neve, modelli d'accordo</span><span><span class="sq" style="background:#b4a7d6"></span>solo alcuni modelli</span><span><i style="border-color:#7f6fb3;border-top-style:solid"></i>da minimo a massimo dei modelli</span></div>
     <p class="note" style="margin:4px 0 0">Valore centrale dei modelli ICON, ECMWF, GFS, Météo-France e UKMO alla quota della località (scala compressa per leggere anche le nevicate deboli). Oltre i 7–10 giorni restano solo ECMWF e GFS: più incerto.</p>`;
 }
-function tminmax(TX, TN, nX, nN, ylo, yhi) {
+function tminmax(TX, TN, nX, nN, ylo, yhi, X = null) {
   const W = 340, H = 268, l = 34, r = 6, t = 8, b = 98, n = TX.A.length, id = 'g' + (++gid), on = shown(TX);
   const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
   const sm = a => a.map((v, i) => { let q = 0, c = 0; for (let k = -1; k <= 1; k++) { const z = a[i + k]; if (z != null) { q += z; c++; } } return q / c; });
@@ -1661,7 +1661,15 @@ function tminmax(TX, TN, nX, nN, ylo, yhi) {
   s += `<g clip-path="url(#c${id})">` + band(TX, '#f4a582') + band(TN, '#92c5de')
     + line(nX, 'stroke="#b2182b" stroke-width="1" stroke-dasharray="3 3" opacity=".7"') + line(nN, 'stroke="#2166ac" stroke-width="1" stroke-dasharray="3 3" opacity=".7"')
     + line(sm(MX), 'stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round"') + line(sm(MN), 'stroke="#2166ac" stroke-width="2.4" stroke-linejoin="round"') + '</g>';
-  // lower panel: departure from the normal of the maxima (red) and minima (blue)
+  if (X) {  // lower panel: precipitation (bars, mm) and snow (light blue, cm) day by day; lighter = seasonal trend
+    const p0 = H - b + 26, p1 = H - 6, pm = Math.max(5, ...X.P, ...X.S) * 1.1, yp = v => p1 - Math.min(v, pm) / pm * (p1 - p0), bw = (W - l - r) / n;
+    s += `<text x="${W - r}" y="${p0 - 4}" font-size="9" text-anchor="end" fill="#677284">pioggia e neve al giorno</text><rect x="${l}" y="${p0}" width="${W - l - r}" height="${p1 - p0}" fill="#f6f7f9"/>`;
+    [0, Math.round(pm / 2), Math.floor(pm)].forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${yp(v)}" y2="${yp(v)}" stroke="#e3e7ed"/><text x="${l - 4}" y="${yp(v) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${v}</text>`);
+    X.P.forEach((v, k) => { const op = X.det[k] ? 1 : .45, xx = x(k) - bw * .42;
+      if (v >= 0.2) s += `<rect x="${xx.toFixed(1)}" y="${yp(v).toFixed(1)}" width="${(bw * .84).toFixed(1)}" height="${(p1 - yp(v)).toFixed(1)}" fill="#3d85c6" opacity="${op}" rx="1"/>`;
+      if (X.S[k] >= 0.5) s += `<rect x="${xx.toFixed(1)}" y="${yp(X.S[k]).toFixed(1)}" width="${(bw * .84).toFixed(1)}" height="${(p1 - yp(X.S[k])).toFixed(1)}" fill="#a9def5" stroke="#5aa9cf" stroke-width=".5" opacity="${op}" rx="1"/><text x="${x(k).toFixed(1)}" y="${(yp(X.S[k]) - 2).toFixed(1)}" font-size="7" text-anchor="middle" fill="#2b86b5">❄</text>`; });
+    if (X.off >= 0 && X.off < n) s += `<line x1="${x(X.off)}" x2="${x(X.off)}" y1="${t}" y2="${p1}" stroke="#8a94a6" stroke-width=".8" stroke-dasharray="2 3"/><text x="${x(X.off) + 2}" y="${t + 9}" font-size="8" fill="#677284">oggi</text>`;
+  } else {
   const AX = sm(MX.map((v, i) => v - nX[i])), AN = sm(MN.map((v, i) => v - nN[i])), al = Math.max(2, ...AX.map(Math.abs), ...AN.map(Math.abs)) * 1.15;
   const p0 = H - b + 30, p1 = H - 6, ya = v => p0 + (al - v) / (2 * al) * (p1 - p0);
   s += `<text x="${W - r}" y="${p0 - 3}" font-size="9" text-anchor="end" fill="#677284">scostamento dalla norma</text><rect x="${l}" y="${p0}" width="${W - l - r}" height="${p1 - p0}" fill="#f6f7f9"/>`;
@@ -1670,9 +1678,10 @@ function tminmax(TX, TN, nX, nN, ylo, yhi) {
   s += `<polygon points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(Math.min(0, v)).toFixed(1)}`).concat(AX.map((v, i) => [i, v]).reverse().map(([i]) => `${x(i).toFixed(1)},${ya(0).toFixed(1)}`)).join(' ')}" fill="#92c5de" opacity=".35"/>`;
   s += line.call(null, AX, '').replace(/points="[^"]*"/, `points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(v).toFixed(1)}`).join(' ')}"`).replace('/>', ' stroke="#c0392b" stroke-width="1.8"/>');
   s += line.call(null, AN, '').replace(/points="[^"]*"/, `points="${AN.map((v, i) => `${x(i).toFixed(1)},${ya(v).toFixed(1)}`).join(' ')}"`).replace('/>', ' stroke="#2166ac" stroke-width="1.8" stroke-dasharray="4 2"/>');
+  }
   s += `<text x="${x(0) + 2}" y="${y(MX[0]) - 6}" font-size="9.5" font-weight="700" fill="#c0392b">${fmt(MX[0], 0).replace('+', '')}°</text><text x="${x(0) + 2}" y="${y(MN[0]) + 13}" font-size="9.5" font-weight="700" fill="#2166ac">${fmt(MN[0], 0).replace('+', '')}°</text>`;
-  regChart(id, { mm: 1, TX, TN, MX, MN, nX, nN, on, W, H, l, r, t, b, n });
-  return `<div class="chart" data-cid="${id}">` + s + `</svg></div><div class="legend"><span><i style="border-color:#c0392b;border-top-style:solid;border-top-width:3px"></i>massima</span><span><i style="border-color:#2166ac;border-top-style:solid;border-top-width:3px"></i>minima</span><span><i style="border-color:#888"></i>norma</span><span><span class="sq" style="background:#f4c7b4"></span><span class="sq" style="background:#c6e0ee"></span>forbice tra gli scenari</span></div><p class="note" style="margin:4px 0 0">Sotto: quanto massime (rossa) e minime (blu tratteggiata) si discostano dalla norma 1991–2020.</p>`;
+  regChart(id, { mm: 1, TX, TN, MX, MN, nX, nN, on, W, H, l, r, t, b, n, X });
+  return `<div class="chart" data-cid="${id}">` + s + `</svg></div><div class="legend"><span><i style="border-color:#c0392b;border-top-style:solid;border-top-width:3px"></i>massima</span><span><i style="border-color:#2166ac;border-top-style:solid;border-top-width:3px"></i>minima</span><span><i style="border-color:#888"></i>norma</span><span><span class="sq" style="background:#f4c7b4"></span><span class="sq" style="background:#c6e0ee"></span>forbice tra gli scenari</span>${X ? '<span><span class="sq" style="background:#3d85c6"></span>pioggia (mm)</span><span><span class="sq" style="background:#a9def5"></span>❄ neve (cm)</span>' : ''}</div><p class="note" style="margin:4px 0 0">${X ? 'Sotto: pioggia e neve giorno per giorno. Barre piene: previsione dei prossimi 16 giorni; più chiare: tendenza degli scenari stagionali.' : 'Sotto: quanto massime (rossa) e minime (blu tratteggiata) si discostano dalla norma 1991–2020.'}</p>`;
 }
 function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null, grid = false, live = false, weak = 0 }) {
   if (live) H += 18;
@@ -4675,8 +4684,15 @@ async function fillPlace(el, p, full) {
   if (!hi.length) hi.push(['n', '✓ Nessuna anomalia rilevante: tempo in linea con il periodo', 0]);
   const sc = { t: Math.max(...tA.map(Math.abs)) / 2, p: Math.max(...pA.map(Math.abs)) / 40 };
   const F = [];
-  F.push([sc.t, fam('Temperature', [
-    card('Massime e minime previste', 'Temperatura in °C giorno per giorno e scostamento dalla norma · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi))])]);
+  const snowRel0 = !rare || (p.elev || 0) > 700;
+  // precipitation and snow per day: forecast of the next 16 days, then the weighted scenarios
+  const om = await omJ(p, 'daily=precipitation_sum,snowfall_sum&forecast_days=16'), off0 = lrT0(), wday = i => { const w = weights(i), t = SC3.reduce((a, z) => a + w[z], 0) || 1; return z => w[z] / t; };
+  const PD = [], SD = [], DET = [];
+  for (let i = 0; i < TX.A.length; i++) { const j = i - off0, f = wday(i);
+    if (j < 0) { PD.push(0); SD.push(0); DET.push(1); continue; }
+    if (om && om.daily && j >= 0 && j < om.daily.time.length && om.daily.precipitation_sum[j] != null) { PD.push(om.daily.precipitation_sum[j]); SD.push(om.daily.snowfall_sum[j] || 0); DET.push(1); }
+    else { PD.push(SC3.reduce((a, z) => a + f(z) * PR[z][i], 0)); SD.push(snowRel0 ? SC3.reduce((a, z) => a + f(z) * SN[z][i], 0) / 7 : 0); DET.push(0); } }
+  const hTop = fam('Temperature, pioggia e neve', [card('Il tempo dei prossimi 45 giorni', 'Massime e minime (°C) · sotto: pioggia e neve giorno per giorno · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi, { P: PD, S: SD, det: DET, off: off0 }))]);
   const pc = [card('Precipitazioni', '% rispetto alla norma del periodo', cityHist(cut(S.prec, n2), { n: n2, lim: 80, u: '%', dec: 0, pos: 'più piovoso', neg: 'più secco', invert: true, sigK: 12 }))];
   if (snowRel) pc.push([
     card('Neve prevista', `Neve fresca giorno per giorno a ${p.elev != null ? p.elev + ' m' : 'quota della località'} · 5 modelli`, `<div id="snowFc"><div class="skel"></div></div>` + (() => { const w = mean(SN), n = (w || []).length; const L2 = []; for (let d = lrT0() + 16; d < n; d += 7) L2.push([d, w[d]]); return L2.length ? `<p class="note" style="margin:8px 0 0">Dopo il 16° giorno, tendenza indicativa (cm a settimana): ${L2.slice(0, 5).map(([d, v]) => { const t = new Date(new Date(D.d0 + 'T12:00:00').getTime() + d * 864e5); return `${t.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })} <b>${v < 0.5 ? '0' : String(Math.round(v * 10) / 10).replace('.', ',')}</b>`; }).join(' · ')}</p>` : ''; })()),
@@ -4685,13 +4701,12 @@ async function fillPlace(el, p, full) {
   F.push([sc.p + (snowRel && !rare ? 0.3 : 0), fam(snowRel ? 'Pioggia e neve' : 'Pioggia', pc.flat()) + (snowRel ? '' : `<p class="note" style="margin:-4px 4px 10px">❄ Neve non attesa a ${elev} m nei prossimi 45 giorni.</p>`)]);
   const gc = [];
   if (frostRel) gc.push(card('Gelo e ghiaccio', 'Giorni nei prossimi 45 giorni', `<div class="kpi"><div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div><div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div>`));
-  if (heatRel) gc.push(card('Riscaldamento', 'Giorni in cui puoi abbassare il riscaldamento', '<div id="heatDays"><div class="skel"></div></div><button class="chip" data-go="bolletta" style="margin-top:6px">💶 Calcola la tua bolletta ›</button>'));
   gc.push(card('Qualità dell\'aria', 'Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS', '<div id="aqBox"><div class="skel"></div></div>'));
   F.push([frostRel && fx(C.frost) > C.frost.N + 2 ? 0.8 : 0.1, fam(frostRel ? (heatRel ? 'Gelo, riscaldamento e aria' : 'Gelo e aria') : heatRel ? 'Riscaldamento e aria' : 'Qualità dell\'aria', gc)]);
   let h = `<div class="card hilite"><h2>In evidenza</h2>${hi.sort((x, y) => y[2] - x[2]).slice(0, 3).map(x => `<p style="margin:6px 0">${x[1]}</p>`).join('')}</div>`;
+  h += hTop + fam(heatRel ? 'Tendenza e riscaldamento' : 'Tendenza stagionale', [card('Freddo e caldo anomalo', 'Probabilità (%) per l\'Italia, settimana per settimana · tratteggio = frequenza normale', coldWarm() + '<div class="legend"><span style="color:var(--red)">▲ caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div>')].concat(heatRel ? [card('Riscaldamento', 'Giorni in cui puoi abbassare il riscaldamento', '<div id="heatDays"><div class="skel"></div></div><button class="chip" data-go="bolletta" style="margin-top:6px">💶 Calcola la tua bolletta ›</button>')] : []));
   h += F.map((f, i) => [f[0] + (i === 0 ? 0.25 : 0), f[1]]).sort((x, y) => y[0] - x[0]).map(f => f[1]).join('');
-  h += fam('Tendenza stagionale in Italia', [
-    card('Freddo e caldo anomalo', 'Probabilità (%) per l\'Italia, settimana per settimana · tratteggio = frequenza normale', coldWarm() + '<div class="legend"><span style="color:var(--red)">▲ caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div>')]);
+
   el.innerHTML = h; { const hl = el.querySelector('.hilite'), tc = $('#hToday'); if (hl && tc) tc.closest('.card').before(hl); } decorate(el); airQuality(p); if (snowRel) fillSnowFc(p); if (heatRel) fillHeatDays(p, S, "heatDays", true);
 }
 function searchBox(id) {
@@ -4894,7 +4909,7 @@ function chartTip(el, clientX) {
     cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - 6); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-dasharray', '2 2');
     let tip = el.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; el.appendChild(tip); }
     const rg = S => { if (o.on.length < 2) return ''; const v = o.on.map(z => S[z][i]); return ` <span class="note">(scenari ${fmt(Math.min(...v), 0).replace('+', '')}…${fmt(Math.max(...v), 0).replace('+', '')}°)</span>`; };
-    tip.innerHTML = `<b>${dayLabel(i)}</b><br><span style="color:#c0392b">max <b>${fmt(o.MX[i], 1).replace('+', '')}°</b> (${fmt(o.MX[i] - o.nX[i], 1)}° sulla norma)</span>${rg(o.TX)}<br><span style="color:#2166ac">min <b>${fmt(o.MN[i], 1).replace('+', '')}°</b> (${fmt(o.MN[i] - o.nN[i], 1)}°)</span>${rg(o.TN)}`;
+    tip.innerHTML = `<b>${dayLabel(i)}</b><br><span style="color:#c0392b">max <b>${fmt(o.MX[i], 1).replace('+', '')}°</b> (${fmt(o.MX[i] - o.nX[i], 1)}° sulla norma)</span>${rg(o.TX)}<br><span style="color:#2166ac">min <b>${fmt(o.MN[i], 1).replace('+', '')}°</b> (${fmt(o.MN[i] - o.nN[i], 1)}°)</span>${rg(o.TN)}${o.X ? `<br><span style="color:#3d85c6">🌧 ${fmtN(o.X.P[i], 1)} mm</span>${o.X.S[i] >= 0.5 ? ` <span style="color:#2b86b5">❄ ${fmtN(o.X.S[i], 0)} cm</span>` : ''}${o.X.det[i] ? '' : ' <span class="note">(tendenza)</span>'}` : ''}`;
     const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r);
   let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
