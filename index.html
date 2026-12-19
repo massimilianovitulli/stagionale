@@ -107,7 +107,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:15;background:#fff;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);overflow:hidden}
 .sugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;font-size:14px;cursor:pointer}
 .sugg small{color:var(--mute)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg{display:inline-flex;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:7px 12px;font-size:13px;cursor:pointer}
 .seg button.on{background:var(--navy);color:#fff}
 .mapbox{position:relative;margin-top:10px;border-radius:10px;overflow:hidden;background:#e6edf2}
@@ -254,6 +254,7 @@ header.compact{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6
 }
 @media (min-width:1400px){main.wide,main.mappe{max-width:1320px}}
 h1 .hmark{width:28px;height:28px;vertical-align:-6px;margin-right:8px;flex:none}
+.hcol.hnd{position:relative;border-left:1.5px dashed var(--line)}.hcol>b.hndl{opacity:1;color:var(--navy);text-transform:capitalize}
 </style>
 </head>
 <body>
@@ -1898,17 +1899,21 @@ async function fillHours() {
   el.innerHTML = '<div class="skel"></div>';
   let j; try { j = await hourly(p); } catch (e) { el.innerHTML = '<p class="note">Previsione oraria non disponibile al momento.</p>'; return; } if (!el.isConnected) return;
   const H = j.hourly, now = Date.now() - 36e5; let I = H.time.map((t, i) => i).filter(i => H.time[i].startsWith(day)); if (HR.day === 0) I = I.filter(i => new Date(H.time[i]).getTime() >= now);
+  // in the evening today has only a few hours left: carry on with the whole of tomorrow
+  const day2 = HR.day === 0 && I.length < 8 ? HR.d.time[1] : null; if (day2) I = I.concat(H.time.map((t, i) => i).filter(i => H.time[i].startsWith(day2)));
+  const tom = i => day2 && H.time[i].startsWith(day2), hh = i => (tom(i) ? 'domani ' : '') + 'alle ';
   if (!I.length) { el.innerHTML = ''; return; }
   const T = I.map(i => H.temperature_2m[i]), lo = Math.min(...T), hi = Math.max(...T), cw = 46, Wd = I.length * cw, ch = 46, y = v => 8 + (hi - v) / Math.max(1, hi - lo) * (ch - 16);
   const pmax = Math.max(2, ...I.map(i => H.precipitation[i] || 0)), wet = I.filter(i => (H.precipitation[i] || 0) >= 0.2);
-  const sumTxt = wet.length ? `${(H.snowfall[wet[0]] || 0) > 0.05 ? 'Neve' : 'Pioggia'} dalle <b>${+H.time[wet[0]].slice(11, 13)}:00</b>${wet.length > 1 ? ` alle ${+H.time[wet[wet.length - 1]].slice(11, 13) + 1}:00` : ''} · totale ${fmt(I.reduce((t, i) => t + (H.precipitation[i] || 0), 0), 1).replace('+', '')} mm` : 'Nessuna pioggia prevista';
+  const sumTxt = wet.length ? `${(H.snowfall[wet[0]] || 0) > 0.05 ? 'Neve' : 'Pioggia'} ${tom(wet[0]) ? 'domani ' : ''}dalle <b>${+H.time[wet[0]].slice(11, 13)}:00</b>${wet.length > 1 ? ` ${hh(wet[wet.length - 1]) === hh(wet[0]) ? 'alle ' : hh(wet[wet.length - 1])}${+H.time[wet[wet.length - 1]].slice(11, 13) + 1}:00` : ''} · totale ${fmt(I.reduce((t, i) => t + (H.precipitation[i] || 0), 0), 1).replace('+', '')} mm` : 'Nessuna pioggia prevista';
   const gmax = Math.max(...I.map(i => H.wind_gusts_10m[i] || 0));
   const curve = `<svg width="${Wd}" height="${ch}" style="display:block"><polyline fill="none" stroke="#e07a3f" stroke-width="2" stroke-linejoin="round" points="${T.map((v, k) => `${k * cw + cw / 2},${y(v).toFixed(1)}`).join(' ')}"/>${T.map((v, k) => `<circle cx="${k * cw + cw / 2}" cy="${y(v).toFixed(1)}" r="2.4" fill="#e07a3f"/><text x="${k * cw + cw / 2}" y="${(y(v) - 5).toFixed(1)}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${tcol(v)}" style="paint-order:stroke;stroke:var(--card,#fff);stroke-width:3px">${Math.round(v)}°</text>`).join('')}</svg>`;
   const cols = I.map(i => { const pr = H.precipitation[i] || 0, pp = H.precipitation_probability[i], sn = (H.snowfall[i] || 0) > 0.05, ws = H.wind_speed_10m[i] || 0, wg = H.wind_gusts_10m[i] || 0, wd = H.wind_direction_10m[i] || 0;
-    return `<div class="hcol"><b>${H.time[i].slice(11, 13)}</b>${wIcon(H.weather_code[i], 26)}
+    const nd = day2 && H.time[i].startsWith(day2 + 'T00');
+    return `<div class="hcol${nd ? ' hnd' : ''}">${nd ? `<b class="hndl">${dayName(day2)}</b>` : `<b>${H.time[i].slice(11, 13)}</b>`}${wIcon(H.weather_code[i], 26)}
       <span class="hpr"><i style="height:${pr >= 0.05 ? Math.max(3, pr / pmax * 30) : 0}px;background:${sn ? '#9db7e0' : pr >= 2 ? '#1f5fbf' : '#4f93e0'}"></i></span><em>${pr >= 0.1 ? fmt(pr, 1).replace('+', '') : ''}</em><small>${pp != null && pp >= 20 ? pp + '%' : ''}</small>
       <svg width="22" height="22" viewBox="-11 -11 22 22" style="transform:rotate(${wd + 180}deg)" aria-label="vento da ${Math.round(wd)}°"><path d="M0 -9 L6 5 L0 2 L-6 5 Z" fill="${hWindCol(ws)}"/></svg><span class="hw" style="color:${hWindCol(ws)}">${Math.round(ws)}${wg >= ws * 1.6 && wg >= 30 ? `<br><small style="color:${hWindCol(wg * 0.65)}">raff. ${Math.round(wg)}</small>` : ''}</span></div>`; }).join('');
-  el.innerHTML = `<div class="hhead"><b>${HR.day === 0 ? 'Oggi' : HR.day === 1 ? 'Domani' : dayName(day, true)}</b> · ora per ora<br><span class="note">${sumTxt}${gmax >= 40 ? ` · raffiche fino a ${Math.round(gmax)} km/h` : ''}</span></div>
+  el.innerHTML = `<div class="hhead"><b>${HR.day === 0 ? (day2 ? 'Stasera e domani' : 'Oggi') : HR.day === 1 ? 'Domani' : dayName(day, true)}</b> · ora per ora<br><span class="note">${sumTxt}${gmax >= 40 ? ` · raffiche fino a ${Math.round(gmax)} km/h` : ''}</span></div>
     <div class="hscroll"><div style="width:${Wd}px">${curve}<div class="hcols">${cols}</div></div></div>
     <div class="legend" style="margin-top:4px"><span>vento km/h:</span>${[['#9aa5b4', 'calmo'], ['#2e9e5b', '<20'], ['#d9a400', '20–35'], ['#ef7d22', '35–50'], ['#d0472e', '>50']].map(([c, n]) => `<span><span class="dot" style="background:${c}"></span>${n}</span>`).join('')}</div>
     <p class="note" style="margin:2px 0 0">La freccia indica dove va il vento · numero = velocità media, sotto le raffiche quando sono forti · barre blu = pioggia in mm, con la probabilità.</p>`;
