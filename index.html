@@ -105,6 +105,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .search{position:relative;flex:1}
 .search input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:15;background:#fff;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);overflow:hidden}
+.sugg .flg{display:inline-block;width:24px;font-size:17px}
 .sugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;font-size:14px;cursor:pointer}
 .sugg small{color:var(--mute)}
 .seg{display:inline-flex;max-width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -4777,11 +4778,10 @@ const PAGES = {
   },
   citta() {
     const p = getPlace();
-    const zone = store.get('zone', 'it');
     const outEu = !(p.lat >= 33 && p.lat <= 72 && p.lon >= -25 && p.lon <= 45);
-    return `<div class="card"><div class="seg" style="margin-bottom:8px;overflow-x:auto;flex-wrap:nowrap">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America'], ['ca', 'America centrale e Caraibi'], ['sea', 'Sud-est asiatico'], ['jk', 'Giappone e Corea']].map(([k, n]) => `<button class="${k === zone ? 'on' : ''}" data-zone="${k}" style="white-space:nowrap">${n}</button>`).join('')}</div>
+    return `<div class="card">
       <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
-      <p class="note" style="margin:4px 0 0">${{ it: 'Tutti i comuni italiani', eu: 'Capitali e capoluoghi regionali europei', na: 'Città di Stati Uniti, Canada e Messico e località turistiche', ca: 'Città e località turistiche dal Messico del sud a Panamá e nei Caraibi', jk: 'Città e località turistiche di Giappone e Corea del Sud', sea: 'Città e località turistiche di Thailandia, Malesia, Indonesia, Laos, Cambogia, Myanmar, Vietnam, Filippine, Singapore' }[zone] || ''}</p>
+      <p class="note" style="margin:4px 0 0">Tutti i comuni italiani e le città del mondo: scrivi il nome, la bandierina indica il paese</p>
       <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div style="flex:1;min-width:0"><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'prossimi 45 giorni · scorri i grafici verso sinistra'}</div></div>
       <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button><div id="hToday" class="phToday"></div></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
@@ -5187,7 +5187,7 @@ function nearestComune(lat, lon, maxKm = 12) {
   for (const c of COMUNI) { const d = (c[2] - lat) ** 2 + ((c[3] - lon) * cl) ** 2; if (d < bd) { bd = d; best = c; } }
   return best && Math.sqrt(bd) * 111 <= maxKm ? { name: best[0], prov: best[1], lat: best[2], lon: best[3], elev: best[4] } : null;
 }
-const placeLabel = p => p.prov ? `${p.name} (${p.prov})` : p.name;
+const placeLabel = p => p.cc ? `${p.name} ${flagOf(p.cc)}` : p.prov ? `${p.name} (${p.prov})` : p.name;
 async function ensureComuni() { if (!COMUNI) COMUNI = await fetch('data/comuni.json').then(r => r.json()).catch(() => []); return COMUNI; }
 
 // ================= place charts (async fill) =================
@@ -5267,24 +5267,34 @@ async function fillPlace(el, p, full) {
   el.innerHTML = h; { const hl = el.querySelector('.hilite'), tc = $('#placeHead'); if (hl && tc) tc.closest('.card').after(hl); } decorate(el); airQuality(p); if (snowRel) fillSnowFc(p); if (heatRel) fillHeatDays(p, S, "heatDays", true);
 }
 function searchBox(id) {
-  return `<div class="search"><input id="${id}" type="search" placeholder="Cerca un comune…" autocomplete="off" aria-label="Cerca un comune"><div class="sugg" id="${id}S"></div></div>`;
+  return `<div class="search"><input id="${id}" type="search" placeholder="Cerca una città…" autocomplete="off" aria-label="Cerca una città"><div class="sugg" id="${id}S"></div></div>`;
 }
 let EUROPA = null; const ZONE_DB = {}, ZONE_FILE = { eu: 'data/europa.json', na: 'data/nordamerica.json', sea: 'data/sudestasiatico.json', jk: 'data/giapponecorea.json', ca: 'data/caraibi.json' };
+let WORLD = null;
+async function ensureWorld() {
+  if (WORLD) return WORLD;
+  let w = await fetch('data/mondo.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!w) { w = []; for (const f of Object.values(ZONE_FILE)) w = w.concat(await fetch(f).then(r => r.json()).catch(() => [])); }
+  w.forEach(c => { c.n0 = norm(c[0]); c.n7 = norm(c[7] || ''); }); return WORLD = w;
+}
+const flagOf = iso => /^[A-Z]{2}$/.test(iso || '') ? String.fromCodePoint(...[...iso].map(ch => 127397 + ch.charCodeAt(0))) : '';
+const REGN = (() => { try { return new Intl.DisplayNames(['it'], { type: 'region' }); } catch (e) { return null; } })();
+const countryName = iso => { try { return REGN ? REGN.of(iso) : iso; } catch (e) { return iso; } };
 async function suggest(input) {
   const q = norm(input.value), box = $('#' + input.id + 'S'); if (!box) return;
   if (q.length < 2) { box.innerHTML = ''; return; }
   const fh = input.id === 'gq' ? featHits(input.value) : '';
-  const zn = store.get('zone', 'it');
-  if (ZONE_FILE[zn]) {
-    if (!ZONE_DB[zn]) ZONE_DB[zn] = await fetch(ZONE_FILE[zn]).then(r => r.json()).catch(() => []); EUROPA = ZONE_DB[zn];
-    const nm = c => LANG === 'it' ? c[0] : c[7], st0 = c => norm(c[0]).startsWith(q) || norm(c[7]).startsWith(q), hits = EUROPA.filter(st0).concat(EUROPA.filter(c => !st0(c) && (norm(c[0]).includes(q) || norm(c[7]).includes(q)))).slice(0, 8);
-    box.innerHTML = fh + hits.map(c => `<button data-pick='${JSON.stringify({ name: nm(c), prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] }).replace(/'/g, '&#39;')}'>${nm(c)} <small>${c[1]}${c[6] ? ' · capitale' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
-    return;
-  }
-  await ensureComuni();
-  const hits = []; for (const c of COMUNI) { const n = norm(c[0]); if (n.startsWith(q)) hits.push(c); if (hits.length >= 8) break; }
-  if (hits.length < 8) for (const c of COMUNI) { const n = norm(c[0]); if (!n.startsWith(q) && n.includes(q)) hits.push(c); if (hits.length >= 8) break; }
-  box.innerHTML = fh + hits.map(c => `<button data-pick='${JSON.stringify({ name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: c[6] ? 'it:' + c[0] : null }).replace(/'/g, '&#39;')}'>${c[0]} <small>${c[1]}${c[6] ? ' · capoluogo' : ''} · ${c[4]} m</small></button>`).join('') || '<p class="note" style="padding:8px">Nessun comune trovato</p>';
+  const [C, W] = await Promise.all([ensureComuni(), ensureWorld()]); if (norm(input.value) !== q) return;
+  const rank = (a, b) => a === q || b === q ? 0 : a.startsWith(q) || b.startsWith(q) ? 1 : a.includes(q) || b.includes(q) ? 2 : 9;
+  const H = [];
+  for (const c of C) { if (!c.n0) c.n0 = norm(c[0]); const r = rank(c.n0, ''); if (r < 9) H.push([r, -(c[5] || 0) * 3 - (c[6] ? 1e6 : 0), c, 1]); }
+  for (const c of W) { const r = rank(c.n0, c.n7); if (r < 9) H.push([r, -(c[5] || 0) - (c[6] ? 5e5 : 0), c, 0]); }
+  H.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  box.innerHTML = fh + H.slice(0, 10).map(([, , c, it]) => {
+    const o = it ? { name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: c[6] ? 'it:' + c[0] : null } : { name: LANG === 'it' ? c[0] : c[7], prov: c[1], cc: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] };
+    const sub = it ? `${c[1]}${c[6] ? ' · capoluogo' : ''} · Italia` : `${countryName(c[1])}${c[6] ? ' · capitale' : ''}`;
+    return `<button data-pick='${JSON.stringify(o).replace(/'/g, '&#39;')}'><span class="flg">${flagOf(it ? 'IT' : c[1])}</span>${o.name} <small>${sub} · ${c[4]} m</small></button>`;
+  }).join('') || '<p class="note" style="padding:8px">Nessuna città trovata</p>';
 }
 
 // ================= interactive map =================
