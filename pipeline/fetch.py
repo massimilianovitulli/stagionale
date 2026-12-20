@@ -121,7 +121,8 @@ def heatflux():
 def iod():
     """Indian Ocean Dipole from the latest daily NOAA OISST anomaly: west box (10S-10N, 50-70E) minus east box (10S-0, 90-110E)"""
     import csv, io as _io
-    for base, ds, zl in (('https://upwell.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True), ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True)):
+    for base, ds, zl in (('https://upwell.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True), ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True),
+                         ('https://erddap.aoml.noaa.gov/hdb/erddap/griddap/', 'SST_OI_DAILY_1981_PRESENT_ML', False)):
         try:
             q = 'anom[(last)]' + ('[(0.0)]' if zl else '') + '[(-10.0):2:(10.0)][(50.0):2:(110.0)]'
             rr = list(csv.reader(_io.StringIO(get(base + ds + '.csv?' + q).decode())))
@@ -129,6 +130,7 @@ def iod():
             for r in rr[2:]:
                 try: y, x, a = float(r[il]), float(r[io_]), float(r[ia])
                 except ValueError: continue
+                x = x - 360 if x > 180 else x
                 if 50 <= x <= 70: W.append(a)
                 elif 90 <= x <= 110 and y <= 0: E.append(a)
             if W and E: return {'date': rr[2][0][:10], 'v': round(sum(W) / len(W) - sum(E) / len(E), 2)}
