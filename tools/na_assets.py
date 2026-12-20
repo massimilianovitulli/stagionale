@@ -12,8 +12,9 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from PIL import Image
 
-REG = os.environ.get('REG', 'na')     # na = North America; ca = Central America and the Caribbean (index.html: NA_REG, CA_REG)
+REG = os.environ.get('REG', 'na')     # na = North America; ca = Central America and the Caribbean; dach = Germany, Austria, Switzerland (index.html: NA_REG, CA_REG, DACH_REG)
 if REG == 'ca': LON0, LAT0, DLON, DLAT, NX, NY = -118.0, 33.0, 0.1, 0.1, 600, 270   # southern Mexico to Panama, Caribbean down to Trinidad (6°N)
+elif REG == 'dach': LON0, LAT0, DLON, DLAT, NX, NY = 5.5, 55.2, 0.05, 0.05, 240, 192   # Germany, Austria and Switzerland (radar view)
 else: LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N
 LON1, LAT1 = LON0 + NX * DLON, LAT0 - NY * DLAT
 W = 1300; H = int(round(W / ((LON1 - LON0) * np.cos(np.radians((LAT0 + LAT1) / 2)) / (LAT0 - LAT1))))
@@ -42,7 +43,7 @@ log('tile', n, 'di', len(jobs), 'quota max', int(Z.max()))
 
 # ---- land mask from Natural Earth 1:10m land minus lakes, rasterised on the 0.05° grid
 tr = from_origin(LON0, LAT0, ST, ST)
-land = gj('ne_10m_land.geojson'); lakes = gj('ne_50m_lakes.geojson')
+land = gj('ne_10m_land.geojson'); lakes = gj('ne_10m_lakes.geojson' if REG == 'dach' else 'ne_50m_lakes.geojson')
 L = rasterio.features.rasterize(((f['geometry'], 1) for f in land['features']), out_shape=Z.shape, transform=tr, fill=0, dtype='uint8')
 LK = rasterio.features.rasterize(((f['geometry'], 1) for f in lakes['features']), out_shape=Z.shape, transform=tr, fill=0, dtype='uint8')
 LAND = (L == 1) & (LK == 0)
@@ -74,9 +75,10 @@ def lines(feats):
             out.append(p)
     return out
 coast = lines(land['features']); lk = lines(lakes['features'])      # coast = outline of the 1:10m land (the 1:50m coastline has gaps around Hudson Bay)
-A1 = ('MEX',) if REG == 'ca' else ('USA', 'CAN', 'MEX')
-b0 = lines(gj('ne_50m_admin_0_boundary_lines_land.geojson')['features'])
-b1 = lines([f for f in gj('ne_50m_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in A1 or f['properties'].get('ADM0_A3') in A1])
+A1 = ('MEX',) if REG == 'ca' else ('DEU', 'AUT', 'CHE') if REG == 'dach' else ('USA', 'CAN', 'MEX')
+RES = '10m' if REG == 'dach' else '50m'
+b0 = lines(gj(f'ne_{RES}_admin_0_boundary_lines_land.geojson')['features'])
+b1 = lines([f for f in gj(f'ne_{RES}_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in A1 or f['properties'].get('ADM0_A3') in A1])
 fig = plt.figure(figsize=(W / 100, H / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.axis('off')
 ax.add_collection(LineCollection(b1, colors='#9aa0a8', linewidths=0.5))
 ax.add_collection(LineCollection(coast, colors='#3d4752', linewidths=0.9)); ax.add_collection(LineCollection(lk, colors='#3d4752', linewidths=0.7))
