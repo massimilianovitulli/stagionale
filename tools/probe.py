@@ -1,7 +1,7 @@
-"""probe: tide signal (sea_level_height_msl) at a few surf spots"""
-import json, urllib.request
-S = [('Mundaka', 43.43, -2.70), ('Peniche', 39.34, -9.38), ('Hossegor', 43.67, -1.47), ('Capo Mannu', 40.04, 8.33), ('Varazze', 44.34, 8.58), ('Senigallia', 43.74, 13.27), ('Malibu', 34.02, -118.68), ('Pipeline', 21.68, -158.06), ('Montauk', 41.03, -71.92)]
-u = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + ','.join(str(x[1]) for x in S) + '&longitude=' + ','.join(str(x[2]) for x in S) + '&hourly=sea_level_height_msl&forecast_days=2&timezone=auto&cell_selection=sea'
-J = json.loads(urllib.request.urlopen(u, timeout=60).read())
-for x, j in zip(S, J):
-    v = j['hourly']['sea_level_height_msl']; print(x[0], j.get('timezone'), j.get('utc_offset_seconds'), 'range', round(max(a for a in v if a is not None) - min(a for a in v if a is not None), 2), [None if a is None else round(a, 2) for a in v[:26]])
+"""probe: which fields are in GEFS pgrb2sp25 (0.25°) and pgrb2bp5"""
+import urllib.request, datetime as dt
+d = (dt.datetime.utcnow() - dt.timedelta(hours=10)); h = d.hour // 6 * 6
+for path in (f'pgrb2sp25/gep01.t{h:02d}z.pgrb2s.0p25.f024', f'pgrb2sp25/gep01.t{h:02d}z.pgrb2s.0p25.f240', f'pgrb2sp25/gep01.t{h:02d}z.pgrb2s.0p25.f246'):
+    u = f'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d:%Y%m%d}/{h:02d}/atmos/{path}.idx'
+    try: L = urllib.request.urlopen(u, timeout=30).read().decode().strip().split('\n'); print(path, len(L)); [print('  ', l) for l in L]
+    except Exception as e: print(path, 'ERR', e)
