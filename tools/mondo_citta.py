@@ -26,6 +26,7 @@ ALL = gn_rows('cities1000.zip'); log('GeoNames cities1000', len(ALL))
 GID = {}   # id(row) -> GeoNames id, for the Italian names
 def cities(iso, minpop, adm=('PPLC', 'PPLA')):
     out = []
+    if 'PPLA2' in adm and sum(1 for r in ALL if r[8] == iso and r[7] == 'PPLA2') > 120: adm = ('PPLC', 'PPLA')   # second level = municipalities there, not provinces
     for r in ALL:
         if r[8] == iso and r[6] == 'P' and r[7] != 'PPLX' and r[2] not in ('Brooklyn', 'Queens', 'The Bronx', 'Bronx', 'Manhattan', 'Staten Island') and (int(r[14] or 0) >= minpop or r[7] in adm):
             x = row(r); GID[id(x)] = r[0]; out.append(x)
@@ -95,7 +96,7 @@ EU = {'AL': 10000, 'AD': 1000, 'AT': 15000, 'BY': 50000, 'BE': 20000, 'BA': 2000
       'GB': 50000, 'VA': 0, 'AX': 2000, 'SJ': 500}
 WORLD_C = {'AU': 20000, 'NZ': 10000, 'CN': 700000, 'BR': 200000, 'AR': 80000, 'MA': 60000, 'EG': 150000, 'JO': 40000, 'SA': 150000, 'QA': 10000, 'AE': 20000,
            'TN': 60000, 'IL': 60000, 'ZA': 150000, 'IN': 800000, 'CL': 100000, 'PE': 200000, 'KE': 300000, 'MV': 3000, 'OM': 50000, 'BH': 30000, 'KW': 50000,
-           'CO': 300000, 'UY': 50000, 'TZ': 300000, 'MU': 20000, 'SC': 2000, 'LK': 100000, 'NP': 100000, 'HK': 0, 'MO': 0, 'TW': 200000, 'MN': 100000,
+           'CO': 300000, 'UY': 50000, 'TZ': 300000, 'MU': 20000, 'SC': 2000, 'LK': 100000, 'NP': 100000, 'HK': 100000, 'MO': 0, 'TW': 200000, 'MN': 100000,
            'GE': 30000, 'AM': 30000, 'AZ': 50000, 'KZ': 150000, 'UZ': 200000, 'IR': 400000, 'LB': 50000, 'CV': 5000}
 WORLD_EXTRA = {'EG': ['Sharm el-Sheikh', 'Hurghada', 'Marsa Alam', 'Luxor', 'Aswan', 'Dahab', 'El Gouna'], 'JO': ['Petra', 'Aqaba', 'Wadi Musa', 'Madaba'],
                'MA': ['Essaouira', 'Chefchaouen', 'Merzouga', 'Ouarzazate', 'Agadir', 'Ifrane'], 'TN': ['Djerba', 'Hammamet', 'Tozeur', 'Sousse', 'Monastir'],
