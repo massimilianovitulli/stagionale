@@ -3132,10 +3132,17 @@ async function drawPrem() {
   let leg = '';
   if (st.m === 'foehn' || st.m === 'garbino') {
     field(k => M.lev[i][k] ? PLV[M.lev[i][k]] : null); borders(); windArrows(x, M, i, P, cw);
-    const B = M.box, hot = M.t[i].map((t, k) => [t, k]).filter(([t, k]) => t != null && M.lev[i][k] > 0).sort((a, c) => c[0] - a[0]).slice(0, 6);
+    // in the first hours the model temperature is corrected with the stations measuring now (difference spread over ~40 km, fading in 9 hours)
+    const B = M.box, Tc = M.t[i].slice(), T0 = new Date(src.times[i]).getTime(), lead = (T0 - Date.now()) / 36e5;
+    if (!src.ex && lead > -3 && lead < 9) { const o = await adsObs(); if (!cv.isConnected) return; const fw = Math.min(1, Math.max(0, 1 - Math.max(0, lead) / 9)), R = [];
+      (o.s || []).forEach(q => { if (q[8] > 90 || q[4] == null) return; const c = Math.round((q[2] - B.x0) / B.step), r = Math.round((B.y1 - q[1]) / B.step); if (c < 0 || r < 0 || c >= B.nx || r >= B.ny) return; const m = M.t[i][r * B.nx + c]; if (m == null) return; const el = q[3] ?? 0; R.push([q[1], q[2], q[4] - m]); });
+      if (R.length) for (let k = 0; k < Tc.length; k++) { if (Tc[k] == null) continue; const la = B.y1 - Math.floor(k / B.nx) * B.step, lo = B.x0 + (k % B.nx) * B.step, cl = Math.cos(la * Math.PI / 180); let s = 0, w = 1 / 900;
+        R.forEach(p => { const d2 = ((p[0] - la) * 111) ** 2 + ((p[1] - lo) * 111 * cl) ** 2; if (d2 > 1600) return; const ww = 1 / (d2 + 25); s += ww * p[2]; w += ww; }); Tc[k] += fw * s / w; } M._obs = R.length; } else M._obs = 0;
+    const hot = Tc.map((t, k) => [t, k]).filter(([t, k]) => t != null && M.lev[i][k] > 0).sort((a, c) => c[0] - a[0]).slice(0, 6);
     hot.forEach(([t, k]) => { const r = Math.floor(k / B.nx), c = k % B.nx, [X, Y] = P(B.x0 + c * B.step, B.y1 - r * B.step); lab(X, Y, Math.round(t) + '°', 'rgba(255,240,220,.95)'); });
-    { const used = []; (M.towns || []).forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#13202f'; const L = labPos(x, n, X, Y - 2, used, 5, 10); if (L) x.fillText(n, L[0], L[1]); }); }
-    leg = `<div class="legend">${['debole', 'moderato', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}<span>🌡 temperature nei punti più caldi</span></div>${M.u10 ? `<div style="max-width:260px;margin-top:6px"><small class="note">Frecce: vento a 10 m, verso dove soffia (km/h)</small><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,${WST.map(([v, c], j) => `${c} ${j / (WST.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></div><div class="gscale"><span>0</span><span>22</span><span>65+</span></div></div>` : ''}`;
+    const tAt = (lo, la) => { const c = Math.round((lo - B.x0) / B.step), r = Math.round((B.y1 - la) / B.step); return c < 0 || r < 0 || c >= B.nx || r >= B.ny ? null : Tc[r * B.nx + c]; };
+    (M.towns || []).forEach(([n, lo, la]) => { const [X, Y] = P(lo, la), t = st.m === 'garbino' ? tAt(lo, la) : null; dot(X, Y); lab(X, Y - 13, t == null ? n : `${n} ${Math.round(t)}°`, t != null && t >= 18 ? 'rgba(255,225,190,.96)' : null); });
+    leg = `<div class="legend">${['debole', 'moderato', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}<span>🌡 temperature massime nelle 3 ore, nei punti più caldi e nelle città${M._obs ? ' · corrette con ' + M._obs + ' stazioni' : ''}</span></div>${M.u10 ? `<div style="max-width:260px;margin-top:6px"><small class="note">Frecce: vento a 10 m, verso dove soffia (km/h)</small><div style="height:6px;border-radius:3px;background:linear-gradient(90deg,${WST.map(([v, c], j) => `${c} ${j / (WST.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></div><div class="gscale"><span>0</span><span>22</span><span>65+</span></div></div>` : ''}`;
   } else if (st.m === 'ase') {
     // snow from the ASE on land (white → light blue), under the clouds and the thunderstorm cores; clipped to the coastline
     if (M.asn && geo) { const B = M.box, S = M.asn[i]; if (S.some(v => v > 0.05)) {

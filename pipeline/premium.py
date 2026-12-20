@@ -14,6 +14,10 @@ VR = {'sar': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,preci
       'nw': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
       'emi': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
       'adr': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high'}
+GARB_TOWNS = [('Cesena', 12.24, 44.14), ('Rimini', 12.57, 44.06), ('Pesaro', 12.91, 43.91), ('Fano', 13.02, 43.84), ('Senigallia', 13.22, 43.71), ('Ancona', 13.52, 43.62),
+              ('Urbino', 12.64, 43.73), ('Macerata', 13.45, 43.3), ('Civitanova', 13.73, 43.31), ('San Benedetto', 13.88, 42.95), ('Ascoli Piceno', 13.58, 42.85), ('Teramo', 13.7, 42.66),
+              ('Pescara', 14.21, 42.46), ('Chieti', 14.17, 42.35), ('Vasto', 14.71, 42.11), ('Termoli', 14.99, 42.0), ('Campobasso', 14.66, 41.56), ('Foggia', 15.55, 41.46),
+              ('Barletta', 16.28, 41.32), ('Bari', 16.87, 41.12), ('Matera', 16.6, 40.67), ('Potenza', 15.8, 40.64), ('Taranto', 17.24, 40.47), ('Brindisi', 17.94, 40.63), ('Lecce', 18.17, 40.35)]
 def wt(v): return max(1.0, len(v.split(',')) / 10)      # Open-Meteo weight per location: more than 10 variables count as several calls
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
 TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
@@ -399,7 +403,8 @@ def run(today, start=None, only=None):
             ga = dirin(D10, 200, 280) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((60 - RH) / 35) + 0.3 * cl((dP_app[None, :] - 1) / 5))
             ADR = adriatic_side(pts)[:, None]
             ga = ga * LAND * (0.25 + 0.75 * ADR)          # the Adriatic slopes get the full downslope effect, the Tyrrhenian side only a weak signal
-            out['maps']['garbino'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(ga).T.tolist(), t=np.round(T, 1).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
+            TX = np.array([f3(arr(r, 'temperature_2m'), 'max') for r in res])      # the warm peaks of the garbino come and go within the 3 hours: the maximum, not the mean
+            out['maps']['garbino'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(ga).T.tolist(), t=np.round(TX, 1).T.tolist(), towns=[[n, x, y] for n, x, y in GARB_TOWNS])
             dT = SST - T85; ase = (dT >= 13) * dirin(D85, 330, 120)
             thick = cl(CC / 100) * 0.55 + cl(PR / 4) * 0.45
             LR = T85 - T5; I = ase_index(SST, T85, T, D85, W85, LR, CAPE)
