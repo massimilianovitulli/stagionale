@@ -1,6 +1,10 @@
 """Precipitation radar over Italy for the app: Radar-DPC (Dipartimento della Protezione Civile, CC BY-SA 4.0),
-product SRI (surface rainfall intensity, mm/h, every 5 min). Keeps the last 2 hours at 10-minute steps as palette PNGs
-on the app's Italy map grid (equirectangular, same bounds as grid/base_it.jpg) in LIVE/radar/, plus LIVE/radar.json."""
+product SRI (surface rainfall intensity, mm/h, every 5 min). Keeps the last 2 hours at 5-minute steps on the app's Italy map grid
+(equirectangular, same bounds as grid/base_it.jpg) in LIVE/radar/, plus LIVE/radar.json. Each frame twice:
+  <time>.png   palette image, one colour per class (the "original" look)
+  v<time>.png  grey image with the rain rate on a log scale (0 = dry, 1-254 = rain, 255 = not covered), coloured and smoothed in the app
+Plus a nowcast for the next hour (12 frames of 5 minutes, 'fc': 1): the motion of the rain areas is measured between the last frames
+(block matching by cross-correlation on tiles, smoothed) and the last frame is moved along it (semi-Lagrangian extrapolation)."""
 import os, sys, json, time, glob, datetime as dt, urllib.request
 import numpy as np
 from PIL import Image
@@ -51,7 +55,62 @@ def render(tif, out):
     cov = np.isfinite(dst); idx[~cov] = len(COL) + 1
     im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]] + [120, 120, 130]; im.putpalette(pal + [0] * (768 - len(pal)))
     im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55]))
+    save_val(dst, os.path.join(os.path.dirname(out), 'v' + os.path.basename(out)))
     return float(np.nanmax(dst)) if cov.any() else 0.0, float(cov.mean())
+RMAX = 150.0
+def save_val(dst, out):
+    v = np.where(np.isfinite(dst), np.round(1 + 253 * np.log1p(np.clip(np.nan_to_num(dst), 0, RMAX)) / np.log1p(RMAX)), 255)
+    v = np.where(np.isfinite(dst) & (np.nan_to_num(dst) < 0.1), 0, v).astype(np.uint8); Image.fromarray(v, 'L').save(out, optimize=True)
+def load_val(out):
+    v = np.array(Image.open(out)).astype(np.float32); r = np.expm1((v - 1) / 253 * np.log1p(RMAX)); r[v == 0] = 0; r[v == 255] = np.nan; return r
+def palette_png(r, out):
+    idx = np.zeros(r.shape, dtype=np.uint8)
+    for i, l in enumerate(LEV): idx[np.nan_to_num(r, nan=-1) >= l] = i + 1
+    idx[~np.isfinite(r)] = len(COL) + 1
+    im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]] + [120, 120, 130]; im.putpalette(pal + [0] * (768 - len(pal)))
+    im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55])); save_val(r, os.path.join(os.path.dirname(out), 'v' + os.path.basename(out)))
+def motion(a, b, lag_steps):
+    """displacement per 5 minutes (pixels) from frame a (older, lag_steps x 5 min before) to frame b:
+    block matching on the half-resolution log rain rate (tiles of 64 px, every shift up to +-32 px, least squared difference), then a smooth field"""
+    from scipy import ndimage
+    A, Bv = np.log1p(np.nan_to_num(a)), np.log1p(np.nan_to_num(b)); H_, W_ = A.shape
+    a2 = A[:H_ // 2 * 2, :W_ // 2 * 2].reshape(H_ // 2, 2, W_ // 2, 2).mean((1, 3)); b2 = Bv[:H_ // 2 * 2, :W_ // 2 * 2].reshape(H_ // 2, 2, W_ // 2, 2).mean((1, 3))
+    h, w = a2.shape; T, M = 32, 16; ny_, nx_ = (h - 2 * M) // T, (w - 2 * M) // T
+    if ny_ < 1 or nx_ < 1: return np.zeros(A.shape, np.float32), np.zeros(A.shape, np.float32), 0
+    core = b2[M:M + ny_ * T, M:M + nx_ * T]; wet = (core > 0.2).reshape(ny_, T, nx_, T).mean((1, 3)) >= 0.05
+    best = np.full((ny_, nx_), np.inf); by = np.zeros((ny_, nx_)); bx = np.zeros((ny_, nx_))
+    for dy in range(-M, M + 1):
+        for dx in range(-M, M + 1):
+            src = a2[M - dy:M - dy + ny_ * T, M - dx:M - dx + nx_ * T]                      # where the rain at (y, x) now was before
+            e = ((core - src) ** 2).reshape(ny_, T, nx_, T).sum((1, 3)) + 1e-3 * (dy * dy + dx * dx)
+            upd = e < best; best[upd] = e[upd]; by[upd] = dy; bx[upd] = dx
+    ys, xs = np.nonzero(wet)
+    us = bx[ys, xs] * 2 / lag_steps; vs = by[ys, xs] * 2 / lag_steps; cy = (M + ys * T + T / 2) * 2; cx = (M + xs * T + T / 2) * 2
+    U = np.zeros(A.shape, np.float32); V = np.zeros(A.shape, np.float32)
+    if len(us) >= 2:
+        mu, mv = np.median(us), np.median(vs); gy, gx = np.mgrid[0:H_:16, 0:W_:16]; wsum = np.full(gy.shape, 0.3); gu = wsum * mu; gv = wsum * mv
+        for y, x, u, v in zip(cy, cx, us, vs):
+            if abs(u - mu) > 5 or abs(v - mv) > 5: continue          # an odd tile (new or dying cells) is not a motion
+            ww = np.exp(-((gy - y) ** 2 + (gx - x) ** 2) / (2 * 90 ** 2)); gu = gu + ww * u; gv = gv + ww * v; wsum = wsum + ww
+        gu /= wsum; gv /= wsum
+        U = ndimage.zoom(gu, (H_ / gu.shape[0], W_ / gu.shape[1]), order=1)[:H_, :W_]; V = ndimage.zoom(gv, (H_ / gv.shape[0], W_ / gv.shape[1]), order=1)[:H_, :W_]
+        U = np.pad(U, ((0, H_ - U.shape[0]), (0, W_ - U.shape[1])), mode='edge'); V = np.pad(V, ((0, H_ - V.shape[0]), (0, W_ - V.shape[1])), mode='edge')
+    return U, V, len(us)
+def nowcast(frames):
+    """12 frames of 5 minutes after the last one, moved along the measured motion"""
+    from scipy import ndimage
+    past = [f for f in frames if not f.get('fc')]
+    if len(past) < 4: return []
+    R0 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-1]['f'])); R3 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-4]['f']))
+    lag = round((past[-1]['t'] - past[-4]['t']) / 300_000) or 3
+    U, V, n = motion(R3, R0, lag); log('moto delle piogge da', n, 'riquadri, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
+    cov = np.isfinite(R0); R = np.nan_to_num(R0); yy, xx = np.mgrid[0:R.shape[0], 0:R.shape[1]].astype(np.float32); out = []
+    for k in range(1, 13):
+        F = ndimage.map_coordinates(R, [yy - k * V, xx - k * U], order=1, mode='constant', cval=0.0) * (0.985 ** k)   # slow decay: cells don't live for ever
+        F = np.where(cov, F, np.nan); t = past[-1]['t'] + k * 300_000
+        name = 'fc' + dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).strftime('%Y%m%d%H%M') + '.png'; palette_png(F, os.path.join(LIVE, 'radar', name))
+        out.append({'t': t, 'f': name, 'fc': 1, 'max': round(float(np.nanmax(F)) if cov.any() else 0, 1)})
+    return out
 
 os.makedirs(os.path.join(LIVE, 'radar'), exist_ok=True)
 meta_p = os.path.join(LIVE, 'radar.json'); meta = json.load(open(meta_p)) if os.path.exists(meta_p) else {'frames': []}
@@ -59,8 +118,8 @@ try: last = find_ms(json.loads(req(API + 'findLastProductByType?type=SRI')))
 except Exception as e: log('errore ultimo prodotto', e); last = None
 if not last: log('nessun prodotto disponibile'); sys.exit(0)
 log('ultimo SRI', dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc))
-step = 600_000; want = [last - k * step for k in range(12)][::-1]
-have = {f['t']: f for f in meta['frames'] if os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and meta.get('v') == 2}
+step = 300_000; want = [last - k * step for k in range(24)][::-1]
+have = {f['t']: f for f in meta['frames'] if not f.get('fc') and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f'])) and meta.get('v') == 3}
 frames = []
 for t in want:
     if t in have: frames.append(have[t]); continue
@@ -73,8 +132,10 @@ for t in want:
         mx, cov = render('/tmp/sri.tif', os.path.join(LIVE, 'radar', name))
         frames.append({'t': t, 'f': name, 'max': round(mx, 1)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}', f'{len(raw) // 1024} kB')
     except Exception as e: log('errore fotogramma', t, repr(e)[:200])
-keep = {f['f'] for f in frames}
+try: frames += nowcast(frames)
+except Exception as e: log('previsione non fatta', repr(e)[:200])
+keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
-json.dump({'v': 2, 'src': 'Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0)', 'lev': LEV, 'col': ['#%02x%02x%02x' % c[:3] for c in COL], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
+json.dump({'v': 3, 'rmax': RMAX, 'src': 'Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0)', 'lev': LEV, 'col': ['#%02x%02x%02x' % c[:3] for c in COL], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
 log('fotogrammi', len(frames))
