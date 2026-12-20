@@ -1,5 +1,5 @@
 // Service worker: app shell cached on install, data refreshed network-first (weekly updates), maps cached as viewed.
-const VERSION = 'v202612202201';
+const VERSION = 'v202612202203';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon.svg', './icons/wordmark-white.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -38,7 +38,7 @@ async function checkUpdate() {
     if (d.updated && d.updated !== m.seen) {
       const pb = (d.probs && d.probs.B) || [], old = m.pb || [], big = pb.slice(0, 4).some((v, i) => old[i] != null && Math.abs(v - old[i]) >= 0.15);
       if (d.run === 'midweek' && !big) { m.seen = d.updated; m.pb = pb; await setMeta(m); return; }
-      await self.registration.showNotification('Foreclime', { body: big ? `Lo scenario freddo è cambiato molto: ora al ${Math.round(pb[1] * 100)}% tra due settimane.` : 'È uscito l\'aggiornamento settimanale delle proiezioni.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'update' });
+      await self.registration.showNotification('Foreclime', { body: big ? `Novità dal fronte freddo: lo scenario è cambiato parecchio, ora al ${Math.round(pb[1] * 100)}% tra due settimane. Sciarpa a portata di mano?` : 'Fresche di giornata: sono arrivate le nuove tendenze della settimana. Ti va di dare un\'occhiata?', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'update' });
       m.seen = d.updated; m.pb = pb; await setMeta(m);
     }
   } catch (e) {}
