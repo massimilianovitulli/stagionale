@@ -144,7 +144,7 @@ def ens_step(cyc, f, prev, kind='ifs'):
         both = []
         for g in (0, 1):
             o = {k: v[g] for k, v in oo.items()}; pk = (kind, n, g)
-            tp = o['tp'] * 1000; pr = np.maximum(tp - prev.get(pk, 0), 0) / 6; prev[pk] = tp
+            tp = o['tp'] * (1000 if kind == 'ifs' else 1); pr = np.maximum(tp - prev.get(pk, 0), 0) / 6; prev[pk] = tp     # ENS: metres; AIFS: already mm (kg m-2), both from the start of the run
             t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
             both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2)))
         both[0]['P'] = both[1]; out.append(both[0])
@@ -322,8 +322,12 @@ def draw_scenarios(cyc, steps, SC):
     late = [f for f in steps if f >= 96 and os.path.exists(os.path.join(SCEN, f'f{f:03d}.npz'))]
     mean_msl = lambda mid: np.mean([fields(os.path.join(SCEN, f'f{f:03d}.npz'), mid)['msl'] for f in late], 0)
     M0 = mean_msl(SC[0]['id']) if late else None
+    used = set()
     for j, S in enumerate(SC):
-        S['name'] = 'Scenario MV' if j == 0 else f'Alternativa {j}' + (f' · {fam_name({"msl": mean_msl(S["id"])}, {"msl": M0}, sl, "eu")}' if late else '')
+        if j == 0 or not late: S['name'] = 'Scenario MV' if j == 0 else f'Alternativa {j}'; continue
+        Mj = mean_msl(S['id']); nm = fam_name({'msl': Mj}, {'msl': M0}, sl, 'eu')
+        if nm in used and j >= 2: nm = fam_name({'msl': Mj}, {'msl': mean_msl(SC[1]['id'])}, sl, 'eu')     # two alternatives that differ from the MV scenario in the same place: name it by what sets it apart from the first one
+        used.add(nm); S['name'] = f'Alternativa {j} · {nm}'
     for f in steps:
         fn = os.path.join(SCEN, f'f{f:03d}.npz')
         if not os.path.exists(fn): continue
