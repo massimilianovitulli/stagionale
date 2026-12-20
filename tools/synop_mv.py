@@ -287,15 +287,11 @@ def scenarios(cyc, steps):
     ids = sorted(common); n = len(ids); log('scenari: membri presenti in tutti i passi', n)
     if n < 20: return []
     sl = sl_of(DOM['eu']); cw = np.cos(np.radians(LAT[sl[0]][::SC_SUB]))[:, None]; cw = cw / cw.mean()
-    Dt = np.zeros((n, n)); EA = np.zeros(n); nea = 0
-    # East Atlantic index of each member, days 4-10: pressure between the Azores and Spain minus pressure west of the British Isles
-    # (the dipole that sets the Atlantic flow towards Europe, and with it much of the weather over Italy)
-    la_, lo_ = LAT[sl[0]], LON[sl[1]]; bx = lambda a0, a1, o0, o1: (slice(np.searchsorted(la_, a0), np.searchsorted(la_, a1, 'right')), slice(np.searchsorted(lo_, o0), np.searchsorted(lo_, o1, 'right')))
-    BS, BN = bx(35, 45, -25, 0), bx(50, 62, -35, -5)
+    Dt = np.zeros((n, n)); MM = None; nea = 0
     for fn in files:
         z = np.load(fn); pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
-        if int(os.path.basename(fn)[1:4]) >= 96:
-            P_ = z['msl'][ix].astype(np.float32); EA += P_[:, BS[0], BS[1]].mean((1, 2)) - P_[:, BN[0], BN[1]].mean((1, 2)); nea += 1
+        if int(os.path.basename(fn)[1:4]) >= 96:                       # mean pressure of each member over days 4-10 (where the scenarios part ways)
+            P_ = z['msl'][ix].astype(np.float32); MM = P_ if MM is None else MM + P_; nea += 1
         for k, wk in (('msl', 1.0), ('t850', 0.6)):
             X = (z[k][ix][:, ::SC_SUB, ::SC_SUB].astype(np.float32) * np.sqrt(cw)[None]).reshape(n, -1)
             G = X @ X.T; q = np.diag(G); d = np.sqrt(np.maximum(q[:, None] + q[None, :] - 2 * G, 0) / X.shape[1])
@@ -311,16 +307,34 @@ def scenarios(cyc, steps):
         for t in range(25):
             med, lab = kmedoids(Dk, k, wk, init=list(rng.choice(len(ok), k, replace=False)) if t else None); res.append((float((Dk[np.arange(len(ok)), np.array(med)[lab]] * wk).sum()), med, lab))
         c, med, lab = min(res, key=lambda r: r[0]); return med, lab, c
-    # the MV scenario is the most representative member (the one closest to all the others, outliers left out);
-    # the two alternatives are the members, among the same ones, with the most positive and the most negative East Atlantic index
-    m1 = ok[best(1)[0][0]]; out = [dict(id=ids[m1])]
-    if nea:
-        ea = EA / nea; cand = [i for i in ok if i != m1]
-        if len(cand) >= 2:
-            hi, lo = max(cand, key=lambda i: ea[i]), min(cand, key=lambda i: ea[i]); ref = ea[m1]
-            out += [dict(id=ids[hi], name=f'Alternativa EA positivo · {ea[hi] - ref:+.0f} hPa tra Spagna e Isole Britanniche'),
-                    dict(id=ids[lo], name=f'Alternativa EA negativo · {ea[lo] - ref:+.0f} hPa tra Spagna e Isole Britanniche'.replace('-', '−'))]
-        log('scenari: EA dei membri da', round(float(ea[ok].min()), 1), 'a', round(float(ea[ok].max()), 1), 'hPa · scenario MV', round(float(ea[m1]), 1))
+    # Which large-scale pattern do the members disagree on? The first EOF of their mean pressure over days 4-10 is compared with four
+    # teleconnection dipoles (pressure boxes A minus B): NAO, East Atlantic, Scandinavian, East Atlantic / West Russia. The best match decides the axis;
+    # the members (outliers left out) are split in thirds along that index: the MV scenario is the most representative member of the middle third,
+    # the alternatives those of the upper and lower thirds (representative members, not the extreme ones).
+    if not nea or len(ok) < 12:
+        m1 = ok[best(1)[0][0]]; log('scenari: solo lo scenario principale'); return [dict(id=ids[m1])]
+    MM /= nea; la_, lo_ = LAT[sl[0]], LON[sl[1]]
+    bx = lambda a0, a1, o0, o1: (slice(np.searchsorted(la_, a0), np.searchsorted(la_, a1, 'right')), slice(np.searchsorted(lo_, o0), np.searchsorted(lo_, o1, 'right')))
+    IDX = {'NAO': ([(35, 42, -30, -15)], [(60, 68, -30, -15)], 'NAO positiva', 'NAO negativa', 'tra Azzorre e Islanda'),
+           'EA': ([(35, 45, -25, 0)], [(50, 62, -35, -5)], 'EA positivo', 'EA negativo', 'tra Spagna e Isole Britanniche'),
+           'SCAND': ([(58, 70, 5, 30)], [(45, 60, -25, -5), (45, 60, 30, 45)], 'blocco scandinavo (SCAND positivo)', 'SCAND negativo', 'tra Scandinavia e fianchi'),
+           'EAWR': ([(45, 58, -5, 15)], [(45, 60, 35, 45)], 'EA/WR positivo (correnti da nord-est)', 'EA/WR negativo', 'tra Europa occidentale e Russia occidentale')}
+    val = {k: np.mean([MM[:, b[0], b[1]].mean((1, 2)) for b in [bx(*q) for q in A]], 0) - np.mean([MM[:, b[0], b[1]].mean((1, 2)) for b in [bx(*q) for q in B]], 0) for k, (A, B, *_) in IDX.items()}
+    cwf = np.cos(np.radians(la_))[:, None]; Ao = MM[ok] - np.average(MM[ok], 0, wk); U_, S_, Vt = np.linalg.svd((Ao * np.sqrt(cwf)).reshape(len(ok), -1), full_matrices=False)
+    E1 = Vt[0].reshape(MM.shape[1:]) / np.sqrt(cwf); score = {}
+    for k, (A, B, *_) in IDX.items():
+        mask = np.zeros(MM.shape[1:], np.float32)
+        for q in A: b = bx(*q); mask[b] += 1.0 / len(A)
+        for q in B: b = bx(*q); mask[b] -= 1.0 / len(B)
+        score[k] = float((E1 * mask * cwf).sum() / np.sqrt((E1 ** 2 * cwf).sum() * (mask ** 2 * cwf).sum()))
+    key = max(score, key=lambda k: abs(score[k]) * (1 + 0.15 * (k == 'EA')))   # a small preference for the EA, the dipole that matters most for Italy
+    v = val[key][ok]; order = np.argsort(v); thirds = [order[:len(ok) // 3], order[len(ok) // 3: 2 * len(ok) // 3], order[2 * len(ok) // 3:]]
+    def medoid(sub): sub = np.array(sub); return int(ok[sub[np.argmin((Dk[np.ix_(sub, sub)] * wk[sub]).sum(1))]])
+    lo_m, mid_m, hi_m = medoid(thirds[0]), medoid(thirds[1]), medoid(thirds[2]); ref = val[key][mid_m]; _, _, pn, nn, where = IDX[key]
+    sg = lambda d: f'{d:+.0f}'.replace('-', '−')
+    out = [dict(id=ids[mid_m], idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn} · {sg(val[key][hi_m] - ref)} hPa {where}'),
+           dict(id=ids[lo_m], name=f'Alternativa {nn} · {sg(val[key][lo_m] - ref)} hPa {where}')]
+    log('scenari: somiglianza EOF1 con gli indici', {k: round(v_, 2) for k, v_ in score.items()}, '→', key, '· varianza EOF1', round(float(S_[0] ** 2 / (S_ ** 2).sum()), 2))
     log('scenari:', [o['id'] for o in out]); return out
 def draw_scenarios(cyc, steps, SC):
     if not SC: return []
