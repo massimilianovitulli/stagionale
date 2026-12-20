@@ -5170,7 +5170,8 @@ let CFG = { name: 'Season Weatherz', author: 'Massimiliano Vitulli', url: locati
 let GM = null, COMUNI = null, PREV = null, MVD = null;
 const GC = {};
 const dayLabel = i => { const d = new Date(D.d0 + 'T00:00:00'); d.setDate(d.getDate() + i); return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); };
-const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const NORMX = { 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'ı': 'i', 'þ': 'th', 'ħ': 'h' };
+const norm = s => s.toLowerCase().replace(/[øæœßłđðıþħ]/g, ch => NORMX[ch]).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 function loadImg(src) { return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; }); }
 async function grid(k, r, p) {
   const key = p === 'x' ? `${k}_${r}` : `${k}_${r}_${p}`; if (GC[key]) return GC[key];
@@ -5328,11 +5329,14 @@ async function suggest(input) {
   const fh = input.id === 'gq' ? featHits(input.value) : '';
   const [C, W] = await Promise.all([ensureComuni(), ensureWorld()]); if (norm(input.value) !== q) return;
   const rank = (a, b) => a === q || b === q ? 0 : a.startsWith(q) || b.startsWith(q) ? 1 : a.includes(q) || b.includes(q) ? 2 : 9;
-  const H = [], mine = myIsos(), bo = (iso, pop) => mine.includes(iso) || pop >= 2e6 ? 0 : 1;   // own area (and the very big cities) first
-  for (const c of C) { if (!c.n0) c.n0 = norm(c[0]); const r = rank(c.n0, ''); if (r < 9) H.push([r * 2 + bo('IT', c[5]), -((c[5] || 0) + (c[6] ? 3e5 : 0)), c, 1]); }
-  for (const c of W) { const r = rank(c.n0, c.n7); if (r < 9) H.push([r * 2 + bo(c[1], c[5]), -((c[5] || 0) + (c[6] ? 5e5 : 0)), c, 0]); }
+  const H = [], mine = myIsos(), bo = iso => mine.includes(iso) ? 0 : 1;   // own area first, at the same match quality
+  for (const c of C) { if (!c.n0) c.n0 = norm(c[0]); const r = rank(c.n0, ''); if (r < 9) H.push([r * 2 + bo('IT'), -((c[5] || 0) + (c[6] ? 3e5 : 0)), c, 1]); }
+  for (const c of W) { let r = rank(c.n0, c.n7); if (!r && (c[5] || 0) < 20000 && !mine.includes(c[1])) r = 1; if (r < 9) H.push([r * 2 + bo(c[1]), -((c[5] || 0) + (c[6] ? 5e5 : 0)), c, 0]); }
   H.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  box.innerHTML = fh + H.slice(0, 10).map(([, , c, it]) => {
+  let top = H.slice(0, 10); const far = H.filter(h => h[0] % 2 && !top.includes(h)).sort((x, y) => (x[0] >> 1) - (y[0] >> 1) || x[1] - y[1]);   // keep room for the big cities elsewhere
+  while (top.filter(h => h[0] % 2).length < 3 && far.length && top.length) { const f = far.shift(); if (f[1] > -1e6 && (f[0] >> 1) >= (top[0][0] >> 1)) break; top.splice(Math.min(top.length, 10) - 1, 1); top.push(f); }
+  top.sort((x, y) => (x[0] >> 1) - (y[0] >> 1) || (x[0] % 2) - (y[0] % 2) || x[1] - y[1]);
+  box.innerHTML = fh + top.map(([, , c, it]) => {
     const o = it ? { name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: c[6] ? 'it:' + c[0] : null } : { name: LANG === 'it' ? c[0] : c[7], prov: c[1], cc: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] };
     const sub = it ? `${c[1]}${c[6] ? ' · capoluogo' : ''} · Italia` : `${countryName(c[1])}${c[6] ? ' · capitale' : ''}`;
     return `<button data-pick='${JSON.stringify(o).replace(/'/g, '&#39;')}'><span class="flg">${flagOf(it ? 'IT' : c[1])}</span>${o.name} <small>${sub} · ${c[4]} m</small></button>`;
