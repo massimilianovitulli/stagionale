@@ -1,0 +1,27 @@
+name: Mappe ICON-D2 (Germania, Austria, Svizzera)
+on:
+  schedule:
+    - cron: '55 */3 * * *'    # ICON-D2 runs every 3 hours, complete about 2 hours later
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: icond2
+jobs:
+  icond2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes
+      - run: git clone -q --depth 1 -b icond2 "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/icond2 || mkdir -p /tmp/icond2
+      - run: rm -rf /tmp/icond2/.git && python -u tools/icon_d2.py /tmp/icond2
+      - name: Pubblica sul ramo icond2 (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/icond2/index.json || exit 0
+          cd /tmp/icond2 && git init -q -b icond2
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "ICON-D2 $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" icond2
