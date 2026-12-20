@@ -88,8 +88,7 @@ def cpc():
                  'qbo': 'https://www.cpc.ncep.noaa.gov/data/indices/qbo.u30.index',
                  'nino_wk': 'https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for',
                  'mjo': 'https://psl.noaa.gov/mjo/mjoindex/romi.1x.txt',
-                 'snow_eu': 'https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt',
-                 'dmi': 'https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data'}.items():
+                 'snow_eu': 'https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt'}.items():
         try: out[k] = get(u).decode('utf-8', 'replace')
         except Exception as e: print('CPC', k, 'non disponibile:', e); out[k] = None
     return out
@@ -119,6 +118,22 @@ def heatflux():
             w = math.cos(math.radians(la)); tot += w * cov; wt += w
         if wt: out.setdefault(times[ti][:10], []).append(tot / wt)
     return {k: round(sum(v) / len(v), 1) for k, v in sorted(out.items()) if len(v) >= 3}
+def iod():
+    """Indian Ocean Dipole from the latest daily NOAA OISST anomaly: west box (10S-10N, 50-70E) minus east box (10S-0, 90-110E)"""
+    import csv, io as _io
+    for base, ds, zl in (('https://upwell.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True), ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True)):
+        try:
+            q = 'anom[(last)]' + ('[(0.0)]' if zl else '') + '[(-10.0):2:(10.0)][(50.0):2:(110.0)]'
+            rr = list(csv.reader(_io.StringIO(get(base + ds + '.csv?' + q).decode())))
+            h = rr[0]; il, io_, ia = h.index('latitude'), h.index('longitude'), h.index('anom'); W, E = [], []
+            for r in rr[2:]:
+                try: y, x, a = float(r[il]), float(r[io_]), float(r[ia])
+                except ValueError: continue
+                if 50 <= x <= 70: W.append(a)
+                elif 90 <= x <= 110 and y <= 0: E.append(a)
+            if W and E: return {'date': rr[2][0][:10], 'v': round(sum(W) / len(W) - sum(E) / len(E), 2)}
+        except Exception as e: print('IOD', base.split('/')[2], 'non disponibile:', str(e)[:100])
+    return None
 BLK_LONS = list(range(-60, 81, 5))
 def blocking():
     """Atmospheric blocking (Tibaldi-Molteni 1990) at 500 hPa from GFS and ECMWF IFS (Open-Meteo), daily at 12 UTC for about 15 days.

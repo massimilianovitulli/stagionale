@@ -58,6 +58,8 @@ def main():
     except Exception as e: log('vortice da GFS non disponibile:', e); cpc['vortex'] = None
     try: cpc['hflux'] = F.cached(f'hflux_{today}.json', F.heatflux)
     except Exception as e: log('flusso di calore da GFS non disponibile:', e); cpc['hflux'] = None
+    try: cpc['iod'] = F.iod()
+    except Exception as e: log('IOD non disponibile:', e); cpc['iod'] = None
     try: cpc['block'] = F.cached(f'block_{today}.json', F.blocking)
     except Exception as e: log('blocchi non calcolati:', e); cpc['block'] = None
     try:
