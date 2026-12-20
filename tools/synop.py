@@ -201,7 +201,9 @@ def main():
             if not g: ok = False; log('manca', dom, f); continue
             D = read(g); valid = cyc + dt.timedelta(hours=f)
             title = f'GFS 0,25° · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            for a in (['eu', 'it'] if dom == 'eu' else ['na']): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}.png'))
+            for a in (['eu', 'it', 'med'] if dom == 'eu' else ['na']):
+                draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}.png'))
+                draw(D, a, title.replace('GFS 0,25° ·', 'GFS 0,25° · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}_t.png'), mode='t850')
         if ok: frames.append([f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z')])
         time.sleep(1)
     json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'NOAA GFS 0,25°', 'frames': frames, 'areas': {k: v['lab'] for k, v in AREAS.items()}}, open(os.path.join(OUT, 'index.json'), 'w'))
