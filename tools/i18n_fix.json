@@ -193,7 +193,9 @@
   "Germania nord": "Norddeutschland",
   "Germania sud": "Süddeutschland",
   "Svizzera": "Schweiz",
-  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modell ICON-D2 des Deutschen Wetterdienstes, etwa 2 km, alle 3 Stunden aktualisiert, bis 48 Stunden. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modell ICON-D2 des Deutschen Wetterdienstes, etwa 2 km, alle 3 Stunden aktualisiert, bis 48 Stunden. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Austria": "Österreich",
+  "massimo": "Maximum"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -392,7 +394,9 @@
   "Germania nord": "Norte da Alemanha",
   "Germania sud": "Sul da Alemanha",
   "Svizzera": "Suíça",
-  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 do Deutscher Wetterdienst, cerca de 2 km, atualizado a cada 3 horas até 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 do Deutscher Wetterdienst, cerca de 2 km, atualizado a cada 3 horas até 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Austria": "Áustria",
+  "massimo": "máximo"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -416,7 +420,9 @@
   "Germania nord": "Nord de l’Allemagne",
   "Germania sud": "Sud de l’Allemagne",
   "Svizzera": "Suisse",
-  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modèle ICON-D2 du Deutscher Wetterdienst, environ 2 km, mis à jour toutes les 3 heures jusqu’à 48 heures. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modèle ICON-D2 du Deutscher Wetterdienst, environ 2 km, mis à jour toutes les 3 heures jusqu’à 48 heures. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Austria": "Autriche",
+  "massimo": "maximum"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -436,6 +442,8 @@
   "Germania nord": "Norte de Alemania",
   "Germania sud": "Sur de Alemania",
   "Svizzera": "Suiza",
-  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 del Deutscher Wetterdienst, unos 2 km, actualizado cada 3 horas hasta 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 del Deutscher Wetterdienst, unos 2 km, actualizado cada 3 horas hasta 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Austria": "Austria",
+  "massimo": "máximo"
  }
 }

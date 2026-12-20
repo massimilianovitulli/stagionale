@@ -320,6 +320,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Austria": "Austria", "massimo": "max",
  "🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni": "🇩🇪 🇦🇹 🇨🇭 Next 2 days", "Totale 48 h": "48 h total", "Germania, Austria, Svizzera": "Germany, Austria, Switzerland", "Germania nord": "Northern Germany", "Germania sud": "Southern Germany", "Svizzera": "Switzerland", "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "ICON-D2 model of the Deutscher Wetterdienst, about 2 km, updated every 3 hours out to 48 hours. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
  "Germania, Austria e Svizzera: composito radar del Deutscher Wetterdienst e radar di MeteoSvizzera. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (dati aperti). L'Austria orientale e meridionale non è ancora coperta.": "Germany, Austria and Switzerland: Deutscher Wetterdienst radar composite and MeteoSwiss radar. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (open data). Eastern and southern Austria are not covered yet.", "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Germany, Austria, Switzerland", "🇮🇹 Italia": "🇮🇹 Italy",
  "Germania, Austria e Svizzera: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dati aperti).": "Germany, Austria and Switzerland: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (open data).",
@@ -3175,8 +3176,8 @@ function d2Page() {
     <div class="seg" style="margin:6px 0">${[['pioggia', '🌧 Pioggia'], ['neve', '❄ Neve fresca']].map(([k, n]) => `<button class="${k === st.v ? 'on' : ''}" data-d2v="${k}">${n}</button>`).join('')}</div>
     <div class="chips" style="margin-bottom:6px">${Object.entries(A).map(([k, n]) => `<button class="chip ${k === st.z ? 'on' : ''}" data-d2z="${k}">${n}</button>`).join('')}</div>
     <div class="seg" style="margin-bottom:8px">${P.map(p => `<button class="${p.k === per.k ? 'on' : ''}" data-d2p="${p.k}">${pl(p)}</button>`).join('')}</div>
-    <div class="zbox" style="aspect-ratio:${SYN.ar['d2' + st.z] || '1 / 1'}"><img onload="SYN.ar['d2${st.z}'] = this.naturalWidth + ' / ' + this.naturalHeight" src="${SYN_SRC.d2}${st.v}_${st.z}_${per.k}.png?r=${encodeURIComponent(I.run)}" alt="" draggable="false"><div class="zbtn"><button data-zimg="1.6">+</button><button data-zimg="0.625">−</button><button data-zimg="0">⟲</button></div></div>
-    ${mx != null ? `<p class="pmt"><b>${st.v === 'neve' ? 'Neve fresca' : 'Pioggia'} · ${pl(per).toLowerCase()}</b> · massimo ${String(mx).replace('.', ',')} ${unit}</p>` : ''}${leg}
+    <div class="zbox" style="aspect-ratio:${SYN.ar['d2' + st.z] || '1 / 1'}"><img onload="SYN.ar['d2${st.z}'] = this.naturalWidth + ' / ' + this.naturalHeight; this.parentNode.style.aspectRatio = SYN.ar['d2${st.z}']" src="${SYN_SRC.d2}${st.v}_${st.z}_${per.k}.png?r=${encodeURIComponent(I.run)}" alt="" draggable="false"><div class="zbtn"><button data-zimg="1.6">+</button><button data-zimg="0.625">−</button><button data-zimg="0">⟲</button></div></div>
+    ${mx != null ? `<p class="pmt"><b><span>${st.v === 'neve' ? 'Neve fresca' : 'Pioggia'}</span> · <span>${pl(per)}</span></b> · <span>massimo</span> ${String(mx).replace('.', ',')} ${unit}</p>` : ''}${leg}
     <p class="note" style="margin:6px 0 0">Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).</p></div>`;
 }
 function deepPage() {
