@@ -362,7 +362,124 @@ def meteonetwork():
         except Exception: pass
     LOG['n'] = n; log('MeteoNetwork', n)
 
-for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork):
+# ---------- Germany: DWD Climate Data Center, 10-minute "now" values (CC BY 4.0 / GeoNutzV, "Datenbasis: Deutscher Wetterdienst")
+def dwd():
+    import zipfile
+    from concurrent.futures import ThreadPoolExecutor
+    B = 'https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/10_minutes/'
+    raw = get(B + 'air_temperature/now/zehn_now_tu_Beschreibung_Stationen.txt', timeout=90)
+    if not raw: return
+    st = {}
+    for line in raw.decode('latin-1').splitlines()[2:]:
+        w = line.split()
+        try:
+            if len(w) < 8 or int(w[2][:4]) < NOW.year - 1: continue
+            st[w[0].zfill(5)] = (' '.join(w[6:-2]), float(w[4]), float(w[5]), float(w[3]))
+        except Exception: pass
+    log('DWD stazioni', len(st))
+    def last(url, cols):
+        b = get(url, timeout=40, tries=2)
+        if not b: return []
+        try:
+            z = zipfile.ZipFile(io.BytesIO(b)); rows = z.read(z.namelist()[0]).decode('latin-1').splitlines()
+        except Exception: return []
+        h = [c.strip() for c in rows[0].split(';')]; out = []
+        for r in rows[1:]:
+            v = [c.strip() for c in r.split(';')]
+            try:
+                t = dt.datetime.strptime(v[h.index('MESS_DATUM')], '%Y%m%d%H%M').replace(tzinfo=dt.timezone.utc)
+                out.append((t, *[float(v[h.index(c)]) for c in cols]))
+            except Exception: pass
+        return out
+    def one(sid):
+        T = last(B + f'air_temperature/now/10minutenwerte_TU_{sid}_now.zip', ['TT_10'])
+        T = [r for r in T if r[1] > -999]
+        if not T: return None
+        t, tv = T[-1]
+        X = [r for r in last(B + f'extreme_wind/now/10minutenwerte_extrema_wind_{sid}_now.zip', ['FX_10']) if r[1] > -999 and abs((r[0] - t).total_seconds()) < 3600]
+        R = [r for r in last(B + f'precipitation/now/10minutenwerte_nieder_{sid}_now.zip', ['RWS_10']) if r[1] > -999 and r[0] > MID]
+        return sid, t, tv, (X[-1][1] * 3.6 if X else None), (sum(r[1] for r in R) if R else None)
+    t0 = time.time(); res = []
+    with ThreadPoolExecutor(24) as ex:
+        for r in ex.map(one, list(st)):
+            if r: res.append(r)
+    n = 0
+    for sid, t, tv, g, rr in res:
+        nm, la, lo, el = st[sid]; add(nm, la, lo, el, tv, g, None, 'd', t, rain=rr); n += 1
+    LOG['d'] = n; log('DWD', n, 'in', round(time.time() - t0), 's')
+
+# ---------- Austria: GeoSphere Austria Data Hub, TAWES stations every 10 minutes (CC BY 4.0, "Datenquelle: GeoSphere Austria")
+def geosphere():
+    A = 'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min'
+    meta = json.loads(get(A + '/metadata', timeout=60) or b'{}')
+    st = {str(s['id']): s for s in meta.get('stations', []) if s.get('is_active', True)}
+    units = {p.get('name'): (p.get('unit') or '') for p in meta.get('parameters', [])}
+    ms = lambda k, v: None if v is None else (v if 'km' in units.get(k, '') else v * 3.6)
+    log('GeoSphere stazioni', len(st), 'unità', {k: units.get(k) for k in ('TL', 'FF', 'FFX')})
+    ids = list(st); n = 0
+    for i in range(0, len(ids), 100):
+        b = get(A + '?' + urllib.parse.urlencode({'parameters': 'TL,FF,FFX', 'station_ids': ','.join(ids[i:i + 100])}), timeout=60)
+        if not b: continue
+        j = json.loads(b); ts = j.get('timestamps') or []
+        try: t = dt.datetime.fromisoformat(ts[-1].replace('Z', '+00:00'))
+        except Exception: continue
+        for f in j.get('features', []):
+            pr = f.get('properties', {}); s_ = st.get(str(pr.get('station'))); P = pr.get('parameters', {})
+            val = lambda k: (lambda d: d[-1] if d else None)((P.get(k) or {}).get('data') or [])
+            if not s_ or val('TL') is None: continue
+            add(s_['name'].title(), s_['lat'], s_['lon'], s_.get('altitude'), val('TL'), ms('FFX', val('FFX')), ms('FF', val('FF')), 'a', t); n += 1
+    LOG['a'] = n; log('GeoSphere', n)
+
+# ---------- Switzerland: MeteoSwiss Open Government Data, SwissMetNet 10-minute values ("Source: MeteoSwiss")
+def meteoswiss():
+    G = 'https://data.geo.admin.ch/'
+    co = {}
+    for u in (G + 'ch.meteoschweiz.ogd-smn/ogd-smn_meta_stations.csv', G + 'ch.meteoschweiz.messnetz-automatisch/ch.meteoschweiz.messnetz-automatisch_en.csv'):
+        b = get(u, timeout=60, tries=2)
+        if not b: continue
+        txt = b.decode('utf-8-sig', 'replace') if b[:3] == b'\xef\xbb\xbf' or b'\xc3' in b[:4000] else b.decode('latin-1')
+        rd = list(csv.reader(txt.splitlines(), delimiter=';')); h = [x.strip().lower() for x in rd[0]]
+        f = lambda *ks: next((i for i, x in enumerate(h) if all(k in x for k in ks)), None)
+        ia, iname, iel, ilat, ilon = f('abbr'), f('name') if f('name') is not None else f('station'), f('height'), f('lat'), f('lon')
+        log('MeteoSvizzera anagrafica', u.split('/')[-1], h[:12])
+        for r in rd[1:]:
+            try: co[r[ia].strip().upper()] = (r[iname].strip(), float(r[ilat]), float(r[ilon]), float(r[iel]) if iel is not None and r[iel].strip() else None)
+            except Exception: pass
+        if len(co) > 100: break
+    log('MeteoSvizzera stazioni', len(co))
+    if not co: return
+    n = 0; b = get(G + 'ch.meteoschweiz.messwerte-aktuell/VQHA80.csv', timeout=60, tries=2)
+    if b:
+        rd = list(csv.reader(b.decode('latin-1').splitlines(), delimiter=';')); h = [x.strip() for x in rd[0]]
+        num = lambda r, k: (lambda v: None if v in ('', '-') else float(v))(r[h.index(k)].strip()) if k in h else None
+        for r in rd[1:]:
+            try:
+                c = co.get(r[0].strip().upper()); T = num(r, 'tre200s0')
+                if not c or T is None: continue
+                t = dt.datetime.strptime(r[h.index('Date')].strip(), '%Y%m%d%H%M').replace(tzinfo=dt.timezone.utc)
+                add(c[0], c[1], c[2], c[3], T, num(r, 'fu3010z1'), num(r, 'fu3010z0'), 'w', t); n += 1
+            except Exception: pass
+        log('MeteoSvizzera VQHA80', n)
+    if n < 20:   # fallback: one "now" file per station on the OGD service
+        from concurrent.futures import ThreadPoolExecutor
+        def one(a):
+            b = get(G + f'ch.meteoschweiz.ogd-smn/{a.lower()}/ogd-smn_{a.lower()}_t_now.csv', timeout=30, tries=1)
+            if not b: return None
+            rd = list(csv.reader(b.decode('utf-8', 'replace').splitlines(), delimiter=';')); h = [x.strip() for x in rd[0]]
+            for r in reversed(rd[1:]):
+                try:
+                    T = r[h.index('tre200s0')].strip()
+                    if not T: continue
+                    t = dt.datetime.strptime(r[h.index('reference_timestamp')].strip(), '%d.%m.%Y %H:%M').replace(tzinfo=dt.timezone.utc)
+                    g = lambda k: float(r[h.index(k)]) if k in h and r[h.index(k)].strip() else None
+                    return a, t, float(T), g('fu3010z1'), g('fu3010z0')
+                except Exception: continue
+        with ThreadPoolExecutor(16) as ex: res = [x for x in ex.map(one, list(co)) if x]
+        for a, t, T, gu, w in res: c = co[a]; add(c[0], c[1], c[2], c[3], T, gu, w, 'w', t); n += 1
+        log('MeteoSvizzera OGD', len(res))
+    LOG['w'] = n; log('MeteoSvizzera', n)
+
+for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 # drop exact duplicates (same place) keeping the regional station
