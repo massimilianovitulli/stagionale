@@ -78,6 +78,7 @@ def extrema(lat, lon, msl, size):
 
 T8_LEV = np.arange(-32, 33, 2)
 T8_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t850', ['#3b1f6e', '#4a3fb0', '#2f6fd8', '#55a7ee', '#9ed3f5', '#e6f3fb', '#fbf0d6', '#f9cf7c', '#f3a046', '#e2682b', '#c23224', '#8a1530', '#5b0f2a'], N=len(T8_LEV) + 1)
+Z5_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('z5a', ['#312e81', '#3b5bdb', '#74a7f0', '#c4dcf7', '#f1f1ee', '#f7d4b5', '#f0996a', '#d2462f', '#7f1d1d'], N=20)
 def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     A = AREAS[area]; lo0, lo1, la0, la1 = A['b']
     i0, i1 = np.searchsorted(D['lat'], la0), np.searchsorted(D['lat'], la1, 'right'); j0, j1 = np.searchsorted(D['lon'], lo0), np.searchsorted(D['lon'], lo1, 'right')
@@ -90,6 +91,22 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'na_lakes.json')))['lakes']: a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#dde8ef', lw=0, zorder=1)
     sm = lambda a, s: ndimage.gaussian_filter(a, s)
     k = smooth if smooth is not None else (1.2 if area == 'it' else 2.0)
+    if mode == 'z500':     # 500 hPa: anomaly against ERA5 1991-2020 in colour, height every 6 dam, surface isobars thin; no 850 hPa lines
+        Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k); ZA = sm(np.nan_to_num(S.get('z5a', np.zeros_like(Z5))), k)
+        al = np.arange(-36, 37, 4); ax.contourf(lon, lat, ZA, levels=np.concatenate([[-400], al, [400]]), cmap=Z5_CMAP, norm=matplotlib.colors.BoundaryNorm(np.concatenate([[-400], al, [400]]), Z5_CMAP.N), alpha=0.85, zorder=2)
+        ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
+        G = GEO.get(area, GEO['eu'])
+        for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#55606e', lw=0.6, zorder=3)
+        for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
+        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 600, 6 if area != 'it' else 3), colors='#111827', linewidths=1.1, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True)
+        P = sm(S['msl'], k); cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, A['iso']), colors='#475569', linewidths=0.45, alpha=0.7, zorder=4)
+        for kind, x, y, v in extrema(lat, lon, 1014 + ZA / 1.5, 33 if area != 'it' else 21):     # centres of the anomalies beyond ±12 dam
+            ax.text(x, y, 'B' if kind == 'L' else 'A', color='#1d4ed8' if kind == 'L' else '#b91c1c', fontsize=15, fontweight='bold', ha='center', va='center', zorder=6)
+        ax.text(lo0 + (lo1 - lo0) * 0.01, la1 - (la1 - la0) * 0.01, title, fontsize=8, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
+        if credit: ax.text(lo1 - (lo1 - lo0) * 0.01, la0 + (la1 - la0) * 0.012, credit, fontsize=7.5, ha='right', va='bottom', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
+        fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
+        from PIL import Image
+        Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png'); return
     if mode == 't850':     # filled 850 hPa temperature, colour every 2 °C
         T = sm(np.nan_to_num(S['t850']), k); nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
         ax.contourf(lon, lat, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2)
