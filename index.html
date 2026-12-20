@@ -4856,7 +4856,7 @@ async function fillAsk(elT, qT) {
   el.innerHTML = a; decorate(el);
 }
 // ================= Widget generator for websites (rifugi, stabilimenti, B&B…) =================
-const SITE = 'https://massimilianovitulli.github.io/stagionale/';
+const SITE = 'https://foreclime.com/';
 function wgState() { const p = getPlace(); return Object.assign({ days: 1, trend: 1, sea: 0, theme: 'light', color: '#1b2f4e' }, store.get('wg', {}), { lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4), name: p.name, elev: p.elev != null ? Math.round(p.elev) : '' }); }
 function wgUrl(o) { const q = new URLSearchParams({ lat: o.lat, lon: o.lon, name: o.name, days: o.days ? 1 : 0, trend: o.trend ? 1 : 0, sea: o.sea ? 1 : 0, theme: o.theme, color: o.color }); if (o.elev !== '') q.set('elev', o.elev); return SITE + 'widget.html?' + q; }
 function wgCode(o) { return `<iframe src="${wgUrl(o)}" title="Meteo ${o.name.replace(/"/g, '')} · Foreclime" style="width:100%;max-width:520px;height:${(o.days ? 130 : 0) + (o.trend ? 150 : 0) + (o.sea ? 90 : 0) + 80}px;border:0" loading="lazy"></iframe>`; }

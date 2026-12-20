@@ -1,6 +1,6 @@
 """One-off: main image (Wikidata P18, files on Wikimedia Commons) of every Italian comune, keyed by 'name|province'."""
 import json, urllib.request, urllib.parse, sys
-UA = {'User-Agent': 'foreclime/1.0 (https://massimilianovitulli.github.io/stagionale/)', 'Accept': 'application/sparql-results+json'}
+UA = {'User-Agent': 'foreclime/1.0 (https://foreclime.com/)', 'Accept': 'application/sparql-results+json'}
 Q = """SELECT ?istat ?img WHERE { ?c wdt:P635 ?istat; wdt:P18 ?img. }"""
 def sparql(q):
     u = 'https://query.wikidata.org/sparql?format=json&query=' + urllib.parse.quote(q)

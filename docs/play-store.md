@@ -61,11 +61,11 @@ Il file deve stare **alla radice del dominio**, non in una sottocartella.
 Il sito oggi è servito come *project site* di GitHub Pages:
 
 ```
-https://massimilianovitulli.github.io/stagionale/
+https://foreclime.com/
 ```
 
 quindi un file messo in questo repository finirebbe in
-`https://massimilianovitulli.github.io/stagionale/.well-known/assetlinks.json`,
+`https://foreclime.com/.well-known/assetlinks.json`,
 che **Android ignora**. La radice `https://massimilianovitulli.github.io/` è servita da un
 altro repository, quello che si chiama esattamente `massimilianovitulli.github.io`.
 
@@ -136,7 +136,7 @@ Il JSON non ammette commenti: le spiegazioni sono sotto il blocco.
 
 ### Strada 1: PWABuilder (la più semplice, dal browser)
 
-1. Apri <https://www.pwabuilder.com> e inserisci `https://massimilianovitulli.github.io/stagionale/`.
+1. Apri <https://www.pwabuilder.com> e inserisci `https://foreclime.com/`.
 2. Controlla il punteggio del manifest (dovrebbe essere tutto verde) e scegli *Package for stores → Android*.
 3. Nelle opzioni:
    - *Package ID*: `io.github.massimilianovitulli.seasonweatherz`
@@ -155,7 +155,7 @@ Il JSON non ammette commenti: le spiegazioni sono sotto il blocco.
 ```bash
 npm i -g @bubblewrap/cli
 mkdir foreclime-android && cd foreclime-android
-bubblewrap init --manifest https://massimilianovitulli.github.io/stagionale/manifest.webmanifest
+bubblewrap init --manifest https://foreclime.com/manifest.webmanifest
 #   Domain: massimilianovitulli.github.io    URL path: /stagionale/index.html
 #   Application ID: io.github.massimilianovitulli.seasonweatherz
 #   Display mode: standalone   Orientation: portrait   Status bar color: #1b2f4e

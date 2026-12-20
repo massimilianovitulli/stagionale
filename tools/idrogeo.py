@@ -1,7 +1,7 @@
 """One-off: ISPRA IdroGEO risk indicators per comune (CC BY 4.0) -> pipeline/static/idrogeo_raw.json"""
 import json, sys, time, urllib.request, urllib.error, os
 from concurrent.futures import ThreadPoolExecutor
-UA = {'User-Agent': 'foreclime/1.0 (https://massimilianovitulli.github.io/stagionale/)', 'Accept': 'application/json'}
+UA = {'User-Agent': 'foreclime/1.0 (https://foreclime.com/)', 'Accept': 'application/json'}
 def get(u, t=60):
     with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=t) as r: return json.loads(r.read())
 P = 'pipeline/static/idrogeo_raw.json'

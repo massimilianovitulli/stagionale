@@ -114,7 +114,7 @@ with PdfPages(pdf_path) as pdf:
     avg = np.mean([h['grade'] for h in H]) if H else None
     f.text(0.05, 0.3, f'Voto medio: {avg:.1f}/10 su {len(H)} settimane'.replace('.', ',') if avg else 'Le prime verifiche arriveranno nelle prossime settimane.', fontsize=11, weight='bold')
     f.text(0.05, 0.26, 'Anomalia della temperatura massima in Italia. Voto 10 con errore sotto 0,5 °C, 8 fino a 1 °C, 6 fino a 1,5 °C, 4 fino a 2,5 °C, 2 oltre.', fontsize=8.5, color=MUTE)
-    f.text(0.05, 0.2, 'App gratuita: massimilianovitulli.github.io/stagionale · Developed by Massimiliano Vitulli', fontsize=9, color=NAVY)
+    f.text(0.05, 0.2, 'App gratuita: foreclime.com · Developed by Massimiliano Vitulli', fontsize=9, color=NAVY)
     footer(f, 5); pdf.savefig(f); plt.close(f)
     d = pdf.infodict(); d['Title'] = f'Foreclime – Bollettino di {MESI[today.month - 1]} {today.year}'; d['Author'] = 'Massimiliano Vitulli'
 import shutil; shutil.copy(pdf_path, os.path.join(OUT, 'latest.pdf'))

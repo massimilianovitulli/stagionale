@@ -1,0 +1,14 @@
+name: qr
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  qr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install "qrcode[pil]"
+      - run: python tools/make_qr.py
+      - run: |
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add icons/qr.png && git commit -m "QR code per foreclime.com" && git pull --rebase && git push || echo "nessuna modifica"
