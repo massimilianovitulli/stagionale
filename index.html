@@ -320,6 +320,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "📊 Statistiche anonime": "📊 Anonymous statistics", "Aiutaci a capire quali sezioni usi": "Help us understand which sections you use", "Contiamo solo quante volte viene aperta ogni sezione, con lingua, paese e profili scelti. Niente nome, niente posizione, niente cookie: nessuno può risalire a te. Ci serve per tenere ciò che ti piace e togliere il superfluo.": "We only count how often each section is opened, with language, country and chosen profiles. No name, no location, no cookies: nobody can trace it back to you. It helps us keep what you like and drop the clutter.",
  "Livello e interessi si combinano: decidono la Home, le sezioni Outdoor, quanto linguaggio tecnico vedi e le notifiche.": "Level and interests combine: they shape Home, the Outdoor sections, how much technical language you see and notifications.", "Con il meteo come te la cavi?": "How are you with weather?", "Prima le attività che ami, poi tutto il resto": "Your favourite activities first, then everything else", "Altre attività": "Other activities", "Corsa e bici": "Running & cycling", "Ore migliori ›": "Best hours ›", "Oggi: massima": "Today: high", "asciutto": "dry",
  "Le carte sono ancora in viaggio: riprova tra poco.": "The charts are still on their way: do try again shortly.", "Il radar si è preso una pausa tè: riprova tra qualche minuto.": "The radar has popped out for a cup of tea: try again in a few minutes.", "Un attimo, guardiamo il cielo…": "Just a moment, checking the sky…",
  "Ciao, che piacere vederti qui ☕": "Hello, lovely to see you here ☕", "Parlare del tempo è il nostro modo preferito di fare amicizia. Ci racconti qualcosa di te? Bastano trenta secondi, meno di un tè.": "Talking about the weather is our favourite way to make friends. Tell us a little about yourself? It takes thirty seconds, less than a cup of tea.", "Da dove guardi il cielo?": "Where do you watch the sky from?", "Così mettiamo davanti le mappe e le città di casa tua.": "So we can put the maps and towns of home first.", "E con il meteo come te la cavi?": "And how are you with weather?", "Nessun giudizio: anche i meteorologi guardano fuori dalla finestra.": "No judgement: even forecasters look out of the window.", "🌱 Sono alle prime armi": "🌱 Just getting started", "🌤 Me la cavo": "🌤 I get by", "🌀 Leggo le carte a 500 hPa": "🌀 I read 500 hPa charts", "Cosa ti fa uscire di casa?": "What gets you out the door?", "Scegli tutto ciò che ti somiglia: la Home si sistemerà su misura, come un buon cappotto. Puoi cambiare idea quando vuoi da ⚙.": "Pick everything that sounds like you: Home will be tailored to fit, like a good coat. Change your mind any time from ⚙.", "Promesso: niente pubblicità e niente spam. Solo il cielo, spiegato bene.": "Promise: no ads, no spam. Just the sky, well explained.", "Iniziamo ☀": "Let’s go ☀", "Più tardi, grazie": "Maybe later, thanks", "Prima l'area…": "First the region…", "…poi il paese": "…then the country", "Scegli il paese…": "Choose your country…", "Europa": "Europe", "Nord America": "North America", "America centrale e Caraibi": "Central America & Caribbean", "Sud America": "South America", "Medio Oriente": "Middle East", "Africa": "Africa", "Asia": "Asia", "Oceania": "Oceania",
@@ -3105,7 +3106,8 @@ function synPage() {
 }
 // ---- compact dropdowns instead of rows of buttons: a <select> that "clicks" the same data-attribute the buttons used
 const ddSel = (attr, items, cur, label) => `<label class="ddw">${label ? `<span>${label}</span>` : ''}<select class="dd" data-dd="${attr}">${items.map(([k, n]) => `<option value="${k}"${String(k) === String(cur) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
-document.addEventListener('change', e => { const ccs = e.target.closest && e.target.closest('select.ccsel'); if (ccs) { if (ccs.value) setCountry(ccs.value, ccs.closest('.regp').dataset.at); return; }
+document.addEventListener('change', e => { if (e.target.id === 'statsOn') { store.set('stats', e.target.checked); return; }
+  const ccs = e.target.closest && e.target.closest('select.ccsel'); if (ccs) { if (ccs.value) setCountry(ccs.value, ccs.closest('.regp').dataset.at); return; }
   const pg = e.target.closest && e.target.closest('select[data-pgrp]');
   if (pg) { const [t, k] = pg.value.split(':'), b = document.createElement('button'); b.setAttribute(t === 't' ? 'data-pty' : 'data-psec', k); b.style.display = 'none'; pg.parentNode.appendChild(b); b.click(); b.remove(); return; }
   const sel = e.target.closest && e.target.closest('select.dd[data-dd]'); if (!sel) return;
@@ -4916,6 +4918,9 @@ const REPK = { neve: ['❄', 'Nevica'], pioggia: ['🌧', 'Pioggia forte'], temp
 async function supa(path, opt = {}) { const S = SUPA(); if (!S) throw new Error('off');
   const r = await fetch(`${S.url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: S.key, 'Content-Type': 'application/json' }, /^eyJ/.test(S.key) ? { Authorization: 'Bearer ' + S.key } : {}, opt.headers || {}) }));
   if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json().catch(() => null); }
+// ---- anonymous usage statistics: one count per page per session, no identifier, no cookie, no position. Off with a switch in Settings.
+function usage(pg) { try { if (store.get('stats', true) === false || !SUPA()) return; const seen = JSON.parse(sessionStorage.getItem('uSeen') || '[]'); if (seen.includes(pg)) return; seen.push(pg); sessionStorage.setItem('uSeen', JSON.stringify(seen));
+  supa('rpc/hit', { method: 'POST', body: JSON.stringify({ pg: String(pg).slice(0, 30), prof: myProf().slice().sort().join('+') || '-', lv: store.get('lvl', 'poco'), lg: LANG, cc: myCc(), inst: matchMedia('(display-mode: standalone)').matches }) }).catch(() => {}); } catch (e) { } }
 async function reportsLoad() { const since = new Date(Date.now() - 6 * 36e5).toISOString(); return supa(`reports?select=kind,lat,lon,note,created_at&created_at=gte.${since}&order=created_at.desc&limit=500`); }
 function reportSheet() {
   if (!SUPA()) { openSheet('<h3>Segnalazioni</h3><p>Le segnalazioni dal territorio arrivano a breve.</p>'); return; }
@@ -5065,6 +5070,7 @@ const PAGES = {
     const nt = store.get('notify', false), perm = 'Notification' in window ? Notification.permission : 'unsupported';
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (quattro volte a settimana), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
+      <div class="card"><h2>📊 Statistiche anonime</h2><label class="opt"><input type="checkbox" id="statsOn" ${store.get('stats', true) !== false ? 'checked' : ''}> Aiutaci a capire quali sezioni usi</label><p class="note">Contiamo solo quante volte viene aperta ogni sezione, con lingua, paese e profili scelti. Niente nome, niente posizione, niente cookie: nessuno può risalire a te. Ci serve per tenere ciò che ti piace e togliere il superfluo.</p></div>
       <div class="card"><h2>🎚️ Scenari</h2><p class="note">Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.</p><button class="chip" data-scensheet="1">Scegli gli scenari ›</button></div>
       <div class="card"><h2>📍 Dove ti trovi</h2><p class="note">Le mappe, le sezioni Premium e la ricerca delle città mettono per primi il tuo paese e il tuo continente.</p>${regChips('setreg')}</div>
       ${profSettings()}${alertSettings()}
@@ -6152,6 +6158,7 @@ function render() {
   render.keepMap = false;
   render.last = page; chatTab();
   if (!PAGES[page]) page = 'home';
+  setTimeout(() => usage(page), 1500);
   if (page !== 'home') countUse(page === 'mappe' ? (store.get('mapMode', 'deep') === 'meteo' ? 'mappe' : store.get('mapMode')) : page);
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').classList.toggle('wide', page === 'citta' || page === 'mv'); $('#main').classList.toggle('mappe', page === 'mappe');

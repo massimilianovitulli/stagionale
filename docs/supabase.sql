@@ -50,3 +50,23 @@ grant execute on function public.subscribe(text, jsonb, numeric, numeric, text, 
 -- Aggiornamento (16/12/2026): nuovi tipi "foschia" e "gelicidio". Su un archivio già creato basta eseguire queste due righe.
 -- alter table public.reports drop constraint if exists reports_kind_check;
 -- alter table public.reports add constraint reports_kind_check check (kind in ('neve','pioggia','grandine','nebbia','foschia','gelicidio','ghiaccio','vento','mareggiata','sole','temporale'));
+
+-- 4) Statistiche anonime d'uso: un contatore per giorno, sezione, profili, livello, lingua e paese.
+--    Nessun identificativo, nessuna posizione, nessun indirizzo IP salvato. L'app non può leggere questa tabella.
+create table if not exists public.usage_daily (
+  day date not null default current_date,
+  page text not null,
+  prof text not null,
+  lvl text not null,
+  lang text not null,
+  cc text not null,
+  installed boolean not null default false,
+  n integer not null default 0,
+  primary key (day, page, prof, lvl, lang, cc, installed)
+);
+alter table public.usage_daily enable row level security;
+create or replace function public.hit(pg text, prof text, lv text, lg text, cc text, inst boolean) returns void language sql security definer set search_path = public as $$
+  insert into usage_daily (day, page, prof, lvl, lang, cc, installed, n)
+  values (current_date, left(pg, 30), left(prof, 80), left(lv, 12), left(lg, 5), left(upper(cc), 2), coalesce(inst, false), 1)
+  on conflict (day, page, prof, lvl, lang, cc, installed) do update set n = usage_daily.n + 1 $$;
+grant execute on function public.hit(text, text, text, text, text, boolean) to anon;
