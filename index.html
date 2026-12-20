@@ -107,7 +107,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .search{position:relative;flex:1}
 .search input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:15;background:#fff;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);overflow:hidden}
-.regc{flex-wrap:wrap;overflow-x:visible!important}
+.regc{flex-wrap:wrap;overflow-x:visible!important}.onbh{margin:0 0 6px;font-size:21px}.onbi{margin:0 0 14px;color:var(--ink);line-height:1.45}.onbq{margin:16px 0 2px}.onbs{margin:0 0 8px}.onbp{margin:14px 0 0;text-align:center}
 .techd{margin:6px 0 0}.techd>summary{font-size:12.5px;color:var(--mute);cursor:pointer;list-style:none;padding:4px 0}.techd>summary::-webkit-details-marker{display:none}.techd>summary::after{content:' ›'}.techd[open]>summary::after{content:' ⌄'}.techd>.note{margin:4px 0 0}
 .plain{background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:12px;padding:6px 11px;margin:0 0 8px;font-size:13.5px;line-height:1.4}.plain>summary{cursor:pointer;font-weight:600;font-size:13px;list-style:none}.plain>summary::-webkit-details-marker{display:none}.plain>summary::after{content:' ›';color:var(--mute)}.plain[open]>summary::after{content:' ⌄'}.plain>div{margin-top:4px}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}.ddw{display:flex;flex-direction:column;gap:2px;min-width:0}.ddw>span{font-size:11px;color:var(--mute);padding-left:2px}select.dd{width:100%;min-width:0;padding:8px 28px 8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;text-overflow:ellipsis}
@@ -320,6 +320,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES' }; let LOC = L
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Ciao, che piacere vederti qui ☕": "Hello, lovely to see you here ☕", "Parlare del tempo è il nostro modo preferito di fare amicizia. Ci racconti qualcosa di te? Bastano trenta secondi, meno di un tè.": "Talking about the weather is our favourite way to make friends. Tell us a little about yourself? It takes thirty seconds, less than a cup of tea.", "Da dove guardi il cielo?": "Where do you watch the sky from?", "Così mettiamo davanti le mappe e le città di casa tua.": "So we can put the maps and towns of home first.", "E con il meteo come te la cavi?": "And how are you with weather?", "Nessun giudizio: anche i meteorologi guardano fuori dalla finestra.": "No judgement: even forecasters look out of the window.", "🌱 Sono alle prime armi": "🌱 Just getting started", "🌤 Me la cavo": "🌤 I get by", "🌀 Leggo le carte a 500 hPa": "🌀 I read 500 hPa charts", "Cosa ti fa uscire di casa?": "What gets you out the door?", "Scegli tutto ciò che ti somiglia: la Home si sistemerà su misura, come un buon cappotto. Puoi cambiare idea quando vuoi da ⚙.": "Pick everything that sounds like you: Home will be tailored to fit, like a good coat. Change your mind any time from ⚙.", "Promesso: niente pubblicità e niente spam. Solo il cielo, spiegato bene.": "Promise: no ads, no spam. Just the sky, well explained.", "Iniziamo ☀": "Let’s go ☀", "Più tardi, grazie": "Maybe later, thanks", "Prima l'area…": "First the region…", "…poi il paese": "…then the country", "Scegli il paese…": "Choose your country…", "Europa": "Europe", "Nord America": "North America", "America centrale e Caraibi": "Central America & Caribbean", "Sud America": "South America", "Medio Oriente": "Middle East", "Africa": "Africa", "Asia": "Asia", "Oceania": "Oceania",
  "Caldo afoso": "Muggy heat",
  "Meteo": "Weather",
  "⚠ Rischi": "⚠ Risks",
@@ -4630,8 +4631,8 @@ const ccName = cc => { try { return new Intl.DisplayNames([LOC], { type: 'region
 const ccOpts = (area, cur) => { const L = GEO.find(g => g[0] === area)[3].map(c => [c, ccName(c)]).sort((a, b) => a[1].localeCompare(b[1], LOC));
   return (L.some(([c]) => c === cur) ? '' : `<option value="" selected disabled>Scegli il paese…</option>`) + L.map(([c, n]) => `<option value="${c}"${c === cur ? ' selected' : ''}>${flagOf(c)} ${n}</option>`).join(''); };
 const regChips = at => { const cc = myCc(), a = geoArea(cc);
-  return `<div class="regp" data-at="${at}"><p class="note" style="margin:0 0 6px">1 · Area geografica</p><div class="chips regc">${GEO.map(([k, i, n]) => `<button class="chip ${k === a ? 'on' : ''}" data-rga="${k}">${i} ${n}</button>`).join('')}</div>
-    <p class="note" style="margin:10px 0 6px">2 · Paese</p><label class="ddw" style="max-width:340px"><select class="dd ccsel">${ccOpts(a, cc)}</select></label></div>`; };
+  return `<div class="regp" data-at="${at}"><p class="note" style="margin:0 0 6px">Prima l'area…</p><div class="chips regc">${GEO.map(([k, i, n]) => `<button class="chip ${k === a ? 'on' : ''}" data-rga="${k}">${i} ${n}</button>`).join('')}</div>
+    <p class="note" style="margin:10px 0 6px">…poi il paese</p><label class="ddw" style="max-width:340px"><select class="dd ccsel">${ccOpts(a, cc)}</select></label></div>`; };
 function setCountry(cc, at) { store.set('myCc', cc); setReg(ccReg(cc)); if (at === 'setreg') render(); }
 function setReg(r) {   // a new place: the maps open again on its defaults
   store.set('myReg', r); const st = store.get('syn1', null); if (st) { delete st.a; store.set('syn1', st); }
@@ -4640,9 +4641,13 @@ function setReg(r) {   // a new place: the maps open again on its defaults
 }
 function onboarding() {
   const P = myProf();
-  openSheet(`<h3>Benvenuto in Foreclime</h3><p class="note" style="margin:0 0 8px"><b>Dove ti trovi?</b> Le mappe e le città del tuo paese e del tuo continente verranno mostrate per prime.</p>${regChips('onbr')}<p class="note" style="margin:14px 0 8px"><b>Quanto ti intendi di meteo?</b> Così la guida iniziale parte dal punto giusto.</p><div class="chips regc">${[['poco', '🌱 Poco'], ['abbastanza', '🌤 Abbastanza'], ['molto', '🌀 Molto']].map(([k, n]) => `<button class="chip ${k === store.get('lvl', 'poco') ? 'on' : ''}" data-onbl="${k}">${n}</button>`).join('')}</div><p class="note" style="margin:14px 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
+  openSheet(`<h3 class="onbh">Ciao, che piacere vederti qui ☕</h3><p class="onbi">Parlare del tempo è il nostro modo preferito di fare amicizia. Ci racconti qualcosa di te? Bastano trenta secondi, meno di un tè.</p>
+    <p class="onbq"><b>Da dove guardi il cielo?</b></p><p class="note onbs">Così mettiamo davanti le mappe e le città di casa tua.</p>${regChips('onbr')}
+    <p class="onbq"><b>E con il meteo come te la cavi?</b></p><p class="note onbs">Nessun giudizio: anche i meteorologi guardano fuori dalla finestra.</p><div class="chips regc">${[['poco', '🌱 Sono alle prime armi'], ['abbastanza', '🌤 Me la cavo'], ['molto', '🌀 Leggo le carte a 500 hPa']].map(([k, n]) => `<button class="chip ${k === store.get('lvl', 'poco') ? 'on' : ''}" data-onbl="${k}">${n}</button>`).join('')}</div>
+    <p class="onbq"><b>Cosa ti fa uscire di casa?</b></p><p class="note onbs">Scegli tutto ciò che ti somiglia: la Home si sistemerà su misura, come un buon cappotto. Puoi cambiare idea quando vuoi da ⚙.</p>
     <div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-onbp="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
-    <button class="btn" data-onbgo style="margin-top:14px;width:100%">Inizia</button><button class="chip" data-onbskip style="margin-top:8px">Salta</button>`);
+    <p class="note onbp">Promesso: niente pubblicità e niente spam. Solo il cielo, spiegato bene.</p>
+    <button class="btn" data-onbgo style="margin-top:10px;width:100%">Iniziamo ☀</button><button class="chip" data-onbskip style="margin-top:8px">Più tardi, grazie</button>`);
 }
 function onbApply() {
   const P = myProf(), u = store.get('use', {});
