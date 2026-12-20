@@ -143,8 +143,9 @@ for x in NEW:
     if x[7] in IT: x[0] = IT[x[7]]
 CUR = []
 for f in ('europa', 'nordamerica', 'caraibi', 'sudestasiatico', 'giapponecorea'): CUR += json.load(open(f'data/{f}.json'))
+MANUAL = [["Longyearbyen", "SJ", 78.2232, 15.6267, 10, 2400, 1, "Longyearbyen"], ["Fernando de Noronha", "BR", -3.8547, -32.4247, 45, 3000, 0, "Fernando de Noronha"], ["AlUla", "SA", 26.6085, 37.9232, 660, 5000, 0, "AlUla"]]   # not populated places in GeoNames
 W, BY = [], {}
-for c in CUR + sorted(NEW, key=lambda c: -c[5]):
+for c in CUR + MANUAL + sorted(NEW, key=lambda c: -c[5]):
     if c[1] == 'IT': continue
     L = BY.setdefault(c[1], [])
     if any((abs(c[2] - o[2]) < 0.04 and abs(c[3] - o[3]) < 0.04) or (o[7] == c[7] and abs(c[2] - o[2]) < 0.4 and abs(c[3] - o[3]) < 0.4) for o in L): continue
