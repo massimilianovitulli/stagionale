@@ -58,12 +58,12 @@ def periods(run, hours=48):
         t = nxt
     return P + [(0, hours)]
 
-B = 'https://opendata.dwd.de/weather/nwp/icon-d2/grib/'
-def url(run, var, step): return f'{B}{run:%H}/{var}/icon-d2_germany_regular-lat-lon_single-level_{run:%Y%m%d%H}_{step:03d}_2d_{var}.grib2.bz2'
+B = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/'   # new layout since 2026: PARAM/r/RUN/s/PTxxxHxxM.grib2
+def url(run, var, step): return f'{B}{var.upper()}/r/{run:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2'
 def field(run, var, step):
     raw = get(url(run, var, step))
     if raw is None: return None
-    p = f'/tmp/d2_{var}_{step}.grib2'; open(p, 'wb').write(bz2.decompress(raw))
+    p = f'/tmp/d2_{var}_{step}.grib2'; open(p, 'wb').write(bz2.decompress(raw) if raw[:3] == b'BZh' else raw)
     lat, lon, F = NS['fields'](p, {step}); os.remove(p)
     return lat, lon, F.get(step)
 
@@ -72,11 +72,7 @@ def main():
     old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
     cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // 3 * 3) for h in (2, 5, 8, 11)]
     run = next((r for r in cand if get(url(r, 'tot_prec', 48), timeout=60, tries=1) is not None), None)
-    if run is None:
-        import re
-        for h in ('', f'{cand[0]:%H}/', f'{cand[0]:%H}/tot_prec/'):
-            t = (get(B + h, timeout=60, tries=1) or b'').decode('utf8', 'replace'); log('elenco', B + h, re.findall(r'href="([^"]+)"', t)[:8], re.findall(r'href="([^"]+)"', t)[-3:])
-        log('nessuna corsa completa', [url(r, 'tot_prec', 48) for r in cand[:1]]); return
+    if run is None: log('nessuna corsa completa', url(cand[0], 'tot_prec', 48)); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ'): log('già aggiornata alla corsa', run); return
     log('corsa', run)
     P = periods(run); want = sorted({x for p in P for x in p}); acc = {'pioggia': {}, 'neve': {}}; lat = lon = None
