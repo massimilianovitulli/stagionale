@@ -3070,22 +3070,26 @@ const ZONE_IT = { 'Nord-Ovest': 'TO VC NO CN AT AL BI VB AO MI BG BS CO CR LC LO
 const PROV_Z = {}; Object.entries(ZONE_IT).forEach(([z, L]) => L.split(' ').forEach(p => PROV_Z[p] = z));
 const MACRO = [['al Nord', ['Nord-Ovest', 'Nord-Est', 'Emilia-Romagna', 'Liguria']], ['al Centro', ['Toscana', 'Lazio e Umbria', 'Marche e Abruzzo']], ['al Sud', ['Campania', 'Puglia e Basilicata', 'Calabria']], ['sulle Isole', ['Sicilia', 'Sardegna']]];
 // a list of areas in words: whole parts of Italy are named as such ("al Nord"), the rest one by one
-const zonesTxt = L => { if (L.length >= 11) return 'su tutta Italia'; const out = [], left = new Set(L);
+const zonesTxt = (L, ex) => { if (L.length >= 11) return 'su tutta Italia'; const out = [], left = new Set(L);
   MACRO.forEach(([n, Z]) => { if (Z.every(z => left.has(z))) { out.push(n); Z.forEach(z => left.delete(z)); } });
-  return andList(out.concat([...left].map(zoneIn))); };
+  let o2 = out; if (o2.includes('al Nord') && o2.includes('al Centro')) o2 = ['al Centro-Nord', ...o2.filter(x => x !== 'al Nord' && x !== 'al Centro')]; else if (o2.includes('al Centro') && o2.includes('al Sud')) o2 = ['al Centro-Sud', ...o2.filter(x => x !== 'al Sud' && x !== 'al Centro')];
+  return andList(o2.concat([...left].filter(z => !ex || !ex.includes(z)).map(zoneIn))); };
 const plainBox = t => t ? `<div class="plain"><span>💬</span><div><b>In parole semplici</b> · ${t}</div></div>` : '';
 function plainDeep(per, v, when) {
   const Z = per && per.zone; if (!Z) return '';
   if (v === 'neve') { const N = Object.entries(Z.neve || {}).filter(([, a]) => a[1] >= 2).sort((a, b) => b[1][1] - a[1][1]);
-    return N.length ? `${when}: neve fresca ${N.slice(0, 4).map(([z, a]) => `fino a ${Math.round(a[1])} cm ${zoneIn(z)}`).join(', ')}${N.some(([, a]) => a[0] >= 2) ? '' : ', soprattutto in montagna'}.` : `${when}: niente neve fresca di rilievo.`; }
+    return N.length ? `${when}: neve fresca ${N.slice(0, 2).map(([z, a]) => `fino a ${Math.round(a[1])} cm ${zoneIn(z)}`).join(', ')}${N.some(([, a]) => a[0] >= 2) ? '' : ', soprattutto in montagna'}.` : `${when}: niente neve fresca di rilievo.`; }
   const R = Object.entries(Z.pioggia || {}); if (!R.length) return '';
   const cls = a => a[0] >= 60 ? 4 : a[0] >= 30 ? 3 : a[0] >= 10 ? 2 : a[0] >= 2 ? 1 : a[1] >= 15 ? 0.5 : 0;
   const NM = { 4: 'piogge molto abbondanti', 3: 'piogge abbondanti', 2: 'piogge moderate', 1: 'piogge deboli', 0.5: 'qualche rovescio locale' };
   const G = {}; R.forEach(([z, a]) => { const c = cls(a); (G[c] = G[c] || []).push(z); });
   const wet = Object.keys(G).map(Number).filter(c => c > 0).sort((a, b) => b - a);
   if (!wet.length) return `${when}: tempo asciutto quasi ovunque.`;
-  const parts = wet.map(c => `${NM[c]} ${zonesTxt(G[c])}`), dry = G[0] || [];
-  return `${when}: ${parts.join('; ')}${dry.length ? (dry.length > 4 ? '; altrove poco o niente' : `; asciutto ${zonesTxt(dry)}`) : ''}.`;
+  const show = wet.filter(c => c >= 2).slice(0, 2), main = show.length ? show : wet.slice(0, 1), rest = R.map(([z]) => z).filter(z => !main.some(c => G[c].includes(z)));
+  const restWet = rest.filter(z => wet.some(c => c > 0 && !main.includes(c) && G[c].includes(z)));
+  const U = main.flatMap(c => G[c]), lo = main[main.length - 1], parts = [`${NM[lo]} ${zonesTxt(U, main.length > 1 ? G[main[0]] : null)}${main.length > 1 ? `, ${NM[main[0]].replace('piogge ', '')} ${zonesTxt(G[main[0]])}` : ''}`];
+  const tail = !rest.length ? '' : restWet.length > rest.length / 2 ? '; altrove piogge più deboli' : restWet.length ? '; altrove poca pioggia o niente' : '; altrove asciutto';
+  return `${when}: ${parts.join('; ')}${tail}.`;
 }
 // ---- ICON-2I high-resolution Italy maps: accumulated rain and fresh snow per day and over 72 h, seven areas, zoomable
 // areas of the 10-day charts: the user's own ones in view, the others inside "Mondo"
