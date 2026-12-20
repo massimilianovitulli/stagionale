@@ -3033,6 +3033,9 @@ async function foreignLand(x, P, bx) { const in10 = bx[0] >= -19 && bx[1] <= 21.
   L.forEach(rg => { if (!rg.bb) { let a = 999, b = -999, c = 999, d = -999; rg.forEach(([lo, la]) => { a = Math.min(a, lo); b = Math.max(b, lo); c = Math.min(c, la); d = Math.max(d, la); }); rg.bb = [a, b, c, d]; }   /* bounding boxes, not vertices: an inland view (Alberta) has no coast vertex nearby but is inside the continent */
     if (rg.bb[1] < bx[0] - 1.5 || rg.bb[0] > bx[1] + 1.5 || rg.bb[3] < bx[2] - 1.5 || rg.bb[2] > bx[3] + 1.5) return;
     x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill(); x.stroke(); }); x.restore(); }
+async function foreignCoast(x, P, bx) {   // coastline again on top of a coloured field (maps outside Italy have no comuni borders to show the land)
+  const in10 = bx[0] >= -19 && bx[1] <= 21.5 && bx[2] >= 27 && bx[3] <= 48.5, L = (in10 ? await land10() : null) || await land50(); if (!L) return; x.save(); x.strokeStyle = 'rgba(40,48,60,.7)'; x.lineWidth = 1;
+  L.forEach(rg => { if (!rg.bb || rg.bb[1] < bx[0] - 1.5 || rg.bb[0] > bx[1] + 1.5 || rg.bb[3] < bx[2] - 1.5 || rg.bb[2] > bx[3] + 1.5) return; x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.stroke(); }); x.restore(); }
 function windArrows(x, M, i, P, cw) {   // 10 m wind, coloured by speed, on a thinned grid
   if (!M.u10) return; const B = M.box, U = M.u10[i], V = M.v10[i], placed = [], act = k => M.lev && M.lev[i][k] > 0;
   const order = U.map((u, k) => k).sort((a, b) => act(b) - act(a));   /* first the cells where the wind is active, dense; then the rest, sparse */
@@ -3150,6 +3153,7 @@ async function drawPrem() {
   } else if (st.m === 'maestrale' || st.m === 'bora' || st.m === 'mistral' || st.m === 'cierzo' || st.m === 'santaana' || st.m === 'chinook' || st.m === 'pampero' || st.m === 'meltemi' || st.m === 'levante' || st.m === 'zonda' || st.m === 'scirocco') {
     const BC = M.dark ? null : null, colB = (l, dk) => dk ? ['', 'rgba(175,175,188,.78)', 'rgba(120,122,138,.84)', 'rgba(70,72,90,.88)'][l] : ['', 'rgba(150,215,245,.72)', 'rgba(70,165,230,.8)', 'rgba(25,95,200,.86)'][l];
     field(k => { const l = M.lev[i][k]; if (!l) return null; return st.m === 'bora' ? colB(l, M.dark && M.dark[i][k]) : PLV[l]; }); borders();
+    if (['santaana', 'chinook', 'pampero', 'meltemi', 'levante', 'zonda', 'mistral', 'cierzo'].includes(st.m)) await foreignCoast(x, P, bx);
     if (st.m === 'santaana' || st.m === 'chinook') { const NA = await naLakes(); if (!cv.isConnected) return; if (NA) { x.save(); x.strokeStyle = 'rgba(110,100,90,.45)'; x.lineWidth = 0.7; x.setLineDash([3, 3]); NA.lines.forEach(l => { x.beginPath(); l.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke(); }); x.restore(); } }
     windArrows(x, M, i, P, cw); if (['santaana', 'chinook', 'pampero', 'meltemi', 'levante', 'zonda', 'scirocco'].includes(st.m) && !M.lev[i].some(v => v > 0)) lab(cw / 2, 24, PMAPS[st.m][0].split(' (')[0] + ' non attivo in queste ore');
     const B = M.box, top = M.g[i].map((g, k) => [g, k]).filter(([g, k]) => M.lev[i][k] > 0).sort((a, c) => c[0] - a[0]).slice(0, 6);
@@ -3192,7 +3196,7 @@ async function drawPrem() {
     leg = `<div style="max-width:320px"><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_S, ['0,2', '3', '12', '25+'])}</div><div class="legend" style="margin-top:4px"><span>⚠ rischio di nubifragi</span><span><span class="sq" style="background:rgba(150,110,220,.35)"></span>nucleo freddo in quota (sotto −20 °C a 5.500 m)</span><span>frecce: vento a 1.500 m</span></div>`;
   } else if (st.m === 'medicane') {
     const MG = [[40, [246, 212, 74, 90]], [60, [240, 140, 46, 150]], [80, [215, 48, 31, 185]], [110, [122, 1, 119, 215]]];
-    sharpField(x, M, M.g[i], v => ramp(MG, v), P);
+    sharpField(x, M, M.g[i], v => ramp(MG, v), P); await foreignCoast(x, P, bx);
     M.towns.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#3b4652'; x.fillText(n, X + 4, Y - 3); });
     (M.lows[i] || []).forEach(([lo, la, p, g, tr]) => { const [X, Y] = P(lo, la); x.font = '800 15px system-ui'; x.fillStyle = '#c0262e'; x.textAlign = 'center'; x.fillText(tr >= 0.6 ? '🌀' : 'L', X, Y + 5); x.textAlign = 'start';
       lab(X, Y + 20, `${p} hPa${tr >= 0.6 ? ' · possibile medicane' : tr >= 0.4 ? ' · ◌ tratti tropicali' : ''}`, tr >= 0.6 ? 'rgba(255,205,215,.96)' : null); });
