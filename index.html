@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#13233d">
+<meta name="theme-color" content="#0b1b3a">
 <meta name="description" content="Meteo gratuito per Italia ed Europa: previsioni ora per ora, mappe ad alta risoluzione, montagna, mare e tendenze stagionali.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Foreclime · meteo e stagioni</title>
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#5b6b80;--line:#e3e7ee;--navy:#13233d;--amber:#e8892a;--sky:#2f7fd6;--red:#b2182b;--blue:#2166ac;--A:#d08a00;--B:#3b6fb6;--C:#3a9a5b;--D:#8e44ad;--r:14px}
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#5b6b80;--line:#e3e7ee;--navy:#0b1b3a;--amber:#e8892a;--sky:#2f7fd6;--red:#b2182b;--blue:#2166ac;--A:#d08a00;--B:#3b6fb6;--C:#3a9a5b;--D:#8e44ad;--r:14px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
-header h1{font-size:17px;margin:0;flex:1;font-weight:650}header h1 .wm{font-weight:800;letter-spacing:-.4px;font-size:19px}
+header h1{font-size:17px;margin:0;flex:1;font-weight:650}header h1 .wm{font-weight:800;letter-spacing:-.03em;font-size:20px}
 header .upd{font-size:11.5px;opacity:.8;display:block;font-weight:400}
 .iconbtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer}
 main{max-width:720px;margin:0 auto;padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
@@ -158,14 +158,16 @@ ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.
 .famsel{display:flex;flex-direction:column;gap:4px}.famsel select{font:inherit;font-size:16px;font-weight:650;padding:10px 36px 10px 12px;border:1px solid #d6dbe3;border-radius:12px;background:#f6f8fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231b2f4e' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none;-webkit-appearance:none;color:var(--ink)}
 .rkt{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12px;margin-top:6px}.wv{display:inline-block;min-width:50px;text-align:center;border-radius:8px;padding:3px 6px;font-weight:700;font-size:12px}.wd{display:inline-block;font-style:normal;margin-left:4px;color:#13202f}table.beach td{white-space:nowrap}#beachTip{max-height:60%;overflow:auto}
 .mvs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;font-size:11px;margin-top:4px}.mvs span{color:var(--mute)}.mvs b{display:block;border-radius:10px;padding:9px 0;font-size:14px;margin:3px 0}.mvs small{color:#3b78c3}
-#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(225deg,#9b2f45 0%,#c98a97 28%,#e9edf2 50%,#7d9cc4 72%,#1b3d74 100%);transition:opacity .6s ease,transform .6s ease}
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 35%,#163063 0%,#0b1b3a 60%,#081430 100%);transition:opacity .6s ease,transform .6s ease}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
-#splash .sw{width:min(78vw,420px);overflow:visible;filter:drop-shadow(0 3px 10px rgba(20,30,60,.25))}
-#splash .ax{stroke:#fff;stroke-width:5;stroke-linecap:round;opacity:0;animation:spAx .5s .1s ease forwards}
-#splash .wave{fill:none;stroke:#fff;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;animation:spW 1.2s .25s cubic-bezier(.6,.1,.3,1) forwards}
+#splash .sw{width:min(42vw,190px);overflow:visible}
+#splash .a1,#splash .a2{stroke-dasharray:520;stroke-dashoffset:520;animation:spW 1s .15s cubic-bezier(.6,.1,.3,1) forwards}#splash .a2{animation-delay:.35s}
+#splash .sun{transform-origin:270px 270px;transform:translateY(60px) scale(.4);opacity:0;animation:spSun .8s .6s cubic-bezier(.2,.8,.2,1.2) forwards}
+#splash .hz{stroke-dasharray:320;stroke-dashoffset:320;animation:spW .6s .05s ease forwards}
+@keyframes spSun{to{transform:none;opacity:1}}
 #splash .st{text-align:center;margin-top:18px;opacity:0;transform:translateY(10px);animation:spT .7s .9s ease forwards}
-#splash .sn{font-size:clamp(34px,10vw,52px);font-weight:800;letter-spacing:-.5px;color:#fff;text-shadow:0 2px 14px rgba(15,30,60,.45),0 1px 2px rgba(15,30,60,.4)}
-#splash .sg{font-size:15px;color:#fff;margin-top:6px;letter-spacing:.3px;text-shadow:0 1px 6px rgba(15,30,60,.5)}
+#splash .sn{font-size:clamp(38px,11vw,56px);font-weight:800;letter-spacing:-.03em;color:#fff;text-shadow:0 2px 14px rgba(15,30,60,.45),0 1px 2px rgba(15,30,60,.4)}
+#splash .sg{font-size:13px;color:#fff;margin-top:10px;letter-spacing:.14em;opacity:.8;text-shadow:0 1px 6px rgba(15,30,60,.5)}
 #splash .sb{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));font-size:12.5px;color:rgba(255,255,255,.92);letter-spacing:.4px;opacity:0;animation:spT .7s 1.2s ease forwards;text-shadow:0 1px 4px rgba(15,30,60,.6)}
 @keyframes spW{to{stroke-dashoffset:0}}@keyframes spAx{to{opacity:.9}}@keyframes spT{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
@@ -264,7 +266,7 @@ header.compact{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6
   .mgrid{grid-template-columns:repeat(6,1fr)}
 }
 @media (min-width:1400px){main.wide,main.mappe{max-width:1320px}}
-h1 .hmark{width:28px;height:28px;vertical-align:-6px;margin-right:8px;flex:none}
+h1 .hmark{width:32px;height:30px;vertical-align:-6px;margin-right:9px;flex:none}.ii{position:relative;display:inline-block}.ii i{position:absolute;left:50%;transform:translateX(-50%);bottom:.748em;width:.16em;height:.16em;border-radius:50%;background:#f5a524}
 .hcol.hnd{position:relative;border-left:1.5px dashed var(--line)}.hcol>b.hndl{opacity:1;color:var(--navy);text-transform:capitalize}
 .placehead{flex-wrap:wrap}.phToday{flex-basis:100%;margin-top:8px}.phToday:empty{display:none}
 .pht{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:14px;background:var(--bg)}.pht .phnow{font-size:34px;line-height:1;font-weight:800}.pht>div{font-size:13px;line-height:1.35}
@@ -286,15 +288,15 @@ h1 .hmark{width:28px;height:28px;vertical-align:-6px;margin-right:8px;flex:none}
 </head>
 <body>
 <div id="splash" aria-hidden="true">
-  <svg class="sw" viewBox="0 0 400 220"><line x1="40" y1="120" x2="360" y2="120" class="ax"/><path class="wave" d="M40 140 C 95 210, 150 190, 200 110 S 290 -10, 340 120 L 352 150"/></svg>
-  <div class="st"><div class="sn">fore<span style="color:#ffd27a">clime</span></div><div class="sg" id="splTag">Il meteo dalle prossime ore alla stagione</div></div>
+  <svg class="sw" viewBox="90 92 336 310"><g fill="none" stroke-linecap="round"><path class="a1" d="M110 300 C110 170 210 100 300 110 C380 120 420 190 400 260" stroke="#fff" stroke-width="30" opacity=".55"/><path class="a2" d="M160 300 C160 210 220 170 290 176 C345 182 368 226 352 268" stroke="#8fd3ff" stroke-width="30"/></g><circle class="sun" cx="270" cy="270" r="46" fill="#f5a524"/><path class="hz" d="M100 380 H412" stroke="#fff" stroke-width="30" stroke-linecap="round"/></svg>
+  <div class="st"><div class="sn">Forecl<span class="ii">ı<i></i></span>me</div><div class="sg" id="splTag">WEATHER, AHEAD.</div></div>
   <div class="sb">Developed by Massimiliano Vitulli</div>
 </div>
-<script>window.SPL0 = Date.now(); try { if (JSON.parse(localStorage.getItem('lang')) === 'en') document.getElementById('splTag').textContent = 'Weather from the next hours to the season'; } catch (e) {}
+<script>window.SPL0 = Date.now(); try { if (JSON.parse(localStorage.getItem('lang')) === 'en') document.getElementById('splTag').textContent = 'WEATHER, AHEAD.'; } catch (e) {}
 function hideSplash() { const e = document.getElementById('splash'); if (!e || e.classList.contains('out')) return; setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 650); }, Math.max(0, 1900 - (Date.now() - window.SPL0))); }
 setTimeout(hideSplash, 7000);</script>
 <header>
-  <h1 id="title"><svg class="hmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="hmw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5aa9f0"/><stop offset=".5" stop-color="#f2f5f9"/><stop offset="1" stop-color="#f59e3b"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="rgba(255,255,255,.1)"/><path d="M96 256h320" stroke="rgba(255,255,255,.25)" stroke-width="10" stroke-linecap="round"/><path d="M96 256c40 0 56 96 96 96s56-192 96-192 56 96 96 96 32 0 32 0" fill="none" stroke="url(#hmw)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="372" cy="150" r="26" fill="#f59e3b"/></svg><span class="wm">fore<span style="color:#f5a24b">clime</span></span><small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Caricamento…</span></h1>
+  <h1 id="title"><svg class="hmark" viewBox="90 92 336 310" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M110 300 C110 170 210 100 300 110 C380 120 420 190 400 260" stroke="#fff" stroke-width="30" opacity=".5"/><path d="M160 300 C160 210 220 170 290 176 C345 182 368 226 352 268" stroke="#8fd3ff" stroke-width="30"/></g><circle cx="270" cy="270" r="46" fill="#f5a524"/><path d="M100 380 H412" stroke="#fff" stroke-width="30" stroke-linecap="round"/></svg><span class="wm" aria-label="Foreclime">Forecl<span class="ii" aria-hidden="true">ı<i></i></span>me</span><small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Caricamento…</span></h1>
   <button class="iconbtn" id="repBtn" aria-label="Segnala il tempo che fa" title="Segnala il tempo che fa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></button>
   <button class="iconbtn" id="findBtn" aria-label="Cerca"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
   <button class="iconbtn gear" id="gearBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -2518,7 +2520,7 @@ function autoLook() { // dark in the evening and at night; otherwise the colour 
 function applyTheme() {
   const t = THEME(), r = document.documentElement, b = document.body, au = t.mode === 'auto' ? autoLook() : null, prem = (() => { try { return page === 'mappe' && store.get('mapMode', 'deep') === 'prem'; } catch (e) { return false; } })(), dark = t.mode === 'dark' || prem;   // dark only when chosen, and always for the Premium maps
   r.classList.toggle('dark', !!dark);
-  r.style.setProperty('--navy', t.mode === 'custom' ? t.accent : dark ? '#0b1424' : au ? au.acc : '#13233d');
+  r.style.setProperty('--navy', t.mode === 'custom' ? t.accent : dark ? '#0b1424' : au ? au.acc : '#0b1b3a');
   if (t.mode === 'custom') { r.style.setProperty('--bg', t.bg); } else if (au && !dark) { r.style.setProperty('--bg', `color-mix(in srgb, ${au.acc} 9%, #f5f6f8)`); } else r.style.removeProperty('--bg');
   b.style.backgroundImage = t.mode === 'custom' && t.img ? `url(${t.img})` : ''; b.classList.toggle('bgimg', !!(t.mode === 'custom' && t.img));
   r.style.setProperty('--z', { s: 0.9, m: 1, l: 1.14 }[store.get('fsize', 'm')]);
@@ -4766,7 +4768,7 @@ function qMatch(txt) {
       if (ASKW[k] && ASKW[k].test(lt)) s += 0.5 * tot; return [k, s / tot]; }).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
 }
 function chatTab() { if ($('#chatTab')) return; const b = document.createElement('div'); b.innerHTML = `<button id="chatTab" aria-label="Chiedi a Foreclime"><span>💬</span><i></i></button>
-  <div id="chatBox" aria-hidden="true"><div class="chH"><div class="chAv">FC</div><div style="flex:1;min-width:0"><b>Foreclime</b><small id="chPl"></small></div><button class="chX" data-chatx aria-label="Chiudi">×</button></div>
+  <div id="chatBox" aria-hidden="true"><div class="chH"><div class="chAv"><svg viewBox="90 92 336 310" width="24" height="22" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M110 300 C110 170 210 100 300 110 C380 120 420 190 400 260" stroke="#0b1b3a" stroke-width="30" opacity=".5"/><path d="M160 300 C160 210 220 170 290 176 C345 182 368 226 352 268" stroke="#8fd3ff" stroke-width="30"/></g><circle cx="270" cy="270" r="46" fill="#f5a524"/><path d="M100 380 H412" stroke="#0b1b3a" stroke-width="30" stroke-linecap="round"/></svg></div><div style="flex:1;min-width:0"><b>Foreclime</b><small id="chPl"></small></div><button class="chX" data-chatx aria-label="Chiudi">×</button></div>
   <div id="chLog"></div><div class="chQ" id="chQ"></div><form id="chF"><input id="chIn" placeholder="Scrivi una domanda…" autocomplete="off"><button aria-label="Invia">➤</button></form></div>`;
   document.body.append(...b.children);
   $('#chIn').addEventListener('input', () => { const t = $('#chIn').value.trim(); if (t.length < 3) { chatQuick(); return; }
