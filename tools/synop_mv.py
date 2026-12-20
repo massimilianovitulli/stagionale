@@ -105,7 +105,7 @@ def gefs_one(o, m, f, prev):
         rain, snow, fz, ip = fl('crain'), fl('csnow'), fl('cfrzr'), fl('cicep')
         pt = np.select([fz > 0.5, (ip > 0.5) | ((rain > 0.5) & (snow > 0.5)), snow > 0.5, rain > 0.5], [4, 3, 2, 1], 1 if True else 0).astype(np.int8)
         pt = np.where((pt == 1) & (rain < 0.5) & (o['t850'] - 273.15 < -2), 2, pt)          # no flag at all: decide from 850 hPa
-        return dict(sys='gefs', msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt)
+        return dict(sys='gefs', id='GEFS ' + m.replace('_p', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt)
 
 # ---------------- ECMWF ENS open data
 def ens_ptype(t8, t2):
@@ -115,18 +115,22 @@ def ens_ptype(t8, t2):
     return np.select([fzr, snow, rain], [4, 2, 1], 3).astype(np.int8)
 ENS_BASES = ['https://ai4edataeuwest.blob.core.windows.net/ecmwf', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://data.ecmwf.int/forecasts']
 ENS_BASE = [None]
-def ens_url(base, cyc, f, ext): d = cyc.strftime('%Y%m%d'); h = cyc.strftime('%H'); return f'{base}/{d}/{h}z/ifs/0p25/enfo/{d}{h}0000-{f}h-enfo-ef.{ext}'
+def ens_url(base, cyc, f, ext, kind='ifs'):
+    d = cyc.strftime('%Y%m%d'); h = cyc.strftime('%H')
+    return f'{base}/{d}/{h}z/ifs/0p25/enfo/{d}{h}0000-{f}h-enfo-ef.{ext}' if kind == 'ifs' else f'{base}/{d}/{h}z/aifs-ens/0p25/enfo/{d}{h}0000-{f}h-enfo-pf.{ext}'
 def ens_pick(cyc):
     for b in ENS_BASES:
         try: t = time.time(); get(ens_url(b, cyc, 240, 'index'), tries=2); ENS_BASE[0] = b; log('ECMWF da', b, f'{time.time() - t:.1f} s'); return True
         except Exception as e: log('mirror ECMWF', b, str(e)[:80])
     return False
 WANT = {('sfc', 'msl', ''), ('sfc', '2t', ''), ('sfc', 'tp', ''), ('pl', 't', '850')}
-def ens_step(cyc, f, prev):
-    """50 perturbed members: only the needed messages, downloaded in parallel by byte range from the index"""
-    L = [json.loads(l) for l in get(ens_url(ENS_BASE[0], cyc, f, 'index')).decode().strip().split('\n')]
+def ens_step(cyc, f, prev, kind='ifs'):
+    """50 perturbed members of ECMWF ENS (kind 'ifs', physics) or of the ECMWF AI ensemble AIFS ENS (kind 'aifs'):
+    only the needed messages, downloaded in parallel by byte range from the index"""
+    base = ENS_BASE[0] if kind == 'ifs' else 'https://data.ecmwf.int/forecasts'
+    L = [json.loads(l) for l in get(ens_url(base, cyc, f, 'index', kind)).decode().strip().split('\n')]
     L = [x for x in L if x.get('type') == 'pf' and (x.get('levtype'), x.get('param'), x.get('levelist', '')) in WANT]
-    url = ens_url(ENS_BASE[0], cyc, f, 'grib2'); R = {}
+    url = ens_url(base, cyc, f, 'grib2', kind); R = {}
     def one(x):
         g = get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)); tmp = f"/tmp/ens_{f}_{x['number']}_{x['param']}.grb"; open(tmp, 'wb').write(g)
         a = next(grib_fields(tmp))[1]; os.remove(tmp); return int(x['number']), x['param'], a
@@ -139,18 +143,18 @@ def ens_step(cyc, f, prev):
         if not all(k in oo for k in ('msl', '2t', 'tp', 't')): continue
         both = []
         for g in (0, 1):
-            o = {k: v[g] for k, v in oo.items()}; pk = (n, g)
+            o = {k: v[g] for k, v in oo.items()}; pk = (kind, n, g)
             tp = o['tp'] * 1000; pr = np.maximum(tp - prev.get(pk, 0), 0) / 6; prev[pk] = tp
             t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
-            both.append(dict(sys='ens', msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2)))
+            both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2)))
         both[0]['P'] = both[1]; out.append(both[0])
     return out
 
 # ---------------- consensus
 def consensus(M, sl, f, LAT=LAT):
     """M = members, sl = slice of the common grid for one area. Returns one or two families (dicts of fields + weight) and the stats."""
-    n = len(M); sysn = {s: sum(m['sys'] == s for m in M) for s in ('gefs', 'ens')}
-    W = np.array([0.5 / sysn[m['sys']] if all(sysn.values()) else 1 / n for m in M])
+    n = len(M); sysn = {s: sum(m['sys'] == s for m in M) for s in ('gefs', 'ens', 'aifs')}; ns = sum(1 for v in sysn.values() if v)
+    W = np.array([1 / (ns * sysn[m['sys']]) for m in M])                     # each system present (GEFS, ENS, AIFS) weighs the same
     X = np.stack([m['msl'][sl] for m in M]); cw = np.cos(np.radians(LAT[sl[0]]))[:, None] * np.ones(X.shape[2])
     ok = np.isfinite(X).all(0); cw = np.where(ok, cw, 0); cw /= cw.sum()
     Xf = np.nan_to_num(X)
@@ -238,7 +242,7 @@ def render(M, f, cyc, frames):
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
             title = f'MV Standard · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
             for a in (['eu', 'it', 'med'] if dom == 'eu' else ['na']):
-                kw = dict(smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS (dati aperti)')
+                kw = dict(smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)')
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
     # North Pole: consensus on the 1° polar grid, the main family only
@@ -248,11 +252,92 @@ def render(M, f, cyc, frames):
             fams, st = consensus(MP, (slice(None), slice(None)), f, LATP); F = fams[0]; st['fam'] = None; info['np'] = st
             D = dict(lat=LATP, lon=LONP, **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
             title = f'MV Standard · Polo Nord · {F["n"]} membri · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            cr = 'MV Standard · consenso NOAA GEFS + ECMWF ENS (dati aperti)'
+            cr = 'MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)'
             draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}.png'), credit=cr); draw_polar(D, title.replace('Polo Nord ·', 'Polo Nord · temperatura a 850 hPa ·'), os.path.join(OUT, f'np_{f:03d}_t.png'), credit=cr, mode='t850')
     except Exception as e: log('carta polare non fatta', f, repr(e)[:150])
     info['it'] = info['med'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
 
+# ---------------- MV scenarios: real members chosen among all of them, instead of the (smooth) mean
+# Every step saves the Europe fields of all members to disk; at the end each member gets a distance from every other one over the whole run
+# (pressure and 850 hPa temperature, each step scaled by its own spread so that the first days count as much as the last ones),
+# the members are grouped (k-medoids) and the central member of each group becomes a scenario: the largest group is the MV scenario,
+# the others its alternatives. A member is a real forecast, so fronts and rain bands keep their sharp 0.25° shape.
+SCEN = os.path.join('/tmp', 'mv_scen'); SC_SUB = 4; SC_MIN = 10
+def save_members(M, f):
+    os.makedirs(SCEN, exist_ok=True); sl = sl_of(DOM['eu']); ids = [m.get('id', '?') for m in M]
+    st = lambda k, dt_: np.stack([np.nan_to_num(m[k][sl]) for m in M]).astype(dt_)
+    np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), ids=np.array(ids), msl=st('msl', np.float16), t850=st('t850', np.float16), pr=st('pr', np.float16), pt=st('pt', np.int8))
+def kmedoids(D, k, w, it=50, init=None):
+    n = len(D); med = [int(x) for x in init] if init is not None else [int(np.argmin((D * w).sum(1)))]
+    while len(med) < k: med.append(int(np.argmax(np.min(D[:, med], 1) * w)))      # farthest-first start
+    for _ in range(it):
+        lab = np.argmin(D[:, med], 1); new = []
+        for j in range(k):
+            x = np.where(lab == j)[0]
+            new.append(int(x[np.argmin((D[np.ix_(x, x)] * w[x]).sum(1))]) if len(x) else med[j])
+        if new == med: break
+        med = new
+    return med, np.argmin(D[:, med], 1)
+def scenarios(cyc, steps):
+    files = [os.path.join(SCEN, f'f{f:03d}.npz') for f in steps if os.path.exists(os.path.join(SCEN, f'f{f:03d}.npz'))]
+    if len(files) < SC_MIN: log('scenari: troppi pochi passi'); return []
+    common = None
+    for fn in files:
+        ids = set(np.load(fn)['ids'].tolist()); common = ids if common is None else common & ids
+    ids = sorted(common); n = len(ids); log('scenari: membri presenti in tutti i passi', n)
+    if n < 20: return []
+    sl = sl_of(DOM['eu']); cw = np.cos(np.radians(LAT[sl[0]][::SC_SUB]))[:, None]; cw = cw / cw.mean()
+    Dt = np.zeros((n, n))
+    for fn in files:
+        z = np.load(fn); pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
+        for k, wk in (('msl', 1.0), ('t850', 0.6)):
+            X = (z[k][ix][:, ::SC_SUB, ::SC_SUB].astype(np.float32) * np.sqrt(cw)[None]).reshape(n, -1)
+            G = X @ X.T; q = np.diag(G); d = np.sqrt(np.maximum(q[:, None] + q[None, :] - 2 * G, 0) / X.shape[1])
+            Dt += wk * d / max(np.median(d[np.triu_indices(n, 1)]), 1e-6)
+    sysw = {s: sum(1 for v in ids if v.startswith(s)) for s in ('GEFS', 'ENS', 'AIFS')}; ns = sum(1 for v in sysw.values() if v)
+    w = np.array([1 / (ns * sysw[v.split()[0]]) for v in ids])
+    # members that go their own way are left out (like in the consensus), then 1, 2 or 3 groups: one more group only if it explains the spread much better
+    m0 = int(np.argmin((Dt * w).sum(1))); d0 = Dt[:, m0]; q1, q3 = np.percentile(d0, [25, 75]); ok = np.where(d0 <= q3 + 1.5 * (q3 - q1))[0]
+    Dk, wk = Dt[np.ix_(ok, ok)], w[ok] / w[ok].sum(); rng = np.random.default_rng(0)
+    def best(k):
+        if k == 1: m = int(np.argmin((Dk * wk).sum(1))); return [m], np.zeros(len(ok), int), float((Dk[:, m] * wk).sum())
+        res = []
+        for t in range(25):
+            med, lab = kmedoids(Dk, k, wk, init=list(rng.choice(len(ok), k, replace=False)) if t else None); res.append((float((Dk[np.arange(len(ok)), np.array(med)[lab]] * wk).sum()), med, lab))
+        c, med, lab = min(res, key=lambda r: r[0]); return med, lab, c
+    sol = best(1)
+    for k in (2, 3):
+        cand = best(k); share = [wk[cand[1] == j].sum() for j in range(k)]
+        if cand[2] < sol[2] * 0.82 and min(share) >= 0.12: sol = cand
+        else: break
+    med, lab, _ = sol; k = len(med); share = [wk[lab == j].sum() for j in range(k)]
+    out = [dict(id=ids[ok[med[j]]], share=round(float(share[j]), 2)) for j in sorted(range(k), key=lambda j: -share[j])]
+    log('scenari:', [(o['id'], o['share']) for o in out]); return out
+def draw_scenarios(cyc, steps, SC):
+    if not SC: return []
+    sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]
+    def fields(fn, mid):
+        z = np.load(fn); i = z['ids'].tolist().index(mid); pt = z['pt'][i]
+        return dict(lat=la, lon=lo, msl=z['msl'][i].astype(np.float32), t850=z['t850'][i].astype(np.float32), prate=z['pr'][i].astype(np.float32),
+                    crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
+    # names: the alternatives by where their pressure (mean of the last 6 days) differs most from the MV scenario
+    late = [f for f in steps if f >= 96 and os.path.exists(os.path.join(SCEN, f'f{f:03d}.npz'))]
+    mean_msl = lambda mid: np.mean([fields(os.path.join(SCEN, f'f{f:03d}.npz'), mid)['msl'] for f in late], 0)
+    M0 = mean_msl(SC[0]['id']) if late else None
+    for j, S in enumerate(SC):
+        S['name'] = 'Scenario MV' if j == 0 else f'Alternativa {j}' + (f' · {fam_name({"msl": mean_msl(S["id"])}, {"msl": M0}, sl, "eu")}' if late else '')
+    for f in steps:
+        fn = os.path.join(SCEN, f'f{f:03d}.npz')
+        if not os.path.exists(fn): continue
+        valid = cyc + dt.timedelta(hours=f)
+        for j, S in enumerate(SC):
+            D = fields(fn, S['id']); title = f'MV Standard · {S["name"]} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            cr = f'MV Standard · scenario scelto tra i membri GEFS, ECMWF ENS e AIFS (membro {S["id"]})'
+            for a in ('eu', 'it', 'med'):
+                draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
+                draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
+        log('scenari disegnati', f)
+    return [dict(k=f'sc{j}', name=S['name']) for j, S in enumerate(SC)]
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
@@ -265,10 +350,12 @@ def main():
                 r = np.hypot((LO - x0) * 0.7, LA - y0); msl = 1016 - (28 + rng.normal(0, 3)) * np.exp(-(r / 6) ** 2)
                 t8 = 20 - 0.55 * (LA - 25) - 6 * np.exp(-(np.hypot(LO - x0 + 7, LA - y0 - 3) / 7) ** 2)
                 pr = np.clip(5 * np.exp(-(np.hypot(LO - x0 - 3, LA - y0) / 3) ** 2) + rng.normal(0, .3, LO.shape) - .3, 0, None)
-                M.append(dict(sys='gefs' if i % 2 else 'ens', msl=msl.astype(np.float32), t850=t8.astype(np.float32), pr=pr.astype(np.float32),
+                M.append(dict(sys='gefs' if i % 2 else 'ens', id=('GEFS ' if i % 2 else 'ENS ') + str(i), msl=msl.astype(np.float32), t850=t8.astype(np.float32), pr=pr.astype(np.float32),
                               pt=np.where(t8 < -1, 2, 1).astype(np.int8)))
-            render(M, f, cyc, frames)
-        json.dump({'run': '2026-12-18T00Z', 'frames': frames}, open(os.path.join(OUT, 'index.json'), 'w')); return
+            render(M, f, cyc, frames); save_members(M, f)
+        global SC_MIN; SC_MIN = 2
+        sc = draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
+        json.dump({'run': '2026-12-18T00Z', 'frames': frames, 'scen': sc}, open(os.path.join(OUT, 'index.json'), 'w')); return
     now = dt.datetime.now(dt.timezone.utc); cyc = None
     for back in range(6, 49, 6):                      # newest 00/12 run whose +240 h ENS file is out (and GEFS with it)
         c = now - dt.timedelta(hours=back); c = c.replace(hour=c.hour // 12 * 12, minute=0, second=0, microsecond=0)
@@ -277,15 +364,23 @@ def main():
             except Exception: log('GEFS non ancora completo per', c)
     if not cyc: log('nessuna corsa completa disponibile'); return
     log('corsa', cyc)
-    frames, pg, pe = [], {}, {}
+    frames, pg, pe, pa = [], {}, {}, {}
     for f in STEPS:
         t0 = time.time(); M = []
         try: M += gefs_step(cyc, f, pg); log(f'  GEFS {len(M)} membri, {time.time() - t0:.0f} s')
         except Exception as e: log('GEFS errore', f, str(e)[:150])
         try: M += ens_step(cyc, f, pe); log(f'  +ENS {len(M)} membri, {time.time() - t0:.0f} s')
         except Exception as e: log('ENS errore', f, str(e)[:150])
+        try: M += ens_step(cyc, f, pa, 'aifs'); log(f'  +AIFS {len(M)} membri, {time.time() - t0:.0f} s')
+        except Exception as e: log('AIFS errore', f, str(e)[:150])
         if len(M) < 20: log('troppi pochi membri a', f, len(M)); continue
-        render(M, f, cyc, frames); log(f'  {len(M)} membri, {time.time() - t0:.0f} s')
-    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS', 'frames': frames}, open(os.path.join(OUT, 'index.json'), 'w'))
+        render(M, f, cyc, frames)
+        try: save_members(M, f)
+        except Exception as e: log('scenari: membri non salvati', f, str(e)[:120])
+        log(f'  {len(M)} membri, {time.time() - t0:.0f} s')
+    scen = []
+    try: scen = draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
+    except Exception as e: log('scenari non fatti', repr(e)[:200])
+    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(frames), 'passi')
 if __name__ == '__main__': main()
