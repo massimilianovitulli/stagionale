@@ -3192,7 +3192,7 @@ async function drawPrem() {
     leg = `<div style="max-width:320px"><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_S, ['0,2', '3', '12', '25+'])}</div><div class="legend" style="margin-top:4px"><span>⚠ rischio di nubifragi</span><span><span class="sq" style="background:rgba(150,110,220,.35)"></span>nucleo freddo in quota (sotto −20 °C a 5.500 m)</span><span>frecce: vento a 1.500 m</span></div>`;
   } else if (st.m === 'medicane') {
     const MG = [[40, [246, 212, 74, 90]], [60, [240, 140, 46, 150]], [80, [215, 48, 31, 185]], [110, [122, 1, 119, 215]]];
-    sharpField(x, M, M.g[i], v => ramp(MG, v), P); borders();
+    sharpField(x, M, M.g[i], v => ramp(MG, v), P);
     M.towns.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#3b4652'; x.fillText(n, X + 4, Y - 3); });
     (M.lows[i] || []).forEach(([lo, la, p, g, tr]) => { const [X, Y] = P(lo, la); x.font = '800 15px system-ui'; x.fillStyle = '#c0262e'; x.textAlign = 'center'; x.fillText(tr >= 0.6 ? '🌀' : 'L', X, Y + 5); x.textAlign = 'start';
       lab(X, Y + 20, `${p} hPa${tr >= 0.6 ? ' · possibile medicane' : tr >= 0.4 ? ' · ◌ tratti tropicali' : ''}`, tr >= 0.6 ? 'rgba(255,205,215,.96)' : null); });
