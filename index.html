@@ -5933,7 +5933,16 @@ $('#findBtn').onclick = findSheet;
 $('#repBtn').onclick = () => reportSheet();     // reports always one tap away (the Home strip was too far down)
 // ---- universal search: besides places, the features of the app ("aurora", "radar", "neve Emilia", "bolletta"...)
 const goHash = h => { if (location.hash === '#' + h) render(); else location.hash = h; };
-const goMap = (mode, extra) => { MG.open = false;  if (extra) extra(); store.set('mapMode', mode); render.keepMap = true; goHash('mappe'); };
+// from Home or the search straight to the map: once it is on the page, scroll so that the map (with its plain sentence above) fills the screen
+function jumpToMap(tries = 0) {
+  const m = document.querySelector('#main #pmCv, #main #auCv, #main #tcCv, #main #acqBox, #main #nzDays, #main #rkCv, #main #i2box, #main #synImg, #main #mapCv, #main #adsCv');
+  if (!m) { if (tries < 30) setTimeout(() => jumpToMap(tries + 1), 150); return; }
+  const box = m.closest('.mapbox, .zbox') || m, pl = box.previousElementSibling && box.previousElementSibling.querySelector && (box.previousElementSibling.matches('.plain') ? box.previousElementSibling : box.previousElementSibling.querySelector('.plain'));
+  const el = pl || box, hd = 70;
+  setTimeout(() => { window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - hd - 10), behavior: 'smooth' });
+    setTimeout(() => { const hb = (document.querySelector('header') || { getBoundingClientRect: () => ({ bottom: hd }) }).getBoundingClientRect().bottom, d = el.getBoundingClientRect().top - hb - 10; if (Math.abs(d) > 4) window.scrollBy({ top: d, behavior: 'smooth' }); }, 700); }, 120);
+}
+const goMap = (mode, extra) => { MG.open = false;  if (extra) extra(); store.set('mapMode', mode); render.keepMap = true; goHash('mappe'); jumpToMap(); };
 const goPrem = m => goMap('prem', () => { const sec = (PSEC.find(x => x[2].includes(m)) || PSEC[0])[0]; store.set('prem1', Object.assign(premState(), { sec, ty: '', m, i: 0, ex: false })); });
 const goDeep = (v, z) => goMap('deep', () => store.set('syn1', Object.assign(synState(), { h3: 1, v, ...(z ? { z } : {}) })));
 const goAds = (k, r) => { ADS.k = k; if (r) ADS.r = r; goHash('adesso'); };
