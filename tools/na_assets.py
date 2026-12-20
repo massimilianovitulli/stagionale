@@ -33,12 +33,15 @@ def tile(la, lo):
         a[a < -500] = 0; return la, lo, a
     except Exception: return la, lo, None
 os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR'); os.environ.setdefault('CPL_VSIL_CURL_ALLOWED_EXTENSIONS', '.tif')
-jobs = [(la, lo) for la in range(int(LAT1), int(LAT0)) for lo in range(int(LON0), int(LON1))]
+jobs = [(la, lo) for la in range(int(np.floor(LAT1)), int(np.ceil(LAT0))) for lo in range(int(np.floor(LON0)), int(np.ceil(LON1)))]
 n = 0
 with cf.ThreadPoolExecutor(32) as ex:
     for la, lo, a in ex.map(lambda t: tile(*t), jobs):
         if a is None: continue
-        i0 = int(round((LAT0 - (la + 1)) * F)); j0 = int(round((lo - LON0) * F)); Z[i0:i0 + F, j0:j0 + F] = a; n += 1
+        i0 = int(round((LAT0 - (la + 1)) * F)); j0 = int(round((lo - LON0) * F))
+        a0, b0_ = max(0, -i0), max(0, -j0); i1, j1 = min(Z.shape[0], i0 + F), min(Z.shape[1], j0 + F)   # tiles cut by a region edge off the whole degree
+        if i1 > i0 + a0 and j1 > j0 + b0_: Z[i0 + a0:i1, j0 + b0_:j1] = a[a0:a0 + i1 - i0 - a0, b0_:b0_ + j1 - j0 - b0_]
+        n += 1
 log('tile', n, 'di', len(jobs), 'quota max', int(Z.max()))
 
 # ---- land mask from Natural Earth 1:10m land minus lakes, rasterised on the 0.05° grid

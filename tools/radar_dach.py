@@ -1,0 +1,100 @@
+"""Precipitation radar over Germany, Austria and Switzerland for the app, on the 'dach' map grid (equirectangular, same bounds as
+grid/base_dach.jpg). Same output format as tools/radar.py (Italy) in LIVE/dach/radar/ and LIVE/dach/radar.json:
+the last 2 hours every 5 minutes plus a 1-hour nowcast moved along the measured motion of the rain.
+Sources, merged pixel by pixel (the larger value where they overlap):
+  DWD    radar composite HX, maximum reflectivity in dBZ, ODIM HDF5 every 5 minutes (CC BY 4.0, "Datenbasis: Deutscher Wetterdienst");
+         rain rate from Z = 200 R^1.6 (Marshall-Palmer). Covers Germany and the border areas of its neighbours.
+  MeteoSwiss  PRECIP (RZC), rain rate in mm/h every 5 minutes, ODIM HDF5, Open Government Data (CC BY, "Source: MeteoSwiss").
+Usage: python tools/radar_dach.py LIVE_DIR"""
+import os, sys, json, glob, time, datetime as dt, urllib.request, urllib.error, io
+import numpy as np
+from PIL import Image
+LIVE0 = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+R = json.load(open(os.path.join(ROOT, 'grid', 'dach_region.json')))
+# shared helpers of the Italian radar (palette, value images, motion, nowcast): run its definitions with this grid
+NS = {'__name__': 'radar_shared', '__file__': os.path.join(HERE, 'radar.py')}
+src = open(os.path.join(HERE, 'radar.py')).read().split('\nos.makedirs(')[0]
+sys_argv = sys.argv[:]; sys.argv = [sys.argv[0], os.path.join(LIVE0, 'dach')]; exec(compile(src, 'radar.py', 'exec'), NS); sys.argv = sys_argv
+W, H = R['w'] // 2, R['h'] // 2
+NS.update(W=W, H=H, LIVE=os.path.join(LIVE0, 'dach'), model_rain=lambda: None)
+LIVE = NS['LIVE']; log = lambda *a: print('[radar dach]', *a, flush=True)
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
+def get(url, timeout=60):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
+    except urllib.error.HTTPError as e:
+        if e.code != 404: log('errore', url[-70:], e)
+    except Exception as e: log('errore', url[-70:], str(e)[:100])
+    return None
+
+# target pixel centres (lon, lat) of the half-resolution grid
+LON0, LAT0 = R['lon0'], R['lat0']; LON1, LAT1 = LON0 + R['nx'] * R['dlon'], LAT0 - R['ny'] * R['dlat']
+LONS = LON0 + (np.arange(W) + 0.5) * (LON1 - LON0) / W; LATS = LAT0 - (np.arange(H) + 0.5) * (LAT0 - LAT1) / H
+GLON, GLAT = np.meshgrid(LONS, LATS)
+
+def attrs(g): return {k: (v.decode() if isinstance(v, bytes) else v.item() if hasattr(v, 'item') and np.size(v) == 1 else v) for k, v in g.attrs.items()}
+MAPS = {}
+def odim(raw, tag):
+    """ODIM HDF5 -> (field on the target grid in mm/h, NaN outside coverage, time)"""
+    import h5py, pyproj
+    f = h5py.File(io.BytesIO(raw), 'r')
+    where = attrs(f['where']); what = attrs(f['what'])
+    ds = f['dataset1']; d1 = ds['data1']; dw = {**attrs(ds['what']), **attrs(d1['what'])} if 'what' in d1 else attrs(ds['what'])
+    a = d1['data'][()].astype(np.float32)
+    if tag not in MAPS:
+        log(tag, 'where', {k: where[k] for k in list(where)[:14]}, 'what', dw)
+        P = pyproj.Proj(where['projdef'])
+        x0, y0 = P(where['UL_lon'], where['UL_lat'])
+        xs, ys = P(GLON, GLAT)
+        j = np.floor((xs - x0) / where['xscale']).astype(np.int64); i = np.floor((y0 - ys) / where['yscale']).astype(np.int64)
+        ok = (i >= 0) & (i < a.shape[0]) & (j >= 0) & (j < a.shape[1])
+        MAPS[tag] = (np.where(ok, i, 0), np.where(ok, j, 0), ok)
+    i, j, ok = MAPS[tag]
+    gain, off = float(dw.get('gain', 1)), float(dw.get('offset', 0)); nod, und = dw.get('nodata'), dw.get('undetect')
+    v = a * gain + off
+    v[a == nod] = np.nan
+    q = str(dw.get('quantity', ''))
+    if q.startswith('DBZ'):
+        rr = np.where(v >= 7, (10 ** (v / 10) / 200) ** (1 / 1.6), 0.0)
+    else: rr = np.where(v >= 0, v, 0.0)
+    if und is not None: rr[a == und] = 0.0
+    rr = np.where(np.isnan(v) & (a != (und if und is not None else -1)), np.nan, rr)
+    out = np.where(ok, rr[i, j], np.nan)
+    t = dt.datetime.strptime(str(dw.get('enddate') or what['date']) + str(dw.get('endtime') or what['time'])[:4], '%Y%m%d%H%M').replace(tzinfo=dt.timezone.utc)
+    return out, t
+
+def dwd(t):
+    raw = get(f'https://opendata.dwd.de/weather/radar/composite/hx/composite_hx_{t:%Y%m%d_%H%M}-hd5')
+    return odim(raw, 'dwd')[0] if raw else None
+def swiss(t):
+    raw = get(f'https://data.geo.admin.ch/ch.meteoschweiz.ogd-radar-precip/{t:%Y%m%d}-ch/rzc{t:%y}{t.timetuple().tm_yday:03d}{t:%H%M}vl.001.h5')
+    if not raw: return None
+    try: return odim(raw, 'ch')[0]
+    except Exception as e: log('MeteoSvizzera non letto', repr(e)[:160]); return None
+
+os.makedirs(os.path.join(LIVE, 'radar'), exist_ok=True)
+meta_p = os.path.join(LIVE, 'radar.json'); meta = json.load(open(meta_p)) if os.path.exists(meta_p) else {'frames': []}
+raw = get('https://opendata.dwd.de/weather/radar/composite/hx/composite_hx_LATEST-hd5')
+if not raw: log('nessun dato DWD'); sys.exit(0)
+_, last = odim(raw, 'dwd'); log('ultimo composito DWD', last)
+want = [last - dt.timedelta(minutes=5 * k) for k in range(24)][::-1]
+have = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and f.get('ch') and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}
+frames = []
+for t in want:
+    ms = int(t.timestamp() * 1000)
+    if ms in have: frames.append(have[ms]); continue
+    D = dwd(t); C = swiss(t)
+    if D is None and C is None: log('nessun dato per', t); continue
+    F = D if C is None else C if D is None else np.where(np.isnan(D), C, np.where(np.isnan(C), D, np.maximum(D, C)))
+    name = f'{t:%Y%m%d%H%M}.png'; NS['palette_png'](F, os.path.join(LIVE, 'radar', name))
+    cov = float(np.isfinite(F).mean()); mx = float(np.nanmax(F)) if cov else 0.0
+    frames.append({'t': ms, 'f': name, 'max': round(mx, 1), 'ch': int(C is not None)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}', 'DWD' if D is not None else '-', 'CH' if C is not None else '-')
+try: frames += NS['nowcast'](frames)
+except Exception as e: log('previsione non fatta', repr(e)[:200])
+keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
+for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
+    if os.path.basename(p) not in keep: os.remove(p)
+json.dump({'v': 3, 'rmax': NS['RMAX'], 'src': 'Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (open data)', 'lev': NS['LEV'],
+           'col': ['#%02x%02x%02x' % c[:3] for c in NS['COL']], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
+log('fotogrammi', len(frames))
