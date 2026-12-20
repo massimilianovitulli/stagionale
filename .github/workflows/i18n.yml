@@ -1,0 +1,22 @@
+name: i18n
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: 'languages (space separated)'
+        default: 'de pt'
+permissions:
+  contents: write
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install argostranslate
+      - run: python tools/i18n_translate.py ${{ inputs.langs }}
+      - run: |
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add data/i18n && git commit -m "Traduzione automatica: ${{ inputs.langs }}" && git pull --rebase && git push || echo "nessuna modifica"
