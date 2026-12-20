@@ -111,6 +111,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .plain{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:13.5px;line-height:1.4}.plain>span{font-size:16px;line-height:1.2}
 .gl{border-bottom:1.5px dotted currentColor;cursor:help;text-decoration:none}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qgrid button{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px;font:inherit;font-size:13.5px;line-height:1.25;cursor:pointer;min-width:0}.qgrid button span{font-size:20px}
+.chHint{font-size:12px;color:var(--mute);align-self:center;padding:0 4px;white-space:nowrap}#chQ .sugg2{border-color:var(--amber)}
 .sugg .flg{display:inline-block;width:24px;font-size:17px}
 .sugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;font-size:14px;cursor:pointer}
 .sugg small{color:var(--mute)}
@@ -4724,6 +4725,9 @@ function chatTab() { if ($('#chatTab')) return; const b = document.createElement
   <div id="chatBox" aria-hidden="true"><div class="chH"><div class="chAv">SW</div><div style="flex:1;min-width:0"><b>Season Weatherz</b><small id="chPl"></small></div><button class="chX" data-chatx aria-label="Chiudi">×</button></div>
   <div id="chLog"></div><div class="chQ" id="chQ"></div><form id="chF"><input id="chIn" placeholder="Scrivi una domanda…" autocomplete="off"><button aria-label="Invia">➤</button></form></div>`;
   document.body.append(...b.children);
+  $('#chIn').addEventListener('input', () => { const t = $('#chIn').value.trim(); if (t.length < 3) { chatQuick(); return; }
+    const M = qMatch(t).filter(x => x[1] >= 0.12).slice(0, 4), lab = k => (ASKQ.find(q => q[0] === k) || [, ''])[1] || (QLIB[k] ? '💬 ' + QLIB[k][0].replace(/^./, c => c.toUpperCase()) + '?' : k);
+    $('#chQ').innerHTML = M.length ? `<span class="chHint">Intendevi…</span>${M.map(([k]) => `<button class="sugg2" data-chq="${k}">${lab(k)}</button>`).join('')}` : '<span class="chHint">Nessuna domanda simile: premi ➤ e proviamo a rispondere lo stesso</span>'; });
   $('#chF').addEventListener('submit', e => { e.preventDefault(); const t = $('#chIn').value.trim(); if (!t) return; $('#chIn').value = ''; const M = qMatch(t); chatAsk(M.length && M[0][1] >= 0.25 ? M[0][0] : 'prossimi', t, M); }); }
 function chatBub(who, html) { const d = document.createElement('div'); d.className = 'cb ' + who; d.innerHTML = html; $('#chLog').append(d); $('#chLog').scrollTop = 1e6; return d; }
 function chatQuick() { $('#chQ').innerHTML = ASKQ.map(([k, t]) => `<button data-chq="${k}">${t}</button>`).join(''); }
@@ -6204,7 +6208,7 @@ document.addEventListener('click', e => {
   const snzm = T.closest('[data-snzoom]'); if (snzm) { const f = +snzm.dataset.snzoom; if (!f) { SNW.v = null; fillSnow(); } else snowZoom(f); return; }
   if (T.closest('#chatTab')) { $('#chatBox').classList.contains('on') ? closeChat() : openChat(); return; }
   if (T.closest('[data-chatx]')) { closeChat(); return; }
-  const chq = T.closest('[data-chq]'); if (chq) { chatAsk(chq.dataset.chq); return; }
+  const chq = T.closest('[data-chq]'); if (chq) { const sg = chq.classList.contains('sugg2'); if (sg) { $('#chIn').value = ''; chatQuick(); } chatAsk(chq.dataset.chq, sg ? chq.textContent.replace(/^\S+\s/, '') : undefined); return; }
   const ag = T.closest('[data-askgo]'); if (ag) { openChat(); const t = ag.textContent.replace(/^\S+/, '').trim(); setTimeout(() => chatAsk(ag.dataset.askgo, ag.innerText.split('\n').pop().trim() || t), 250); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const olv = T.closest('[data-onbl]'); if (olv) { store.set('lvl', olv.dataset.onbl); olv.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === olv)); return; }
