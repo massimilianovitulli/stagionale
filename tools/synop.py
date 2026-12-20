@@ -15,7 +15,7 @@ def land_rings(b, src):
     R = LAND[src]; R = R if isinstance(R, list) else R.get('rings', R)
     return [r for r in R if any(b[0] - 2 <= q[0] <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
 UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
-AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'med': dict(b=(-9, 37, 29.5, 47.5), w=1000, iso=4, lab='Mediterraneo'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
+AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'med': dict(b=(-9, 37, 29.5, 51.5), w=1000, iso=4, lab='Mediterraneo'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
 DL = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}          # download boxes (Italy is cut from Europe)
 STEPS = list(range(6, 241, 6))
 def log(*a): print('[synop]', *a, flush=True)
