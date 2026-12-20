@@ -305,13 +305,11 @@ def scenarios(cyc, steps):
         for t in range(25):
             med, lab = kmedoids(Dk, k, wk, init=list(rng.choice(len(ok), k, replace=False)) if t else None); res.append((float((Dk[np.arange(len(ok)), np.array(med)[lab]] * wk).sum()), med, lab))
         c, med, lab = min(res, key=lambda r: r[0]); return med, lab, c
-    sol = best(1)
-    for k in (2, 3):
-        cand = best(k); share = [wk[cand[1] == j].sum() for j in range(k)]
-        if cand[2] < sol[2] * 0.82 and min(share) >= 0.12: sol = cand
-        else: break
-    med, lab, _ = sol; k = len(med); share = [wk[lab == j].sum() for j in range(k)]
-    out = [dict(id=ids[ok[med[j]]], share=round(float(share[j]), 2)) for j in sorted(range(k), key=lambda j: -share[j])]
+    # three groups always: the largest gives the MV scenario, the other two (if each gathers at least 10% of the members) are its alternatives,
+    # also when the models broadly agree: then the alternatives simply show how far the less followed evolutions go
+    med, lab, c3 = best(3); share = [wk[lab == j].sum() for j in range(3)]
+    keep = [j for j in sorted(range(3), key=lambda j: -share[j]) if share[j] >= 0.10]
+    out = [dict(id=ids[ok[med[j]]], share=round(float(share[j]), 2)) for j in keep]
     log('scenari:', [(o['id'], o['share']) for o in out]); return out
 def draw_scenarios(cyc, steps, SC):
     if not SC: return []
