@@ -228,24 +228,31 @@ def paint_ptype(Z):
         if m.any(): out[m] = fn(a[m])
     return out
 SKY = (78, 150, 222)
+CL_W, CL_G = np.array((255, 255, 255)) / 255, np.array((138, 144, 154)) / 255      # thin cloud: white and see-through; compact (100%): grey and opaque
+def _cloud(c, out, grey=CL_G):
+    """clouds over the clear sky: colour from white to grey and opacity from 30% to 100% as the cover goes from 0 to 100%"""
+    c = np.clip(c, 0, 1)[..., None]; a = np.where(c > 0.05, 0.3 + 0.7 * c, 0)
+    rgb = CL_W * (1 - c) + grey * c; out[..., :3] = rgb * a + out[..., :3] * (1 - a); out[..., 3:] = a + out[..., 3:] * (1 - a); return out
 def paint_clouds(Z):
     out = np.zeros(Z['high'].shape + (4,), np.float32); out[..., :3] = np.array(SKY) / 255; out[..., 3] = 0.72     # clear sky: light blue, like a satellite picture
-    def over(rgb, alpha):
-        a = np.clip(alpha, 0, 1)[..., None]; a0 = out[..., 3:]; na = a + a0 * (1 - a)                        # 'over' compositing on straight alpha
-        out[..., :3] = np.where(na > 0, (np.array(rgb) / 255 * a + out[..., :3] * a0 * (1 - a)) / np.maximum(na, 1e-6), 0); out[..., 3:] = na
-    over((236, 236, 246), Z['high'] / 100 * 0.55); over((255, 255, 255), Z['mid'] / 100 * 0.8); over((196, 202, 212), Z['low'] / 100 * 0.92)
-    cb = Z['cb'] >= 0.5; out[cb] = (0.82, 0.12, 0.10, 0.9)
+    h, m, l = (np.clip(Z[k] / 100, 0, 1) for k in ('high', 'mid', 'low'))
+    tot = 1 - (1 - 0.6 * h) * (1 - m) * (1 - l)                         # total cover; high veils count less
+    _cloud(tot, out)
+    # cumulonimbus: from grey to dark grey with the share of models that see one (a proxy of how deep and organised the storm cloud is)
+    p = Z['cb']; cb = p >= 0.2; f = np.clip((p - 0.2) / 0.8, 0, 1)[..., None]
+    dark = np.array((112, 116, 124)) / 255 * (1 - f) + np.array((38, 40, 46)) / 255 * f
+    out[..., :3] = np.where(cb[..., None], dark, out[..., :3]); out[..., 3] = np.where(cb, 0.96, out[..., 3])
     return out
 def paint_layer(Z, nm, rgb, amax):
-    """one cloud layer alone: light blue where the sky is clear, turning white (grey for the low layer) as the cover grows"""
-    a = np.clip(Z[nm] / 100, 0, 1)[..., None]; out = np.zeros(a.shape[:2] + (4,), np.float32)
-    out[..., :3] = (np.array(SKY) * (1 - a) + np.array(rgb) * a) / 255; out[..., 3] = 0.72 + a[..., 0] * (amax - 0.72); return out
+    """one cloud layer alone: light blue where the sky is clear, white and see-through for thin cloud, grey and opaque when compact"""
+    out = np.zeros(Z[nm].shape + (4,), np.float32); out[..., :3] = np.array(SKY) / 255; out[..., 3] = 0.72
+    return _cloud(Z[nm] / 100, out, np.array(rgb) / 255)
 def paint_cb(Z):
     """cumulonimbus: share of the models with lightning potential (20-50% light, from 50% red)"""
     p = Z['cb']; out = np.zeros(p.shape + (4,), np.float32)
     out[p >= 0.2] = (0.98, 0.70, 0.35, 0.75); out[p >= 0.5] = (0.82, 0.12, 0.10, 0.9); out[p >= 0.8] = (0.55, 0.05, 0.12, 0.95); return out
-CLOUD_ONE = {'nubib': ('low', (200, 205, 214), 0.95, 'nuvolosità bassa (sotto 2 km)'), 'nubim': ('mid', (255, 255, 255), 0.93, 'nuvolosità media (2-6 km)'),
-             'nubia': ('high', (246, 246, 252), 0.9, 'nuvolosità alta (sopra 6 km)')}
+CLOUD_ONE = {'nubib': ('low', (128, 134, 144), 0.95, 'nuvolosità bassa (sotto 2 km)'), 'nubim': ('mid', (146, 152, 162), 0.93, 'nuvolosità media (2-6 km)'),
+             'nubia': ('high', (176, 182, 192), 0.9, 'nuvolosità alta (sopra 6 km)')}
 W_LEV = {'vento': [5, 10, 15, 20, 30, 40, 50, 60, 75, 90, 110, 1e9], 'raffiche': [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 1e9]}
 W_COL = ['#e8f4f8', '#c3e6ee', '#8fd3d9', '#5cbfb0', '#7fc65c', '#d8d43a', '#f2a72e', '#ea6a2a', '#d4302b', '#a3195b', '#6d1a7a']
 Q_LEV = [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 1e9]
