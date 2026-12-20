@@ -6,7 +6,7 @@ Sources (all free and open):
   b  Provincia di Bolzano – Ufficio meteorologia (CC0)
   t  Meteotrentino – Provincia autonoma di Trento (open data)
 Output: {"t": iso, "s": [[name, lat, lon, elev, T °C, gust km/h|null, wind km/h|null, src, minutes before t], ...]}"""
-import os, re, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse
+import os, re, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse, urllib.error
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 NOW = dt.datetime.now(dt.timezone.utc)
 OUT = os.environ.get('OBS_OUT', 'obs.json')
@@ -16,6 +16,9 @@ def get(url, timeout=60, tries=3):
     for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404: return None   # missing file: no point in retrying
+            log('errore', url[:90], e); time.sleep(5 * (i + 1))
         except Exception as e:
             log('errore', url[:90], e); time.sleep(5 * (i + 1))
     return None
