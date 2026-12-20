@@ -110,6 +110,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .techd{margin:6px 0 0}.techd>summary{font-size:12.5px;color:var(--mute);cursor:pointer;list-style:none;padding:4px 0}.techd>summary::-webkit-details-marker{display:none}.techd>summary::after{content:' ›'}.techd[open]>summary::after{content:' ⌄'}.techd>.note{margin:4px 0 0}
 .plain{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:13.5px;line-height:1.4}.plain>span{font-size:16px;line-height:1.2}
 .gl{border-bottom:1.5px dotted currentColor;cursor:help;text-decoration:none}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qgrid button{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px;font:inherit;font-size:13.5px;line-height:1.25;cursor:pointer;min-width:0}.qgrid button span{font-size:20px}
 .sugg .flg{display:inline-block;width:24px;font-size:17px}
 .sugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;font-size:14px;cursor:pointer}
 .sugg small{color:var(--mute)}
@@ -4734,6 +4735,13 @@ async function chatAsk(k, txt, M) {
   const out = document.createElement('div'); out.style.display = 'none'; document.body.append(out);
   try { await Promise.all([fillAsk(out, k), new Promise(r => setTimeout(r, 600))]); } catch (e) { out.innerHTML = '<p>Non riesco a leggere i dati adesso: riprova tra poco.</p>'; }
   t.className = 'cb bot ans'; t.innerHTML = pre + out.innerHTML; out.remove(); $('#chLog').scrollTop = 1e6; }
+// ---- quick questions on Home: the everyday questions, answered in plain words by the "Chiedi" page
+function quickAsk() {
+  const mo = new Date().getMonth(), winter = mo >= 10 || mo <= 2, summer = mo >= 5 && mo <= 8;
+  const Q = [['ombrello', '🌂', 'Mi serve l\'ombrello?'], ['temp', '🧥', 'Cosa mi metto?'], ['weekend', '☀', 'Che tempo farà nel weekend?'], ['bucato', '👕', 'Posso stendere il bucato?'],
+    winter ? ['gelo', '🥶', 'Gelerà di notte?'] : summer ? ['temporali', '⛈', 'Ci saranno temporali?'] : ['sole', '🌤', 'Quando torna il sole?'], ['uscire', '🚴', 'Le ore migliori per uscire?']];
+  return `<div class="card qask"><h2>Domande rapide</h2><p class="sub">Tocca una domanda: rispondiamo in parole semplici per ${getPlace().name}</p><div class="qgrid">${Q.map(([k, i, t]) => `<button data-askgo="${k}"><span>${i}</span>${t}</button>`).join('')}</div></div>`;
+}
 function askPage() {
   const p = getPlace(), q = store.get('askQ', null);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>💬 Chiedi a Season Weatherz</h2><button class="chip" data-go="citta">${p.name} ›</button></div>
@@ -4869,7 +4877,7 @@ const PAGES = {
     const pl = getPlace(), H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
     const row = (go, ic, t, sub) => `<button data-go="${go}"><span class="li">${ic}</span><span class="lt"><b>${t}</b><small>${sub}</small></span><span class="la">›</span></button>`;
     return `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="h3d" style="position:relative;z-index:1"></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
-    <div id="hAlert"></div><div id="hHot"></div>
+    <div id="hAlert"></div>${quickAsk()}<div id="hHot"></div>
     <div id="hShort"></div>
     ${globeCard()}
     ${profCard()}
@@ -6184,6 +6192,7 @@ document.addEventListener('click', e => {
   if (T.closest('#chatTab')) { $('#chatBox').classList.contains('on') ? closeChat() : openChat(); return; }
   if (T.closest('[data-chatx]')) { closeChat(); return; }
   const chq = T.closest('[data-chq]'); if (chq) { chatAsk(chq.dataset.chq); return; }
+  const ag = T.closest('[data-askgo]'); if (ag) { openChat(); const t = ag.textContent.replace(/^\S+/, '').trim(); setTimeout(() => chatAsk(ag.dataset.askgo, ag.innerText.split('\n').pop().trim() || t), 250); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const orb = T.closest('[data-onbr]') || T.closest('[data-setreg]'); if (orb) { setReg(orb.dataset.onbr || orb.dataset.setreg); orb.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === orb)); if (orb.dataset.setreg) render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
