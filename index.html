@@ -1563,26 +1563,39 @@ function langSheet(first) {
   openSheet(`<h3>Lingua · Language · Langue · Idioma</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button><button data-lang="fr"><span>🇫🇷 Français</span><span>${LANG === 'fr' && !first ? '✓' : ''}</span></button><button data-lang="es"><span>🇪🇸 Español</span><span>${LANG === 'es' && !first ? '✓' : ''}</span></button></div>`);
 }
 // ================= first-run tutorial =================
-const TUT = [
-  ['🏠', 'La tua località, in un colpo d\'occhio', 'In Home trovi la tua città con lo scostamento delle temperature dalla norma, la probabilità degli scenari e le fasi calde e fredde per il Centro-Nord e il Centro-Sud.'],
-  ['👆', 'Tocca e trascina i grafici', 'Trascinando il dito su un grafico leggi data e valori. Il tasto "i" spiega il grafico in due righe, il tasto ⤴ lo condivide come immagine.'],
-  ['🗺️', 'Mappe interattive a 5 km', 'Temperature, pioggia, neve, quota neve, nebbia e altro. Tocca un punto per leggere il valore, ingrandisci con due dita, premi ▶ per animare le settimane.'],
-  ['📍', 'Qualunque comune, anche in Europa', 'In Città cerchi il tuo comune o una città europea. I grafici sono raggruppati per famiglie: scorrili verso sinistra.'],
-  ['🎚️', 'Scenari A e B', 'In Impostazioni (⚙) scegli quali scenari vedere. La linea nera è sempre il valore più probabile; l\'area colorata è l\'incertezza.']
+const TUT = [   // the guided tour: each step opens its page behind the card; 'b' = basics, skipped for those who know the weather well
+  ['👋', 'Benvenuto! Ti mostriamo l\'app in un minuto', 'Ogni passo apre la sezione giusta: guardala qui dietro mentre leggi. Puoi rivederla quando vuoi da Altro › Tutorial.', 'home', ''],
+  ['🏠', 'Il tempo di oggi, subito', 'In cima alla Home c\'è la tua città: temperatura adesso, oggi, domani e dopodomani. Toccala per vedere ora per ora e i prossimi 14 giorni.', 'home', 'b'],
+  ['💬', 'Hai una domanda semplice?', 'Nelle Domande rapide tocca "Mi serve l\'ombrello?", "Cosa mi metto?" e così via: rispondiamo in parole semplici. Oppure scrivi la tua domanda nella chat 💬 in basso a destra.', 'home', 'b'],
+  ['📍', 'Qualsiasi città del mondo', 'In Città scrivi il nome: comuni italiani e città di tutto il mondo, con la bandierina. Con ☆ la salvi tra i preferiti.', 'citta', 'b'],
+  ['🗺️', 'Le mappe, con una frase che le spiega', 'In Mappe trovi pioggia e neve dei prossimi 3 giorni, le carte dei 10 giorni, le settimane successive e i rischi. Sopra ogni mappa c\'è una frase "In parole semplici"; tocca un punto per leggere il valore.', 'mappe', ''],
+  ['🌧', 'Adesso e radar', 'Le temperature misurate in questo momento dalle stazioni e il radar: dove piove adesso e dove pioverà nella prossima ora.', 'adesso', 'b'],
+  ['🥾', 'Il meteo per quello che fai', 'In Outdoor: montagna e rifugi, piste da sci, mare, surf, corsa e bici, agricoltura.', 'outdoor', 'b'],
+  ['📈', 'Le prossime settimane', 'In Tendenze vedi se le prossime settimane saranno più calde, fredde o piovose del normale. Sono probabilità, non certezze.', 'mv', ''],
+  ['🔤', 'Parole difficili? Toccale', 'Le parole tecniche sottolineate a puntini (zero termico, isobare, NAO…) si toccano per una spiegazione in due righe. Le note sulle fonti sono chiuse in "ℹ Come è fatta".', 'montagna', 'b'],
+  ['⚙️', 'Fatto su misura per te', 'In Impostazioni scegli dove ti trovi, i profili che ti interessano e le notifiche.', 'impostazioni', '']
 ];
 const TUT_EN = [
-  ['🏠', 'Your place at a glance', 'Home shows your place with temperature departures from normal, scenario probabilities and the warm and cold spells for central-northern and central-southern Italy.'],
-  ['👆', 'Tap and drag the charts', 'Drag your finger across a chart to read dates and values. The "i" button explains the chart, the ⤴ button shares it as an image.'],
-  ['🗺️', 'Interactive 5-km maps', 'Temperature, rain, snow, snow level, fog and more. Tap a point to read the value, pinch to zoom, press ▶ to animate the weeks.'],
-  ['📍', 'Any place, also in Europe', 'In Places search for your town or a European city. Charts are grouped by family: swipe them to the left.'],
-  ['🎚️', 'Scenarios A and B', 'In Settings (⚙) choose which scenarios to see. The black line is always the most likely value; the coloured area is the uncertainty.']
+  ['👋', 'Welcome! A one-minute tour', 'Each step opens the right section behind this card. You can see it again from More › Tutorial.', 'home', ''],
+  ['🏠', 'Today\'s weather, at once', 'At the top of Home is your place: temperature now, today, tomorrow and the day after. Tap it for hour by hour and 14 days.', 'home', 'b'],
+  ['💬', 'A simple question?', 'Tap a quick question like "Do I need an umbrella?": the answer is in plain words. Or write yours in the 💬 chat.', 'home', 'b'],
+  ['📍', 'Any city in the world', 'In Places type a name: Italian towns and cities worldwide, with their flag. Save them with ☆.', 'citta', 'b'],
+  ['🗺️', 'Maps with a sentence that explains them', 'In Maps: rain and snow for 3 days, 10-day charts, the following weeks and risks. Each map has an "In plain words" sentence; tap a point to read the value.', 'mappe', ''],
+  ['🌧', 'Now and radar', 'Temperatures measured right now and the radar: where it rains now and in the next hour.', 'adesso', 'b'],
+  ['🥾', 'Weather for what you do', 'In Outdoor: mountains, ski, sea, surf, running and cycling, farming.', 'outdoor', 'b'],
+  ['📈', 'The next weeks', 'Trends show whether the next weeks will be warmer, colder or wetter than normal. Probabilities, not certainties.', 'mv', ''],
+  ['🔤', 'Hard words? Tap them', 'Technical words with a dotted underline can be tapped for a short explanation.', 'montagna', 'b'],
+  ['⚙️', 'Made for you', 'In Settings choose where you are, your profiles and notifications.', 'impostazioni', '']
 ];
 function tutorial(k = 0) {
-  const T = LANG === 'en' ? TUT_EN : LANG === 'it' ? TUT : TUT.map(([i, a, b]) => [i, TRD()[a] || a, TRD()[b] || b]), [ic, t, d] = T[k];
-  openSheet(`<div style="text-align:center;font-size:44px;margin:4px 0">${ic}</div><h3 style="text-align:center">${t}</h3><p style="text-align:center">${d}</p>
+  const T0 = LANG === 'en' ? TUT_EN : LANG === 'it' ? TUT : TUT.map(([i, a, b, g, l]) => [i, TRD()[a] || a, TRD()[b] || b, g, l]);
+  const T = store.get('lvl', 'poco') === 'molto' ? T0.filter(x => x[4] !== 'b') : T0; k = Math.min(k, T.length - 1); const [ic, t, d, go] = T[k];
+  if (go && page !== go) { page = go; history.replaceState(null, '', '#' + go); render(); window.scrollTo(0, 0); }
+  openSheet(`<div class="tut"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:36px">${ic}</div><h3 style="margin:0">${t}</h3></div><p style="font-size:15px;line-height:1.5">${d}</p>
     <div style="display:flex;justify-content:center;gap:6px;margin:10px 0">${T.map((_, i) => `<span class="dot" style="background:${i === k ? 'var(--navy)' : '#ccd3dd'}"></span>`).join('')}</div>
-    <div class="row" style="justify-content:space-between"><button class="chip" data-tut="end">${LANG === 'it' ? 'Salta' : TRD()['Salta'] || 'Skip'}</button>
-    <button class="btn" style="width:auto;padding:10px 22px;margin:0" data-tut="${k + 1 < T.length ? k + 1 : 'end'}">${k + 1 < T.length ? (LANG === 'it' ? 'Avanti' : TRD()['Avanti'] || 'Next') : (LANG === 'it' ? 'Inizia' : TRD()['Inizia'] || 'Start')}</button></div>`);
+    <div class="row" style="justify-content:space-between"><button class="chip" data-tut="${k ? k - 1 : 'end'}">${k ? '‹ ' + (LANG === 'it' ? 'Indietro' : 'Back') : (LANG === 'it' ? 'Salta' : TRD()['Salta'] || 'Skip')}</button>
+    <span class="note">${k + 1} / ${T.length}</span>
+    <button class="btn" style="width:auto;padding:10px 22px;margin:0" data-tut="${k + 1 < T.length ? k + 1 : 'end'}">${k + 1 < T.length ? (LANG === 'it' ? 'Avanti' : TRD()['Avanti'] || 'Next') : (LANG === 'it' ? 'Inizia' : TRD()['Inizia'] || 'Start')}</button></div></div>`);
 }
 const INFO_EN = {
   'La mia città': 'Maximum temperature departure from the 1991–2020 normal at the chosen place, period by period. The coloured bar is the most likely value, the grey bar the range between scenarios.',
@@ -4558,7 +4571,7 @@ function setReg(r) {   // a new place: the maps open again on its defaults
 }
 function onboarding() {
   const P = myProf();
-  openSheet(`<h3>Benvenuto in Season Weatherz</h3><p class="note" style="margin:0 0 8px"><b>Dove ti trovi?</b> Le mappe e le città del tuo paese e del tuo continente verranno mostrate per prime.</p>${regChips('onbr')}<p class="note" style="margin:14px 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
+  openSheet(`<h3>Benvenuto in Season Weatherz</h3><p class="note" style="margin:0 0 8px"><b>Dove ti trovi?</b> Le mappe e le città del tuo paese e del tuo continente verranno mostrate per prime.</p>${regChips('onbr')}<p class="note" style="margin:14px 0 8px"><b>Quanto ti intendi di meteo?</b> Così la guida iniziale parte dal punto giusto.</p><div class="chips regc">${[['poco', '🌱 Poco'], ['abbastanza', '🌤 Abbastanza'], ['molto', '🌀 Molto']].map(([k, n]) => `<button class="chip ${k === store.get('lvl', 'poco') ? 'on' : ''}" data-onbl="${k}">${n}</button>`).join('')}</div><p class="note" style="margin:14px 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
     <div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-onbp="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
     <button class="btn" data-onbgo style="margin-top:14px;width:100%">Inizia</button><button class="chip" data-onbskip style="margin-top:8px">Salta</button>`);
 }
@@ -4927,7 +4940,7 @@ const PAGES = {
   },
   altro() {
     const it = [['preferiti', 'Preferiti e confronto', 'le tue località sulla mappa e confronto tra due'], ['cambiato', 'Cosa è cambiato', 'novità rispetto alla settimana scorsa'], ['condividi', 'Condividi l\'app', 'QR code e link da mandare agli amici'], ['bolletta', 'Bollette', 'riscaldamento d\'inverno e condizionatore d\'estate'], ['fonti', 'Fonti', 'pesatura dei modelli e anomalie degli altri outlook'],
-      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['adesso', 'Adesso: temperature, raffiche e radar in tempo reale', 'stazioni misurate e mappa per comune'], ['bollettino', 'Bollettino mensile (PDF)', 'la stagione in 5 pagine, da scaricare o condividere'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Tutorial', 'rivedi la guida iniziale'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
+      ['incert', 'Incertezza', 'quanto è affidabile la previsione'], ['adesso', 'Adesso: temperature, raffiche e radar in tempo reale', 'stazioni misurate e mappa per comune'], ['bollettino', 'Bollettino mensile (PDF)', 'la stagione in 5 pagine, da scaricare o condividere'], ['widget', 'Widget per il tuo sito', 'il meteo della tua struttura sul tuo sito, gratis'], ['verifica', 'Quanto ci abbiamo preso', 'previsto contro osservato, settimana per settimana'], ['info', 'Info', 'come leggere l\'app, licenze, crediti'], ['tutorial', 'Guida all\'app', 'un giro di un minuto tra le sezioni'], ['segnala', 'Segnala un problema', 'scrivici cosa non funziona o cosa vorresti']];
     return `<div class="card list">${it.map(([k, n, d]) => `<button data-go="${k}"><span>${n}<small>${d}</small></span><span>›</span></button>`).join('')}</div>`;
   },
   preferiti() {
@@ -6194,10 +6207,11 @@ document.addEventListener('click', e => {
   const chq = T.closest('[data-chq]'); if (chq) { chatAsk(chq.dataset.chq); return; }
   const ag = T.closest('[data-askgo]'); if (ag) { openChat(); const t = ag.textContent.replace(/^\S+/, '').trim(); setTimeout(() => chatAsk(ag.dataset.askgo, ag.innerText.split('\n').pop().trim() || t), 250); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
+  const olv = T.closest('[data-onbl]'); if (olv) { store.set('lvl', olv.dataset.onbl); olv.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === olv)); return; }
   const orb = T.closest('[data-onbr]') || T.closest('[data-setreg]'); if (orb) { setReg(orb.dataset.onbr || orb.dataset.setreg); orb.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === orb)); if (orb.dataset.setreg) render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
-  const tu = T.closest('[data-tut]'); if (tu) { if (tu.dataset.tut === 'end') { store.set('tutorialDone', 1); closeSheet(); setTimeout(maybeInstall, 400); } else tutorial(+tu.dataset.tut); return; }
+  const tu = T.closest('[data-tut]'); if (tu) { if (tu.dataset.tut === 'end') { store.set('tutorialDone', 1); closeSheet(); if (page !== 'home') { page = 'home'; history.replaceState(null, '', '#home'); render(); window.scrollTo(0, 0); } setTimeout(maybeInstall, 400); } else tutorial(+tu.dataset.tut); return; }
   if (T.id === 'installLater') { store.set('installDismissed', Date.now()); closeSheet(); }
 });
 document.addEventListener('pointerdown', e => { const c = e.target.closest('.chart:not(.rows)'); if (c) chartTip(c, e.clientX); });
