@@ -4339,7 +4339,7 @@ async function radVal(f) { RAD.val = RAD.val || {}; if (!RAD.val[f.f]) RAD.val[f
       const q = ramp(RAD_S, Math.expm1((v - 1) / 253 * rm)); if (!q) continue; o.data[k] = q[0]; o.data[k + 1] = q[1]; o.data[k + 2] = q[2]; o.data[k + 3] = q[3]; }
     x.putImageData(o, 0, 0); return c; }); return RAD.val[f.f]; }
 async function fillRadar() {
-  const cv = $('#adsCv'); if (!cv) return; const b = GM.regions.it, [base, lines] = await mapImgs('it');
+  const cv = $('#adsCv'); if (!cv) return; if (!RAD.cities) ensureComuni().then(C => { RAD.cities = (C || []).filter(c => c[5] >= 20000 || c[6]).sort((a, z) => (z[6] - a[6]) || (z[5] - a[5])); if (ADS.k === 'r') adsDraw(); }); const b = GM.regions.it, [base, lines] = await mapImgs('it');
   if (!RAD.d || Date.now() - RAD.at > 3e5) { try { RAD.d = await fetch(LIVE_URL + 'radar.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }).then(r => r.json()); RAD.at = Date.now(); RAD.val = {}; RAD.img = {}; const F0 = RAD.d.frames || []; RAD.i = F0.filter(f => !f.fc).length - 1; } catch (e) { RAD.d = { frames: [] }; } }
   ['#adsStL', '#adsCred', '[data-adr="eu"]', '[data-adr="na"]', '[data-adr="ca"]'].forEach(q => { const e = $(q); if (e) e.style.display = 'none'; });
   const F = RAD.d.frames || [], hm = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), sty = store.get('radSty', 'int'), nPast = F.filter(f => !f.fc).length;
@@ -4356,7 +4356,7 @@ async function fillRadar() {
     <div class="row" style="gap:6px;align-items:center"><button class="chip" data-radplay>${RAD.play ? '⏸' : '▶'}</button><div style="flex:1;position:relative"><input type="range" id="radT" min="0" max="${F.length - 1}" value="${RAD.i}" style="width:100%">${nPast < F.length ? `<div style="position:absolute;left:${pc}%;right:0;top:-4px;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,#e8892a 0 6px,transparent 6px 10px)"></div>` : ''}</div><span class="note" style="margin:0;min-width:40px;text-align:right">${hm(f.t)}</span></div>
     <div class="row note" style="justify-content:space-between;margin:0"><span>−2 h</span><span>adesso</span>${nPast < F.length ? '<span style="color:#b8860b">+1 h previsione</span>' : '<span></span>'}</div>
     ${sty === 'int' ? `<div style="max-width:340px;margin-top:6px">${legRamp(RAD_S.slice(1), ['0,3', '3', '20', '150 mm/h'])}</div>` : `<div style="display:flex;margin-top:6px">${C.map(c => `<span style="flex:1;height:9px;background:${c}"></span>`).join('')}</div><div class="row note" style="justify-content:space-between;margin:2px 0 0">${L.filter((v, i) => i % 2 === 0).map(v => `<span>${String(v).replace('.', ',')}</span>`).join('')}<span>mm/h</span></div>`}
-    <p class="note" style="margin:6px 0 0">Ultime 2 ore ogni 5 minuti, poi la prossima ora prevista spostando la pioggia lungo il moto misurato negli ultimi 15 minuti (i temporali che nascono o muoiono non si vedono in anticipo). Due dita o +/− per ingrandire. In grigio le zone non coperte dai radar. Fonte: Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0).</p>`;
+    <p class="note" style="margin:6px 0 0">Ultime 2 ore ogni 5 minuti, poi la prossima ora prevista: la pioggia si sposta lungo il moto misurato negli ultimi 15 minuti, cresce o si spegne secondo il modello MV Deep (per esempio cala sul versante sottovento dell'Appennino) e, col passare dei minuti, si mescola alla pioggia prevista dal modello, che vede anche i temporali nuovi. Due dita o +/− per ingrandire. In grigio le zone non coperte dai radar. Fonte: Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0).</p>`;
   $('#adsTop').innerHTML = ''; $('#adsInfo').innerHTML = '';
   F.forEach(g => { if (sty === 'int' && RAD.d.v >= 3) radVal(g).catch(() => {}); else if (!RAD.img[g.f]) RAD.img[g.f] = loadImg(LIVE_URL + 'radar/' + g.f + '?v=' + g.t); });
 }
@@ -4405,6 +4405,12 @@ function adsDraw() {
       const free = !boxes.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]); const c = old ? [175, 180, 190] : adsCol(o.v);
       if (free) { boxes.push(bx); x.globalAlpha = old ? 0.75 : 0.95; x.fillStyle = `rgb(${c})`; x.strokeStyle = 'rgba(20,30,50,.45)'; x.lineWidth = 0.8; x.beginPath(); x.roundRect ? x.roundRect(bx[0], bx[1], w, 14, 7) : x.rect(bx[0], bx[1], w, 14); x.fill(); x.stroke(); x.globalAlpha = 1; x.fillStyle = (ADS.k === 't' ? (o.v > 30 || o.v < -12) : ADS.k === 'p' ? o.v >= 15 : o.v > 90) ? '#fff' : '#111'; x.fillText(txt, o.px, o.py + 0.5); }
       else { x.beginPath(); x.arc(o.px, o.py, 1.6, 0, 7); x.fillStyle = 'rgba(20,30,50,.55)'; x.fill(); } }); }
+  if (ADS.k === 'r' && RAD.cities) {   // main cities on the radar, more of them as you zoom in
+    const nC = ADS.v.z < 1.5 ? 22 : ADS.v.z < 3 ? 60 : ADS.v.z < 6 ? 160 : 400, boxes = []; x.font = '600 10.5px system-ui'; x.textBaseline = 'middle';
+    RAD.cities.slice(0, nC).forEach(c => { const [X, Y] = lonlatToPx(b, c[3], c[2]), px = (X - wx) * k, py = (Y - wy) * k; if (px < 0 || py < 0 || px > cw || py > ch) return;
+      const w = x.measureText(c[0]).width, bx = [px - 3, py - 7, px + w + 9, py + 7]; if (boxes.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) return; boxes.push(bx);
+      x.beginPath(); x.arc(px, py, 2.4, 0, 7); x.fillStyle = '#13202f'; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.9)'; x.strokeText(c[0], px + 5, py); x.fillStyle = '#13202f'; x.fillText(c[0], px + 5, py); });
+    x.textBaseline = 'alphabetic'; }
   if (ADS.sel) { const [X, Y] = lonlatToPx(b, ADS.sel[1], ADS.sel[0]); x.beginPath(); x.arc((X - wx) * k, (Y - wy) * k, 6, 0, 7); x.lineWidth = 2.5; x.strokeStyle = '#111'; x.stroke(); }
 }
 function adsZoom(f, cx, cy) { const cv = $('#adsCv'); if (!cv || !ADS.draw) return; const V = ADS.v, [wx, wy, ww] = adsWin(), k = cv.clientWidth / ww;

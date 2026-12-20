@@ -96,6 +96,19 @@ def motion(a, b, lag_steps):
         U = ndimage.zoom(gu, (H_ / gu.shape[0], W_ / gu.shape[1]), order=1)[:H_, :W_]; V = ndimage.zoom(gv, (H_ / gv.shape[0], W_ / gv.shape[1]), order=1)[:H_, :W_]
         U = np.pad(U, ((0, H_ - U.shape[0]), (0, W_ - U.shape[1])), mode='edge'); V = np.pad(V, ((0, H_ - V.shape[0]), (0, W_ - V.shape[1])), mode='edge')
     return U, V, len(us)
+def model_rain():
+    """MV Deep consensus rain rate (mm/h) on the radar grid, 3-hour steps, from the mvdeep branch; returns a function time (ms) -> field or None"""
+    try:
+        import io
+        raw = urllib.request.urlopen(urllib.request.Request('https://raw.githubusercontent.com/massimilianovitulli/stagionale/mvdeep/rain_now.npz', headers={'User-Agent': HD['User-Agent']}), timeout=60).read()
+        z = np.load(io.BytesIO(raw)); r = z['r'].astype(np.float32) / 10; t0 = [dt.datetime.fromisoformat(x.replace('Z', '+00:00')).timestamp() * 1000 for x in z['t0']]
+        log('pioggia MV Deep per la previsione:', len(t0), 'passi dal', z['t0'][0])
+        def at(t):
+            for i, a in enumerate(t0):
+                if a <= t < a + 3 * 3600_000: return r[i]
+            return None
+        return at
+    except Exception as e: log('pioggia MV Deep non disponibile', str(e)[:120]); return None
 def nowcast(frames):
     """12 frames of 5 minutes after the last one, moved along the measured motion"""
     from scipy import ndimage
@@ -105,9 +118,19 @@ def nowcast(frames):
     lag = round((past[-1]['t'] - past[-4]['t']) / 300_000) or 3
     U, V, n = motion(R3, R0, lag); log('moto delle piogge da', n, 'riquadri, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
     cov = np.isfinite(R0); R = np.nan_to_num(R0); yy, xx = np.mgrid[0:R.shape[0], 0:R.shape[1]].astype(np.float32); out = []
+    MOD = model_rain()
     for k in range(1, 13):
-        F = ndimage.map_coordinates(R, [yy - k * V, xx - k * U], order=1, mode='constant', cval=0.0) * (0.985 ** k)   # slow decay: cells don't live for ever
-        F = np.where(cov, F, np.nan); t = past[-1]['t'] + k * 300_000
+        t = past[-1]['t'] + k * 300_000; src = [yy - k * V, xx - k * U]
+        F = ndimage.map_coordinates(R, src, order=1, mode='constant', cval=0.0) * (0.985 ** k)   # slow decay: cells don't live for ever
+        M = MOD(t) if MOD else None
+        if M is not None and M.shape == R.shape:
+            # growth and decay along the path from the MV Deep consensus: rain moving up a slope or onto the windward side grows, on the lee side
+            # of the Apennines or the Alps it dies out (ratio of the model rain where the rain is now and where it came from)
+            Ms = ndimage.gaussian_filter(M, 3); G = np.clip((Ms + 0.3) / (ndimage.map_coordinates(Ms, src, order=1, mode='nearest') + 0.3), 0.35, 2.5)
+            F = F * G ** 0.7
+            # and, as minutes go by, a growing share of the model's own rain (new cells the radar cannot see coming): 5% after 5 min, 35% after 1 hour
+            w = 0.05 + 0.30 * (k - 1) / 11; F = (1 - w) * F + w * ndimage.gaussian_filter(M, 1.5)
+        F = np.where(cov, F, np.nan)
         name = 'fc' + dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).strftime('%Y%m%d%H%M') + '.png'; palette_png(F, os.path.join(LIVE, 'radar', name))
         out.append({'t': t, 'f': name, 'fc': 1, 'max': round(float(np.nanmax(F)) if cov.any() else 0, 1)})
     return out

@@ -173,6 +173,18 @@ def build(M, ref_run, tlat, tlon):
             for ar in I2.AREAS: I2.draw(tlat, tlon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl)
         if mx: st3.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx})
     log('passi di 3 ore', len(st3))
+    # rain rate of the consensus on the radar grid (app Italy map, half resolution) for the radar nowcast: it tells where the rain grows or dies
+    # along its path (mountains, coasts) and is blended in as the nowcast goes on. mm/h as uint8 (x10, up to 25,5), one layer per 3-hour step, first 24 h
+    try:
+        R = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'grid', 'meta.json')))['regions']['it']; W_, H_ = R['w'] // 2, R['h'] // 2
+        gx = R['lon0'] + (np.arange(W_) + 0.5) * R['nx'] * R['dlon'] / W_; gy = R['lat0'] - (np.arange(H_) + 0.5) * R['ny'] * R['dlat'] / H_
+        from scipy import ndimage
+        fi = np.interp(gy, tlat, np.arange(len(tlat))); fj = np.interp(gx, tlon, np.arange(len(tlon))); YY, XX = np.meshgrid(fi, fj, indexing='ij')
+        keys = [s_['k'] for s_ in st3][:8]; L = []
+        for k in keys: L.append(np.clip(np.round(ndimage.map_coordinates(np.nan_to_num(RAIN3[k]) / 3, [YY, XX], order=1) * 10), 0, 255).astype(np.uint8))
+        np.savez_compressed(os.path.join(OUT, 'rain_now.npz'), r=np.stack(L), t0=np.array([s_['from'] for s_ in st3][:8]), w=W_, h=H_)
+        log('pioggia per il radar', len(L), 'passi')
+    except Exception as e: log('pioggia per il radar non scritta', str(e)[:200])
     json.dump({'run': ref_run.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep', 'periods': per, 'steps3': st3, 'areas': {k: v[0] for k, v in I2.AREAS.items()},
                'legend': {v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in I2.VARS}, 'credit': I2.GEO_CREDIT}, open(os.path.join(OUT, 'index.json'), 'w'))
 
