@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - run: pip install argostranslate
+      - run: pip install "torch<2.6" --index-url https://download.pytorch.org/whl/cpu && pip install argostranslate
       - run: python tools/i18n_translate.py ${{ inputs.langs }}
       - run: |
           git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
