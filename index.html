@@ -3861,7 +3861,7 @@ function anaCard() {
 }
 // ---------- MJO phase diagram (Wheeler–Hendon style): 8 phases, last 40 days, 20-day plume ----------
 function mjoDiagram() {
-  const M = D.mjo; if (!M) return '<p class="note">Il diagramma delle fasi compare con il prossimo aggiornamento.</p>';
+  const M = D.mjo; if (!M) return '<p class="note">L\'indice MJO della NOAA non viene più aggiornato: il diagramma delle fasi tornerà appena avremo una fonte aggiornata.</p>';
   const W = 340, c = W / 2, R = 3.2, k = (c - 22) / R, X = v => c + v * k, Y = v => c - v * k;
   let s = `<svg viewBox="0 0 ${W} ${W}" class="mjod"><rect x="${X(-R)}" y="${Y(R)}" width="${2 * R * k}" height="${2 * R * k}" fill="#fbfcfd" stroke="#c9d0da"/>`;
   for (let v = -3; v <= 3; v++) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${Y(R)}" y2="${Y(-R)}" stroke="#eceff3"/><line y1="${Y(v)}" y2="${Y(v)}" x1="${X(-R)}" x2="${X(R)}" stroke="#eceff3"/><text x="${X(v)}" y="${Y(-R) + 12}" font-size="8.5" text-anchor="middle" fill="#677284">${v}</text>${v ? `<text x="${X(-R) - 4}" y="${Y(v) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${v}</text>` : ''}`;

@@ -250,7 +250,7 @@ def indices(today, D0, NDAY, cpc, prev):
             o.update(A=r2(trend + 1 + 2.5 * t / NDAY), B=r2(trend - 1 - 2.5 * t / NDAY), today=round(v, 1), auto=True, w='peso 9% · verso +0,6 · proiezione dalla tendenza degli ultimi mesi')
         except Exception as e: print('QBO non leggibile', e)
     # MJO (NOAA PSL OMI)
-    mj = cpc.get('mjo')
+    mj = cpc.get('mjo'); MJO_OFF = not mj
     if mj:
         try:
             # NOAA PSL OMI: year month day hour PC1 PC2 amplitude; RMM-like phase from (PC2, -PC1)
@@ -279,12 +279,25 @@ def indices(today, D0, NDAY, cpc, prev):
                 mem.append(tr)
             mean_ = [[round(float(np.mean([m[d][0] for m in mem])), 2), round(float(np.mean([m[d][1] for m in mem])), 2)] for d in range(20)]
             MJOX.clear(); MJOX.update({'obs': obs, 'mem': mem, 'mean': mean_, 'phase': ph, 'amp': round(amp, 2), 'last': last.isoformat()})
-        except Exception as e: print('MJO non leggibile', e)
+        except Exception as e:
+            print('MJO non leggibile', e)
+            out[:] = [x for x in out if not x['n'].startswith('MJO')]; MJO_OFF = True          # no fresh data: better no index than an old value
     # ENSO from ONI
     oni = cpc.get('oni'); onival = None
     if oni:
         rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
         if rows: onival = float(rows[-1][3])
+    # PDO: NOAA NCEI ERSST v5, monthly
+    pd_ = cpc.get('pdo'); PDOV = None
+    if pd_:
+        try:
+            vals = []
+            for l in pd_.splitlines():
+                x = l.split()
+                if len(x) == 13 and x[0].isdigit(): vals += [(int(x[0]), m + 1, float(v)) for m, v in enumerate(x[1:]) if abs(float(v)) < 90]
+            y, m, v = vals[-1]
+            PDOV = (y, m, v)
+        except Exception as e: print('PDO non leggibile', e)
     # IOD: Indian Ocean Dipole from the daily OISST anomaly (west minus east of the tropical Indian Ocean)
     IO = cpc.get('iod')
     if IO and IO.get('v') is not None:
@@ -298,11 +311,14 @@ def indices(today, D0, NDAY, cpc, prev):
         o.update(today=SST[key], auto=True)
         if o not in out: out.append(o)
     for n, p in old.items():
-        if n.startswith('PNA'): continue
+        if n.startswith('PNA') or (n.startswith('MJO') and MJO_OFF): continue
         if n.startswith('Atlantico e Mediterraneo') and SST.get('med') is not None: continue      # replaced by the two observed sea indices
         if n.startswith('NAO') or n.startswith('AO') or any(x['n'] == n for x in out): continue
         o = dict(p); o['A'] = carry(p['A'], sh, NDAY); o['B'] = carry(p['B'], sh, NDAY); o['auto'] = False
         if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
+        if n.startswith('PDO') and PDOV:
+            y_, m_, v_ = PDOV; t_ = np.arange(NDAY); c_ = v_ * np.exp(-t_ / 240)
+            o.update(today=round(v_, 2), A=r2(c_ + 0.1 + 0.3 * t_ / NDAY), B=r2(c_ - 0.1 - 0.3 * t_ / NDAY), auto=True, w=f'indice mensile NOAA NCEI ({m_:02d}/{y_}) · peso 4%')
         if n.startswith('El Niño') and cpc.get('nino_wk'):
             try:
                 lw = [l for l in cpc['nino_wk'].splitlines() if l.strip()[:2].isdigit()][-1]

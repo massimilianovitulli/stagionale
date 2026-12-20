@@ -87,7 +87,8 @@ def cpc():
                  'tele': 'https://ftp.cpc.ncep.noaa.gov/wd52dg/data/indices/tele_index.nh',
                  'qbo': 'https://www.cpc.ncep.noaa.gov/data/indices/qbo.u30.index',
                  'nino_wk': 'https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for',
-                 'mjo': 'https://psl.noaa.gov/mjo/mjoindex/romi.1x.txt',
+                 'mjo': 'https://psl.noaa.gov/mjo/mjoindex/omi.1x.txt',
+                 'pdo': 'https://www.ncei.noaa.gov/pub/data/cmb/ersst/v5/index/ersst.v5.pdo.dat',
                  'snow_eu': 'https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt'}.items():
         try: out[k] = get(u).decode('utf-8', 'replace')
         except Exception as e: print('CPC', k, 'non disponibile:', e); out[k] = None
