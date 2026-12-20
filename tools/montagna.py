@@ -1,5 +1,5 @@
-"""Ski areas and mountain huts of Italy from OpenStreetMap (ODbL) -> data/geo/montagna.json
-impianti: [name, lat, lon, base_m, top_m]   (landuse=winter_sports areas; base/top sampled from the terrain inside the area)
+"""Ski areas (Italy, Europe, North America) and mountain huts of Italy from OpenStreetMap (ODbL) -> data/geo/montagna.json
+impianti: [name, lat, lon, base_m, top_m, prov, cc, region]   (OpenSkiMap ski areas in Italy, Europe and North America; prov for Italy, region abroad)
 rifugi:   [name, lat, lon, ele_m, prov, kind, group]   kind 'r' rifugio (tourism=alpine_hut) or 'b' bivacco (tourism=wilderness_hut,
           amenity=shelter + shelter_type=basic_hut, or named "Bivacco"); group = index in gruppi
 gruppi:   [[name, belt]]  mountain group (nearest anchor of a hand-made list of Italian massifs within 45 km) and belt
@@ -30,16 +30,20 @@ def elevations(pts):
         time.sleep(1.5)
     return out
 # ---- ski areas: OpenSkiMap (OpenStreetMap data with lift/run statistics, elevations included)
+SKI_CC = {'IT', 'FR', 'ES', 'CH', 'DE', 'AT', 'SI', 'HR', 'RO', 'BA', 'TR', 'US', 'CA', 'NO', 'SE', 'FI', 'GB', 'IE', 'PL', 'AD'}
+ALPINE = {'IT', 'FR', 'ES', 'CH', 'DE', 'AT', 'SI', 'AD'}
 def skimap():
     rq = urllib.request.Request('https://tiles.openskimap.org/geojson/ski_areas.geojson', headers={'User-Agent': UA})
-    d = json.loads(urllib.request.urlopen(rq, timeout=600).read()); out = []
+    d = json.loads(urllib.request.urlopen(rq, timeout=900).read()); out = []
     for f in d['features']:
         pr = f.get('properties') or {}; locs = pr.get('places') or ([pr['location']] if pr.get('location') else [])
-        cc = {((l or {}).get('iso3166_1Alpha2') or (l or {}).get('localized', {}).get('en', {}).get('country') or '') for l in locs}
-        if not ({'IT', 'Italy'} & cc): continue
+        if (pr.get('status') or 'operating') not in ('operating', None): continue
+        loc = (locs or [{}])[0] or {}; cc = (loc.get('iso3166_1Alpha2') or '').upper()
+        if cc not in SKI_CC: continue
+        en = ((loc.get('localized') or {}).get('en') or {}); region = (en.get('region') or '').strip()
         nm = (pr.get('name') or '').strip(); st = pr.get('statistics') or {}
         lo, hi = st.get('minElevation'), st.get('maxElevation')
-        if not nm or lo is None or hi is None or hi < 700: continue
+        if not nm or lo is None or hi is None or hi < (700 if cc in ALPINE else 250) or hi - lo < 60: continue
         g = f.get('geometry') or {}; c = g.get('coordinates')
         if g.get('type') == 'Point': lon, lat = c[:2]
         else:
@@ -48,7 +52,7 @@ def skimap():
                 if isinstance(x[0], (int, float)): flat.append(x)
                 else: [walk(y) for y in x]
             walk(c); lon = sum(p[0] for p in flat) / len(flat); lat = sum(p[1] for p in flat) / len(flat)
-        out.append([nm, round(lat, 4), round(lon, 4), int(lo), int(hi)])
+        out.append([nm, round(lat, 4), round(lon, 4), int(lo), int(hi), cc, region])
     return out
 # ---- mountain huts: Wikidata (instances of mountain hut and subclasses, in Italy)
 def wikihuts():
@@ -64,7 +68,7 @@ def wikihuts():
         except Exception: pass
         out[r['h']['value']] = [nm, round(float(c[1]), 4), round(float(c[0]), 4), z]
     return list(out.values())
-imp = skimap(); log('impianti OpenSkiMap', len(imp))
+imp = skimap(); log('impianti OpenSkiMap', len(imp), 'per paese', {c: sum(r[5] == c for r in imp) for c in sorted(SKI_CC)})
 rif = []; src = []
 try:
     hut = overpass('[out:json][timeout:600];(nwr["tourism"="alpine_hut"]["name"](36.5,6.5,47.2,18.6);nwr["tourism"="wilderness_hut"]["name"](36.5,6.5,47.2,18.6);'
@@ -117,7 +121,8 @@ COM = json.load(open(os.path.join(ROOT, 'data', 'comuni.json')))
 def prov(lat, lon):
     if not inside(lat, lon): return None
     return min(COM, key=lambda c: (c[2] - lat) ** 2 + ((c[3] - lon) * math.cos(math.radians(lat))) ** 2)[1]
-imp = [r + [prov(r[1], r[2])] for r in imp]; imp = [r for r in imp if r[-1]]
+# Italy: province from the nearest comune (and only inside the borders); abroad: country and region from OpenSkiMap
+imp = [r[:5] + [prov(r[1], r[2]) or '', 'IT', ''] if r[5] == 'IT' else r[:5] + ['', r[5], r[6]] for r in imp]; imp = [r for r in imp if r[6] != 'IT' or r[5]]
 rif = [r[:4] + [prov(r[1], r[2]), r[4]] for r in rif]; rif = [r for r in rif if r[4]]
 from massicci import MASSICCI
 GR = [[m[0], m[1]] for m in MASSICCI]
