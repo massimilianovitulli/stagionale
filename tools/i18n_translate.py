@@ -16,7 +16,7 @@ def raw(t, a, b):
 EDGE = re.compile(r'^([^\wÀ-ÿ"«“(]*)(.*?)([^\wÀ-ÿ"»”)?!.%°]*)$', re.S)
 def tr(t, a, b):
     if not t or not re.search(r'[A-Za-zÀ-ÿ]{2}', t): return t
-    if '<' in t:   # keep HTML tags, translate the text between them
+    if re.search(r'<[^>]+>', t):   # keep HTML tags, translate the text between them
         return ''.join(x if x.startswith('<') else tr(x, a, b) for x in re.split(r'(<[^>]+>)', t))
     m = EDGE.match(t); pre, core, post = m.groups() if m else ('', t, '')
     if not re.search(r'[A-Za-zÀ-ÿ]{2}', core): return t
