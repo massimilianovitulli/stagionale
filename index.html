@@ -109,6 +109,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .regc{flex-wrap:wrap;overflow-x:visible!important}
 .techd{margin:6px 0 0}.techd>summary{font-size:12.5px;color:var(--mute);cursor:pointer;list-style:none;padding:4px 0}.techd>summary::-webkit-details-marker{display:none}.techd>summary::after{content:' ›'}.techd[open]>summary::after{content:' ⌄'}.techd>.note{margin:4px 0 0}
 .plain{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:12px;padding:9px 11px;margin:0 0 8px;font-size:13.5px;line-height:1.4}.plain>span{font-size:16px;line-height:1.2}
+.gl{border-bottom:1.5px dotted currentColor;cursor:help;text-decoration:none}
 .sugg .flg{display:inline-block;width:24px;font-size:17px}
 .sugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;font-size:14px;cursor:pointer}
 .sugg small{color:var(--mute)}
@@ -5646,6 +5647,59 @@ const INFO = {
   'Confronto': 'Temperatura massima rispetto alla norma per due località, quindicina per quindicina (media pesata).'
 };
 function infoFor(t) { for (const k of Object.keys(INFO)) if (t.startsWith(k)) return (LANG === 'en' && INFO_EN[k]) || (LANG !== 'it' && TRX && TRX.__info && TRX.__info[k]) || (LANG !== 'it' && INFO_EN[k]) || INFO[k]; return null; }
+// ---- glossary: the first time a technical word appears on a page it is underlined; a tap explains it in one or two lines
+const GLOSS = {
+  'zero termico': 'La quota alla quale la temperatura scende a 0 °C. Sopra quella quota l\'aria è sotto zero: più è basso, più fa freddo in montagna.',
+  'quota neve': 'L\'altitudine sopra la quale la precipitazione cade come neve invece che come pioggia. Di solito è qualche centinaio di metri sotto lo zero termico.',
+  'raffiche': 'Le folate più forti del vento, che durano pochi secondi. Sono sempre più forti del vento medio.',
+  'isobare': 'Le linee sulla mappa che uniscono i punti con la stessa pressione. Più sono fitte, più c\'è vento.',
+  'hPa': 'Ettopascal, l\'unità della pressione atmosferica. Al livello del mare vale in media 1013 hPa: sopra c\'è alta pressione (bel tempo), sotto bassa pressione (maltempo).',
+  '850 hPa': 'La quota di circa 1.500 metri. La temperatura a 850 hPa mostra le masse d\'aria senza l\'effetto del suolo: sotto 0 °C a quella quota in inverno può nevicare a quote basse.',
+  '500 hPa': 'La quota di circa 5.500 metri, dove si vedono bene le grandi onde del tempo (saccature e promontori).',
+  'anomalia': 'La differenza rispetto alla media degli ultimi 30 anni per lo stesso periodo: +2 °C vuol dire 2 gradi più caldo del normale.',
+  'anticiclone': 'Una zona di alta pressione: aria che scende, cielo in genere sereno e tempo stabile. D\'inverno può portare nebbie in pianura.',
+  'saccatura': 'Una lingua di bassa pressione e aria fredda in quota che si allunga verso sud: porta in genere peggioramenti.',
+  'promontorio': 'Una lingua di alta pressione e aria calda che si allunga verso nord: porta tempo stabile e mite.',
+  'NAO': 'Oscillazione Nord Atlantica: la differenza di pressione tra Azzorre e Islanda. Positiva = correnti atlantiche forti, spesso inverno mite al Nord Europa; negativa = più facile il freddo in Europa.',
+  'SCAND': 'Indice scandinavo: alta pressione sulla Scandinavia (SCAND positivo) favorisce l\'arrivo di aria fredda da est verso l\'Italia.',
+  'vortice polare': 'Il grande vortice d\'aria fredda che d\'inverno gira attorno al Polo Nord. Quando si indebolisce o si divide, il freddo può scendere verso le nostre latitudini.',
+  'corrente a getto': 'Un fiume di vento fortissimo a circa 10 km di quota che guida le perturbazioni da ovest verso est.',
+  'ensemble': 'Tante corse dello stesso modello, ognuna partita da condizioni leggermente diverse: se sono d\'accordo la previsione è affidabile, se divergono è incerta.',
+  'membri': 'Le singole corse di un ensemble. Ogni membro è una possibile evoluzione del tempo.',
+  'consenso': 'La media pesata di più modelli: smussa i dettagli ma sbaglia meno di un modello singolo.',
+  'scenario': 'Una delle possibili evoluzioni del tempo, scelta tra i membri dei modelli perché rappresenta un gruppo di previsioni simili.',
+  'cumulata': 'La pioggia (o neve) totale caduta in un certo periodo, sommando ora per ora.',
+  'mm': 'Millimetri di pioggia: 1 mm è 1 litro d\'acqua per metro quadro. 10 mm in un giorno è una pioggia moderata, oltre 50 mm è molto abbondante.',
+  'gelicidio': 'Pioggia che congela appena tocca il suolo o gli oggetti, formando uno strato di ghiaccio: è molto pericolosa sulle strade.',
+  'cumulonembi': 'Le grandi nubi dei temporali, alte fino a 10-12 km: portano rovesci, fulmini, a volte grandine e raffiche forti.',
+  'inversione termica': 'Quando l\'aria è più fredda in basso che in quota (al contrario del solito): succede con l\'alta pressione d\'inverno e trattiene nebbia e smog in pianura.',
+  'Föhn': 'Vento caldo e secco che scende dalle montagne dal lato opposto a quello da cui arriva, dopo aver lasciato pioggia o neve sull\'altro versante.',
+  'Stau': 'Le piogge o nevicate insistenti sul versante delle montagne da cui arriva il vento: l\'aria è costretta a salire e scarica l\'umidità.',
+  'Medicane': 'Un ciclone del Mediterraneo con caratteristiche simili a quelle di un piccolo uragano: vento fortissimo e piogge intense su un\'area ristretta.',
+  'Garbino': 'Vento di libeccio che scende dall\'Appennino verso l\'Adriatico: caldo e secco, può alzare la temperatura di parecchi gradi anche d\'inverno.',
+  'temperatura percepita': 'Quanto caldo o freddo sentiamo davvero: con vento e umidità la sensazione può essere molto diversa dalla temperatura del termometro.',
+  'punto di rugiada': 'La temperatura alla quale l\'aria diventa satura e si forma rugiada o nebbia. Più è vicino alla temperatura, più l\'aria è umida.',
+  'indice UV': 'L\'intensità dei raggi ultravioletti del sole: da 3 in su serve protezione, da 8 in su è molto alto.',
+  'nowcasting': 'La previsione a brevissimo termine (minuti o un paio d\'ore), fatta spostando in avanti quello che il radar vede adesso.',
+  'riscaldamento stratosferico': 'Un aumento improvviso della temperatura a 30 km di quota sopra il Polo: può indebolire il vortice polare e, dopo 2-3 settimane, favorire ondate di freddo in Europa.',
+  'stratosfera': 'Lo strato dell\'atmosfera tra circa 12 e 50 km di quota, sopra quello dove avviene il tempo.',
+  'ENSO': 'El Niño e La Niña: il riscaldamento o raffreddamento del Pacifico tropicale, che cambia il tempo in molte parti del mondo.',
+  'MJO': 'Oscillazione Madden-Julian: un\'onda di temporali tropicali che gira attorno all\'equatore in 30-60 giorni e influenza anche il tempo europeo a distanza di settimane.',
+  'tendenza': 'Una proiezione di come sarà il periodo rispetto alla norma (più caldo, più freddo, più piovoso), non una previsione giorno per giorno.'
+};
+const GLOSS_RE = new RegExp('(?<![\\wÀ-ÿ])(' + Object.keys(GLOSS).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\wÀ-ÿ])', 'i');
+function glossify(root) {
+  if (!root) return; const used = new Set([...root.querySelectorAll('.gl')].map(e => e.dataset.gl)), keyOf = t => Object.keys(GLOSS).find(k => k.toLowerCase() === t.toLowerCase());
+  const W = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeValue.trim().length < 3 || n.parentElement.closest('button, a, select, option, input, textarea, svg, canvas, .gl, h1, h2, h3, .seg, .chips, .mgbar, label, summary, .legend, .pmt, .maptip, .hero, script, style, table') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (W.nextNode()) nodes.push(W.currentNode);
+  for (const n of nodes) {
+    let m = n.nodeValue.match(GLOSS_RE), guard = 0;
+    while (m && guard++ < 3) { const k = keyOf(m[1]); if (k && !used.has(k)) break; const rest = n.nodeValue.slice(m.index + m[1].length), m2 = rest.match(GLOSS_RE); m = m2 ? Object.assign(m2, { index: m.index + m[1].length + m2.index }) : null; }
+    if (!m) continue; const k = keyOf(m[1]); if (!k || used.has(k)) continue; used.add(k);
+    const after = n.splitText(m.index); after.nodeValue = after.nodeValue.slice(m[1].length);
+    const b = document.createElement('span'); b.className = 'gl'; b.dataset.gl = k; b.setAttribute('role', 'button'); b.tabIndex = 0; b.textContent = m[1]; n.parentNode.insertBefore(b, after);
+  }
+}
 // long technical notes: the "how to use" sentences stay in view, sources and models go in a closed "ℹ Come è fatta" box
 const TECH_RE = /ICON|ECMWF|\bGFS|GEFS|AIFS|ERA5|CC BY|CC0|Open-Meteo|NOAA|NASA|Copernicus|ensemble|membri|risoluzione|\bUTC|hPa|griglia|corse|modell|ARPA|consenso|reanalisi|algoritm|soglia|percentil|climatolog|anomalia rispetto/i;
 const USE_RE = /tocca|scorri|ingrand|due dita|trascin|cursore|rotellina|premi |scegli|sposta|clicca|tieni premuto|apri /i;
@@ -5662,7 +5716,7 @@ function techFold(root) {
     if (use.length) { n.innerHTML = use.join(' '); n.after(d); } else n.replaceWith(d);
   });
 }
-{ let tfT = 0; new MutationObserver(() => { clearTimeout(tfT); tfT = setTimeout(() => techFold(document.getElementById('main')), 120); }).observe(document.getElementById('main'), { childList: true, subtree: true }); }
+{ let tfT = 0; new MutationObserver(() => { clearTimeout(tfT); tfT = setTimeout(() => { const m = document.getElementById('main'); techFold(m); glossify(m); }, 150); }).observe(document.getElementById('main'), { childList: true, subtree: true }); }
 function decorate(root) {
   techFold(root);
   root.querySelectorAll('.card > h2, .card .row > h2').forEach(h => {
@@ -6010,6 +6064,7 @@ function render() {
 const J = el => JSON.parse(el.getAttribute(el.dataset.pick !== undefined ? 'data-pick' : el.dataset.fav !== undefined ? 'data-fav' : 'data-openplace'));
 document.addEventListener('click', e => {
   const T = e.target;
+  const gl = T.closest('.gl[data-gl]'); if (gl) { openSheet(`<h3>${gl.dataset.gl.replace(/^./, c => c.toUpperCase())}</h3><p style="font-size:15px;line-height:1.5">${GLOSS[gl.dataset.gl]}</p><p class="note">Le parole sottolineate a puntini nell'app si possono toccare per una spiegazione.</p>`); return; }
   if (!T.closest('.chart')) document.querySelectorAll('.ctip').forEach(t => t.style.display = 'none');
   const g = T.closest('[data-go]');
   if (g && g.dataset.go === 'tutorial') { tutorial(0); return; }
