@@ -1,3 +1,4 @@
+import subprocess, sys; subprocess.run([sys.executable, "-m", "pip", "install", "-q", "eccodes", "numpy"])
 import urllib.request, json
 for kind, path in (('aifs', 'aifs-ens/0p25/enfo/20261219120000-{f}h-enfo-pf'), ('ifs', 'ifs/0p25/enfo/20261219120000-{f}h-enfo-ef')):
     for f in (12, 96):
