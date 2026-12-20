@@ -2343,10 +2343,34 @@ function setupRisk() {
 }
 function rkStep(f) { RK.st.f = f; const fr = rkFrame(); if (fr.t === 'w') RK.st.p = fr.p; store.set('risk2', RK.st); const r = $('#rkRange'); if (r) r.value = f; const l = $('#rkLab'); if (l) l.textContent = rkName(fr); drawRisk(); }
 function rkClamp(cv) { const V = RK.view, cw = cv.clientWidth, ch = cv.clientHeight; V.z = Math.max(1, Math.min(12, V.z)); V.ox = Math.min(0, Math.max(cw - cw * V.z, V.ox)); V.oy = Math.min(0, Math.max(ch - ch * V.z, V.oy)); }
-const IFAM = [['osc', 'Oscillazioni atmosferiche', ['NAO', 'AO', 'EA', 'SCAND', 'PNA', 'WP'], 'Le grandi altalene di pressione che decidono se arrivano correnti miti atlantiche o aria fredda da nord e da est.'],
+const IFAM = [['osc', 'Oscillazioni atmosferiche', ['NAO', 'AO', 'EA', 'SCAND', 'PNA', 'WP', 'POL'], 'Le grandi altalene di pressione che decidono se arrivano correnti miti atlantiche o aria fredda da nord e da est.'],
   ['strat', 'Stratosfera e vortice polare', ['NAM', 'Vortice', 'QBO', 'Circolazione di Brewer'], 'Quello che succede a 30 km di quota: un vortice polare debole o un riscaldamento improvviso anticipano di 1–3 settimane le ondate di freddo.'],
   ['zonal', 'Flusso zonale e corrente a getto', ['Flusso zonale'], 'La forza e la posizione delle correnti occidentali: un getto forte porta perturbazioni veloci e miti, uno debole o deviato favorisce blocchi.'],
-  ['trop', 'Tropici, mari e neve', ['El Niño', 'MJO', 'PDO', 'Atlantico', 'Neve'], 'I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.']];
+  ['trop', 'Tropici, mari e neve', ['El Niño', 'MJO', 'PDO', 'Atlantico', 'Mediterraneo', 'Nord Atlantico', 'Neve'], 'I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.']];
+// ---- blocking (Tibaldi-Molteni at 500 hPa, GFS and ECMWF): days down, longitudes across; red = both models, orange = one
+function blockCard() {
+  const B = D.block; if (!B || !B.lons || !(B.gfs || B.ecmwf)) return '';
+  const L = B.lons, G = B.gfs || { days: [], b: [] }, E = B.ecmwf || { days: [], b: [] }, days = [...new Set([...G.days, ...E.days])].sort();
+  const at = (M, d, j) => { const i = M.days.indexOf(d); return i < 0 ? 0 : M.b[i][j]; };
+  const W = 340, l = 44, cw = (W - l) / L.length, ch = 13, H = days.length * ch + 34;
+  const SEC = [['Atlantico', -60, -15], ['Europa', -10, 30], ['Russia', 35, 80]];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%">`;
+  days.forEach((d, r) => { const y = r * ch; svg += `<text x="${l - 4}" y="${y + 10}" font-size="8.5" text-anchor="end" fill="currentColor">${new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' })}</text>`;
+    L.forEach((lo, j) => { const n = at(G, d, j) + at(E, d, j); svg += `<rect x="${l + j * cw}" y="${y}" width="${cw - 0.6}" height="${ch - 1}" rx="2" fill="${n === 2 ? '#c0392b' : n === 1 ? '#f0a35e' : 'rgba(127,140,160,.13)'}"/>`; }); });
+  const y0 = days.length * ch + 4;
+  SEC.forEach(([n, a, b]) => { const x1 = l + L.indexOf(a) * cw, x2 = l + (L.indexOf(b) + 1) * cw; svg += `<line x1="${x1}" x2="${x2 - 1}" y1="${y0 + 2}" y2="${y0 + 2}" stroke="currentColor" opacity=".4"/><text x="${(x1 + x2) / 2}" y="${y0 + 14}" font-size="9" text-anchor="middle" fill="currentColor">${n}</text>`; });
+  [-60, -30, 0, 30, 60].forEach(lo => { const j = L.indexOf(lo); if (j >= 0) svg += `<text x="${l + (j + 0.5) * cw}" y="${y0 + 26}" font-size="7.5" text-anchor="middle" fill="currentColor" opacity=".6">${lo < 0 ? -lo + '°O' : lo + '°E'}</text>`; });
+  svg += '</svg>';
+  // plain words: sector-days with at least 3 neighbouring blocked longitudes in either model
+  const sec = SEC.map(([n, a, b]) => { const J = L.map((lo, j) => j).filter(j => L[j] >= a && L[j] <= b);
+    const on = days.filter(d => { let run = 0, best = 0; J.forEach(j => { run = Math.max(at(G, d, j), at(E, d, j)) ? run + 1 : 0; best = Math.max(best, run); }); return best >= 3; }); return [n, on]; });
+  const dn = d => new Date(d + 'T12:00:00').toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' });
+  const txt = sec.filter(([, on]) => on.length).sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([n, on]) => `blocco ${n === 'Atlantico' ? 'sull\'Atlantico' : n === 'Europa' ? 'sull\'Europa' : 'sulla Russia'} ${on.length === 1 ? dn(on[0]) : `in ${on.length} giorni, da ${dn(on[0])} a ${dn(on[on.length - 1])}`}`);
+  return `<div class="card"><h2>Blocchi atmosferici</h2><p class="sub">Dove l'alta pressione si ferma a nord e devia le perturbazioni, giorno per giorno · modelli GFS ed ECMWF a 500 hPa</p>
+    ${plainBox(txt.length ? txt.join('; ').replace(/^./, c => c.toUpperCase()) + '. Con un blocco sull\'Europa o sulla Russia l\'aria fredda può scendere verso l\'Italia.' : 'Nessun blocco esteso nei prossimi 15 giorni: correnti occidentali.')}${svg}
+    <div class="legend"><span><span class="sq" style="background:#c0392b"></span>blocco per entrambi i modelli</span><span><span class="sq" style="background:#f0a35e"></span>per uno solo</span></div>
+    <p class="note">Metodo di Tibaldi e Molteni: un blocco c'è dove la pressione a 500 hPa a 60°N è più alta che a 40°N e cala bruscamente verso 80°N.</p></div>`;
+}
 function stratCards() {
     // GFS zonal wind at 10 hPa, 60°N, for the 16 days the model covers, against its climatology (the first report's hand-drawn curves are gone)
     const S0 = D.strat || {}; if (!S0.U || !S0.U.length) return '';
@@ -4925,7 +4949,7 @@ const PAGES = {
         <div class="gscale"><span>−${d.lim}</span><span>0</span><span>+${d.lim}</span></div>
         <p class="pn p">+ ${d.pos}</p><p class="pn n">− ${d.neg}</p><p class="note">${d.w}</p>
         ${d.ab ? tchart({ S: { A: d.A.slice(0, span), B: (d.B || d.A).slice(0, span) }, lim: d.lim, ylo: -d.lim, yhi: d.lim, unit: d.u, single: false, eps: 0.02, grid: true, H: 190, live: true, weak: /^(NAO|AO)/.test(d.n) ? 42 : 0 }) + liveLegend() : d.n.startsWith('MJO') ? '' : slowIdx(d)}${d.n.startsWith('MJO') ? '<h3 style="margin-top:12px">Diagramma delle fasi</h3>' + mjoDiagram() : ''}</div>`; }).join('');
-    const extra = fam[0] === 'strat' ? `<div class="card"><h2>NAM – modo anulare dal suolo alla stratosfera</h2><p class="sub">Ultimi 30 giorni e previsione a 16 giorni, dal suolo (1000 hPa) a 30 km (10 hPa)</p><div id="namBox"><div class="skel"></div></div></div>` + stratCards() : fam[0] === 'zonal' ? circCards() : '';
+    const extra = fam[0] === 'strat' ? `<div class="card"><h2>NAM – modo anulare dal suolo alla stratosfera</h2><p class="sub">Ultimi 30 giorni e previsione a 16 giorni, dal suolo (1000 hPa) a 30 km (10 hPa)</p><div id="namBox"><div class="skel"></div></div></div>` + stratCards() : fam[0] === 'zonal' ? blockCard() + circCards() : '';
     return modTabs('indici') + sel + extra + cards + '<p class="note" style="margin:0 4px 12px">● = indice aggiornato automaticamente a ogni aggiornamento. Barra: valore di oggi; grafico: proiezione con il range colorato tra gli scenari.</p>';
   },
   mappe() {
