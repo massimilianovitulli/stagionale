@@ -4387,6 +4387,14 @@ async function fillAgri() {
 const NA_REG = { lon0: -140, lat0: 72, dlon: 0.2, dlat: 0.15, nx: 440, ny: 320, w: 1300, h: 1060 };
 // Central America and the Caribbean (grid/*_ca.* from tools/na_assets.py with REG=ca)
 const CA_REG = { lon0: -118, lat0: 33, dlon: 0.1, dlat: 0.1, nx: 600, ny: 270, w: 1300, h: 621 };
+// zones of "Adesso": the user's own area (and its neighbour) in view, the others inside "Mondo"
+const ADS_Z = { it: '🇮🇹 Italia', eu: '🇪🇺 Europa', na: '🇺🇸 Nord America', ca: '🌴 America centrale e Caraibi' };
+function adsZones() {
+  const prim = ({ it: ['it', 'eu'], na: ['na'], ca: ['ca', 'na'] })[myReg()] || ['eu'], oth = Object.keys(ADS_Z).filter(k => !prim.includes(k)), inW = oth.includes(ADS.r);
+  return prim.map(k => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${ADS_Z[k]}</button>`).join('')
+    + `<button class="chip ${inW ? 'on' : ''}" data-adw="1" aria-expanded="${!!ADS.wopen}">🌍 ${inW ? ADS_Z[ADS.r].replace(/^\S+\s/, '') : 'Mondo'} ${ADS.wopen ? '⌃' : '⌄'}</button>`
+    + (ADS.wopen ? `<div class="chips regc" style="width:100%;margin:2px 0 0;padding:8px;border:1px dashed var(--line);border-radius:12px">${oth.map(k => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${ADS_Z[k]}</button>`).join('')}</div>` : '');
+}
 const ADS = { r: ({ it: 'it', na: 'na', ca: 'ca' })[myReg()] || 'eu', k: 't', st: true, obs: null, mod: {}, sel: null };
 const LIVE_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/', OBS_URL = LIVE_URL + 'obs.json';
 const GUST_STOPS = [[0, '#eef6fb'], [20, '#bde3f0'], [40, '#7cc0e0'], [60, '#f6c344'], [80, '#f08c2e'], [100, '#d7301f'], [130, '#7a0177']];
@@ -4445,7 +4453,7 @@ function adsResidP(m, obs) {
 function adesso() {
   setTimeout(fillAds, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>🌡 Adesso</h2><p class="sub" id="adsSub">Caricamento…</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['it', 'Italia'], ['eu', 'Europa'], ['na', 'Nord America'], ['ca', 'America centrale e Caraibi']].map(([k, n]) => `<button class="chip ${ADS.r === k ? 'on' : ''}" data-adr="${k}">${n}</button>`).join('')}<span style="width:8px"></span>${[['t', '🌡 Temperatura'], ['p', '💧 Pioggia oggi'], ['g', '💨 Raffiche'], ['r', '🌧 Radar']].map(([k, n]) => `<button class="chip ${ADS.k === k ? 'on' : ''}" data-adk="${k}">${n}</button>`).join('')}<label class="note" id="adsStL" style="display:flex;align-items:center;gap:4px;margin:0 0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> stazioni</label></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${adsZones()}</div><div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[['t', '🌡 Temperatura'], ['p', '💧 Pioggia oggi'], ['g', '💨 Raffiche'], ['r', '🌧 Radar']].map(([k, n]) => `<button class="chip ${ADS.k === k ? 'on' : ''}" data-adk="${k}">${n}</button>`).join('')}<label class="note" id="adsStL" style="display:flex;align-items:center;gap:4px;margin:0 0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> stazioni</label></div>
     <div class="mapbox" style="position:relative"><canvas id="adsCv" style="display:block;width:100%;touch-action:none"></canvas><div style="position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px">${['+', '−', '⌂'].map(t => `<button class="chip" data-adz="${t}" style="width:32px;height:32px;padding:0;background:rgba(255,255,255,.9);color:#1c2430">${t}</button>`).join('')}</div></div>
     <div id="adsLeg" style="margin-top:6px"></div><div id="adsInfo" style="margin-top:8px"></div></div><div id="adsTop"></div>
     <div class="card" id="adsCred"><p class="note" style="margin:0">Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data), ARPAL Liguria (OMIRL), Centro Funzionale della Toscana (SIR), Centro Funzionale della Valle d'Aosta, Centri Funzionali di Umbria e Campania. Tocca la mappa per il valore di un comune o di una stazione.</p></div>`;
@@ -6196,7 +6204,8 @@ document.addEventListener('click', e => {
   const rc = T.closest('[data-repcity]'); if (rc) { reportSend(rc.dataset.repcity, true); return; }
   if (T.closest('[data-repopen]')) { reportSheet(); return; }
   if (T.closest('[data-repmap]')) { reportsMap(); return; }
-  const adr = T.closest('[data-adr]'); if (adr) { ADS.r = adr.dataset.adr; ADS.sel = null; document.querySelectorAll('[data-adr]').forEach(e => e.classList.toggle('on', e === adr)); $('#adsInfo').innerHTML = ''; fillAds(); return; }
+  const adw = T.closest('[data-adw]'); if (adw) { ADS.wopen = !ADS.wopen; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+  const adr = T.closest('[data-adr]'); if (adr) { ADS.r = adr.dataset.adr; ADS.sel = null; ADS.wopen = false; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const adk = T.closest('[data-adk]'); if (adk) { ADS.k = adk.dataset.adk; document.querySelectorAll('[data-adk]').forEach(e => e.classList.toggle('on', e === adk)); fillAds(); return; }
   if (T.id === 'adsSt') { ADS.st = T.checked; fillAds(); return; }
   if (T.closest('[data-radplay]')) { radToggle(); return; }
