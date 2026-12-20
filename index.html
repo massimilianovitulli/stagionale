@@ -3041,6 +3041,12 @@ async function foreignLand(x, P, bx) { const in10 = bx[0] >= -19 && bx[1] <= 21.
   L.forEach(rg => { if (!rg.bb) { let a = 999, b = -999, c = 999, d = -999; rg.forEach(([lo, la]) => { a = Math.min(a, lo); b = Math.max(b, lo); c = Math.min(c, la); d = Math.max(d, la); }); rg.bb = [a, b, c, d]; }   /* bounding boxes, not vertices: an inland view (Alberta) has no coast vertex nearby but is inside the continent */
     if (rg.bb[1] < bx[0] - 1.5 || rg.bb[0] > bx[1] + 1.5 || rg.bb[3] < bx[2] - 1.5 || rg.bb[2] > bx[3] + 1.5) return;
     x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill(); x.stroke(); }); x.restore(); }
+// cloud layers over a premium map (ASE, lake effect, sea effect): thin cloud white and see-through, compact cloud grey and opaque
+function clOverlay(x, M, i, P) {
+  const k = store.get('pmCl', 'no'); if (!M.cl || k === 'no') return; const [L, Md, Hh] = M.cl.map(a => a[i]);
+  const A = L.map((l, c) => k === 'low' ? l : k === 'mid' ? Md[c] : k === 'high' ? Hh[c] : 100 * (1 - (1 - 0.6 * Hh[c] / 100) * (1 - Md[c] / 100) * (1 - l / 100)));
+  sharpField(x, M, A, v => { if (v < 8) return null; const c = Math.min(1, v / 100), g = k === 'high' ? 196 : k === 'mid' ? 168 : 150; return [255 - (255 - g) * c, 255 - (255 - g - 4) * c, 255 - (255 - g - 10) * c, 255 * (0.3 + 0.55 * c)]; }, P); }
+const clChips = M => M.cl ? `<div class="chips" style="margin:0 0 6px"><span class="note" style="margin:0 4px 0 0">☁ Nubi:</span>${[['no', 'nessuna'], ['low', 'basse'], ['mid', 'medie'], ['high', 'alte'], ['all', 'tutte']].map(([k, n]) => `<button class="chip ${store.get('pmCl', 'no') === k ? 'on' : ''}" data-pmcl="${k}">${n}</button>`).join('')}</div>` : '';
 async function foreignCoast(x, P, bx) {   // coastline again on top of a coloured field (maps outside Italy have no comuni borders to show the land)
   const in10 = bx[0] >= -19 && bx[1] <= 21.5 && bx[2] >= 27 && bx[3] <= 48.5, L = (in10 ? await land10() : null) || await land50(); if (!L) return; x.save(); x.strokeStyle = 'rgba(40,48,60,.7)'; x.lineWidth = 1;
   L.forEach(rg => { if (!rg.bb || rg.bb[1] < bx[0] - 1.5 || rg.bb[0] > bx[1] + 1.5 || rg.bb[3] < bx[2] - 1.5 || rg.bb[2] > bx[3] + 1.5) return; x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.stroke(); }); x.restore(); }
@@ -3137,7 +3143,7 @@ async function drawPrem() {
       lx.setTransform(dpr, 0, 0, dpr, 0, 0); lx.globalCompositeOperation = 'source-in'; lx.imageSmoothingEnabled = true;
       const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); lx.drawImage(f, a0, b0, a1 - a0, b1 - b0);
       x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(L, 0, 0); x.restore(); } }
-    cloudField(M.cloud[i], M.conv[i], M.asn ? M.asn[i] : null); borders();
+    cloudField(M.cloud[i], M.conv[i], M.asn ? M.asn[i] : null); borders(); clOverlay(x, M, i, P);
     if (M.u85) aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch);
     const B = M.box, zp = []; x.font = '10px system-ui'; M.conv[i].forEach((c, k) => { if (!c) return; const r = Math.floor(k / B.nx), cc = k % B.nx, [X, Y] = P(B.x0 + cc * B.step, B.y1 - r * B.step); if (zp.some(([a, b2]) => Math.abs(a - X) < 13 && Math.abs(b2 - Y) < 13)) return; zp.push([X, Y]); x.fillText('⚡', X - 5, Y + 4); });
     const lvl = (T, k, j) => { const v = T[k] && T[k][j]; if (v != null) return v; const fl = T.fl[j]; if (fl == null) return null; const sl = Math.max(0, Math.round((fl - 300 - 150 * Math.min(1, (T.pr[j] || 0) / 4)) / 50) * 50); return k === 'sl' ? sl : Math.max(0, Math.min(sl - 150, fl - 700 * ((T.pr[j] || 0) >= 1.5)) ); };
@@ -3178,7 +3184,7 @@ async function drawPrem() {
     const nT = M.tl[i].filter(v => v > 0).length, nW = M.wl[i].filter(v => v > 0).length; if (!nT && !nW) lab(cw / 2, 24, st.m === 'tornado_us' ? 'Nessun rischio di tornado in queste ore' : 'Nessun rischio di trombe in queste ore');
     leg = `<div class="legend">${['possibile', 'probabile', 'alto'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>tromba d'aria ${n}</span>`).join('')}${['possibile', 'probabile', 'alto'].map((n, j) => `<span><span class="sq" style="background:${WSP[j + 1]}"></span>tromba marina ${n}</span>`).join('')}<span>🌪 / 🌊 rischio probabile o alto</span></div>`;
   } else if (st.m === 'jpsnow') {
-    sharpField(x, M, M.snow[i], v => ramp(SNOW_B, v), P); windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.sei }, i, P, cw);
+    sharpField(x, M, M.snow[i], v => ramp(SNOW_B, v), P); clOverlay(x, M, i, P); windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.sei }, i, P, cw);
     M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 2 ? 'rgba(220,235,255,.95)' : null); });
     if (!M.sei[i].some(v => v >= 12)) lab(cw / 2, 24, 'Nessun effetto mare in queste ore');
     leg = `<div class="legend"><span><span class="sq" style="background:rgba(120,200,235,.8)"></span>effetto mare debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span><span>frecce: vento a 1.500 m</span></div><div style="max-width:320px;margin-top:4px"><small class="note">Neve sulla terraferma (cm in 3 ore)</small>${legRamp(SNOW_B, ['0,2', '3', '10', '20+'])}</div>`;
@@ -3192,7 +3198,7 @@ async function drawPrem() {
       x.save(); x.beginPath(); NA.lakes.forEach(r => { ring(r); x.closePath(); }); x.clip(); field(k => ac(M.lesi[i][k])); x.restore();
       x.strokeStyle = 'rgba(70,90,110,.55)'; x.lineWidth = 0.8; NA.lakes.forEach(r => { x.beginPath(); ring(r); x.closePath(); x.stroke(); });
       x.strokeStyle = 'rgba(110,100,90,.45)'; x.lineWidth = 0.7; x.setLineDash([3, 3]); NA.lines.forEach(l => { x.beginPath(); ring(l); x.stroke(); }); x.setLineDash([]); }
-    windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.lesi }, i, P, cw);
+    clOverlay(x, M, i, P); windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.lesi }, i, P, cw);
     M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 2 ? 'rgba(220,235,255,.95)' : null); });
     leg = `<div class="legend"><span><span class="sq" style="background:rgba(120,200,235,.8)"></span>effetto lago debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span></div><div style="max-width:320px;margin-top:4px"><small class="note">Neve sulla terraferma (cm in 3 ore)</small>${legRamp(SNOW_B, ['0,2', '3', '10', '20+'])}</div>`;
   } else if (st.m === 'dana' || st.m === 'cevenol') {
@@ -3224,7 +3230,7 @@ async function drawPrem() {
     const n = M.lev[i].filter(v => v > 0).length; if (!n) lab(cw / 2, 24, 'Nessun rischio di grandine in queste ore');
     leg = `<div class="legend">${['possibile', 'probabile', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}</div>`;
   }
-  $('#pmLeg').innerHTML = leg;
+  $('#pmLeg').innerHTML = clChips(M) + leg;
   const tb = $('#pmTbl'); if (tb) { if (st.m === 'ase' || st.m === 'nwsnow' || st.m === 'emsnow') { const any = M.towns.some(t => (t[3].sn || []).some(v => v > 0.05)), now = M.towns.filter(t => t[3].sn[i] > 0.05).length;
     const rows = M.towns.map(([n, lo, la, T]) => { const fl = T.fl[i]; return `<tr><td><b>${n}</b></td><td>${fl == null ? '—' : fl + ' m'}</td><td>${fl == null ? '—' : Math.max(0, fl - 450) + '–' + Math.max(0, fl - 150) + ' m'}</td><td>${T.sn[i] > 0.05 ? '<b>' + fmt(T.sn[i], 1).replace('+', '') + ' cm</b>' : '—'}</td></tr>`; }).join('');
     tb.innerHTML = `<details ${now ? 'open' : ''} class="ptbl"><summary>${any ? (now ? `Neve prevista in ${now} città in questa fascia oraria` : 'Tabella per città · nessuna neve in questa fascia oraria') : 'Tabella per città · nessuna neve prevista nei prossimi giorni'}</summary><table class="tbl" style="font-size:12px;margin-top:6px"><tr><th>Città</th><th>Zero termico</th><th>Quota neve</th><th>Neve in 3 h</th></tr>${rows}</table><p class="note" style="margin:4px 0 0">Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.</p></details>`; } else tb.innerHTML = ''; }
@@ -5949,6 +5955,7 @@ document.addEventListener('click', e => {
   const adk = T.closest('[data-adk]'); if (adk) { ADS.k = adk.dataset.adk; document.querySelectorAll('[data-adk]').forEach(e => e.classList.toggle('on', e === adk)); fillAds(); return; }
   if (T.id === 'adsSt') { ADS.st = T.checked; fillAds(); return; }
   if (T.closest('[data-radplay]')) { radToggle(); return; }
+  const pcl = T.closest('[data-pmcl]'); if (pcl) { store.set('pmCl', pcl.dataset.pmcl); drawPrem(); return; }
   const rsy = T.closest('[data-radsty]'); if (rsy) { store.set('radSty', rsy.dataset.radsty); fillRadar(); return; }
   const zm = T.closest('[data-zm]'); if (zm) { const Z = zm.dataset.zm === 'pm' ? PMZ : BZ, t = zm.dataset.zt; if (t === '⌂') Z.reset(); else Z.zoom(t === '+' ? 1.6 : 1 / 1.6); return; }
   const adz = T.closest('[data-adz]'); if (adz) { const t = adz.dataset.adz; if (!ADS.v) return; if (t === '⌂') { ADS.v.z = 1; adsDraw(); } else adsZoom(t === '+' ? 1.6 : 1 / 1.6); return; }

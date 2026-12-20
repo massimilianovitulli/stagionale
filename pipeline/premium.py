@@ -13,7 +13,7 @@ VR = {'sar': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,preci
       'fvg': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
       'nw': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
       'emi': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
-      'adr': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m'}
+      'adr': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high'}
 def wt(v): return max(1.0, len(v.split(',')) / 10)      # Open-Meteo weight per location: more than 10 variables count as several calls
 STEP = 0.15   # about 15 km: clouds and snow bands much sharper than at 0.3°
 TOWNS = {'nw': [('Cuneo', 7.55, 44.39), ('Mondovì', 7.82, 44.39), ('Ceva', 8.03, 44.39), ('Alessandria', 8.62, 44.91), ('Novi Ligure', 8.79, 44.76), ('Ovada', 8.64, 44.64), ('Acqui Terme', 8.47, 44.68),
@@ -207,7 +207,7 @@ def wind_map(out, FCU, TP, key, model=None):
     out['maps'][key] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=res[0]['hourly']['time'][:72:3], u10=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v10=np.round(np.nan_to_num(V)).astype(int).T.tolist(),
                             lev=lev(lv).T.tolist(), g=np.round(np.nan_to_num(Gu)).astype(int).T.tolist(), dark=((np.nan_to_num(CC) >= 60) | (PR >= 0.2)).astype(int).T.tolist(), towns=[[n, x, y] for n, x, y in W_['towns']])
     log(key, len(pts), 'punti · raffica max', int(np.nanmax(Gu)), 'km/h · celle', int((lev(lv) > 0).sum()))
-VL = 'snowfall,precipitation,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_2m,surface_temperature,cape'
+VL = 'snowfall,precipitation,temperature_850hPa,wind_speed_850hPa,wind_direction_850hPa,temperature_2m,surface_temperature,cape,cloud_cover_low,cloud_cover_mid,cloud_cover_high'
 LES_TOWNS = [('Buffalo', -78.88, 42.89), ('Erie', -80.09, 42.13), ('Cleveland', -81.69, 41.5), ('Rochester', -77.61, 43.16), ('Syracuse', -76.15, 43.05), ('Watertown', -75.91, 43.97),
              ('Toronto', -79.38, 43.65), ('Detroit', -83.05, 42.33), ('Chicago', -87.63, 41.88), ('Grand Rapids', -85.67, 42.96), ('Traverse City', -85.62, 44.76),
              ('Marquette', -87.4, 46.54), ('Sault Ste. Marie', -84.35, 46.5), ('Duluth', -92.1, 46.79), ('Barrie', -79.69, 44.39), ('Owen Sound', -80.94, 44.57)]
@@ -240,7 +240,8 @@ def les_map(out, FCU, TP, model='gfs_seamless'):
     I = (dT >= 13) * (0.5 * cl((dT - 13) / 12) + 0.2 * cl((TL - G['temperature_2m']) / 10) + 0.15 * cl(np.nan_to_num(G['cape']) / 300) + 0.15 * cl((np.nan_to_num(G['wind_speed_850hPa']) - 15) / 40)) * LAKE
     ix = lambda x, y: int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))
     towns = [[n, x, y, [round(float(v), 1) for v in SN[ix(x, y)]]] for n, x, y in LES_TOWNS]
-    out['maps']['les'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=times, lesi=np.round(np.nan_to_num(I) * 100).astype(int).T.tolist(),
+    CL3 = [np.round(np.nan_to_num(np.array([f3(arr(r, k)) for r in res]))).astype(int).T.tolist() for k in ('cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high')]
+    out['maps']['les'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=times, cl=CL3, lesi=np.round(np.nan_to_num(I) * 100).astype(int).T.tolist(),
                               snow=np.round(np.nan_to_num(SN), 1).T.tolist(), prec=np.round(np.clip(np.nan_to_num(PR) - np.nan_to_num(SN) * 0.7, 0, None), 1).T.tolist(),
                               u85=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v85=np.round(np.nan_to_num(V)).astype(int).T.tolist(), towns=towns)
     log('les', len(pts), 'punti · laghi', int(LAKE.sum()), '· neve max', round(float(np.nanmax(SN)), 1), 'cm/3h · intensità max', int(np.nanmax(I) * 100), '· acqua dei laghi', round(float(np.nanmean(TL[LAKE[:, 0] > 0])), 1), '°C')
@@ -276,7 +277,8 @@ def jk_snow(out, FCU, TP, model='gfs_seamless'):
     I = (dT >= 13) * (0.5 * cl((dT - 13) / 12) + 0.2 * cl((TS - G['temperature_2m']) / 10) + 0.15 * cl(np.nan_to_num(G['cape']) / 300) + 0.15 * cl((np.nan_to_num(G['wind_speed_850hPa']) - 15) / 40)) * SEA
     ix = lambda x, y: int(np.argmin([(px - x) ** 2 + (py - y) ** 2 + (0 if l else 9) for (px, py), l in zip(pts, LAND)]))
     towns = [[n, x, y, [round(float(v), 1) for v in SN[ix(x, y)]]] for n, x, y in JK_TOWNS]
-    out['maps']['jpsnow'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=times, sei=np.round(np.nan_to_num(I) * 100).astype(int).T.tolist(),
+    CL3 = [np.round(np.nan_to_num(np.array([f3(arr(r, k)) for r in res]))).astype(int).T.tolist() for k in ('cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high')]
+    out['maps']['jpsnow'] = dict(box={'x0': float(xs[0]), 'y1': float(ys[-1]), 'nx': len(xs), 'ny': len(ys), 'step': st}, times=times, cl=CL3, sei=np.round(np.nan_to_num(I) * 100).astype(int).T.tolist(),
                                  snow=np.round(np.nan_to_num(SN), 1).T.tolist(), u85=np.round(np.nan_to_num(U)).astype(int).T.tolist(), v85=np.round(np.nan_to_num(V)).astype(int).T.tolist(), towns=towns)
     log('jpsnow', len(pts), 'punti · mare', int(SEA.sum()), '· neve max', round(float(np.nanmax(SN)), 1), 'cm/3h · intensità max', int(np.nanmax(I) * 100), '· mare', round(float(np.nanmean(TS[SEA[:, 0] > 0])), 1), '°C')
 AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality'
@@ -412,7 +414,8 @@ def run(today, start=None, only=None):
             # snow from the ASE on land: Adriatic side, only in the 3 hours when ASE is active somewhere over the sea
             act = ((I >= 0.12) & (LAND == 0)).any(0)[None, :]
             asn = np.clip(np.nan_to_num(SN), 0, None) * LAND * (0.35 + 0.65 * ADR) * act * (ADR > 0.2)
-            out['maps']['ase'] = dict(box=box, asn=np.round(asn, 1).T.tolist(), u85=q(U85), v85=q(V85), cvg=np.round(cvg).astype(int).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
+            CL3 = [np.round(np.nan_to_num(np.array([f3(arr(r, k)) for r in res]))).astype(int).T.tolist() for k in ('cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high')]
+            out['maps']['ase'] = dict(box=box, cl=CL3, asn=np.round(asn, 1).T.tolist(), u85=q(U85), v85=q(V85), cvg=np.round(cvg).astype(int).T.tolist(), cloud=np.round(thick * 100).T.astype(int).tolist(), conv=conv.T.tolist(), ase=(ase * (PR > 0.1)).astype(int).T.tolist(), asei=np.round(I * 100).T.astype(int).tolist(),
                                       dT=np.round(dT, 1).T.tolist(), towns=[[n, x, y, tlab(i)] for n, x, y, i in towns])
         log(reg, len(pts), 'punti')
     # tornadoes and waterspouts, next 72 hours (ICON seamless, which has convective energy; sea temperature from the marine API)
