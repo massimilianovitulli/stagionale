@@ -287,9 +287,15 @@ def scenarios(cyc, steps):
     ids = sorted(common); n = len(ids); log('scenari: membri presenti in tutti i passi', n)
     if n < 20: return []
     sl = sl_of(DOM['eu']); cw = np.cos(np.radians(LAT[sl[0]][::SC_SUB]))[:, None]; cw = cw / cw.mean()
-    Dt = np.zeros((n, n))
+    Dt = np.zeros((n, n)); EA = np.zeros(n); nea = 0
+    # East Atlantic index of each member, days 4-10: pressure between the Azores and Spain minus pressure west of the British Isles
+    # (the dipole that sets the Atlantic flow towards Europe, and with it much of the weather over Italy)
+    la_, lo_ = LAT[sl[0]], LON[sl[1]]; bx = lambda a0, a1, o0, o1: (slice(np.searchsorted(la_, a0), np.searchsorted(la_, a1, 'right')), slice(np.searchsorted(lo_, o0), np.searchsorted(lo_, o1, 'right')))
+    BS, BN = bx(35, 45, -25, 0), bx(50, 62, -35, -5)
     for fn in files:
         z = np.load(fn); pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
+        if int(os.path.basename(fn)[1:4]) >= 96:
+            P_ = z['msl'][ix].astype(np.float32); EA += P_[:, BS[0], BS[1]].mean((1, 2)) - P_[:, BN[0], BN[1]].mean((1, 2)); nea += 1
         for k, wk in (('msl', 1.0), ('t850', 0.6)):
             X = (z[k][ix][:, ::SC_SUB, ::SC_SUB].astype(np.float32) * np.sqrt(cw)[None]).reshape(n, -1)
             G = X @ X.T; q = np.diag(G); d = np.sqrt(np.maximum(q[:, None] + q[None, :] - 2 * G, 0) / X.shape[1])
@@ -305,12 +311,17 @@ def scenarios(cyc, steps):
         for t in range(25):
             med, lab = kmedoids(Dk, k, wk, init=list(rng.choice(len(ok), k, replace=False)) if t else None); res.append((float((Dk[np.arange(len(ok)), np.array(med)[lab]] * wk).sum()), med, lab))
         c, med, lab = min(res, key=lambda r: r[0]); return med, lab, c
-    # three groups always: the largest gives the MV scenario, the other two (if each gathers at least 10% of the members) are its alternatives,
-    # also when the models broadly agree: then the alternatives simply show how far the less followed evolutions go
-    med, lab, c3 = best(3); share = [wk[lab == j].sum() for j in range(3)]
-    keep = [j for j in sorted(range(3), key=lambda j: -share[j]) if share[j] >= 0.10]
-    out = [dict(id=ids[ok[med[j]]], share=round(float(share[j]), 2)) for j in keep]
-    log('scenari:', [(o['id'], o['share']) for o in out]); return out
+    # the MV scenario is the most representative member (the one closest to all the others, outliers left out);
+    # the two alternatives are the members, among the same ones, with the most positive and the most negative East Atlantic index
+    m1 = ok[best(1)[0][0]]; out = [dict(id=ids[m1])]
+    if nea:
+        ea = EA / nea; cand = [i for i in ok if i != m1]
+        if len(cand) >= 2:
+            hi, lo = max(cand, key=lambda i: ea[i]), min(cand, key=lambda i: ea[i]); ref = ea[m1]
+            out += [dict(id=ids[hi], name=f'Alternativa EA positivo · {ea[hi] - ref:+.0f} hPa tra Spagna e Isole Britanniche'),
+                    dict(id=ids[lo], name=f'Alternativa EA negativo · {ea[lo] - ref:+.0f} hPa tra Spagna e Isole Britanniche'.replace('-', '−'))]
+        log('scenari: EA dei membri da', round(float(ea[ok].min()), 1), 'a', round(float(ea[ok].max()), 1), 'hPa · scenario MV', round(float(ea[m1]), 1))
+    log('scenari:', [o['id'] for o in out]); return out
 def draw_scenarios(cyc, steps, SC):
     if not SC: return []
     sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]
@@ -324,6 +335,7 @@ def draw_scenarios(cyc, steps, SC):
     M0 = mean_msl(SC[0]['id']) if late else None
     used = set()
     for j, S in enumerate(SC):
+        if S.get('name'): continue
         if j == 0 or not late: S['name'] = 'Scenario MV' if j == 0 else f'Alternativa {j}'; continue
         Mj = mean_msl(S['id']); nm = fam_name({'msl': Mj}, {'msl': M0}, sl, 'eu')
         if nm in used and j >= 2: nm = fam_name({'msl': Mj}, {'msl': mean_msl(SC[1]['id'])}, sl, 'eu')     # two alternatives that differ from the MV scenario in the same place: name it by what sets it apart from the first one
