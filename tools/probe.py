@@ -1,9 +1,11 @@
-import urllib.request, json, collections
-W = {('sfc','msl',''),('sfc','2t',''),('sfc','tp',''),('pl','t','850')}
-for f in (6, 24, 240, 246, 360):
-    u = f'https://data.ecmwf.int/forecasts/20261219/12z/aifs-ens/0p25/enfo/20261219120000-{f}h-enfo-pf.index'
-    try:
+import urllib.request, json
+for kind, path in (('aifs', 'aifs-ens/0p25/enfo/20261219120000-{f}h-enfo-pf'), ('ifs', 'ifs/0p25/enfo/20261219120000-{f}h-enfo-ef')):
+    for f in (12, 96):
+        u = f'https://data.ecmwf.int/forecasts/20261219/12z/{path.format(f=f)}.index'
         L = [json.loads(l) for l in urllib.request.urlopen(u, timeout=30).read().decode().strip().split('\n')]
-        P = collections.Counter((x.get('levtype'), x.get('param'), x.get('levelist', '')) for x in L)
-        print(f, 'msg', len(L), 'membri', len({x.get('number') for x in L}), 'tipi', {x.get('type') for x in L}, 'voluti', {k: P[k] for k in W}, 'MB', round(sum(x['_length'] for x in L if (x.get('levtype'), x.get('param'), x.get('levelist', '')) in W) / 1e6, 1), 'stepunits', L[0].get('step'))
-    except Exception as e: print(f, 'ERR', e)
+        x = [l for l in L if l.get('param') == 'tp' and l.get('type') == 'pf'][:1]; print(kind, f, x)
+        g = urllib.request.urlopen(urllib.request.Request(u.replace('.index', '.grib2'), headers={'Range': f"bytes={x[0]['_offset']}-{x[0]['_offset'] + x[0]['_length'] - 1}"}), timeout=60).read(); open('/tmp/t.grb', 'wb').write(g)
+        import eccodes, numpy as np
+        with open('/tmp/t.grb', 'rb') as fh:
+            m = eccodes.codes_grib_new_from_file(fh); v = eccodes.codes_get_values(m)
+            print('  units', eccodes.codes_get(m, 'units'), 'stepRange', eccodes.codes_get(m, 'stepRange'), 'max', float(np.nanmax(v)), 'mean', float(np.nanmean(v)))
