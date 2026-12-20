@@ -13,7 +13,8 @@
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#5b6b80;--line:#e3e7ee;--navy:#0b1b3a;--amber:#e8892a;--sky:#2f7fd6;--red:#b2182b;--blue:#2166ac;--A:#d08a00;--B:#3b6fb6;--C:#3a9a5b;--D:#8e44ad;--r:14px}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-text-size-adjust:100%}
+@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url(https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2) format("woff2");font-display:swap}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Twemoji Country Flags",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
 header h1{font-size:17px;margin:0;flex:1;font-weight:650}header h1 .wm{height:15px;width:auto;display:inline-block;vertical-align:-1px}
 header .upd{font-size:11.5px;opacity:.8;display:block;font-weight:400}
@@ -2750,7 +2751,7 @@ const REG_ISO = { it: 'IT SM VA', es: 'ES AD', pt: 'PT', fr: 'FR MC', na: 'US CA
   ca: 'MX GT BZ HN SV NI CR PA CU DO HT JM PR BS TC KY VG VI AI KN AG MS GP DM MQ LC VC BB GD TT AW CW BQ SX MF BL',
   af: 'MA DZ TN EG LY ZA KE TZ MU SC CV AE SA QA OM BH KW JO IL LB IR', as: 'CN IN TH VN MY ID PH SG KH LA MM LK NP MV HK MO TW MN KZ UZ GE AM AZ',
   eu: 'DE AT CH BE NL LU GB IE DK NO SE FI IS PL CZ SK HU SI HR BA RS ME MK AL GR BG RO MD UA BY LT LV EE RU TR CY MT LI XK FO GI IM JE GG AX' };
-const myIsos = () => (REG_ISO[myReg()] || '').split(' ');
+const myIsos = () => [myCc(), ...(REG_ISO[myReg()] || '').split(' ')];
 const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'garbino', 'bora', 'maestrale', 'scirocco', 'tornado_n', 'tornado', 'hail', 'dust', 'medicane', 'acqua'], 'In arrivo: stau alpino.'],
   ['es', '🇪🇸 Spagna', ['dana', 'cierzo', 'levante', 'calima', 'calima_ca'], 'Stretto di Gibilterra, Canarie e costa mediterranea.'],
   ['fr', '🇫🇷 Francia', ['cevenol', 'mistral', 'maestrale'], 'In arrivo: vent d\'autan, grandine nel Sud-Ovest.'],
@@ -3101,7 +3102,8 @@ function synPage() {
 }
 // ---- compact dropdowns instead of rows of buttons: a <select> that "clicks" the same data-attribute the buttons used
 const ddSel = (attr, items, cur, label) => `<label class="ddw">${label ? `<span>${label}</span>` : ''}<select class="dd" data-dd="${attr}">${items.map(([k, n]) => `<option value="${k}"${String(k) === String(cur) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
-document.addEventListener('change', e => { const pg = e.target.closest && e.target.closest('select[data-pgrp]');
+document.addEventListener('change', e => { const ccs = e.target.closest && e.target.closest('select.ccsel'); if (ccs) { if (ccs.value) setCountry(ccs.value, ccs.closest('.regp').dataset.at); return; }
+  const pg = e.target.closest && e.target.closest('select[data-pgrp]');
   if (pg) { const [t, k] = pg.value.split(':'), b = document.createElement('button'); b.setAttribute(t === 't' ? 'data-pty' : 'data-psec', k); b.style.display = 'none'; pg.parentNode.appendChild(b); b.click(); b.remove(); return; }
   const sel = e.target.closest && e.target.closest('select.dd[data-dd]'); if (!sel) return;
   const b = document.createElement('button'); b.setAttribute('data-' + sel.dataset.dd, sel.value); b.style.display = 'none'; sel.parentNode.appendChild(b); b.click(); b.remove(); });
@@ -4610,7 +4612,27 @@ async function adsTap(ev) {
   $('#adsInfo').innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 10px">${html}</div>`; adsDraw();
 }
 const PROF_SHORT = { meteo: ['adesso', 'indici', 'mv', 'mappe'], sci: ['montagna', 'sci', 'mappe'], surf: ['mare', 'adesso', 'mappe'], pesca: ['mare', 'adesso', 'mappe'], agri: ['agricoltura', 'mappe', 'rischi'], pend: ['citta', 'rischi'], alle: ['citta'], trek: ['montagna', 'adesso', 'mappe'] };
-const regChips = at => `<div class="chips regc">${MYREG.map(([k, f, n]) => `<button class="chip ${k === myReg() ? 'on' : ''}" data-${at}="${k}">${f} ${n}</button>`).join('')}</div>`;
+// ---- where the user is: area → country (every country of the world); the country decides the map area (MYREG) and the search order
+const GEO = [['eur', '🌍', 'Europa', 'IT SM VA ES AD PT FR MC DE AT CH LI BE NL LU GB IE IM JE GG DK FO NO SJ SE FI AX IS PL CZ SK HU SI HR BA RS ME MK AL XK GR BG RO MD UA BY LT LV EE RU TR CY MT GI'],
+  ['nam', '🌎', 'Nord America', 'US CA GL BM PM'],
+  ['cam', '🌎', 'America centrale e Caraibi', 'MX GT BZ HN SV NI CR PA CU DO HT JM PR BS TC KY VG VI AI KN AG MS GP DM MQ LC VC BB GD TT AW CW BQ SX MF BL'],
+  ['sam', '🌎', 'Sud America', 'BR AR CL UY PE CO PY BO EC VE GY SR GF FK'],
+  ['mea', '🌍', 'Medio Oriente', 'AE SA QA OM BH KW JO IL PS LB SY IQ IR YE'],
+  ['afr', '🌍', 'Africa', 'MA DZ TN EG LY SD SS ER DJ ET SO KE UG RW BI TZ MZ MW ZM ZW BW NA ZA LS SZ AO CD CG GA GQ CM CF TD NE NG BJ TG GH CI LR SL GN GW SN GM MR ML BF CV ST MG MU SC KM RE YT SH EH'],
+  ['asi', '🌏', 'Asia', 'CN JP KR KP TW HK MO MN IN PK BD LK NP BT MV AF KZ UZ TM KG TJ GE AM AZ TH VN KH LA MM MY SG ID BN PH TL'],
+  ['oce', '🌏', 'Oceania', 'AU NZ PG FJ SB VU NC PF WS AS TO KI FM MH PW NR TV CK NU GU MP WF TK NF']].map(([k, i, n, L]) => [k, i, n, L.split(' ')]);
+const geoArea = cc => (GEO.find(g => g[3].includes(cc)) || GEO[0])[0];
+const ccReg = cc => ({ IT: 'it', SM: 'it', VA: 'it', ES: 'es', AD: 'es', PT: 'pt', FR: 'fr', MC: 'fr', JP: 'jk', KR: 'jk' })[cc] || ({ eur: 'eu', nam: 'na', cam: 'ca', sam: 'sa', mea: 'af', afr: 'af', asi: 'as', oce: 'oc' })[geoArea(cc)];
+function myCc() { const c = store.get('myCc', null); if (c) return c; const r = myReg();
+  try { for (const l of navigator.languages || [navigator.language]) { const m = /-([A-Z]{2})$/i.exec(l || ''); if (m && ccReg(m[1].toUpperCase()) === r && GEO.some(g => g[3].includes(m[1].toUpperCase()))) return m[1].toUpperCase(); } } catch (e) { }
+  return ({ it: 'IT', es: 'ES', pt: 'PT', fr: 'FR', eu: 'DE', na: 'US', ca: 'MX', sa: 'BR', af: 'EG', jk: 'JP', as: 'TH', oc: 'AU' })[r] || 'IT'; }
+const ccName = cc => { try { return new Intl.DisplayNames([LOC], { type: 'region' }).of(cc); } catch (e) { return cc; } };
+const ccOpts = (area, cur) => { const L = GEO.find(g => g[0] === area)[3].map(c => [c, ccName(c)]).sort((a, b) => a[1].localeCompare(b[1], LOC));
+  return (L.some(([c]) => c === cur) ? '' : `<option value="" selected disabled>Scegli il paese…</option>`) + L.map(([c, n]) => `<option value="${c}"${c === cur ? ' selected' : ''}>${flagOf(c)} ${n}</option>`).join(''); };
+const regChips = at => { const cc = myCc(), a = geoArea(cc);
+  return `<div class="regp" data-at="${at}"><p class="note" style="margin:0 0 6px">1 · Area geografica</p><div class="chips regc">${GEO.map(([k, i, n]) => `<button class="chip ${k === a ? 'on' : ''}" data-rga="${k}">${i} ${n}</button>`).join('')}</div>
+    <p class="note" style="margin:10px 0 6px">2 · Paese</p><label class="ddw" style="max-width:340px"><select class="dd ccsel">${ccOpts(a, cc)}</select></label></div>`; };
+function setCountry(cc, at) { store.set('myCc', cc); setReg(ccReg(cc)); if (at === 'setreg') render(); }
 function setReg(r) {   // a new place: the maps open again on its defaults
   store.set('myReg', r); const st = store.get('syn1', null); if (st) { delete st.a; store.set('syn1', st); }
   const pm = store.get('prem1', null); if (pm) { delete pm.sec; delete pm.ty; delete pm.m; store.set('prem1', pm); }
@@ -6266,6 +6288,7 @@ document.addEventListener('click', e => {
   const ag = T.closest('[data-askgo]'); if (ag) { openChat(); const t = ag.textContent.replace(/^\S+/, '').trim(); setTimeout(() => chatAsk(ag.dataset.askgo, ag.innerText.split('\n').pop().trim() || t), 250); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
   const olv = T.closest('[data-onbl]'); if (olv) { store.set('lvl', olv.dataset.onbl); olv.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === olv)); return; }
+  const rga = T.closest('[data-rga]'); if (rga) { const box = rga.closest('.regp'); box.querySelectorAll('[data-rga]').forEach(e => e.classList.toggle('on', e === rga)); const sel = box.querySelector('.ccsel'); sel.innerHTML = ccOpts(rga.dataset.rga, myCc()); sel.focus(); return; }
   const orb = T.closest('[data-onbr]') || T.closest('[data-setreg]'); if (orb) { setReg(orb.dataset.onbr || orb.dataset.setreg); orb.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === orb)); if (orb.dataset.setreg) render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
