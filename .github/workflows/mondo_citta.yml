@@ -6,7 +6,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,5 +14,5 @@ jobs:
       - run: python -u tools/mondo_citta.py
       - run: |
           git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add data/nordamerica.json data/sudestasiatico.json data/giapponecorea.json data/caraibi.json && git commit -qm "Città del Nord America e del Sud-est asiatico" || exit 0
+          git add data/nordamerica.json data/sudestasiatico.json data/giapponecorea.json data/caraibi.json data/mondo.json && git commit -qm "Città del mondo per la ricerca" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; sleep 10; done

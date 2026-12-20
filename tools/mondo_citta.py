@@ -23,8 +23,12 @@ def row(r, cap=None):
     en = {'New York City': 'New York'}.get(r[2], r[2]) or r[1]; el = r[16] if r[16] not in ('', '-9999') else (r[15] or '0')
     return [IT.get(r[2], IT.get(en, r[1])), r[8], round(float(r[4]), 4), round(float(r[5]), 4), int(float(el)), int(r[14] or 0), 1 if (cap if cap is not None else r[7] == 'PPLC') else 0, en]
 ALL = gn_rows('cities1000.zip'); log('GeoNames cities1000', len(ALL))
-def cities(iso, minpop):
-    out = [row(r) for r in ALL if r[8] == iso and r[6] == 'P' and r[7] != 'PPLX' and r[2] not in ('Brooklyn', 'Queens', 'The Bronx', 'Bronx', 'Manhattan', 'Staten Island') and (int(r[14] or 0) >= minpop or r[7] in ('PPLC', 'PPLA'))]
+GID = {}   # id(row) -> GeoNames id, for the Italian names
+def cities(iso, minpop, adm=('PPLC', 'PPLA')):
+    out = []
+    for r in ALL:
+        if r[8] == iso and r[6] == 'P' and r[7] != 'PPLX' and r[2] not in ('Brooklyn', 'Queens', 'The Bronx', 'Bronx', 'Manhattan', 'Staten Island') and (int(r[14] or 0) >= minpop or r[7] in adm):
+            x = row(r); GID[id(x)] = r[0]; out.append(x)
     log(iso, len(out)); return out
 def extras(names, iso):
     """tourist places below the population threshold (towns, islands, lakes, parks), looked up by name in the country dump"""
@@ -81,3 +85,66 @@ for iso in ('BS', 'TC', 'KY', 'VG', 'VI', 'AI', 'KN', 'AG', 'MS', 'GP', 'DM', 'M
 for iso, L in CA_EXTRA.items(): CA += extras(L, iso)
 CA.append(['Roatán', 'HN', 16.3167, -86.5333, 10, 0, 0, 'Roatan'])    # the island town is not a populated place in GeoNames
 CA = dedup(CA); json.dump(CA, open('data/caraibi.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('America centrale e Caraibi', len(CA))
+
+# ---- one search for the whole world (data/mondo.json): the zone files above, Europe with every province / county capital,
+#      and the other countries with their capitals, region capitals and main cities. Italy stays in data/comuni.json.
+EU = {'AL': 10000, 'AD': 1000, 'AT': 15000, 'BY': 50000, 'BE': 20000, 'BA': 20000, 'BG': 20000, 'HR': 15000, 'CY': 10000, 'CZ': 20000, 'DK': 15000, 'EE': 10000,
+      'FO': 2000, 'FI': 15000, 'FR': 30000, 'DE': 50000, 'GI': 1000, 'GR': 20000, 'HU': 20000, 'IS': 2000, 'IE': 10000, 'IM': 5000, 'JE': 5000, 'GG': 5000, 'XK': 20000,
+      'LV': 10000, 'LI': 1000, 'LT': 15000, 'LU': 5000, 'MT': 5000, 'MD': 20000, 'MC': 1000, 'ME': 5000, 'NL': 30000, 'MK': 15000, 'NO': 10000, 'PL': 40000,
+      'PT': 20000, 'RO': 30000, 'RU': 150000, 'SM': 1000, 'RS': 20000, 'SK': 20000, 'SI': 10000, 'ES': 40000, 'SE': 15000, 'CH': 15000, 'TR': 80000, 'UA': 60000,
+      'GB': 50000, 'VA': 0, 'AX': 2000, 'SJ': 500}
+WORLD_C = {'AU': 20000, 'NZ': 10000, 'CN': 700000, 'BR': 200000, 'AR': 80000, 'MA': 60000, 'EG': 150000, 'JO': 40000, 'SA': 150000, 'QA': 10000, 'AE': 20000,
+           'TN': 60000, 'IL': 60000, 'ZA': 150000, 'IN': 800000, 'CL': 100000, 'PE': 200000, 'KE': 300000, 'MV': 3000, 'OM': 50000, 'BH': 30000, 'KW': 50000,
+           'CO': 300000, 'UY': 50000, 'TZ': 300000, 'MU': 20000, 'SC': 2000, 'LK': 100000, 'NP': 100000, 'HK': 0, 'MO': 0, 'TW': 200000, 'MN': 100000,
+           'GE': 30000, 'AM': 30000, 'AZ': 50000, 'KZ': 150000, 'UZ': 200000, 'IR': 400000, 'LB': 50000, 'CV': 5000}
+WORLD_EXTRA = {'EG': ['Sharm el-Sheikh', 'Hurghada', 'Marsa Alam', 'Luxor', 'Aswan', 'Dahab', 'El Gouna'], 'JO': ['Petra', 'Aqaba', 'Wadi Musa', 'Madaba'],
+               'MA': ['Essaouira', 'Chefchaouen', 'Merzouga', 'Ouarzazate', 'Agadir', 'Ifrane'], 'TN': ['Djerba', 'Hammamet', 'Tozeur', 'Sousse', 'Monastir'],
+               'GR': ['Fira', 'Mykonos', 'Chania', 'Rhodes', 'Corfu', 'Zakynthos', 'Kos', 'Naxos', 'Paros', 'Lindos'], 'ES': ['Ibiza', 'Formentera', 'Marbella', 'Benidorm', 'Sitges', 'Lloret de Mar', 'Maspalomas', 'Corralejo', 'Puerto de la Cruz'],
+               'PT': ['Lagos', 'Sintra', 'Albufeira', 'Funchal', 'Ponta Delgada'], 'FR': ['Chamonix', "Val d'Isère", 'Courchevel', 'Saint-Tropez', 'Biarritz', 'Ajaccio', 'Bastia', 'Calvi', 'Porto-Vecchio', 'Bonifacio', 'Annecy', 'Menton'],
+               'CH': ['Zermatt', 'St. Moritz', 'Davos', 'Grindelwald', 'Interlaken', 'Verbier'], 'AT': ['Kitzbühel', 'Ischgl', 'Sölden', 'Hallstatt', 'Zell am See', 'Lech'],
+               'DE': ['Garmisch-Partenkirchen', 'Berchtesgaden', 'Füssen', 'Sylt', 'Rothenburg ob der Tauber'], 'NO': ['Tromsø', 'Svolvær', 'Reine', 'Geiranger', 'Flåm', 'Alta', 'Hammerfest', 'Honningsvåg', 'Longyearbyen'],
+               'SE': ['Kiruna', 'Abisko', 'Visby', 'Åre'], 'FI': ['Rovaniemi', 'Saariselkä', 'Levi', 'Ivalo'], 'IS': ['Vík', 'Höfn', 'Húsavík', 'Akureyri'],
+               'HR': ['Dubrovnik', 'Hvar', 'Rovinj', 'Makarska', 'Bol', 'Korčula'], 'ME': ['Kotor', 'Budva'], 'SI': ['Bled', 'Bovec', 'Kranjska Gora', 'Piran', 'Portorož'],
+               'CY': ['Ayia Napa', 'Paphos'], 'MT': ['Valletta', 'Mellieħa', 'Victoria'], 'TR': ['Bodrum', 'Fethiye', 'Göreme', 'Kaş', 'Marmaris', 'Alanya', 'Pamukkale'],
+               'BG': ['Bansko', 'Nesebar', 'Sozopol', 'Borovets'], 'GB': ['Fort William', 'Aviemore', 'Portree', 'Inverness', 'Penzance', 'Keswick', 'Lerwick', 'Kirkwall'],
+               'IE': ['Galway', 'Killarney', 'Dingle'], 'AU': ['Cairns', 'Byron Bay', 'Alice Springs', 'Yulara', 'Broome', 'Port Douglas', 'Airlie Beach', 'Margaret River', 'Thredbo'],
+               'NZ': ['Queenstown', 'Rotorua', 'Wanaka', 'Franz Josef', 'Te Anau', 'Taupo', 'Kaikoura', 'Milford Sound'], 'BR': ['Florianópolis', 'Foz do Iguaçu', 'Armação dos Búzios', 'Paraty', 'Jericoacoara', 'Fernando de Noronha', 'Gramado', 'Porto Seguro'],
+               'AR': ['Ushuaia', 'San Carlos de Bariloche', 'El Calafate', 'El Chaltén', 'Puerto Iguazú', 'Puerto Madryn', 'Salta', 'Mendoza'], 'CL': ['San Pedro de Atacama', 'Puerto Natales', 'Valparaíso', 'Hanga Roa'],
+               'AE': ['Abu Dhabi', 'Dubai', 'Ras al-Khaimah', 'Fujairah'], 'CN': ['Guilin', 'Yangshuo', 'Lijiang', 'Zhangjiajie', 'Sanya', 'Lhasa', 'Dali'],
+               'MV': ['Male', 'Maafushi'], 'ZA': ['Stellenbosch', 'Knysna', 'Hermanus', 'Skukuza'], 'KE': ['Mombasa', 'Malindi', 'Diani Beach'], 'TZ': ['Zanzibar', 'Arusha', 'Moshi', 'Nungwi'],
+               'PE': ['Cusco', 'Aguas Calientes', 'Puno', 'Arequipa'], 'MU': ['Grand Baie', 'Flic en Flac'], 'SC': ['Victoria', 'Beau Vallon'], 'LK': ['Kandy', 'Galle', 'Ella', 'Sigiriya', 'Mirissa'],
+               'NP': ['Pokhara', 'Lukla', 'Namche Bazaar'], 'OM': ['Muscat', 'Salalah', 'Nizwa'], 'SA': ['AlUla', 'Abha'], 'IN': ['Goa', 'Udaipur', 'Jaipur', 'Agra', 'Varanasi', 'Leh', 'Manali', 'Darjeeling', 'Rishikesh', 'Kochi'],
+               'CV': ['Santa Maria', 'Mindelo'], 'GE': ['Gudauri', 'Batumi', 'Kazbegi'], 'UY': ['Punta del Este', 'Colonia del Sacramento']}
+NEW = []
+for iso, mp in EU.items(): NEW += cities(iso, mp, ('PPLC', 'PPLA', 'PPLA2'))       # province / county / department capitals
+for iso, mp in WORLD_C.items(): NEW += cities(iso, mp)
+for iso, L in WORLD_EXTRA.items():
+    for x in extras(L, iso): NEW.append(x)
+# Italian names from the GeoNames alternate names (language 'it', preferred name first)
+want = {GID[id(x)]: x for x in NEW if id(x) in GID}
+try:
+    b = None
+    for k in range(4):
+        try: b = urllib.request.urlopen(urllib.request.Request(GN + 'alternateNamesV2.zip', headers=UA), timeout=900).read(); break
+        except Exception as e: log('riprovo nomi', str(e)[:80]); time.sleep(20)
+    if b:
+        z = zipfile.ZipFile(io.BytesIO(b)); best = {}
+        with z.open('alternateNamesV2.txt') as f:
+            for l in io.TextIOWrapper(f, encoding='utf-8'):
+                a = l.split('\t')
+                if len(a) > 4 and a[2] == 'it' and a[1] in want and (a[7].strip() if len(a) > 7 else '') != '1':
+                    if a[1] not in best or a[4] == '1': best[a[1]] = a[3]
+        for g, n in best.items(): want[g][0] = n
+        log('nomi italiani', len(best))
+except Exception as e: log('nomi italiani non disponibili', e)
+for x in NEW:
+    if x[7] in IT: x[0] = IT[x[7]]
+CUR = []
+for f in ('europa', 'nordamerica', 'caraibi', 'sudestasiatico', 'giapponecorea'): CUR += json.load(open(f'data/{f}.json'))
+W, BY = [], {}
+for c in CUR + sorted(NEW, key=lambda c: -c[5]):
+    if c[1] == 'IT': continue
+    L = BY.setdefault(c[1], [])
+    if any((abs(c[2] - o[2]) < 0.04 and abs(c[3] - o[3]) < 0.04) or (o[7] == c[7] and abs(c[2] - o[2]) < 0.4 and abs(c[3] - o[3]) < 0.4) for o in L): continue
+    L.append(c); W.append(c)
+json.dump(W, open('data/mondo.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Mondo', len(W))
