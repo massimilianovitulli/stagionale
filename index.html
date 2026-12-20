@@ -114,12 +114,7 @@ body:is([data-page=mappe],[data-page=adesso],[data-page=radar]) .card:not(.info-
 .gl{border-bottom:1.5px dotted currentColor;cursor:help;text-decoration:none}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qgrid button{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px;font:inherit;font-size:13.5px;line-height:1.25;cursor:pointer;min-width:0}.qgrid button span{font-size:20px}
 .chHint{font-size:12px;color:var(--mute);align-self:center;padding:0 4px;white-space:nowrap}#chQ .sugg2{border-color:var(--amber)}
-.ubar{padding:8px 10px}body[data-page=mappe] .ddw:has(select[data-dd=adk]){display:none}
-.useg{display:grid;gap:0;margin:0 0 2px}.useg button{padding:7px 2px;font-size:13px;border:0;background:none;color:var(--mute);font-weight:600;border-bottom:3px solid var(--line);cursor:pointer;font-family:inherit}.useg button.on{color:var(--navy);border-bottom-color:var(--accent,#e8892a)}
-.utl{padding:4px 2px 0}.utl input{width:100%;margin:0;accent-color:var(--accent,#e8892a)}
-.utrow{gap:6px;align-items:center;margin:2px 0 8px}.utrow b{flex:1;text-align:center;font-size:14.5px}.utrow .chip{min-width:34px;justify-content:center}
-body[data-page=mappe] #main .tbar:has(#synT),body[data-page=mappe] #main .tbar:has(#d3T),body[data-page=mappe] #main .row:has(> div > #perRange),body[data-page=mappe] #main .row:has(> div > .tstep > #perRange),body[data-page=mappe] #main .ddw:has(select[data-dd=i2p]){display:none}
-body[data-page=mappe] #main .pmt:has(+ .tbar #synT){margin-bottom:0}.ubar .ddw>span{display:none}
+.ubar{padding:8px 10px}body[data-page=mappe] .ddw:has(select[data-dd=adk]){display:none}.useg{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 6px}.useg button{padding:8px 2px;font-size:13.5px}.ubar .ddw>span{display:none}
 .sugg .flg{display:inline-block;width:24px;font-size:17px}
 .sugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;font-size:14px;cursor:pointer}
 .sugg small{color:var(--mute)}
@@ -3102,67 +3097,6 @@ function synPage() {
     <div class="legend" style="margin-top:8px">${sw('linear-gradient(90deg,#a0e196 0 14%,#50be50 14% 28%,#148c32 28% 43%,#fadc28 43% 57%,#fa9614 57% 71%,#e6321e 71% 86%,#a0003c 86%)', 'pioggia')}${sw('linear-gradient(90deg,#beebff 0 17%,#78c8ff 17% 33%,#3c8cf0 33% 50%,#1e50dc 50% 67%,#6e32d2 67% 83%,#aa1ebe 83%)', 'neve')}${sw('#c85ac8', 'mista')}${sw('#e61e5a', 'gelicidio')}</div>
     <p class="note" style="margin:6px 0 0">${scen ? `Scenario MV: tra tutti i membri di GEFS, ECMWF ENS e del modello a intelligenza artificiale ECMWF AIFS scegliamo quello più rappresentativo dell'evoluzione più seguita, per tutti i 10 giorni: è una previsione vera, con fronti e bande di pioggia netti come in una corsa singola, non una media.${SC.length > 1 ? ' Le alternative mostrano su cosa i modelli non sono d\'accordo nei giorni 4-10: cerchiamo la configurazione su cui i membri si dividono di più (NAO, East Atlantic, blocco scandinavo o EA/West Russia, cioè le correnti dall\'Atlantico o i ritorni da est), li ordiniamo lungo quell\'indice e prendiamo il membro più rappresentativo del terzo più alto e del terzo più basso. Lo Scenario MV è il più rappresentativo del terzo centrale.' : ''} ` : ''}${scen ? '' : st.m === 'mv' ? 'Carta MV: media dei membri GEFS ed ECMWF che concordano tra loro, escludendo quelli che vanno per conto loro. La pioggia resta dove la mette la media ma con l\'intensità realistica dei singoli membri; il tipo è quello indicato dalla maggioranza. ' : 'Una sola corsa del modello americano GFS: dettagliata, ma è un singolo scenario. '}Linee nere: isobare (hPa) con i centri di bassa (L) e alta pressione (H). Tratteggio: isoterme a 850 hPa (circa 1.500 m), rosse sopra zero, blu sotto; la linea blu spessa è lo 0 °C, il confine indicativo tra pioggia e neve in pianura. Colori: precipitazione in mm/h.</p>`}</div>`;
 }
-// ---- the one time line of Mappe: Adesso → 3 giorni (MV Deep) → 10 giorni (scenari) → settimane (MV Long Range); each source takes over where the previous one ends
-const UT = { timer: null, load: null }, UT_G = ['now', 'deep', 'sin', 'meteo'], UT_W = [50, 110, 120, 120];
-const UT_TH = { 'adk:t': 'temp', 'adk:p': 'pioggia', 'adk:g': 'vento', 'adk:r': 'pioggia', 'i2v:pioggia': 'pioggia', 'i2v:neve': 'neve', 'i2v:prob': 'pioggia', 'h3:t2m': 'temp', 'h3:raffiche': 'vento', 'h3:nubi': 'nubi', 'tot:pioggia': 'pioggia', 'tot:neve': 'neve',
-  'synt:prec': 'pioggia', 'synt:t': 'temp', 'synt:z': 'press', 'mk:p': 'pioggia', 'mk:s': 'neve', 'mk:q': 'neve', 'mk:m': 'temp', 'mk:h': 'temp', 'mk:k': 'temp', 'mk:z': 'press', 'mk:j': 'press', 'mk:o': 'nubi' };
-const utMap = ch => { if (MV.st && page === 'mappe' && $('#mapCv')) setMap(ch); else store.set('map2', Object.assign(mapState(), ch)); };   // the weeks map keeps its state in MV.st only while it is on screen
-const utStop = () => { if (UT.timer) { clearInterval(UT.timer); UT.timer = null; } const b = $('[data-utp]'); if (b) b.textContent = '▶'; };
-const utDay = t => { const d = new Date(t), td = new Date(); return d.toDateString() === td.toDateString() ? 'oggi' : new Date(td.getTime() + 864e5).toDateString() === d.toDateString() ? 'domani' : d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }); };
-const utHour = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
-// the stops of each part of the line: [label, apply()] plus the index of the stop on screen now
-function utSegs() {
-  const st = synState(), mode = store.get('mapMode', 'deep'), now = Date.now(), D0 = SYN.idx.deep, S = [];
-  S.push({ g: 'now', stops: [['adesso', () => {}]], i: 0 });
-  let dEnd = now + 3 * 864e5;
-  if (D0) { const P = (D0.periods || []).filter(q => !q.all && now < new Date(q.to).getTime()), L = d3List(), h3 = st.h3 && L.length;
-    const all = [...P.map(q => +new Date(q.to)), ...L.map(q => +new Date(q.to))]; if (all.length) dEnd = Math.max(...all);
-    if (mode === 'rischi' || mode === 'prem') S.push({ g: 'deep', stops: [['prossimi 3 giorni', () => {}]], i: 0 });
-    else if (h3) S.push({ g: 'deep', stops: L.map(q => [`${utDay(q.from)} · ${utHour(q.from)}–${utHour(q.to)}`, () => { SYN.k3 = q.k; }]), i: d3Idx() });
-    else { const lab = q => { const a = new Date(q.from), b = new Date(q.to), part = b - a < 20 * 36e5; return utDay(a).replace(/^./, c => c.toUpperCase()) + (part ? (a.getUTCHours() === 0 ? ` fino alle ${utHour(b)}` : ` dalle ${utHour(a)}`) : ''); };
-      S.push({ g: 'deep', stops: P.map(q => [lab(q), () => store.set('syn1', Object.assign(synState(), { p: q.k }))]), i: Math.max(0, P.findIndex(q => q.k === st.p)) }); } }
-  else S.push({ g: 'deep', stops: [['prossimi 3 giorni', () => {}]], i: 0 });
-  let sEnd = now + 10 * 864e5; const sm = store.get('synSrc', 'scen') === 'gfs' && SYN.idx.gfs ? 'gfs' : 'mv', F = synLive(((SYN.idx[sm] || {}).frames) || []);
-  if (F.length) { const ix = F.map((f, k) => [f, k]).filter(([f]) => new Date(f[1]).getTime() > dEnd - 36e5), J = ix.length ? ix : F.map((f, k) => [f, k]); sEnd = new Date(F[F.length - 1][1]).getTime();
-    S.push({ g: 'sin', stops: J.map(([f, k]) => [`${utDay(f[1])} · ore ${utHour(f[1])}`, () => store.set('syn1', Object.assign(synState(), { i: k }))]), i: Math.max(0, J.findIndex(([, k]) => k === Math.min(st.i, F.length - 1))) }); }
-  else S.push({ g: 'sin', stops: [['prossimi 10 giorni', () => {}]], i: 0 });
-  const d0 = new Date(D.d0 + 'T12:00:00').getTime(), DD = [...Array(lrMax() + 1).keys()], K = DD.filter(dd => d0 + (lrT0() + dd) * 864e5 >= sEnd - 864e5), KK = K.length ? K : DD, ms = mapState();
-  S.push({ g: 'meteo', stops: KK.map(dd => [lrName(dd), () => utMap({ dd, p: lrParts(dd).parts.reduce((a, b) => b[1] > a[1] ? b : a)[0] })]), i: Math.max(0, KK.indexOf(ms.dd)) });
-  return S;
-}
-// position on the slider: each part has its own width, its stops spread evenly inside it
-const utPos = (s, j, n) => UT_W.slice(0, s).reduce((a, b) => a + b, 0) + (n > 1 ? Math.round(j / (n - 1) * (UT_W[s] - 1)) : Math.round(UT_W[s] / 2));
-const utAt = (v, S) => { let s = 0, o = 0; while (s < 3 && v >= o + UT_W[s]) { o += UT_W[s]; s++; } const n = S[s].stops.length; return [s, n > 1 ? Math.round((v - o) / (UT_W[s] - 1) * (n - 1)) : 0]; };
-function utBar(grp) {
-  const S = utSegs(), s = UT_G.indexOf(grp), j = S[s].i, tot = UT_W.reduce((a, b) => a + b);
-  const lab = (S[s].stops[j] || [''])[0];
-  return `<div class="useg" style="grid-template-columns:${UT_W.map(w => w + 'fr').join(' ')}">${[['now', 'Adesso'], ['deep', '3 giorni'], ['sin', '10 giorni'], ['meteo', 'Settimane']].map(([k, n]) => `<button class="${k === grp ? 'on' : ''}" data-uq="${k}">${n}</button>`).join('')}</div>
-    <div class="utl"><input type="range" id="uT" min="0" max="${tot - 1}" step="1" value="${utPos(s, j, S[s].stops.length)}" aria-label="Quando" style="--uts:${UT_W.slice(0, s).reduce((a, b) => a + b, 0) / tot * 100}%;--ute:${UT_W.slice(0, s + 1).reduce((a, b) => a + b, 0) / tot * 100}%"></div>
-    <div class="row utrow"><button class="chip" data-utp>${UT.timer ? '⏸' : '▶'}</button><button class="chip" data-ut="-1">‹</button><b id="uLab">${lab.replace(/^./, c => c.toUpperCase())}</b><button class="chip" data-ut="1">›</button></div>`;
-}
-// move to stop j of part s: the subject of the map stays the same across sources
-function utGo(s, j) {
-  const S = utSegs(), g = UT_G[s], cur = store.get('mapMode', 'deep'), cg = cur === 'now' ? 'now' : ['deep', 'rischi', 'prem'].includes(cur) ? 'deep' : cur === 'sin' ? 'sin' : 'meteo';
-  if (g !== cg) { const th = store.get('uTheme', 'pioggia'), S3 = d3List().length;
-    if (g === 'now') { ADS.k = { temp: 't', vento: 'g' }[th] || (th === 'pioggia' || th === 'neve' ? 'r' : 't'); ADS.sel = null; store.set('mapMode', 'now'); }
-    if (g === 'deep') { const st = synState(), P = (SYN.idx.deep || {}).periods || [], al = P.find(q => q.all), c1 = P.find(q => !q.all && Date.now() < new Date(q.to).getTime());
-      const ch = th === 'temp' && S3 ? { h3: 1, v: 't2m' } : th === 'vento' && S3 ? { h3: 1, v: 'raffiche' } : th === 'nubi' && S3 ? { h3: 1, v: 'nubi' } : { h3: st.h3 && ['pioggia', 'neve'].includes(st.v) ? st.h3 : 0, v: th === 'neve' ? 'neve' : 'pioggia' };
-      if (al && st.p === al.k && c1) ch.p = c1.k; store.set('syn1', Object.assign(st, ch)); store.set('mapMode', 'deep'); }
-    if (g === 'sin') { store.set('syn1', Object.assign(synState(), { t: th === 'temp' ? 't' : th === 'press' ? 'z' : 'prec' })); store.set('mapMode', 'sin'); }
-    if (g === 'meteo') { utMap({ k: { pioggia: 'p', neve: 's', temp: 'm', press: 'z', vento: 'z', nubi: MAPKS().o ? 'o' : 'p' }[th] || 'p' }); store.set('mapMode', 'meteo'); }
-    const S2 = utSegs(), L = S2[s].stops; j = Math.max(0, Math.min(j, L.length - 1)); L[j][1](); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const L = S[s].stops; j = Math.max(0, Math.min(j, L.length - 1)); if (j === S[s].i && !UT.force) { utSync(); return; } L[j][1]();
-  if (g === 'meteo') { const dd = mapState().dd; stepMap(dd); utSync(); return; }
-  const y = window.scrollY; render(); window.scrollTo(0, y);
-}
-function utSync() { const S = utSegs(), mode = store.get('mapMode', 'deep'), g = mode === 'now' ? 'now' : ['deep', 'rischi', 'prem'].includes(mode) ? 'deep' : mode === 'sin' ? 'sin' : 'meteo', s = UT_G.indexOf(g), r = $('#uT'), l = $('#uLab');
-  if (r) r.value = utPos(s, S[s].i, S[s].stops.length); if (l) l.textContent = ((S[s].stops[S[s].i] || [''])[0]).replace(/^./, c => c.toUpperCase()); }
-// one step forward or back along the whole line; false at the end
-function utStep(d) { const S = utSegs(), mode = store.get('mapMode', 'deep'), g = mode === 'now' ? 'now' : ['deep', 'rischi', 'prem'].includes(mode) ? 'deep' : mode === 'sin' ? 'sin' : 'meteo'; let s = UT_G.indexOf(g), j = S[s].i + d;
-  if (j >= S[s].stops.length) { if (s === 3) return false; s++; j = 0; } else if (j < 0) { if (s === 0) return false; s--; j = S[s].stops.length - 1; }
-  utGo(s, j); return true; }
-document.addEventListener('input', e => { if (e.target.id !== 'uT') return; const S = utSegs(), [s, j] = utAt(+e.target.value, S), l = $('#uLab'); if (l) l.textContent = ((S[s].stops[j] || [''])[0]).replace(/^./, c => c.toUpperCase()); });
-document.addEventListener('change', e => { if (e.target.id !== 'uT') return; utStop(); const [s, j] = utAt(+e.target.value, utSegs()); utGo(s, j); });
 // ---- compact dropdowns instead of rows of buttons: a <select> that "clicks" the same data-attribute the buttons used
 const ddSel = (attr, items, cur, label) => `<label class="ddw">${label ? `<span>${label}</span>` : ''}<select class="dd" data-dd="${attr}">${items.map(([k, n]) => `<option value="${k}"${String(k) === String(cur) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
 document.addEventListener('change', e => { const pg = e.target.closest && e.target.closest('select[data-pgrp]');
@@ -5048,20 +4982,17 @@ const PAGES = {
     // the sea map now lives in Outdoor: reached from there it opens on its own, with a way back
     if (m === 'mare' && SEA.fromOut) return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button>` + seaPage();
     if (m === 'mare') { m = 'deep'; store.set('mapMode', m); }
-    // one map viewer: one time line from now to the coming weeks (the source changes along it) and one map menu that keeps the same subject
+    // one map viewer: WHEN (now, 3 days, 10 days, weeks) and WHAT (the layers of that range); the page below draws it
     const grp = m === 'now' ? 'now' : ['deep', 'rischi', 'prem'].includes(m) ? 'deep' : m === 'sin' ? 'sin' : 'meteo';
-    if ((SYN.idx.deep === undefined || SYN.idx.mv === undefined || SYN.idx.gfs === undefined) && !UT.load) { UT.load = Promise.all([synIndex('deep'), synIndex('mv'), synIndex('gfs')]).then(() => { if (page === 'mappe') render(); }); }
-    const sv = synState(), ms = mapState(), S3ok = !!((SYN.idx.deep || {}).steps3 || []).length;
+    const UQ = [['now', 'Adesso'], ['deep', '3 giorni'], ['sin', '10 giorni'], ['meteo', 'Settimane']];
+    const sv = synState(), ms = mapState();
     const UC = { now: [['adk:t', '🌡 Temperatura'], ['adk:p', '💧 Pioggia di oggi'], ['adk:g', '💨 Raffiche'], ['adk:r', '🌧 Radar']],
-      deep: [['i2v:pioggia', '🌧 Pioggia'], ['i2v:neve', '❄ Neve fresca'], ['i2v:prob', '🎲 Probabilità di pioggia forte'], ...(S3ok ? [['h3:t2m', '🌡 Temperatura'], ['h3:raffiche', '💨 Raffiche'], ['h3:nubi', '☁ Nuvolosità']] : []), ['tot:pioggia', '🌧 Pioggia totale in 3 giorni'], ['tot:neve', '❄ Neve totale in 3 giorni'], ['mode:rischi', '⚠ Rischi per comune'], ['mode:prem', '♛ Fenomeni locali']],
+      deep: [['i2v:pioggia', '🌧 Pioggia'], ['i2v:neve', '❄ Neve fresca'], ['i2v:prob', '🎲 Probabilità di pioggia forte'], ['mode:rischi', '⚠ Rischi per comune'], ['mode:prem', '♛ Fenomeni locali']],
       sin: [['synt:prec', '🌧 Pioggia e pressione'], ['synt:t', '🌡 Temperatura a 850 hPa'], ['synt:z', '🌀 Geopotenziale a 500 hPa']],
       meteo: Object.entries(MAPKS()).map(([k, n]) => ['mk:' + k, n]) };
-    const allK = ((SYN.idx.deep || {}).periods || []).find(q => q.all), isTot = m === 'deep' && allK && sv.p === allK.k && !sv.h3;
-    let ucur = grp === 'now' ? 'adk:' + ADS.k : grp === 'deep' ? (m !== 'deep' ? 'mode:' + m : isTot ? 'tot:' + (sv.v === 'neve' ? 'neve' : 'pioggia') : sv.h3 && ['t2m', 'raffiche', 'nubi'].includes(sv.v) ? 'h3:' + sv.v : 'i2v:' + (['pioggia', 'neve', 'prob'].includes(sv.v) ? sv.v : 'pioggia')) : grp === 'sin' ? 'synt:' + (sv.t || 'prec') : 'mk:' + ms.k;
-    const items = UC[grp].some(([k]) => k === ucur) ? UC[grp] : [[ucur, (sv.v || '').replace(/^./, c => c.toUpperCase())], ...UC[grp]];
-    const bar = `<div class="card ubar">${utBar(grp, m)}${ddSel('uc', items, ucur, 'Mappa')}</div>`;
+    const ucur = grp === 'now' ? 'adk:' + ADS.k : grp === 'deep' ? (m === 'deep' ? 'i2v:' + (['pioggia', 'neve', 'prob'].includes(sv.v) ? sv.v : 'pioggia') : 'mode:' + m) : grp === 'sin' ? 'synt:' + (sv.t || 'prec') : 'mk:' + ms.k;
+    const bar = `<div class="card ubar"><div class="seg useg">${UQ.map(([k, n]) => `<button class="${k === grp ? 'on' : ''}" data-uq="${k}">${n}</button>`).join('')}</div>${ddSel('uc', UC[grp], ucur, 'Mappa')}</div>`;
     const body = m === 'now' ? (setTimeout(fillAds, 0), adesso().replace(/^<button class="chip" data-back[^>]*>[^<]*<\/button>/, '')) : m === 'rischi' ? riskPage().replace(back(), '') : m === 'prem' ? premPage() : m === 'sin' ? synPage() : m === 'deep' ? deepPage() : mapPage();
-    document.body.classList.toggle('ut-tot', !!isTot);
     return bar + body;
   },
   altro() {
@@ -6257,15 +6188,11 @@ document.addEventListener('click', e => {
   const syd = T.closest('[data-synd]'); if (syd) { if (SYN.timer) { clearInterval(SYN.timer); SYN.timer = null; } synSet(synState().i + +syd.dataset.synd); return; }
   const syp = T.closest('[data-synp]'); if (syp) { if (SYN.timer) { clearInterval(SYN.timer); SYN.timer = null; render(); } else { SYN.timer = setInterval(() => { if (page !== 'mappe' || store.get('mapMode', 'deep') !== 'sin') { clearInterval(SYN.timer); SYN.timer = null; return; } synSet(synState().i + 1); }, 900); render(); } return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); MG.open = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  const uq = T.closest('[data-uq]'); if (uq) { utStop(); utGo(UT_G.indexOf(uq.dataset.uq), 0); return; }
-  const utb = T.closest('[data-ut]'); if (utb) { utStop(); utStep(+utb.dataset.ut); return; }
-  if (T.closest('[data-utp]')) { if (UT.timer) utStop(); else { UT.timer = setInterval(() => { if (page !== 'mappe' || !utStep(1)) utStop(); }, 1200); } const b = $('[data-utp]'); if (b) b.textContent = UT.timer ? '⏸' : '▶'; return; }
-  const uc = T.closest('[data-uc]'); if (uc) { const [a, v] = uc.dataset.uc.split(':'), th = UT_TH[uc.dataset.uc]; if (th) store.set('uTheme', th);
+  const uq = T.closest('[data-uq]'); if (uq) { const k = uq.dataset.uq, cur = store.get('mapMode', 'deep'); store.set('mapMode', k === 'deep' && ['deep', 'rischi', 'prem'].includes(cur) ? cur : k); render(); return; }
+  const uc = T.closest('[data-uc]'); if (uc) { const [a, v] = uc.dataset.uc.split(':');
     if (a === 'mode') { store.set('mapMode', v); render(); return; }
     if (a === 'adk') { ADS.k = v; ADS.sel = null; render(); return; }
-    if (a === 'i2v' || a === 'h3' || a === 'tot') { const st = synState(), P = (SYN.idx.deep || {}).periods || [], al = P.find(q => q.all), cur = P.find(q => !q.all && Date.now() < new Date(q.to).getTime());
-      const ch = a === 'h3' ? { h3: 1, v } : a === 'tot' ? { h3: 0, v, p: al ? al.k : st.p } : { v, h3: st.h3 && v !== 'prob' ? st.h3 : 0, p: al && st.p === al.k && cur ? cur.k : st.p };
-      store.set('mapMode', 'deep'); store.set('syn1', Object.assign(st, ch)); render(); return; }
+    if (a === 'i2v') { store.set('mapMode', 'deep'); store.set('syn1', Object.assign(synState(), { v })); render(); return; }
     if (a === 'synt') { store.set('syn1', Object.assign(synState(), { t: v })); render(); return; }
     if (a === 'mk') { setMap({ k: v }); render(); return; } }
   const mgt = T.closest('[data-mgtog]'); if (mgt) { MG.open = !MG.open; const w = mgt.closest('.mgwrap'); w.classList.toggle('open', MG.open); mgt.setAttribute('aria-expanded', MG.open); mgt.querySelector('em').firstChild.textContent = MG.open ? 'Chiudi' : 'Cambia mappa'; return; }
@@ -6428,7 +6355,7 @@ window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = st
   new MutationObserver(() => { if (!t) t = setTimeout(mark, 60); }).observe(document.getElementById('main'), { childList: true, subtree: true }); })();
 // ◀ ▶ beside every time slider: one step back or forward (reuses the slider's own handler)
 (() => { let t = null; const add = () => { t = null; document.querySelectorAll('#main input[type=range]').forEach(r => {
-    if (r.dataset.arr || r.closest('.wi,.ry2') || r.id === 'synT' || r.id === 'd3T' || r.id === 'uT' || r.previousElementSibling && r.previousElementSibling.matches('[data-synd],[data-d3]')) return; r.dataset.arr = 1; const w = document.createElement('div'); w.className = 'tstep tbar'; r.parentNode.insertBefore(w, r);
+    if (r.dataset.arr || r.closest('.wi,.ry2') || r.id === 'synT' || r.id === 'd3T' || r.previousElementSibling && r.previousElementSibling.matches('[data-synd],[data-d3]')) return; r.dataset.arr = 1; const w = document.createElement('div'); w.className = 'tstep tbar'; r.parentNode.insertBefore(w, r);
     const mk = (d, txt) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tarr'; b.textContent = txt; b.setAttribute('aria-label', d < 0 ? 'Indietro' : 'Avanti');
       b.onclick = () => { const v = Math.max(+r.min, Math.min(+r.max, +r.value + d)); if (v === +r.value) return; r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; return b; };
     w.appendChild(mk(-1, '‹')); w.appendChild(r); w.appendChild(mk(1, '›')); }); };
