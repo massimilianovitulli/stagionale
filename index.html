@@ -320,6 +320,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni": "🇩🇪 🇦🇹 🇨🇭 Next 2 days", "Totale 48 h": "48 h total", "Germania, Austria, Svizzera": "Germany, Austria, Switzerland", "Germania nord": "Northern Germany", "Germania sud": "Southern Germany", "Svizzera": "Switzerland", "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "ICON-D2 model of the Deutscher Wetterdienst, about 2 km, updated every 3 hours out to 48 hours. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
  "Germania, Austria e Svizzera: composito radar del Deutscher Wetterdienst e radar di MeteoSvizzera. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (dati aperti). L'Austria orientale e meridionale non è ancora coperta.": "Germany, Austria and Switzerland: Deutscher Wetterdienst radar composite and MeteoSwiss radar. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (open data). Eastern and southern Austria are not covered yet.", "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Germany, Austria, Switzerland", "🇮🇹 Italia": "🇮🇹 Italy",
  "Germania, Austria e Svizzera: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dati aperti).": "Germany, Austria and Switzerland: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (open data).",
  "Cerca per nome, provincia, regione o paese…": "Search by name, province, region or country…", "Impianti sciistici di Italia, Europa e Nord America, rifugi e bivacchi d'Italia: previsione alla loro quota, neve, zero termico e tendenza delle prossime settimane": "Ski areas in Italy, Europe and North America, Italian mountain huts and bivouacs: forecast at their altitude, snow, freezing level and the trend for the coming weeks",
@@ -3071,7 +3072,7 @@ async function fillAcqua() {
 }
 // ---- synoptic charts: MV consensus (branch 'synopmv', GEFS + ECMWF ENS) and GFS 0.25° (branch 'synop'), every 6 hours up to 10 days
 const MG = { open: !store.get('mapMode', null) };   // the six map tiles: open on the first visit, then folded into one bar that reopens them
-const SYN_SRC = { mv: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/synopmv/', gfs: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/synop/', deep: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/mvdeep/' };
+const SYN_SRC = { mv: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/synopmv/', gfs: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/synop/', deep: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/mvdeep/', d2: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/icond2/' };
 const SYN = { idx: {}, t: {}, timer: null, ar: {} };
 const synState = () => Object.assign({ a: ({ it: 'it', es: 'med', pt: 'eu', fr: 'eu', eu: 'eu', af: 'med', na: 'na', ca: 'na' })[myReg()] || 'eu', i: 3, m: 'mv', fam: 0, v: 'pioggia', z: 'italia', p: null }, store.get('syn1', {}));
 async function synIndex(m) { if (SYN.idx[m] !== undefined && Date.now() - (SYN.t[m] || 0) < 9e5) return SYN.idx[m]; try { SYN.idx[m] = await fetch(SYN_SRC[m] + 'index.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null); } catch (e) { SYN.idx[m] = null; } SYN.t[m] = Date.now(); return SYN.idx[m]; }
@@ -3159,6 +3160,24 @@ function plainSyn(days) {
     if (t <= -8) s += ', aria molto fredda'; else if (t <= -4) s += ', aria fredda'; return s; };
   const seg = []; days.filter(d => d[0] >= t0).forEach(d => { const x = txt(d), L = seg[seg.length - 1]; if (L && L.x === x) L.b = d[0]; else seg.push({ a: d[0], b: d[0], x }); });
   return seg.slice(0, 5).map((g, i) => { const w = g.a === g.b ? dn(g.a) : `da ${dn(g.a)} a ${dn(g.b)}`; return (i ? w : w.replace(/^./, c => c.toUpperCase())) + ': ' + g.x; }).join('; ') + '.';
+}
+// ---- ICON-D2 maps for Germany, Austria and Switzerland (tools/icon_d2.py): rain and fresh snow per day and over 48 h
+function d2Page() {
+  if (SYN.idx.d2 === undefined) { synIndex('d2').then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
+  const I = SYN.idx.d2; if (!I) return '';
+  const st = Object.assign({ v: 'pioggia', z: 'dach', p: '' }, store.get('d2s', {})), A = I.areas || {}; if (!A[st.z]) st.z = 'dach';
+  const P = (I.periods || []).filter(p => p.all || Date.now() < new Date(p.to).getTime()), per = P.find(p => p.k === st.p) || P.find(p => !p.all) || P[0] || {};
+  const run = new Date(I.run.replace('Z', ':00Z')), pl = p => { if (p.all) return 'Totale 48 h'; const a = new Date(p.from), td = new Date();
+    return a.toDateString() === td.toDateString() ? 'Oggi' : new Date(td.getTime() + 864e5).toDateString() === a.toDateString() ? 'Domani' : a.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' }); };
+  const [lev, col] = (I.legend || {})[st.v] || [[], []], mx = per.max ? per.max[st.v] : null, unit = st.v === 'neve' ? 'cm' : 'mm';
+  const leg = `<div class="i2leg">${col.map(c => `<span style="background:${c}"></span>`).join('')}</div><div class="i2lab">${lev.map((v, k) => k % (lev.length > 16 ? 3 : 2) ? '<span></span>' : `<span>${v}</span>`).join('')}</div>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni <small class="note" style="font-weight:500">ICON-D2</small></h2><span class="note">2 km · ${run.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div>
+    <div class="seg" style="margin:6px 0">${[['pioggia', '🌧 Pioggia'], ['neve', '❄ Neve fresca']].map(([k, n]) => `<button class="${k === st.v ? 'on' : ''}" data-d2v="${k}">${n}</button>`).join('')}</div>
+    <div class="chips" style="margin-bottom:6px">${Object.entries(A).map(([k, n]) => `<button class="chip ${k === st.z ? 'on' : ''}" data-d2z="${k}">${n}</button>`).join('')}</div>
+    <div class="seg" style="margin-bottom:8px">${P.map(p => `<button class="${p.k === per.k ? 'on' : ''}" data-d2p="${p.k}">${pl(p)}</button>`).join('')}</div>
+    <div class="zbox" style="aspect-ratio:${SYN.ar['d2' + st.z] || '1 / 1'}"><img onload="SYN.ar['d2${st.z}'] = this.naturalWidth + ' / ' + this.naturalHeight" src="${SYN_SRC.d2}${st.v}_${st.z}_${per.k}.png?r=${encodeURIComponent(I.run)}" alt="" draggable="false"><div class="zbtn"><button data-zimg="1.6">+</button><button data-zimg="0.625">−</button><button data-zimg="0">⟲</button></div></div>
+    ${mx != null ? `<p class="pmt"><b>${st.v === 'neve' ? 'Neve fresca' : 'Pioggia'} · ${pl(per).toLowerCase()}</b> · massimo ${String(mx).replace('.', ',')} ${unit}</p>` : ''}${leg}
+    <p class="note" style="margin:6px 0 0">Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).</p></div>`;
 }
 function deepPage() {
   const st = synState(), mseg = '';
@@ -5048,7 +5067,7 @@ const PAGES = {
       meteo: Object.entries(MAPKS()).map(([k, n]) => ['mk:' + k, n]) };
     const ucur = grp === 'now' ? 'adk:' + ADS.k : grp === 'deep' ? (m === 'deep' ? 'i2v:' + (['pioggia', 'neve', 'prob'].includes(sv.v) ? sv.v : 'pioggia') : 'mode:' + m) : grp === 'sin' ? 'synt:' + (sv.t || 'prec') : 'mk:' + ms.k;
     const bar = `<div class="card ubar"><div class="seg useg">${UQ.map(([k, n]) => `<button class="${k === grp ? 'on' : ''}" data-uq="${k}">${n}</button>`).join('')}</div>${ddSel('uc', UC[grp], ucur, 'Mappa')}</div>`;
-    const body = m === 'now' ? (setTimeout(fillAds, 0), adesso().replace(/^<button class="chip" data-back[^>]*>[^<]*<\/button>/, '')) : m === 'rischi' ? riskPage().replace(back(), '') : m === 'prem' ? premPage() : m === 'sin' ? synPage() : m === 'deep' ? deepPage() : mapPage();
+    const body = m === 'now' ? (setTimeout(fillAds, 0), adesso().replace(/^<button class="chip" data-back[^>]*>[^<]*<\/button>/, '')) : m === 'rischi' ? riskPage().replace(back(), '') : m === 'prem' ? premPage() : m === 'sin' ? synPage() : m === 'deep' ? (radReg() === 'dach' ? d2Page() : '') + deepPage() : mapPage();
     return bar + body;
   },
   altro() {
@@ -6140,6 +6159,7 @@ document.addEventListener('input', async e => { if (e.target.id !== 'rtQ') retur
 document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-dday]'); if (!c) return; HR.day = +c.dataset.dday;
   document.querySelectorAll('[data-dday]').forEach(x => x.classList.toggle('now', x === c)); fillHours(); });
 document.addEventListener('click', e => { const T = e.target; if (!T.closest) return;
+  const d2 = T.closest('[data-d2v],[data-d2z],[data-d2p]'); if (d2) { const o = store.get('d2s', {}); if (d2.dataset.d2v) o.v = d2.dataset.d2v; if (d2.dataset.d2z) o.z = d2.dataset.d2z; if (d2.dataset.d2p) o.p = d2.dataset.d2p; store.set('d2s', o); render(); return; }
   const v = T.closest('[data-i2v]'); if (v) { store.set('syn1', Object.assign(synState(), { v: v.dataset.i2v })); render(); return; }
   const z = T.closest('[data-i2z]'); if (z) { store.set('syn1', Object.assign(synState(), { z: z.dataset.i2z })); render(); return; }
   const p = T.closest('[data-i2p]'); if (p) { store.set('syn1', Object.assign(synState(), { p: p.dataset.i2p })); render(); return; }

@@ -186,7 +186,14 @@
   "Germania, Austria e Svizzera: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dati aperti).": "Deutschland, Österreich und Schweiz: Datenbasis: Deutscher Wetterdienst (CC BY 4.0), Datenquelle: GeoSphere Austria (CC BY 4.0), Quelle: MeteoSchweiz (offene Daten).",
   "Germania, Austria e Svizzera: composito radar del Deutscher Wetterdienst e radar di MeteoSvizzera. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (dati aperti). L'Austria orientale e meridionale non è ancora coperta.": "Deutschland, Österreich und Schweiz: Radarkomposit des Deutschen Wetterdienstes und Radar von MeteoSchweiz. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Quelle: MeteoSchweiz (offene Daten). Ost- und Südösterreich sind noch nicht abgedeckt.",
   "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Deutschland, Österreich, Schweiz",
-  "🇮🇹 Italia": "🇮🇹 Italien"
+  "🇮🇹 Italia": "🇮🇹 Italien",
+  "🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni": "🇩🇪 🇦🇹 🇨🇭 Die nächsten 2 Tage",
+  "Totale 48 h": "Summe 48 h",
+  "Germania, Austria, Svizzera": "Deutschland, Österreich, Schweiz",
+  "Germania nord": "Norddeutschland",
+  "Germania sud": "Süddeutschland",
+  "Svizzera": "Schweiz",
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modell ICON-D2 des Deutschen Wetterdienstes, etwa 2 km, alle 3 Stunden aktualisiert, bis 48 Stunden. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -378,7 +385,14 @@
   "Germania, Austria e Svizzera: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dati aperti).": "Alemanha, Áustria e Suíça: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dados abertos).",
   "Germania, Austria e Svizzera: composito radar del Deutscher Wetterdienst e radar di MeteoSvizzera. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (dati aperti). L'Austria orientale e meridionale non è ancora coperta.": "Alemanha, Áustria e Suíça: compósito radar do Deutscher Wetterdienst e radar da MeteoSuíça. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (dados abertos). O leste e o sul da Áustria ainda não estão cobertos.",
   "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Alemanha, Áustria, Suíça",
-  "🇮🇹 Italia": "🇮🇹 Itália"
+  "🇮🇹 Italia": "🇮🇹 Itália",
+  "🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni": "🇩🇪 🇦🇹 🇨🇭 Próximos 2 dias",
+  "Totale 48 h": "Total 48 h",
+  "Germania, Austria, Svizzera": "Alemanha, Áustria, Suíça",
+  "Germania nord": "Norte da Alemanha",
+  "Germania sud": "Sul da Alemanha",
+  "Svizzera": "Suíça",
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 do Deutscher Wetterdienst, cerca de 2 km, atualizado a cada 3 horas até 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -395,7 +409,14 @@
   "In Outdoor: montagna e rifugi, piste, mare, surf, corsa, bici e campi. Il cielo, tagliato su misura per la tua giornata.": "Dans Plein air : montagne et refuges, pistes, mer, surf, course, vélo et champs. Le ciel, taillé sur mesure pour votre journée.",
   "Germania, Austria e Svizzera: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dati aperti).": "Allemagne, Autriche et Suisse : Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (données ouvertes).",
   "Germania, Austria e Svizzera: composito radar del Deutscher Wetterdienst e radar di MeteoSvizzera. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (dati aperti). L'Austria orientale e meridionale non è ancora coperta.": "Allemagne, Autriche et Suisse : composite radar du Deutscher Wetterdienst et radar de MétéoSuisse. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (données ouvertes). L’est et le sud de l’Autriche ne sont pas encore couverts.",
-  "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Allemagne, Autriche, Suisse"
+  "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Allemagne, Autriche, Suisse",
+  "🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni": "🇩🇪 🇦🇹 🇨🇭 2 prochains jours",
+  "Totale 48 h": "Total 48 h",
+  "Germania, Austria, Svizzera": "Allemagne, Autriche, Suisse",
+  "Germania nord": "Nord de l’Allemagne",
+  "Germania sud": "Sud de l’Allemagne",
+  "Svizzera": "Suisse",
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modèle ICON-D2 du Deutscher Wetterdienst, environ 2 km, mis à jour toutes les 3 heures jusqu’à 48 heures. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -408,6 +429,13 @@
   "In Impostazioni cambi quando vuoi dove ti trovi, i tuoi interessi e le notifiche. Ora tocca a te: buon cielo! ☀": "En Ajustes cambias cuando quieras dónde estás, tus intereses y las notificaciones. Ahora te toca a ti: ¡buen cielo! ☀",
   "Germania, Austria e Svizzera: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dati aperti).": "Alemania, Austria y Suiza: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (datos abiertos).",
   "Germania, Austria e Svizzera: composito radar del Deutscher Wetterdienst e radar di MeteoSvizzera. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (dati aperti). L'Austria orientale e meridionale non è ancora coperta.": "Alemania, Austria y Suiza: composición radar del Deutscher Wetterdienst y radar de MeteoSuiza. Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (datos abiertos). El este y el sur de Austria aún no están cubiertos.",
-  "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Alemania, Austria, Suiza"
+  "🇩🇪 🇦🇹 🇨🇭 Germania, Austria, Svizzera": "🇩🇪 🇦🇹 🇨🇭 Alemania, Austria, Suiza",
+  "🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni": "🇩🇪 🇦🇹 🇨🇭 Próximos 2 días",
+  "Totale 48 h": "Total 48 h",
+  "Germania, Austria, Svizzera": "Alemania, Austria, Suiza",
+  "Germania nord": "Norte de Alemania",
+  "Germania sud": "Sur de Alemania",
+  "Svizzera": "Suiza",
+  "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 del Deutscher Wetterdienst, unos 2 km, actualizado cada 3 horas hasta 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  }
 }

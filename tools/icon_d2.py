@@ -72,7 +72,11 @@ def main():
     old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
     cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // 3 * 3) for h in (2, 5, 8, 11)]
     run = next((r for r in cand if get(url(r, 'tot_prec', 48), timeout=60, tries=1) is not None), None)
-    if run is None: log('nessuna corsa completa'); return
+    if run is None:
+        import re
+        for h in ('', f'{cand[0]:%H}/', f'{cand[0]:%H}/tot_prec/'):
+            t = (get(B + h, timeout=60, tries=1) or b'').decode('utf8', 'replace'); log('elenco', B + h, re.findall(r'href="([^"]+)"', t)[:8], re.findall(r'href="([^"]+)"', t)[-3:])
+        log('nessuna corsa completa', [url(r, 'tot_prec', 48) for r in cand[:1]]); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ'): log('già aggiornata alla corsa', run); return
     log('corsa', run)
     P = periods(run); want = sorted({x for p in P for x in p}); acc = {'pioggia': {}, 'neve': {}}; lat = lon = None
