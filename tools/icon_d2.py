@@ -65,13 +65,23 @@ LAT = np.arange(45.3, 55.5, 0.02); LON = np.arange(5.3, 17.7, 0.02); _IDX = None
 def regrid_index(n):
     global _IDX
     if _IDX is None:
-        import netCDF4
         from scipy.spatial import cKDTree
-        for u in ('https://opendata.dwd.de/weather/lib/cdo/icon_grid_0047_R19B07_L.nc.bz2', 'http://opendata.dwd.de/weather/lib/cdo/icon_grid_0047_R19B07_L.nc.bz2'):
-            raw = get(u, timeout=600)
-            if raw: break
-        open('/tmp/d2grid.nc', 'wb').write(bz2.decompress(raw))
-        g = netCDF4.Dataset('/tmp/d2grid.nc'); clat, clon = np.degrees(g['clat'][:]), np.degrees(g['clon'][:])
+        def gvals(par):
+            import eccodes
+            raw = get(f'{B}{par}/r/{RUN:%Y-%m-%dT%H}%3A00/s/PT000H00M.grib2')
+            if not raw: return None
+            open('/tmp/g.grib2', 'wb').write(raw)
+            with open('/tmp/g.grib2', 'rb') as fh:
+                g = eccodes.codes_grib_new_from_file(fh)
+                try: return eccodes.codes_get_values(g)
+                finally: eccodes.codes_release(g)
+        clat, clon = gvals('CLAT'), gvals('CLON')
+        if clat is None or clon is None:
+            import netCDF4
+            raw = get('https://opendata.dwd.de/weather/lib/cdo/icon_grid_0047_R19B07_L.nc.bz2', timeout=600) or b''
+            log('file griglia', len(raw), raw[:8])
+            open('/tmp/d2grid.nc', 'wb').write(bz2.decompress(raw) if raw[:3] == b'BZh' else raw)
+            g = netCDF4.Dataset('/tmp/d2grid.nc'); clat, clon = np.degrees(g['clat'][:]), np.degrees(g['clon'][:])
         log('griglia ICON-D2', clat.size, 'celle')
         xyz = lambda la, lo: np.c_[np.cos(np.radians(la)) * np.cos(np.radians(lo)), np.cos(np.radians(la)) * np.sin(np.radians(lo)), np.sin(np.radians(la))]
         GLO, GLA = np.meshgrid(LON, LAT); _, idx = cKDTree(xyz(clat, clon)).query(xyz(GLA.ravel(), GLO.ravel()))
@@ -98,7 +108,7 @@ def main():
     run = next((r for r in cand if get(url(r, 'tot_prec', 48), timeout=60, tries=1) is not None), None)
     if run is None: log('nessuna corsa completa', url(cand[0], 'tot_prec', 48)); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ'): log('già aggiornata alla corsa', run); return
-    log('corsa', run)
+    log('corsa', run); global RUN; RUN = run
     P = periods(run); want = sorted({x for p in P for x in p}); acc = {'pioggia': {}, 'neve': {}}; lat = lon = None
     for s in want:
         if s == 0: continue
