@@ -27,5 +27,6 @@ jobs:
       - run: python -u tools/gfs_anom.py /tmp/live || echo 'anomalia globale non aggiornata'
       - run: python -u tools/aurora.py /tmp/live || echo 'aurora non aggiornata'
       - run: python -u tools/cyclones.py /tmp/live || echo 'cicloni tropicali non aggiornati'
+      - run: timeout 900 python -u tools/risk_daily.py /tmp/live || echo 'rischi giorno per giorno non aggiornati'
       - run: tools/live_publish.sh "Osservazioni $(date -u +%H:%M)"
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
