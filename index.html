@@ -1997,10 +1997,6 @@ function placeRisks(S, elev, susc, H) {
 let SUSC = null; // comune ISTAT code -> hydrogeological susceptibility 0..2
 async function suscOf(p) { if (!SUSC) SUSC = await fetch('data/geo/susc.json').then(r => r.ok ? r.json() : {}).catch(() => ({})); const k = p.name + '|' + (p.prov || ''); return SUSC[k] != null ? SUSC[k] : null; }
 const LVN = ['basso', 'moderato', 'elevato', 'alto'];
-function riskTable(R, n) {
-  return `<table class="rk"><thead><tr><th></th>${D.periods.slice(0, n).map((p, k) => `<th>${perPart(k)}</th>`).join('')}</tr></thead><tbody>${RISKS.map(([k, nm]) => `<tr><th>${nm}</th>${R.slice(0, n).map(r => `<td><i class="lv${r[k]}" title="${LVN[r[k]]}"></i></td>`).join('')}</tr>`).join('')}</tbody></table>
-    <div class="legend" style="margin-top:6px">${LVN.map((x, i) => `<span><span class="sq lv${i}"></span>${x}</span>`).join('')}</div>`;
-}
 // ---- daily risks: the first 16 days from the weather forecast, then the weekly level of the seasonal outlook repeated day by day
 async function riskFc(p) {
   const key = 'rkf:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2), c = store.get(key, null); if (c && Date.now() - c.t < 36e5) return c.d;
@@ -2096,12 +2092,6 @@ function mvAt(p) { // inverse-distance weighting of the 4 nearest grid points
   const o = { t: iw(MVD.t), p: iw(MVD.p), models: {} };
   for (const m of Object.keys(MVD.models)) o.models[m] = { t: iw(MVD.models[m].t), p: iw(MVD.models[m].p) };
   return o;
-}
-function mvStrip(p) {
-  if (!MVD || !MVD.pts) return '<p class="note">Il nuovo MV Model europeo arriva con il prossimo aggiornamento automatico.</p>';
-  const q = mvAt(p); if (!q) return '<p class="note">Località fuori dall\'area del MV Model.</p>';
-  return `<div class="mvs">${q.t.slice(0, 5).map((v, k) => `<div><span>${perPart(k)}</span><b style="background:${v == null || Math.abs(v) < 0.25 ? '#eef1f5' : divColor(v, 3)};color:${v != null && Math.abs(v) > 1.6 ? '#fff' : '#1c2430'}">${v == null ? '–' : fmt(v) + '°'}</b><small>${q.p[k] == null ? '' : fmt(q.p[k], 0) + '% 💧'}</small></div>`).join('')}</div>
-    <p class="note" style="margin:6px 0 0">Temperatura media e pioggia rispetto alla media, settimana per settimana</p>`;
 }
 function mvBars(vals, lim, u, dec, inv) { return cityHist({ A: vals.slice(0, NP()) }, { n: Math.min(vals.length, NP()), single: true, lim, u, dec, invert: inv, pos: inv ? 'più piovoso' : 'più caldo', neg: inv ? 'più secco' : 'più freddo' }); }
 let SPAG = null;
@@ -2655,7 +2645,7 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   calima: ['Calima (Spagna)', 'Calima: polvere del Sahara sulla Penisola Iberica (µg/m³, Copernicus CAMS, ogni 3 ore). Arriva con i venti da sud prima delle perturbazioni atlantiche: colora il cielo di giallo e rende le piogge "sporche". Per le città: polvere prevista nelle 3 ore.'],
   calima_ca: ['Calima (Canarie)', 'Calima sulle Canarie: polvere del Sahara (µg/m³, Copernicus CAMS, ogni 3 ore) portata dai venti da est-sud-est. Può far crollare la visibilità, chiudere gli aeroporti e alzare molto le temperature. Per le città: polvere prevista nelle 3 ore.'],
   tornado: ['Trombe d\'aria e marine', 'Rischio di trombe d\'aria e tornado (giallo → rosso): energia convettiva (CAPE), forte cambio del vento tra il suolo e 1.500 m, base delle nubi bassa e rovesci in corso. Trombe marine (azzurro → viola, sul mare): mare molto più caldo dell\'aria a 1.500 m (oltre 10 °C), vento debole e rovesci. Sono condizioni favorevoli, non la previsione di un singolo vortice.'],
-  tornado_n: ['Tornado Nord Italia', 'Rischio di tornado sulla Pianura Padana e sulle Prealpi con il modello italiano ICON-2I (griglia di circa 10 km): energia convettiva (CAPE), forte cambio del vento tra il suolo e 1.500 m, base delle nubi bassa e rovesci. La pianura tra Lombardia, Emilia-Romagna e Veneto è tra le zone con più tornado d\'Europa. Sono condizioni favorevoli, non la previsione di un singolo vortice.'],
+  tornado_n: ['Tornado Pianura Padana (alta risoluzione)', 'Rischio di tornado sulla Pianura Padana e sulle Prealpi con il modello italiano ICON-2I (griglia di circa 10 km): energia convettiva (CAPE), forte cambio del vento tra il suolo e 1.500 m, base delle nubi bassa e rovesci. La pianura tra Lombardia, Emilia-Romagna e Veneto è tra le zone con più tornado d\'Europa. Sono condizioni favorevoli, non la previsione di un singolo vortice.'],
   dana: ['DANA / gota fría', 'Piogge torrenziali sul versante mediterraneo della Spagna (Valencia, Murcia, Andalusia orientale, Catalogna, Baleari): una goccia di aria fredda in quota (DANA) richiama aria umida dal mare con venti da est. Colori: pioggia in 3 ore. ⚠: rischio di nubifragi (40% pioggia, 25% energia convettiva, 20% vento umido da E-NE a 1.500 m, 15% aria fredda a 5.500 m). Tratteggio viola: nucleo freddo in quota sotto −20 °C. Per le città: pioggia nelle 3 ore (mm).'],
   cevenol: ['Épisode cévenol', 'Piogge estreme sulle Cévennes, sul Gard, sull\'Ardèche e sull\'Hérault, soprattutto in autunno: il mare ancora caldo manda aria umida da sud-sud-est contro i rilievi del Massiccio Centrale, che la sollevano. Modello AROME di Météo-France. Colori: pioggia in 3 ore. ⚠: rischio di nubifragi (40% pioggia, 25% energia convettiva, 20% vento umido da S-SE a 1.500 m, 15% aria fredda in quota). Per le città: pioggia nelle 3 ore (mm).'],
   mistral: ['Mistral e tramontane', 'Mistral: vento da nord-nord-ovest che scende lungo la valle del Rodano fino alla Provenza e al Golfo del Leone. Tramontane: vento da nord-ovest tra i Pirenei e il Massiccio Centrale, su Linguadoca e Rossiglione. Entrambi nascono dall\'alta pressione sulla Francia e dalla bassa sul Golfo di Genova. Modello AROME di Météo-France. I numeri sono le raffiche più forti (km/h).'],
@@ -2699,7 +2689,6 @@ function guessReg() {
 }
 const REG_BOX = { it: [6, 19, 36, 47.6], es: [-18.5, 4.5, 27.5, 44], pt: [-31.5, -6, 32.5, 42.2], fr: [-5.5, 10, 41, 51.5], eu: [-25, 45, 34, 72], na: [-170, -50, 24, 72], ca: [-118, -59, 7, 33], sa: [-82, -34, -56, 13], af: [-20, 62, -35, 38], jk: [122, 146, 32, 46], as: [60, 150, -11, 55], oc: [110, 180, -48, -9] };
 const myReg = () => store.get('myReg', null) || guessReg();
-const isEuReg = r => ['it', 'es', 'pt', 'fr', 'eu'].includes(r);
 // order of the Premium sections for each place, then the rest as they are
 const PSEC_ORD = { it: ['it', 'med'], es: ['es', 'pt', 'med', 'fr'], pt: ['pt', 'es', 'med'], fr: ['fr', 'med', 'it', 'es'], eu: ['med', 'it', 'fr', 'es'], na: ['na', 'mondo'], ca: ['mondo', 'na', 'sa'], sa: ['sa', 'mondo'], af: ['mondo', 'med'], jk: ['jk', 'mondo'], as: ['mondo', 'jk'], oc: ['mondo'] };
 const psecs = () => { const o = PSEC_ORD[myReg()] || []; return [...o.map(k => PSEC.find(x => x[0] === k)).filter(Boolean), ...PSEC.filter(x => !o.includes(x[0]))]; };
@@ -3062,7 +3051,6 @@ function synPage() {
 }
 // ---- "in parole semplici": one plain sentence above the maps, from the numbers of each area
 const andList = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1];
-const inZone = z => (/^(Nord|Lazio|Marche|Puglia)/.test(z) ? 'nel ' : '') + z;
 const zoneIn = z => ({ 'Nord-Ovest': 'al Nord-Ovest', 'Nord-Est': 'al Nord-Est', 'Lazio e Umbria': 'nel Lazio e in Umbria', 'Marche e Abruzzo': 'nelle Marche e in Abruzzo', 'Puglia e Basilicata': 'in Puglia e Basilicata' })[z] || 'in ' + z;
 const ZONE_IT = { 'Nord-Ovest': 'TO VC NO CN AT AL BI VB AO MI BG BS CO CR LC LO MN PV SO VA MB', 'Liguria': 'GE SP SV IM', 'Nord-Est': 'TN BZ VE VR VI PD TV BL RO UD PN GO TS',
   'Emilia-Romagna': 'BO FE FC MO PR PC RA RE RN', 'Toscana': 'FI AR GR LI LU MS PI PT PO SI', 'Marche e Abruzzo': 'AN AP FM MC PU AQ CH PE TE CB IS', 'Lazio e Umbria': 'RM FR LT RI VT PG TR',
@@ -3408,18 +3396,6 @@ function gField(P, lo0, lo1, la0, la1, st, sig, cut, wrap) {
     for (const [a, b, v] of P) { if (v == null) continue; let dl = Math.abs(a - lo); if (wrap && dl > 180) dl = 360 - dl; const d = Math.hypot(dl * cl, b - la); if (d < dmin) dmin = d; if (d > cut * 1.8) continue; const ww = Math.exp(-((d / sig) ** 2)); sw += ww; sv += ww * v; }
     if (dmin > cut || sw < 1e-6) continue; let f = Math.min(1, (cut - dmin) / (cut * 0.4)); if (!wrap) f = Math.max(0, Math.min(f, (lo1 - lo) / 6, (lo - lo0) / 6, (la1 - la) / 5)); F[j * NX + i] = sv / sw * f; } }
   return { F, NX, NY, lo0, la0, st, wrap };
-}
-function gPaint(x, A, clip, w, h, R, cx, cy, key) {
-  const sc = 2, ow = Math.ceil(w / sc), oh = Math.ceil(h / sc); if (!GL[key]) GL[key] = document.createElement('canvas'); const o = GL[key]; if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh; }
-  const ox = o.getContext('2d'), img = ox.createImageData(ow, oh), p0 = GL.lat0 * Math.PI / 180, sp0 = Math.sin(p0), cp0 = Math.cos(p0), lo1 = A.lo0 + (A.NX - 1) * A.st, la1 = A.la0 + (A.NY - 1) * A.st;
-  for (let py = 0; py < oh; py++) for (let px = 0; px < ow; px++) { const X = (px * sc + sc / 2 - cx) / R, Y = (cy - py * sc - sc / 2) / R, rho = Math.hypot(X, Y); if (rho >= 1 || rho === 0) continue;
-    const c = Math.asin(rho), sn = Math.sin(c), cc = Math.cos(c), la = Math.asin(cc * sp0 + Y * sn * cp0 / rho) * 180 / Math.PI; if (la < A.la0 || la > la1) continue;
-    let lo = GL.lon0 + Math.atan2(X * sn, rho * cc * cp0 - Y * sn * sp0) * 180 / Math.PI; lo = ((lo + 180) % 360 + 360) % 360 - 180; if (lo < A.lo0 || lo > lo1) continue;
-    const fi = (lo - A.lo0) / A.st, fj = (la - A.la0) / A.st, i0 = Math.min(A.NX - 2, fi | 0), j0 = Math.min(A.NY - 2, fj | 0), tx = fi - i0, ty = fj - j0;
-    const g = (i, j) => A.F[j * A.NX + i], v00 = g(i0, j0), v10 = g(i0 + 1, j0), v01 = g(i0, j0 + 1), v11 = g(i0 + 1, j0 + 1); if (v00 !== v00 || v10 !== v10 || v01 !== v01 || v11 !== v11) continue;
-    const v = (v00 * (1 - tx) + v10 * tx) * (1 - ty) + (v01 * (1 - tx) + v11 * tx) * ty; if (Math.abs(v) < 0.25) continue;
-    const col = hexOrRgb(divColor(v, 3)), k = (py * ow + px) * 4; img.data[k] = col[0]; img.data[k + 1] = col[1]; img.data[k + 2] = col[2]; img.data[k + 3] = Math.round(255 * 0.8 * Math.min(1, Math.abs(v) / 1.5)); }
-  ox.putImageData(img, 0, 0); x.save(); if (clip) x.clip(clip); x.imageSmoothingEnabled = true; x.filter = 'blur(2px)'; x.drawImage(o, 0, 0, ow * sc, oh * sc); x.filter = 'none'; x.restore();
 }
 // ---- equirectangular texture of the globe surface (2048 x 1024), rebuilt only when data, detail or layers change
 // ---- temperatures right now (Open-Meteo current conditions), asked from the device, cached 30 minutes
@@ -4932,7 +4908,7 @@ const PAGES = {
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
       ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
       <div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
-      <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città in Europa</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
+      <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
   },
   indici() {
     const slowIdx = d => { const B = d.B || d.A, m = k => d.A[k] != null && B[k] != null ? (d.A[k] + B[k]) / 2 : null, u = d.u ? ' ' + d.u : '', at = [21, 42].filter(k => m(k) != null);
@@ -5042,24 +5018,7 @@ const PAGES = {
   mare() { store.set('mapMode', 'mare'); SEA.fromOut = true; page = 'mappe'; render.last = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
   rischi() { store.set('mapMode', 'rischi'); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
   neve() { goSnowLevel(); page = 'mappe'; history.replaceState(null, '', '#mappe'); return PAGES.mappe(); },
-  neve_old() {
-    const W = 340, H = 200, l = 40, t = 10, b = 30, bw = (W - l) / 6, Y = v => t + (1 - v / 2200) * (H - t - b);
-    const cols = ['#5b4b8a', '#2a9d8f', '#e9a23b', '#c0504d'];
-    let s = `<svg viewBox="0 0 ${W} ${H}">`;
-    [0, 500, 1000, 1500, 2000].forEach(v => s += `<line x1="${l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceff3"/><text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${v}</text>`);
-    Object.values(D.snowline).forEach((r, j) => r.A.forEach((a, k) => { const w0 = pPer(k), on = shown(r), m = on.reduce((t, z) => t + w0[z] * r[z][k], 0) / (on.reduce((t, z) => t + w0[z], 0) || 1), x0 = l + k * bw + 6 + j * (bw - 12) / 4, w = (bw - 12) / 4 - 2;
-      const mx = Math.max(...on.map(z => r[z][k])), mn = Math.min(...on.map(z => r[z][k]));
-      s += `<rect x="${x0}" y="${Y(mx)}" width="${w}" height="${Math.max(1, Y(mn) - Y(mx))}" fill="${cols[j]}" opacity=".35"/>`;
-      s += `<line x1="${x0}" x2="${x0 + w}" y1="${Y(m)}" y2="${Y(m)}" stroke="${cols[j]}" stroke-width="3"/><line x1="${x0}" x2="${x0 + w}" y1="${Y(r.N[k])}" y2="${Y(r.N[k])}" stroke="#222" stroke-dasharray="2 2"/>`; }));
-    D.periods.forEach((p, k) => { if (k % 2 === 0 || k === NP() - 1) s += `<text x="${l + k * bw + bw / 2}" y="${H - 14}" font-size="8.5" text-anchor="middle" fill="#677284">${p.split('–')[0]}</text>`; });
-    s += '</svg>';
-    const fz = Object.entries(D.fog).map(([n, v]) => `<tr><td>${n}</td>${v.A.map((a, k) => { const w0 = pPer(k), on = shown(v), m = on.reduce((t, z) => t + w0[z] * v[z][k], 0) / (on.reduce((t, z) => t + w0[z], 0) || 1), d = m - v.N[k];
-      return `<td style="color:${d > 0.5 ? '#8a5a00' : d < -0.5 ? '#2a6f4f' : 'inherit'}">${m.toFixed(0)}</td>`; }).join('')}</tr>`).join('');
-    return back() + `<div class="card"><h2>Quota neve durante le precipitazioni</h2><p class="sub">Fascia = tra scenario A e B · linea piena = media pesata · tratteggio = norma (m)</p>${s}
-      <div class="legend">${Object.keys(D.snowline).map((n, j) => `<span><span class="dot" style="background:${cols[j]}"></span> ${n}</span>`).join('')}</div></div>
-      <div class="card"><h2>Nebbie e inversioni termiche</h2><p class="sub">Giorni previsti per quindicina (media pesata) · marrone = più della norma</p>
-      <div style="overflow-x:auto"><table class="tbl"><tr><th></th>${D.periods.map(p => `<th style="font-size:9.5px">${p.split('–')[0]}</th>`).join('')}</tr>${fz}</table></div></div>`;
-  },
+
   bolletta() {
     const p = getPlace(), B = billCfg(), C = coolCfg(), opt = (id, arr, v) => `<select id="${id}" ${arr.some(([k, n]) => n.length > 16) ? 'class="long"' : ''}>${arr.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
     return back() + `<div class="card"><h2>Riscaldamento d'inverno</h2><p class="sub">Quanto spenderai nei prossimi 45 giorni rispetto a un inverno normale · ${placeLabel(p)} <button class="chip" data-go="citta">Cambia</button></p>
@@ -5241,17 +5200,6 @@ async function cityPhoto(p, id = 'placeHead') {
   head.insertAdjacentHTML('beforeend', `<a class="credit" href="${ph.page}" target="_blank" rel="noopener">Foto: ${ph.author}${ph.lic ? ' · ' + ph.lic : ''} · Wikimedia Commons</a>`);
 }
 function back() { return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button>`; }
-function hddChart(C, label) {
-  const h = C.hdd, W = 340, H = 150, l = 36, t = 8, b = 20, n = h.N.length, on = shown(h), mx = Math.max(...on.flatMap(z => h[z]), ...h.N) * 1.05;
-  const X = i => l + i / (n - 1) * (W - l - 6), Y = v => t + (1 - v / mx) * (H - t - b);
-  const M = cumMean(h), up = h.N.map((_, i) => Math.max(...on.map(z => h[z][i]))), dn = h.N.map((_, i) => Math.min(...on.map(z => h[z][i])));
-  const P = S => S.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
-  let s = `<svg viewBox="0 0 ${W} ${H}"><polygon points="${P(up)} ${dn.map((v, i) => [i, v]).reverse().map(([i, v]) => `${X(i)},${Y(v)}`).join(' ')}" fill="#9db7d8" opacity=".5"/>`;
-  s += `<polyline fill="none" stroke="#111" stroke-width="2" points="${P(M)}"/><polyline fill="none" stroke="#666" stroke-dasharray="3 3" points="${P(h.N)}"/>`;
-  niceTicks(0, mx, 4).forEach(v => s += `<text x="${l - 4}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#677284">${fmt0(v)}</text>`);
-  ticks(n).forEach(([d, lb], k) => s += `<text x="${X(d)}" y="${H - 6}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
-  return s + `</svg><div class="legend"><span><i class="m"></i>${label || 'gradi giorno previsti (cumulati)'}</span><span><i style="border-color:#666"></i>norma</span></div>`;
-}
 function fontiPeso() {
   const w = D.weights;
   return `<div class="card"><h2>Pesatura dei modelli</h2><p class="sub">Quanto pesa ogni fonte in ogni quindicina e quanto è affidabile la previsione</p>` +
@@ -5415,13 +5363,12 @@ async function fillPlace(el, p, full) {
 function searchBox(id) {
   return `<div class="search"><input id="${id}" type="search" placeholder="Cerca una città…" autocomplete="off" aria-label="Cerca una città"><div class="sugg" id="${id}S"></div></div>`;
 }
-let EUROPA = null; const ZONE_DB = {}, ZONE_FILE = { eu: 'data/europa.json', na: 'data/nordamerica.json', sea: 'data/sudestasiatico.json', jk: 'data/giapponecorea.json', ca: 'data/caraibi.json' };
 let WORLD = null;
 async function ensureWorld() {
   if (WORLD) return WORLD;
   const get = f => fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
   let [w, e] = await Promise.all([get('data/mondo.json'), get('data/citta_eu.json')]); if (w && e) w = e.concat(w);
-  if (!w) { w = []; for (const f of Object.values(ZONE_FILE)) w = w.concat(await fetch(f).then(r => r.json()).catch(() => [])); }
+  if (!w) w = [];
   w.forEach(c => { c.n0 = norm(c[0]); c.n7 = norm(c[7] || ''); }); return WORLD = w;
 }
 const flagOf = iso => /^[A-Z]{2}$/.test(iso || '') ? String.fromCodePoint(...[...iso].map(ch => 127397 + ch.charCodeAt(0))) : '';

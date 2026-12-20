@@ -3,8 +3,6 @@ on:
   workflow_dispatch:
     inputs:
       skip_cds: { description: 'salta Copernicus e usa NOAA', default: '' }
-  schedule:
-    - cron: '47 2 * * *'   # di notte riprova Copernicus (ERA5) finché non arriva
 permissions:
   contents: write
 concurrency: c3s-nam
