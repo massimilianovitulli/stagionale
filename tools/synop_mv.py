@@ -354,6 +354,19 @@ def draw_scenarios(cyc, steps, SC):
         Mj = mean_msl(S['id']); nm = fam_name({'msl': Mj}, {'msl': M0}, sl, 'eu')
         if nm in used and j >= 2: nm = fam_name({'msl': Mj}, {'msl': mean_msl(SC[1]['id'])}, sl, 'eu')     # two alternatives that differ from the MV scenario in the same place: name it by what sets it apart from the first one
         used.add(nm); S['name'] = f'Alternativa {j} · {nm}'
+    # day by day over Italy, for the plain-words summary in the app: rain per area, pressure, cold air at 850 hPa
+    ZB = {'al Nord': (44, 47, 6.6, 14), 'al Centro': (41.6, 44, 10, 14.5), 'al Sud': (37.9, 41.6, 14, 18.6), 'in Sicilia': (36.6, 38.3, 12.4, 15.7), 'in Sardegna': (38.8, 41.3, 8.1, 9.9)}
+    bxs = {z: (slice(np.searchsorted(la, a0), np.searchsorted(la, a1, 'right')), slice(np.searchsorted(lo, o0), np.searchsorted(lo, o1, 'right'))) if la[0] < la[-1] else
+              (slice(np.searchsorted(-la, -a1), np.searchsorted(-la, -a0, 'right')), slice(np.searchsorted(lo, o0), np.searchsorted(lo, o1, 'right'))) for z, (a0, a1, o0, o1) in ZB.items()}
+    for j, S in enumerate(SC):
+        days = {}
+        for f in steps:
+            fn = os.path.join(SCEN, f'f{f:03d}.npz')
+            if not os.path.exists(fn): continue
+            day = (cyc + dt.timedelta(hours=f - 3 + 1)).strftime('%Y-%m-%d'); D = fields(fn, S['id']); a = days.setdefault(day, {'r': {z: 0.0 for z in ZB}, 'p': [], 't': []})
+            for z, b in bxs.items(): a['r'][z] += float(np.nanmean(D['prate'][b])) * 6
+            a['p'].append(float(np.nanmean(np.concatenate([D['msl'][b].ravel() for b in bxs.values()])))); a['t'].append(float(np.nanmean(np.concatenate([D['t850'][b].ravel() for b in bxs.values()]))))
+        S['days'] = [[d, {z: round(v, 1) for z, v in a['r'].items()}, round(float(np.mean(a['p'])), 1), round(float(np.mean(a['t'])), 1)] for d, a in sorted(days.items()) if len(a['p']) >= 3]
     for f in steps:
         fn = os.path.join(SCEN, f'f{f:03d}.npz')
         if not os.path.exists(fn): continue
@@ -365,7 +378,7 @@ def draw_scenarios(cyc, steps, SC):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
         log('scenari disegnati', f)
-    return [dict(k=f'sc{j}', name=S['name']) for j, S in enumerate(SC)]
+    return [dict(k=f'sc{j}', name=S['name'], days=S.get('days', [])) for j, S in enumerate(SC)]
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families

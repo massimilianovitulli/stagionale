@@ -129,12 +129,31 @@ def pm_mean(Fs, W):
     out = np.empty(G, np.float32); out[np.argsort(-mean.ravel(), kind='stable')] = pick; return out.reshape(mean.shape)
 
 RAIN3 = {}; SNOW3 = {}; TTL3 = {}
+# areas of Italy for the plain-words summary above the map (by province of each comune)
+ZONE_IT = {'Nord-Ovest': 'TO VC NO CN AT AL BI VB AO MI BG BS CO CR LC LO MN PV SO VA MB', 'Liguria': 'GE SP SV IM', 'Nord-Est': 'TN BZ VE VR VI PD TV BL RO UD PN GO TS',
+           'Emilia-Romagna': 'BO FE FC MO PR PC RA RE RN', 'Toscana': 'FI AR GR LI LU MS PI PT PO SI', 'Marche e Abruzzo': 'AN AP FM MC PU AQ CH PE TE CB IS',
+           'Lazio e Umbria': 'RM FR LT RI VT PG TR', 'Campania': 'NA AV BN CE SA', 'Puglia e Basilicata': 'BA BT BR FG LE TA MT PZ', 'Calabria': 'CZ CS KR RC VV',
+           'Sicilia': 'AG CL CT EN ME PA RG SR TP', 'Sardegna': 'CA NU OR SS SU'}
+def zone_index(tlat, tlon):
+    try: C = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'comuni.json')))
+    except Exception as e: log('comuni non trovati', e); return {}
+    pz = {p: z for z, L in ZONE_IT.items() for p in L.split()}; out = {}
+    for c in C:
+        z = pz.get(c[1])
+        if not z or not (tlat[0] <= c[2] <= tlat[-1] and tlon[0] <= c[3] <= tlon[-1]): continue
+        out.setdefault(z, []).append((int(np.abs(tlat - c[2]).argmin()), int(np.abs(tlon - c[3]).argmin())))
+    return {z: (np.array([a for a, b in v]), np.array([b for a, b in v])) for z, v in out.items()}
+def zone_sum(C, ZI):
+    o = {}
+    for z, (ii, jj) in ZI.items():
+        v = np.nan_to_num(C[ii, jj]); o[z] = [round(float(np.percentile(v, 90)), 1), round(float(v.max()), 1), round(float((v >= 1).mean() * 100))]
+    return o
 def build(M, ref_run, tlat, tlon):
-    os.makedirs(OUT, exist_ok=True); per = []
+    os.makedirs(OUT, exist_ok=True); per = []; ZI = zone_index(tlat, tlon)
     I2.GEO_CREDIT = 'MV Deep · consenso ' + ', '.join(sorted({m['name'] for m in M})) + ' · ItaliaMeteo-ARPAE, CIMA, LaMMA (CC BY 4.0)'
     SUM = {}
     for a, b in I2.periods(ref_run):
-        t0, t1 = ref_run + dt.timedelta(hours=a), ref_run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx, used = {}, {}; whole = (a, b) == (0, 72)
+        t0, t1 = ref_run + dt.timedelta(hours=a), ref_run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx, used, zs = {}, {}, {}; whole = (a, b) == (0, 72)
         for var, kind in (('pioggia', 'rain'), ('neve', 'snow')):
             Fs, W, N = [], [], []
             for m in M:
@@ -147,6 +166,7 @@ def build(M, ref_run, tlat, tlon):
                 C = pm_mean(Fs, W)
                 if not whole: SUM[var] = SUM.get(var, 0) + C; SUM.setdefault(var + '_n', []).append(N)
             mx[var] = round(float(np.nanmax(C)), 1); used[var] = N
+            if ZI: zs.setdefault(var, zone_sum(C, ZI))
             ttl = f'MV Deep · {I2.VARS[var][0]} ({I2.VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
             for ar in I2.AREAS: I2.draw(tlat, tlon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl)
             if var == 'pioggia' and len(Fs) >= 2:
@@ -155,7 +175,7 @@ def build(M, ref_run, tlat, tlon):
                 mx['prob'] = int(round(float(P.max())))
                 ttl = f'MV Deep · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                 for ar in I2.AREAS: I2.draw(tlat, tlon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl)
-        per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, 72), 'members': used}); log('periodo', key, mx, {k: len(v) for k, v in used.items()})
+        per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, 72), 'members': used, 'zone': zs}); log('periodo', key, mx, {k: len(v) for k, v in used.items()})
     # every 3 hours: rain and fresh snow of each 3-hour window, same consensus with the members that cover it
     st3 = []
     for h in range(0, 72, 3):
