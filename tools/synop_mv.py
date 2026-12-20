@@ -1,4 +1,4 @@
-"""MV synoptic chart: consensus of the NOAA GEFS (31 members, 0.5°) and ECMWF ENS (51 members, open data) ensembles, every 6 hours up to 10 days.
+"""MV synoptic chart: consensus of the NOAA GEFS (31 members, 0.5°; precipitation 0.25°) and ECMWF ENS (51 members, open data) ensembles, every 6 hours up to 10 days.
 For each valid time and area (Europe, North America):
   1. members whose pressure map is far from the rest of the ensemble are dropped (the "spaghetti that go their own way");
   2. if after +96 h the remaining members split into two well separated families, each family is drawn on its own with its weight;
@@ -47,8 +47,11 @@ def grib_fields(path):
 
 # ---------------- NOAA GEFS from AWS (byte ranges of the needed fields only)
 GEFS_URL = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/{h}/atmos/pgrb2ap5/{m}.t{h}z.pgrb2a.0p50.f{f:03d}'
-GV = [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('t850', ('TMP:850 mb',)), ('apcp', ('APCP:surface',)),
-      ('crain', ('CRAIN:surface',)), ('csnow', ('CSNOW:surface',)), ('cfrzr', ('CFRZR:surface',)), ('cicep', ('CICEP:surface',))]
+# pressure and 850 hPa temperature from the 0.5° files; precipitation and its type from the 0.25° files (pgrb2sp25, up to 240 h): twice the detail
+GEFS_URL_HI = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/{h}/atmos/pgrb2sp25/{m}.t{h}z.pgrb2s.0p25.f{f:03d}'
+GV = [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('t850', ('TMP:850 mb',))]
+GV_HI = [('apcp', ('APCP:surface',)), ('crain', ('CRAIN:surface',)), ('csnow', ('CSNOW:surface',)), ('cfrzr', ('CFRZR:surface',)), ('cicep', ('CICEP:surface',))]
+GV_LO = GV + GV_HI
 def get(url, rng=None, tries=6):
     for k in range(tries):
         try:
@@ -58,9 +61,14 @@ def get(url, rng=None, tries=6):
             if k == tries - 1: raise
             time.sleep(1 + k)
 def gefs_member(cyc, m, f):
-    url = GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f)
-    L = get(url + '.idx').decode().strip().split('\n'); off = [int(l.split(':')[1]) for l in L]; o = {}
-    for key, pats in GV:
+    o = {}
+    try: gefs_fields(GEFS_URL_HI.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f), GV_HI, m, o)
+    except Exception as e: log('GEFS 0,25° manca', m, f, str(e)[:60])
+    gefs_fields(GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f), GV if 'apcp' in o else GV_LO, m, o)
+    return o
+def gefs_fields(url, fields, m, o):
+    L = get(url + '.idx').decode().strip().split('\n'); off = [int(l.split(':')[1]) for l in L]
+    for key, pats in fields:
         for i, l in enumerate(L):
             p = l.split(':'); tag = p[3] + ':' + p[4]
             if tag in pats and (key != 'apcp' or 'acc' in l):
@@ -68,7 +76,6 @@ def gefs_member(cyc, m, f):
                 g = get(url, (off[i], end)) if end != '' else get(url, (off[i], off[i] + 5_000_000))
                 tmp = f'/tmp/mv_{m}_{key}.grb'; open(tmp, 'wb').write(g)
                 o[key] = next(grib_fields(tmp))[1]; o[key + '_desc'] = p[5]; os.remove(tmp); break
-    return o
 def gefs_step(cyc, f, prev):
     """31 members: msl hPa, t850 °C, precipitation mm/h over the last 6 h, precipitation-type flags"""
     names = ['gec00'] + [f'gep{i:02d}' for i in range(1, 31)]; R = {}
