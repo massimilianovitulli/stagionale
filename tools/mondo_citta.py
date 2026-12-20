@@ -26,7 +26,7 @@ ALL = gn_rows('cities1000.zip'); log('GeoNames cities1000', len(ALL))
 GID = {}   # id(row) -> GeoNames id, for the Italian names
 def cities(iso, minpop, adm=('PPLC', 'PPLA')):
     out = []
-    if 'PPLA2' in adm and sum(1 for r in ALL if r[8] == iso and r[7] == 'PPLA2') > 120: adm = ('PPLC', 'PPLA')   # second level = municipalities there, not provinces
+    if 'PPLA2' in adm and iso not in EU and sum(1 for r in ALL if r[8] == iso and r[7] == 'PPLA2') > 120: adm = ('PPLC', 'PPLA')   # second level = municipalities there, not provinces
     for r in ALL:
         if r[8] == iso and r[6] == 'P' and r[7] != 'PPLX' and r[2] not in ('Brooklyn', 'Queens', 'The Bronx', 'Bronx', 'Manhattan', 'Staten Island') and (int(r[14] or 0) >= minpop or r[7] in adm):
             x = row(r); GID[id(x)] = r[0]; out.append(x)
@@ -117,7 +117,8 @@ WORLD_EXTRA = {'EG': ['Sharm el-Sheikh', 'Hurghada', 'Marsa Alam', 'Luxor', 'Asw
                'NP': ['Pokhara', 'Lukla', 'Namche Bazaar'], 'OM': ['Muscat', 'Salalah', 'Nizwa'], 'SA': ['AlUla', 'Abha'], 'IN': ['Goa', 'Udaipur', 'Jaipur', 'Agra', 'Varanasi', 'Leh', 'Manali', 'Darjeeling', 'Rishikesh', 'Kochi'],
                'CV': ['Santa Maria', 'Mindelo'], 'GE': ['Gudauri', 'Batumi', 'Kazbegi'], 'UY': ['Punta del Este', 'Colonia del Sacramento']}
 NEW = []
-for iso, mp in EU.items(): NEW += cities(iso, mp, ('PPLC', 'PPLA', 'PPLA2'))       # province / county / department capitals
+for iso, mp in EU.items():      # Europe down to the small towns: every place from 5,000 inhabitants and every second-level seat (provinces, counties, communes)
+    NEW += [c for c in cities(iso, min(mp, 5000), ('PPLC', 'PPLA', 'PPLA2')) if iso != 'RU' or c[3] < 60 or c[5] >= 150000 or c[6]]
 for iso, mp in WORLD_C.items(): NEW += cities(iso, mp)
 for iso, L in WORLD_EXTRA.items():
     for x in extras(L, iso): NEW.append(x)
@@ -148,4 +149,6 @@ for c in CUR + sorted(NEW, key=lambda c: -c[5]):
     L = BY.setdefault(c[1], [])
     if any((abs(c[2] - o[2]) < 0.04 and abs(c[3] - o[3]) < 0.04) or (o[7] == c[7] and abs(c[2] - o[2]) < 0.4 and abs(c[3] - o[3]) < 0.4) for o in L): continue
     L.append(c); W.append(c)
-json.dump(W, open('data/mondo.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Mondo', len(W))
+EUW = [c for c in W if c[1] in EU]; WW = [c for c in W if c[1] not in EU]
+json.dump(EUW, open('data/citta_eu.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Europa', len(EUW))
+json.dump(WW, open('data/mondo.json', 'w'), ensure_ascii=False, separators=(',', ':')); log('Mondo', len(WW))

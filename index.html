@@ -2654,6 +2654,40 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
 const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'rgba(200,38,38,.9)'];
 async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
 // national sections: a map can belong to more than one (the mistral is French and Sardinian, dust and waterspouts are Mediterranean)
+// ---- where the user is: the app puts that country's and continent's maps first (chosen at the first start, changeable in ⚙)
+const MYREG = [['it', '🇮🇹', 'Italia'], ['es', '🇪🇸', 'Spagna'], ['pt', '🇵🇹', 'Portogallo'], ['fr', '🇫🇷', 'Francia'], ['eu', '🇪🇺', 'Altri paesi europei'], ['na', '🇺🇸', 'Stati Uniti e Canada'],
+  ['ca', '🌴', 'Messico, America centrale e Caraibi'], ['sa', '🇧🇷', 'Sud America'], ['af', '🌍', 'Africa e Medio Oriente'], ['jk', '🇯🇵', 'Giappone e Corea'], ['as', '🌏', 'Resto dell\'Asia'], ['oc', '🇦🇺', 'Australia e Nuova Zelanda']];
+function guessReg() {
+  let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
+  const has = L => L.some(x => tz === x || tz.startsWith(x + '/'));
+  if (has(['Europe/Rome', 'Europe/San_Marino', 'Europe/Vatican'])) return 'it';
+  if (has(['Europe/Madrid', 'Atlantic/Canary', 'Africa/Ceuta'])) return 'es';
+  if (has(['Europe/Lisbon', 'Atlantic/Azores', 'Atlantic/Madeira'])) return 'pt';
+  if (has(['Europe/Paris', 'Europe/Monaco'])) return 'fr';
+  if (has(['Europe', 'Atlantic/Reykjavik', 'Atlantic/Faroe', 'Arctic'])) return 'eu';
+  if (has(['America/Sao_Paulo', 'America/Argentina', 'America/Buenos_Aires', 'America/Santiago', 'America/Lima', 'America/Bogota', 'America/Montevideo', 'America/Caracas', 'America/La_Paz', 'America/Asuncion', 'America/Guayaquil', 'America/Fortaleza', 'America/Recife', 'America/Bahia', 'America/Manaus', 'America/Belem', 'America/Cuiaba', 'America/Punta_Arenas'])) return 'sa';
+  if (has(['America/Mexico_City', 'America/Cancun', 'America/Merida', 'America/Monterrey', 'America/Chihuahua', 'America/Mazatlan', 'America/Guatemala', 'America/Belize', 'America/Tegucigalpa', 'America/El_Salvador', 'America/Managua', 'America/Costa_Rica', 'America/Panama', 'America/Havana', 'America/Santo_Domingo', 'America/Puerto_Rico', 'America/Jamaica', 'America/Port-au-Prince', 'America/Nassau', 'America/Barbados', 'America/Martinique', 'America/Guadeloupe', 'America/Curacao', 'America/Aruba', 'America/Port_of_Spain'])) return 'ca';
+  if (has(['America', 'Canada', 'US', 'Pacific/Honolulu'])) return 'na';
+  if (has(['Asia/Tokyo', 'Asia/Seoul'])) return 'jk';
+  if (has(['Australia', 'Pacific/Auckland', 'Pacific/Chatham'])) return 'oc';
+  if (has(['Africa', 'Asia/Dubai', 'Asia/Riyadh', 'Asia/Qatar', 'Asia/Amman', 'Asia/Jerusalem', 'Asia/Beirut', 'Asia/Kuwait', 'Asia/Bahrain', 'Asia/Muscat', 'Asia/Baghdad', 'Asia/Damascus', 'Asia/Tehran', 'Indian/Mauritius', 'Indian/Mahe', 'Indian/Maldives'])) return 'af';
+  if (has(['Asia', 'Indian'])) return 'as';
+  return 'it';
+}
+const myReg = () => store.get('myReg', null) || guessReg();
+const isEuReg = r => ['it', 'es', 'pt', 'fr', 'eu'].includes(r);
+// order of the Premium sections for each place, then the rest as they are
+const PSEC_ORD = { it: ['it', 'med'], es: ['es', 'pt', 'med', 'fr'], pt: ['pt', 'es', 'med'], fr: ['fr', 'med', 'it', 'es'], eu: ['med', 'it', 'fr', 'es'], na: ['na', 'mondo'], ca: ['mondo', 'na', 'sa'], sa: ['sa', 'mondo'], af: ['mondo', 'med'], jk: ['jk', 'mondo'], as: ['mondo', 'jk'], oc: ['mondo'] };
+const psecs = () => { const o = PSEC_ORD[myReg()] || []; return [...o.map(k => PSEC.find(x => x[0] === k)).filter(Boolean), ...PSEC.filter(x => !o.includes(x[0]))]; };
+// the default place before the user chooses one: the main city of the country / area
+const REG_PLACE = { es: ['Madrid', 'ES', 40.4165, -3.7026, 667], pt: ['Lisbona', 'PT', 38.7167, -9.1333, 45], fr: ['Parigi', 'FR', 48.8534, 2.3488, 42], eu: ['Berlino', 'DE', 52.5244, 13.4105, 43], na: ['New York', 'US', 40.7143, -74.006, 57],
+  ca: ['Città del Messico', 'MX', 19.4285, -99.1277, 2240], sa: ['San Paolo', 'BR', -23.5475, -46.6361, 769], af: ['Il Cairo', 'EG', 30.0626, 31.2497, 23], jk: ['Tokyo', 'JP', 35.6895, 139.6917, 44], as: ['Bangkok', 'TH', 13.7539, 100.5014, 4], oc: ['Sydney', 'AU', -33.8679, 151.2073, 58] };
+// countries of each area, to put them first in the search
+const REG_ISO = { it: 'IT SM VA', es: 'ES AD', pt: 'PT', fr: 'FR MC', na: 'US CA', jk: 'JP KR', oc: 'AU NZ', sa: 'BR AR CL UY PE CO PY BO EC VE',
+  ca: 'MX GT BZ HN SV NI CR PA CU DO HT JM PR BS TC KY VG VI AI KN AG MS GP DM MQ LC VC BB GD TT AW CW BQ SX MF BL',
+  af: 'MA DZ TN EG LY ZA KE TZ MU SC CV AE SA QA OM BH KW JO IL LB IR', as: 'CN IN TH VN MY ID PH SG KH LA MM LK NP MV HK MO TW MN KZ UZ GE AM AZ',
+  eu: 'DE AT CH BE NL LU GB IE DK NO SE FI IS PL CZ SK HU SI HR BA RS ME MK AL GR BG RO MD UA BY LT LV EE RU TR CY MT LI XK FO GI IM JE GG AX' };
+const myIsos = () => (REG_ISO[myReg()] || '').split(' ');
 const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'garbino', 'bora', 'maestrale', 'scirocco', 'tornado_n', 'tornado', 'hail', 'dust', 'medicane', 'acqua'], 'In arrivo: stau alpino.'],
   ['es', '🇪🇸 Spagna', ['dana', 'cierzo', 'levante', 'calima', 'calima_ca'], 'Stretto di Gibilterra, Canarie e costa mediterranea.'],
   ['fr', '🇫🇷 Francia', ['cevenol', 'mistral', 'maestrale'], 'In arrivo: vent d\'autan, grandine nel Sud-Ovest.'],
@@ -2663,7 +2697,7 @@ const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'ga
   ['na', '🇺🇸🇨🇦 Nord America', ['tornado_us', 'les', 'santaana', 'chinook'], 'In arrivo: nor\'easter, proiezione stagionale.'],
   ['sa', '🇦🇷 Sud America', ['pampero', 'zonda'], 'In arrivo: sudestada.'],
   ['jk', '🇯🇵🇰🇷 Giappone e Corea', ['jpsnow'], 'In arrivo: tifoni e fronte delle piogge di inizio estate (baiu).']];
-const premSec = st => (st.ty && PTYPE.find(t => t[0] === st.ty) && ['t:' + st.ty, '', PTYPE.find(t => t[0] === st.ty)[2], '']) || PSEC.find(s => s[0] === st.sec) || PSEC.find(s => s[0] === ({ fr: 'fr', es: 'es' })[LANG]) || PSEC[0];
+const premSec = st => (st.ty && PTYPE.find(t => t[0] === st.ty) && ['t:' + st.ty, '', PTYPE.find(t => t[0] === st.ty)[2], '']) || PSEC.find(s => s[0] === st.sec) || psecs()[0];
 const PTYPE = [['vento', '🌬 Vento', ['foehn', 'bora', 'maestrale', 'garbino', 'scirocco', 'mistral', 'cierzo', 'levante', 'meltemi', 'santaana', 'chinook', 'pampero', 'zonda']], ['neve', '❄ Neve', ['nwsnow', 'emsnow', 'ase', 'les', 'jpsnow']], ['pioggia', '⛈ Piogge e temporali', ['dana', 'cevenol', 'tornado_n', 'tornado', 'hail', 'tornado_us']],
   ['polvere', '🏜 Polvere', ['dust', 'calima', 'calima_ca', 'sabbia']], ['mare', '🌊 Mare e onde', ['acqua', 'nazare']], ['cicloni', '🌀 Cicloni', ['medicane', 'tc_atl', 'tc_pac', 'tc_ind']], ['cielo', '🌌 Cielo', ['aurora']]];
 function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
@@ -2734,7 +2768,7 @@ function premPage0() {
   if (inSec.length && !inSec.includes(st.m)) { st.m = inSec[0]; st.i = 0; st.ex = false; }
   const hot = new Set((PM.hot || []).map(h => h.k)); if (!PM.hot) hotList(null).then(L => { PM.hot = L; });
   const chips = `<p class="note" style="margin:0 0 4px">Per fenomeno</p><div class="chips" style="margin-bottom:6px">${PTYPE.map(([k, n, L]) => `<button class="chip ${'t:' + k === SEC[0] ? 'on' : ''}" data-pty="${k}">${n}${L.some(m => hot.has(m)) ? ' <b style="color:#e0457a">●</b>' : ''}</button>`).join('')}</div>
-    <p class="note" style="margin:6px 0 4px">Per zona</p><div class="chips" style="margin-bottom:6px">${PSEC.map(([k, n]) => `<button class="chip ${k === SEC[0] ? 'on' : ''}" data-psec="${k}">${n}</button>`).join('')}</div>`
+    <p class="note" style="margin:6px 0 4px">Per zona</p><div class="chips" style="margin-bottom:6px">${psecs().map(([k, n]) => `<button class="chip ${k === SEC[0] ? 'on' : ''}" data-psec="${k}">${n}</button>`).join('')}</div>`
     + (inSec.length ? pickSel('pm', inSec.map(k => [k, PMAPS[k][0] + (hot.has(k) ? ' ● attivo nei prossimi giorni' : '')]), st.m) : '')
     + `<p class="note" style="margin:6px 0 0">${SEC[3]}</p>`;
   if (!inSec.length) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}</div>`;
@@ -2956,7 +2990,7 @@ async function fillAcqua() {
 const MG = { open: !store.get('mapMode', null) };   // the six map tiles: open on the first visit, then folded into one bar that reopens them
 const SYN_SRC = { mv: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/synopmv/', gfs: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/synop/', deep: 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/mvdeep/' };
 const SYN = { idx: {}, t: {}, timer: null, ar: {} };
-const synState = () => Object.assign({ a: 'it', i: 3, m: 'mv', fam: 0, v: 'pioggia', z: 'italia', p: null }, store.get('syn1', {}));
+const synState = () => Object.assign({ a: ({ it: 'it', es: 'med', pt: 'eu', fr: 'eu', eu: 'eu', af: 'med', na: 'na', ca: 'na' })[myReg()] || 'eu', i: 3, m: 'mv', fam: 0, v: 'pioggia', z: 'italia', p: null }, store.get('syn1', {}));
 async function synIndex(m) { if (SYN.idx[m] !== undefined && Date.now() - (SYN.t[m] || 0) < 9e5) return SYN.idx[m]; try { SYN.idx[m] = await fetch(SYN_SRC[m] + 'index.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null); } catch (e) { SYN.idx[m] = null; } SYN.t[m] = Date.now(); return SYN.idx[m]; }
 function synPage() {
   const st = synState();
@@ -4278,7 +4312,7 @@ async function fillAgri() {
 const NA_REG = { lon0: -140, lat0: 72, dlon: 0.2, dlat: 0.15, nx: 440, ny: 320, w: 1300, h: 1060 };
 // Central America and the Caribbean (grid/*_ca.* from tools/na_assets.py with REG=ca)
 const CA_REG = { lon0: -118, lat0: 33, dlon: 0.1, dlat: 0.1, nx: 600, ny: 270, w: 1300, h: 621 };
-const ADS = { r: 'it', k: 't', st: true, obs: null, mod: {}, sel: null };
+const ADS = { r: ({ it: 'it', na: 'na', ca: 'ca' })[myReg()] || 'eu', k: 't', st: true, obs: null, mod: {}, sel: null };
 const LIVE_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/', OBS_URL = LIVE_URL + 'obs.json';
 const GUST_STOPS = [[0, '#eef6fb'], [20, '#bde3f0'], [40, '#7cc0e0'], [60, '#f6c344'], [80, '#f08c2e'], [100, '#d7301f'], [130, '#7a0177']];
 function stopCol(S, v) { if (v <= S[0][0]) return hexRgb(S[0][1]); for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return a.map((x, k) => Math.round(x + (b[k] - x) * f)); } return hexRgb(S[S.length - 1][1]); }
@@ -4455,9 +4489,15 @@ async function adsTap(ev) {
   $('#adsInfo').innerHTML = `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 10px">${html}</div>`; adsDraw();
 }
 const PROF_SHORT = { meteo: ['adesso', 'indici', 'mv', 'mappe'], sci: ['montagna', 'sci', 'mappe'], surf: ['mare', 'adesso', 'mappe'], pesca: ['mare', 'adesso', 'mappe'], agri: ['agricoltura', 'mappe', 'rischi'], pend: ['citta', 'rischi'], alle: ['citta'], trek: ['montagna', 'adesso', 'mappe'] };
+const regChips = at => `<div class="chips regc">${MYREG.map(([k, f, n]) => `<button class="chip ${k === myReg() ? 'on' : ''}" data-${at}="${k}">${f} ${n}</button>`).join('')}</div>`;
+function setReg(r) {   // a new place: the maps open again on its defaults
+  store.set('myReg', r); const st = store.get('syn1', null); if (st) { delete st.a; store.set('syn1', st); }
+  const pm = store.get('prem1', null); if (pm) { delete pm.sec; delete pm.ty; delete pm.m; store.set('prem1', pm); }
+  ADS.r = ({ it: 'it', na: 'na', ca: 'ca' })[r] || 'eu';
+}
 function onboarding() {
   const P = myProf();
-  openSheet(`<h3>Benvenuto in Season Weatherz</h3><p class="note" style="margin:0 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
+  openSheet(`<h3>Benvenuto in Season Weatherz</h3><p class="note" style="margin:0 0 8px"><b>Dove ti trovi?</b> Le mappe e le città del tuo paese e del tuo continente verranno mostrate per prime.</p>${regChips('onbr')}<p class="note" style="margin:14px 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
     <div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-onbp="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
     <button class="btn" data-onbgo style="margin-top:14px;width:100%">Inizia</button><button class="chip" data-onbskip style="margin-top:8px">Salta</button>`);
 }
@@ -4852,6 +4892,7 @@ const PAGES = {
     return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>Notifiche</h2><label class="opt"><input type="checkbox" id="notifyOn" ${nt && perm === 'granted' ? 'checked' : ''} ${perm === 'unsupported' ? 'disabled' : ''}> Avvisami dell'aggiornamento completo del lunedì e, negli altri (quattro volte a settimana), solo se lo scenario cambia molto</label>
       <p class="note">${perm === 'unsupported' ? 'Questo browser non supporta le notifiche.' : perm === 'denied' ? 'Le notifiche sono bloccate: riattivale dalle impostazioni del browser per questo sito.' : 'Funziona al meglio con l\'app installata su Android. Su iPhone serve iOS 16.4 o successivo e l\'app aggiunta alla schermata Home.'}</p></div>
       <div class="card"><h2>🎚️ Scenari</h2><p class="note">Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.</p><button class="chip" data-scensheet="1">Scegli gli scenari ›</button></div>
+      <div class="card"><h2>📍 Dove ti trovi</h2><p class="note">Le mappe, le sezioni Premium e la ricerca delle città mettono per primi il tuo paese e il tuo continente.</p>${regChips('setreg')}</div>
       ${profSettings()}${alertSettings()}
       <div class="card"><h2>Tema</h2><div class="seg big">${[['auto', '✨ Colori della stagione'], ['light', '☀ Chiaro'], ['dark', '☾ Scuro'], ['custom', '🎨 Personale']].map(([k, n]) => `<button class="${k === THEME().mode ? 'on' : ''}" data-theme="${k}">${n}</button>`).join('')}</div>
         ${THEME().mode === 'custom' ? `<div class="form" style="margin-top:10px"><label>Colore della barra in alto<input type="color" id="thAccent" value="${THEME().accent}"></label><label>Colore dello sfondo<input type="color" id="thBg" value="${THEME().bg}"></label>
@@ -5177,7 +5218,7 @@ function placeClimate(S, elev, L) {
   ['frost', 'ice'].forEach(q => Object.keys(out[q]).forEach(z => out[q][z] = Math.round(out[q][z])));
   return out;
 }
-function getPlace() { return store.get('place', { name: 'Roma', prov: 'RM', lat: 41.8928, lon: 12.4837, elev: 38 }); }
+function getPlace() { const d = REG_PLACE[myReg()]; return store.get('place', d ? { name: d[0], prov: d[1], cc: d[1], lat: d[2], lon: d[3], elev: d[4] } : { name: 'Roma', prov: 'RM', lat: 41.8928, lon: 12.4837, elev: 38 }); }
 function setPlace(p) { store.set('place', p); }
 const favs = () => store.get('favs', []);
 const isFav = p => favs().some(f => Math.abs(f.lat - p.lat) < 1e-4 && Math.abs(f.lon - p.lon) < 1e-4);
@@ -5273,7 +5314,8 @@ let EUROPA = null; const ZONE_DB = {}, ZONE_FILE = { eu: 'data/europa.json', na:
 let WORLD = null;
 async function ensureWorld() {
   if (WORLD) return WORLD;
-  let w = await fetch('data/mondo.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  const get = f => fetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
+  let [w, e] = await Promise.all([get('data/mondo.json'), get('data/citta_eu.json')]); if (w && e) w = e.concat(w);
   if (!w) { w = []; for (const f of Object.values(ZONE_FILE)) w = w.concat(await fetch(f).then(r => r.json()).catch(() => [])); }
   w.forEach(c => { c.n0 = norm(c[0]); c.n7 = norm(c[7] || ''); }); return WORLD = w;
 }
@@ -5286,9 +5328,9 @@ async function suggest(input) {
   const fh = input.id === 'gq' ? featHits(input.value) : '';
   const [C, W] = await Promise.all([ensureComuni(), ensureWorld()]); if (norm(input.value) !== q) return;
   const rank = (a, b) => a === q || b === q ? 0 : a.startsWith(q) || b.startsWith(q) ? 1 : a.includes(q) || b.includes(q) ? 2 : 9;
-  const H = [];
-  for (const c of C) { if (!c.n0) c.n0 = norm(c[0]); const r = rank(c.n0, ''); if (r < 9) H.push([r, -(c[5] || 0) * 3 - (c[6] ? 1e6 : 0), c, 1]); }
-  for (const c of W) { const r = rank(c.n0, c.n7); if (r < 9) H.push([r, -(c[5] || 0) - (c[6] ? 5e5 : 0), c, 0]); }
+  const H = [], mine = myIsos(), bo = (iso, pop) => mine.includes(iso) || pop >= 2e6 ? 0 : 1;   // own area (and the very big cities) first
+  for (const c of C) { if (!c.n0) c.n0 = norm(c[0]); const r = rank(c.n0, ''); if (r < 9) H.push([r * 2 + bo('IT', c[5]), -((c[5] || 0) + (c[6] ? 3e5 : 0)), c, 1]); }
+  for (const c of W) { const r = rank(c.n0, c.n7); if (r < 9) H.push([r * 2 + bo(c[1], c[5]), -((c[5] || 0) + (c[6] ? 5e5 : 0)), c, 0]); }
   H.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
   box.innerHTML = fh + H.slice(0, 10).map(([, , c, it]) => {
     const o = it ? { name: c[0], prov: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: c[6] ? 'it:' + c[0] : null } : { name: LANG === 'it' ? c[0] : c[7], prov: c[1], cc: c[1], lat: c[2], lon: c[3], elev: c[4], wiki: 'en:' + c[7] };
@@ -5992,6 +6034,7 @@ document.addEventListener('click', e => {
   if (T.closest('[data-chatx]')) { closeChat(); return; }
   const chq = T.closest('[data-chq]'); if (chq) { chatAsk(chq.dataset.chq); return; }
   const aq = T.closest('[data-askq]'); if (aq) { store.set('askQ', aq.dataset.askq); render(); return; }
+  const orb = T.closest('[data-onbr]') || T.closest('[data-setreg]'); if (orb) { setReg(orb.dataset.onbr || orb.dataset.setreg); orb.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === orb)); if (orb.dataset.setreg) render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
   const tu = T.closest('[data-tut]'); if (tu) { if (tu.dataset.tut === 'end') { store.set('tutorialDone', 1); closeSheet(); setTimeout(maybeInstall, 400); } else tutorial(+tu.dataset.tut); return; }
