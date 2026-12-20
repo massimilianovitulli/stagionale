@@ -2346,7 +2346,7 @@ function rkClamp(cv) { const V = RK.view, cw = cv.clientWidth, ch = cv.clientHei
 const IFAM = [['osc', 'Oscillazioni atmosferiche', ['NAO', 'AO', 'EA', 'SCAND', 'PNA', 'WP', 'POL'], 'Le grandi altalene di pressione che decidono se arrivano correnti miti atlantiche o aria fredda da nord e da est.'],
   ['strat', 'Stratosfera e vortice polare', ['NAM', 'Vortice', 'QBO', 'Circolazione di Brewer'], 'Quello che succede a 30 km di quota: un vortice polare debole o un riscaldamento improvviso anticipano di 1–3 settimane le ondate di freddo.'],
   ['zonal', 'Flusso zonale e corrente a getto', ['Flusso zonale'], 'La forza e la posizione delle correnti occidentali: un getto forte porta perturbazioni veloci e miti, uno debole o deviato favorisce blocchi.'],
-  ['trop', 'Tropici, mari e neve', ['El Niño', 'MJO', 'PDO', 'Atlantico', 'Mediterraneo', 'Nord Atlantico', 'Neve'], 'I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.']];
+  ['trop', 'Tropici, mari e neve', ['El Niño', 'MJO', 'IOD', 'PDO', 'Atlantico', 'Mediterraneo', 'Nord Atlantico', 'Neve'], 'I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.']];
 // ---- blocking (Tibaldi-Molteni at 500 hPa, GFS and ECMWF): days down, longitudes across; red = both models, orange = one
 function blockCard() {
   const B = D.block; if (!B || !B.lons || !(B.gfs || B.ecmwf)) return '';

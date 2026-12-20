@@ -88,7 +88,8 @@ def cpc():
                  'qbo': 'https://www.cpc.ncep.noaa.gov/data/indices/qbo.u30.index',
                  'nino_wk': 'https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for',
                  'mjo': 'https://psl.noaa.gov/mjo/mjoindex/romi.1x.txt',
-                 'snow_eu': 'https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt'}.items():
+                 'snow_eu': 'https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt',
+                 'dmi': 'https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data'}.items():
         try: out[k] = get(u).decode('utf-8', 'replace')
         except Exception as e: print('CPC', k, 'non disponibile:', e); out[k] = None
     return out

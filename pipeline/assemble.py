@@ -285,6 +285,20 @@ def indices(today, D0, NDAY, cpc, prev):
     if oni:
         rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
         if rows: onival = float(rows[-1][3])
+    # IOD: Indian Ocean Dipole (HadISST, NOAA PSL), monthly: west minus east of the tropical Indian Ocean
+    dm = cpc.get('dmi')
+    if dm:
+        try:
+            vals = []
+            for l in dm.splitlines():
+                x = l.split()
+                if len(x) == 13 and x[0].isdigit(): vals += [(int(x[0]), m + 1, float(v)) for m, v in enumerate(x[1:]) if float(v) > -90]
+            y, m, v = vals[-1]
+            o = next((x for x in out if x['n'].startswith('IOD')), None) or dict(n='IOD – Dipolo dell\'Oceano Indiano', u='°C', lim=1.5, ab=False, monthly=True, pos='Oceano Indiano ovest più caldo: piogge in Africa orientale, MJO meno attiva sull\'Indiano', neg='Indiano est più caldo: più convezione verso l\'Indonesia', w=f'indice mensile NOAA PSL ({m:02d}/{y})')
+            t = np.arange(NDAY); c = v * np.exp(-t / 90)
+            o.update(today=round(v, 2), A=r2(c + 0.1 + 0.2 * t / NDAY), B=r2(c - 0.1 - 0.2 * t / NDAY), auto=True, ab=False)
+            if o not in out: out.append(o)
+        except Exception as e: print('IOD non leggibile', e)
     SST = cpc.get('sst') or {}
     for key, n, pos in (('med', 'Mediterraneo – temperatura del mare (anomalia)', 'mare caldo: più energia per temporali, nevicate da mare e cicloni mediterranei'), ('atl', 'Nord Atlantico orientale – temperatura del mare (anomalia)', 'oceano caldo: perturbazioni atlantiche più cariche d\'acqua')):
         if SST.get(key) is None: continue
