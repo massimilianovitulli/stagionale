@@ -123,9 +123,12 @@ def iod():
     import csv, io as _io
     for base, ds, zl in (('https://upwell.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True), ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/', 'ncdcOisst21NrtAgg_LonPM180', True),
                          ('https://erddap.aoml.noaa.gov/hdb/erddap/griddap/', 'SST_OI_DAILY_1981_PRESENT_ML', False)):
+      for tt in ('(last)', '(last-1)'):
         try:
-            q = 'anom[(last)]' + ('[(0.0)]' if zl else '') + '[(-10.0):2:(10.0)][(50.0):2:(110.0)]'
-            rr = list(csv.reader(_io.StringIO(get(base + ds + '.csv?' + q).decode())))
+            q = f'anom[{tt}]' + ('[(0.0)]' if zl else '') + '[(-10.0):2:(10.0)][(50.0):2:(110.0)]'
+            rr = list(csv.reader(_io.StringIO(get(base + ds + '.csv?' + q, tries=2).decode())))
+            import datetime as _d
+            if (_d.date.today() - _d.date.fromisoformat(rr[2][0][:10])).days > 10: print('IOD', base.split('/')[2], 'fermo al', rr[2][0][:10]); break
             h = rr[0]; il, io_, ia = h.index('latitude'), h.index('longitude'), h.index('anom'); W, E = [], []
             for r in rr[2:]:
                 try: y, x, a = float(r[il]), float(r[io_]), float(r[ia])
@@ -133,7 +136,8 @@ def iod():
                 x = x - 360 if x > 180 else x
                 if 50 <= x <= 70: W.append(a)
                 elif 90 <= x <= 110 and y <= 0: E.append(a)
-            if W and E: return {'date': rr[2][0][:10], 'v': round(sum(W) / len(W) - sum(E) / len(E), 2)}
+            v = sum(W) / len(W) - sum(E) / len(E) if W and E else float('nan')
+            if v == v: return {'date': rr[2][0][:10], 'v': round(v, 2)}
         except Exception as e: print('IOD', base.split('/')[2], 'non disponibile:', str(e)[:100])
     return None
 BLK_LONS = list(range(-60, 81, 5))
