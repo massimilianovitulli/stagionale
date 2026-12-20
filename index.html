@@ -105,6 +105,7 @@ header h1 small{display:block;font-size:10.5px;font-weight:400;opacity:.75;lette
 .search{position:relative;flex:1}
 .search input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .sugg{position:absolute;left:0;right:0;top:100%;z-index:15;background:#fff;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);overflow:hidden}
+.regc{flex-wrap:wrap;overflow-x:visible!important}
 .sugg .flg{display:inline-block;width:24px;font-size:17px}
 .sugg button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;font-size:14px;cursor:pointer}
 .sugg small{color:var(--mute)}
@@ -2033,10 +2034,10 @@ function trendSentence(S) {
 const HOT_IC = { scirocco: '🌬', medicane: '🌀', meltemi: '🌬', levante: '🌬', zonda: '🌬', tornado_us: '🌪', sabbia: '🏜', santaana: '🌬', chinook: '🌬', pampero: '🌬', jpsnow: '❄', foehn: '🌬', bora: '🌬', maestrale: '🌬', garbino: '🌬', mistral: '🌬', cierzo: '🌬', nwsnow: '❄', emsnow: '❄', dana: '⛈', cevenol: '⛈', hail: '🧊', dust: '🏜', calima: '🏜' };
 async function hotList(pl, km) {
   const d = await premData(); if (!d || !d.maps) return [];
-  const inIt = (lo, la) => la > 36 && la < 47.6 && lo > 6 && lo < 19, near = (lo, la) => pl ? ((la - pl.lat) * 111) ** 2 + ((lo - pl.lon) * 111 * Math.cos(pl.lat * Math.PI / 180)) ** 2 < km * km : inIt(lo, la);
+  const RB = REG_BOX[myReg()] || REG_BOX.it, inIt = (lo, la) => la > RB[2] && la < RB[3] && lo > RB[0] && lo < RB[1], mineK = new Set(psecs().filter(x => (PSEC_ORD[myReg()] || ['it']).includes(x[0])).flatMap(x => x[2])), near = (lo, la) => pl ? ((la - pl.lat) * 111) ** 2 + ((lo - pl.lon) * 111 * Math.cos(pl.lat * Math.PI / 180)) ** 2 < km * km : inIt(lo, la);
   const out = [];
   Object.entries(d.maps).forEach(([k, M]) => {
-    if (!PMAPS[k] || !HOT_IC[k] || (!pl && !PSEC[0][2].includes(k))) return; const T = M.times || d.times || [], B = M.box, now = Date.now() - 3 * 36e5;
+    if (!PMAPS[k] || !HOT_IC[k] || (!pl && !mineK.has(k))) return; const T = M.times || d.times || [], B = M.box, now = Date.now() - 3 * 36e5;
     const pos = c => M.pts ? M.pts[c] : [B.x0 + (c % B.nx) * B.step, B.y1 - Math.floor(c / B.nx) * B.step];
     let best = null;
     const dq = k === 'sabbia' ? [3000, 1000] : [400, 100], L = M.lev || (M.dust ? M.dust.map(r => r.map(v => v == null ? 0 : v >= dq[0] ? 3 : v >= dq[1] ? 2 : 0)) : null); if (!L) return;
@@ -2051,7 +2052,7 @@ async function fillHot(el, pl) {
   if (!el) return; const L = await hotList(pl, 60).catch(() => []); if (!el.isConnected) return;
   if (!L.length) { el.innerHTML = ''; return; }
   const when = t => { const d = new Date(t), td = new Date(); const dd = Math.round((new Date(d.toDateString()) - new Date(td.toDateString())) / 864e5); return (dd === 0 ? 'oggi' : dd === 1 ? 'domani' : d.toLocaleDateString(LOC, { weekday: 'long' })) + ' verso le ' + d.getHours() + ':00'; };
-  el.innerHTML = `<div class="card"><h2>⚡ Da tenere d'occhio</h2><p class="sub">${pl ? `Fenomeni locali attesi vicino a ${pl.name} nei prossimi 3 giorni` : 'Fenomeni locali attesi in Italia nei prossimi 3 giorni'}</p>${L.map(h => `<button class="vstrip" data-hot="${h.k}" style="margin:6px 0 0"><b style="font-size:18px">${HOT_IC[h.k]}</b><span style="color:inherit;font-size:14px"><b>${PMAPS[h.k][0]}</b>${h.l >= 3 ? ' <b style="color:var(--red)">forte</b>' : ''} · ${when(h.t)}${h.where ? ` · ${h.where}` : ''}</span><span>›</span></button>`).join('')}</div>`;
+  el.innerHTML = `<div class="card"><h2>⚡ Da tenere d'occhio</h2><p class="sub">${pl ? `Fenomeni locali attesi vicino a ${pl.name} nei prossimi 3 giorni` : `Fenomeni locali attesi ${myReg() === 'it' ? 'in Italia' : 'nella tua zona (' + MYREG.find(x => x[0] === myReg())[2] + ')'} nei prossimi 3 giorni`}</p>${L.map(h => `<button class="vstrip" data-hot="${h.k}" style="margin:6px 0 0"><b style="font-size:18px">${HOT_IC[h.k]}</b><span style="color:inherit;font-size:14px"><b>${PMAPS[h.k][0]}</b>${h.l >= 3 ? ' <b style="color:var(--red)">forte</b>' : ''} · ${when(h.t)}${h.where ? ` · ${h.where}` : ''}</span><span>›</span></button>`).join('')}</div>`;
 }
 async function fillHome() {
   const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); alertBanner(); fillProf(p); fillReports();
@@ -2674,6 +2675,7 @@ function guessReg() {
   if (has(['Asia', 'Indian'])) return 'as';
   return 'it';
 }
+const REG_BOX = { it: [6, 19, 36, 47.6], es: [-18.5, 4.5, 27.5, 44], pt: [-31.5, -6, 32.5, 42.2], fr: [-5.5, 10, 41, 51.5], eu: [-25, 45, 34, 72], na: [-170, -50, 24, 72], ca: [-118, -59, 7, 33], sa: [-82, -34, -56, 13], af: [-20, 62, -35, 38], jk: [122, 146, 32, 46], as: [60, 150, -11, 55], oc: [110, 180, -48, -9] };
 const myReg = () => store.get('myReg', null) || guessReg();
 const isEuReg = r => ['it', 'es', 'pt', 'fr', 'eu'].includes(r);
 // order of the Premium sections for each place, then the rest as they are
