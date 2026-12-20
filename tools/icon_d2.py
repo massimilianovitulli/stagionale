@@ -60,12 +60,36 @@ def periods(run, hours=48):
 
 B = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/'   # new layout since 2026: PARAM/r/RUN/s/PTxxxHxxM.grib2
 def url(run, var, step): return f'{B}{var.upper()}/r/{run:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2'
+# ICON-D2 comes on its native triangular grid: cell centres from the DWD grid file, nearest cell for every point of a 0.02° grid
+LAT = np.arange(45.3, 55.5, 0.02); LON = np.arange(5.3, 17.7, 0.02); _IDX = None
+def regrid_index(n):
+    global _IDX
+    if _IDX is None:
+        import netCDF4
+        from scipy.spatial import cKDTree
+        for u in ('https://opendata.dwd.de/weather/lib/cdo/icon_grid_0047_R19B07_L.nc.bz2', 'http://opendata.dwd.de/weather/lib/cdo/icon_grid_0047_R19B07_L.nc.bz2'):
+            raw = get(u, timeout=600)
+            if raw: break
+        open('/tmp/d2grid.nc', 'wb').write(bz2.decompress(raw))
+        g = netCDF4.Dataset('/tmp/d2grid.nc'); clat, clon = np.degrees(g['clat'][:]), np.degrees(g['clon'][:])
+        log('griglia ICON-D2', clat.size, 'celle')
+        xyz = lambda la, lo: np.c_[np.cos(np.radians(la)) * np.cos(np.radians(lo)), np.cos(np.radians(la)) * np.sin(np.radians(lo)), np.sin(np.radians(la))]
+        GLO, GLA = np.meshgrid(LON, LAT); _, idx = cKDTree(xyz(clat, clon)).query(xyz(GLA.ravel(), GLO.ravel()))
+        _IDX = (idx.reshape(GLA.shape), clat.size)
+    if n != _IDX[1]: raise SystemExit(f'griglia inattesa: {n} punti invece di {_IDX[1]}')
+    return _IDX[0]
 def field(run, var, step):
+    import eccodes
     raw = get(url(run, var, step))
     if raw is None: return None
     p = f'/tmp/d2_{var}_{step}.grib2'; open(p, 'wb').write(bz2.decompress(raw) if raw[:3] == b'BZh' else raw)
-    lat, lon, F = NS['fields'](p, {step}); os.remove(p)
-    return lat, lon, F.get(step)
+    v = None
+    with open(p, 'rb') as fh:
+        g = eccodes.codes_grib_new_from_file(fh)
+        try: v = eccodes.codes_get_values(g).astype(np.float32); v[v > 1e19] = np.nan
+        finally: eccodes.codes_release(g)
+    os.remove(p)
+    return LAT, LON, v[regrid_index(v.size)]
 
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
