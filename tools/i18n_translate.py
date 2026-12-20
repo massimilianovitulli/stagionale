@@ -29,6 +29,7 @@ for l in langs:
     for n, k in enumerate(keys):
         D[k] = tr(en_of(k), 'en', l)
         if n % 200 == 0: print(l, n, '/', len(keys), flush=True)
+    D.update(json.load(open('tools/i18n_fix.json')).get(l, {}))   # hand corrections win over the machine
     D['__info'] = {k: tr(INFO_EN.get(k) or tr(INFO.get(k, k), 'it', 'en'), 'en', l) for k in json.load(open('data/i18n/fr.json'))['__info']}
     json.dump(D, open(f'data/i18n/{l}.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     print('written', l, len(D))

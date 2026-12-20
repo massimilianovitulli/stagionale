@@ -1572,7 +1572,7 @@ function trNode(root) {
 new MutationObserver(ms => { if (LANG !== 'it') ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? trNode(x) : x.nodeType === 3 && (x.nodeValue = trText(x.nodeValue)))); }).observe(document.body, { childList: true, subtree: true });
 function setLang(l) { LANG = l; LOC = LOCS[l] || 'it-IT'; store.set('lang', l); document.documentElement.lang = l; location.reload(); }
 function langSheet(first) {
-  openSheet(`<h3>Lingua · Language · Langue · Idioma</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button><button data-lang="fr"><span>🇫🇷 Français</span><span>${LANG === 'fr' && !first ? '✓' : ''}</span></button><button data-lang="es"><span>🇪🇸 Español</span><span>${LANG === 'es' && !first ? '✓' : ''}</span></button></div>`);
+  openSheet(`<h3>Lingua · Language · Langue · Idioma · Sprache</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button><button data-lang="fr"><span>🇫🇷 Français</span><span>${LANG === 'fr' && !first ? '✓' : ''}</span></button><button data-lang="es"><span>🇪🇸 Español</span><span>${LANG === 'es' && !first ? '✓' : ''}</span></button><button data-lang="de"><span>🇩🇪 Deutsch</span><span>${LANG === 'de' && !first ? '✓' : ''}</span></button><button data-lang="pt"><span>🇵🇹 Português</span><span>${LANG === 'pt' && !first ? '✓' : ''}</span></button></div>`);
 }
 // ================= first-run tutorial =================
 const TUT = [   // the guided tour: each step opens its page behind the card; 'b' = basics, skipped for those who know the weather well
@@ -4151,7 +4151,8 @@ const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300
 function mntPlaceOf(r, imp) { const pv = imp ? r[5] : r[4], cc = imp ? (r[6] || 'IT') : 'IT', P = PROV_FULL[pv];
   return cc === 'IT' ? (P ? { label: `${P[0]} (${pv}) · ${P[1]}`, keys: [pv.toLowerCase(), nrm(P[0]), nrm(P[1]), ...(REG_ALIAS[P[1].toLowerCase()] || []), 'italia', 'italy'] } : { label: '', keys: [] })
     : { label: `${flagOf(cc)} ${[r[7], ccName(cc)].filter(Boolean).join(' · ')}`, keys: [nrm(r[7]), nrm(ccName(cc)), cc.toLowerCase(), nrm(new Intl.DisplayNames(['en'], { type: 'region' }).of(cc))] }; }
-function mntMatch(r, imp, q) { if (!q) return true; const n = nrm(q); if (nrm(r[0]).includes(n)) return true; const K = mntPlaceOf(r, imp).keys;
+const QALIAS = { tirol: 'tyrol', karnten: 'carinthia', steiermark: 'styria', salzburgerland: 'salzburg', graubunden: 'graubunden', grigioni: 'graubunden', vallese: 'valais', wallis: 'valais', baviera: 'bavaria', bayern: 'bavaria', savoia: 'savoie', 'alta savoia': 'haute savoie', isere: 'isere', catalogna: 'catalonia', catalunya: 'catalonia', andorra: 'andorra', scozia: 'scotland', inghilterra: 'england' };
+function mntMatch(r, imp, q) { if (!q) return true; const n0 = nrm(q), n = QALIAS[n0] || n0; if (nrm(r[0]).includes(n)) return true; const K = mntPlaceOf(r, imp).keys;
   return n.length === 2 ? K.includes(n) : K.some(k => k && (k === n || k.startsWith(n) || (n.length >= 4 && k.includes(n)))); }
 async function fillMnt() {
   const el = $('#mntList'); if (!el) return; const D_ = await mntData(); if (!el.isConnected) return;
@@ -4650,7 +4651,7 @@ const ccName = cc => { try { return new Intl.DisplayNames([LOC], { type: 'region
 const ccOpts = (area, cur) => { const L = GEO.find(g => g[0] === area)[3].map(c => [c, ccName(c)]).sort((a, b) => a[1].localeCompare(b[1], LOC));
   return (L.some(([c]) => c === cur) ? '' : `<option value="" selected disabled>Scegli il paese…</option>`) + L.map(([c, n]) => `<option value="${c}"${c === cur ? ' selected' : ''}>${flagOf(c)} ${n}</option>`).join(''); };
 const regChips = at => { const cc = myCc(), a = geoArea(cc);
-  return `<div class="regp" data-at="${at}"><p class="note" style="margin:0 0 6px">Prima l'area…</p><div class="chips regc">${GEO.map(([k, i, n]) => `<button class="chip ${k === a ? 'on' : ''}" data-rga="${k}">${i} ${n}</button>`).join('')}</div>
+  return `<div class="regp" data-at="${at}"><p class="note" style="margin:0 0 6px">Prima l'area…</p><div class="chips regc">${GEO.map(([k, i, n]) => `<button class="chip ${k === a ? 'on' : ''}" data-rga="${k}">${i} <span>${n}</span></button>`).join('')}</div>
     <p class="note" style="margin:10px 0 6px">…poi il paese</p><label class="ddw" style="max-width:340px"><select class="dd ccsel">${ccOpts(a, cc)}</select></label></div>`; };
 function setCountry(cc, at) { store.set('myCc', cc); setReg(ccReg(cc)); if (at === 'setreg') render(); }
 function setReg(r) {   // a new place: the maps open again on its defaults
