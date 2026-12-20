@@ -102,7 +102,7 @@ VM = 'pressure_msl,wind_gusts_10m,wind_speed_10m,temperature_500hPa,precipitatio
 MED_TOWNS = [('Roma', 12.5, 41.9), ('Napoli', 14.27, 40.85), ('Palermo', 13.36, 38.12), ('Catania', 15.09, 37.5), ('Cagliari', 9.11, 39.22), ('Bari', 16.87, 41.12), ('Atene', 23.73, 37.98),
              ('Tunisi', 10.18, 36.8), ('Tripoli', 13.19, 32.89), ('Bengasi', 20.07, 32.12), ('Malta', 14.51, 35.9), ('Marsiglia', 5.37, 43.3), ('Barcellona', 2.17, 41.39), ('Algeri', 3.06, 36.75), ('Heraklion', 25.14, 35.34), ('Genova', 8.93, 44.41)]
 def medicane_map(out, FCU, TP, model='icon_seamless'):
-    st = 0.5; xs = np.round(np.arange(-5.5, 36.0 + 1e-6, st), 2); ys = np.round(np.arange(30.0, 46.0 + 1e-6, st), 2)
+    st = 0.75; xs = np.round(np.arange(-5.5, 36.0 + 1e-6, st), 2); ys = np.round(np.arange(30.0, 46.0 + 1e-6, st), 2)   # 0.75°: about 1,200 points, enough to find the lows
     pts = [(float(x), float(y)) for y in ys[::-1] for x in xs]; nx, ny = len(xs), len(ys)
     LAND = _land50(pts)
     res = F.om_points(FCU, pts, {'models': model, 'hourly': VM, **TP, 'timezone': 'Europe/Rome'}, weight=wt(VM))

@@ -37,7 +37,7 @@ jobs:
   premium:
     # separate runner (and network address): the premium maps alone use most of Open-Meteo's free hourly quota
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     strategy:
       max-parallel: 7
       fail-fast: false
