@@ -118,6 +118,31 @@ def heatflux():
             w = math.cos(math.radians(la)); tot += w * cov; wt += w
         if wt: out.setdefault(times[ti][:10], []).append(tot / wt)
     return {k: round(sum(v) / len(v), 1) for k, v in sorted(out.items()) if len(v) >= 3}
+BLK_LONS = list(range(-60, 81, 5))
+def blocking():
+    """Atmospheric blocking (Tibaldi-Molteni 1990) at 500 hPa from GFS and ECMWF IFS (Open-Meteo), daily at 12 UTC for about 15 days.
+    A longitude is blocked when, for one of the shifts d = -4, 0, +4 degrees, the height gradient between 40N and 60N is reversed
+    (GHGS > 0) and the one between 60N and 80N is strongly negative (GHGN < -10 m per degree)."""
+    lats = (36, 40, 44, 56, 60, 64, 76, 80, 84); pts = [(lon, la) for la in lats for lon in BLK_LONS]; out = {'lons': BLK_LONS}
+    for name, url, nd in (('gfs', 'https://api.open-meteo.com/v1/gfs', 16), ('ecmwf', 'https://api.open-meteo.com/v1/ecmwf', 15)):
+        try:
+            res = om_points(url, pts, {'hourly': 'geopotential_height_500hPa', 'forecast_days': nd}, weight=1.5)
+            times = res[0]['hourly']['time']; Z = {(lon, la): r['hourly']['geopotential_height_500hPa'] for (lon, la), r in zip(pts, res)}
+            days, rows = [], []
+            for ti, t in enumerate(times):
+                if not t.endswith('12:00'): continue
+                row = []
+                for lon in BLK_LONS:
+                    b = 0
+                    for d in (-4, 0, 4):
+                        zs, z0, zn = Z[(lon, 40 + d)][ti], Z[(lon, 60 + d)][ti], Z[(lon, 80 + d)][ti]
+                        if None in (zs, z0, zn): continue
+                        if (z0 - zs) / 20 > 0 and (zn - z0) / 20 < -10: b = 1; break
+                    row.append(b)
+                days.append(t[:10]); rows.append(row)
+            out[name] = {'days': days, 'b': rows}; print('[fetch] blocchi', name, len(days), 'giorni', flush=True)
+        except Exception as e: print('[fetch] blocchi', name, 'non disponibili:', e, flush=True)
+    return out
 def vortex():
     """Zonal-mean zonal wind at 60N, 10 hPa, from GFS (Open-Meteo pressure levels): daily values for 16 days."""
     pts = [(lon, 60.0) for lon in range(-180, 180, 30)]

@@ -118,6 +118,7 @@ def make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, pre
     # indices: AO/NAO from NOAA CPC GEFS; others carried from previous week
     D['indices'] = indices(today, D0, NDAY, cpc, prev)
     if MJOX: D['mjo'] = dict(MJOX)
+    if cpc.get('block'): D['block'] = cpc['block']
     D['nh'] = next(({'A': d['A'], 'B': d['B']} for d in D['indices'] if d['n'].startswith('AO')), None)
     shift = lambda arr: carry(arr, (D0 - dt.date.fromisoformat(prev.get('d0', '2026-12-15'))).days if prev else 0, NDAY)
     D['strat'] = dict(STRATX)          # GFS 10 hPa wind at 60N (16 days) and its climatology; the hand-drawn curves of the first report are gone
@@ -209,16 +210,20 @@ def indices(today, D0, NDAY, cpc, prev):
             rows = [[float(x) for x in NUM.findall(l)] for l in tele.splitlines() if l.strip()[:4].isdigit()]
             rows = [r for r in rows if len(r) >= 11 and r[3] > -90 and r[8] > -90]
             last = rows[-1]; ea = last[3]; sca = last[8]
-            wp = last[4]
+            wp = last[4]; eawr = last[7] if len(last) > 7 else None; pol = last[10] if len(last) > 10 else None
+            if pol is not None and pol > -90:
+                o_ = next((x for x in out if x['n'].startswith('POL')), None) or dict(n='POL – Polare/Eurasia', u='dev. std', lim=2.5, ab=False, monthly=True, pos='bassa sul Polo e alta sulla Siberia: vortice polare compatto', neg='alta sul Polo e bassa sulla Siberia: aria artica più facile verso l\'Eurasia', w='indice mensile NOAA CPC · influenza indiretta sull\'Europa')
+                o_.update(today=round(pol, 2), A=[round(pol, 2)] * NDAY, B=[round(pol, 2)] * NDAY, auto=True, ab=False, monthly=True)
+                if o_ not in out: out.append(o_)
             o_ = next((x for x in out if x['n'].startswith('WP')), None) or dict(n='WP – Pacifico occidentale', u='dev. std', lim=2.5, ab=False, monthly=True, pos='bassa sul Kamchatka e alta a sud: getto del Pacifico più a nord', neg='alta sul Kamchatka: getto del Pacifico spostato a sud', w='indice mensile NOAA CPC · influenza indiretta sull\'Europa')
             o_.update(today=round(wp, 2), A=[round(wp, 2)] * NDAY, B=[round(wp, 2)] * NDAY, auto=True, ab=False, monthly=True)
             if o_ not in out: out.append(o_)
-            for n, v, lim, pos, neg in (('EA – East Atlantic', ea, 2.5, 'minimi a ovest dell\'Iberia, correnti miti da sud-ovest', 'alta sull\'Atlantico orientale, correnti da nord'),
+            for n, v, lim, pos, neg in ((('EA/WR – Atlantico orientale / Russia occidentale', eawr, 2.5, 'alta sull\'Europa occidentale e bassa sulla Russia: correnti fredde da nord-est su Balcani e Adriatico', 'bassa sull\'Europa occidentale e alta sulla Russia: correnti da sud-ovest, mite al Centro-Est'),) if eawr is not None and eawr > -90 else ()) + (('EA – East Atlantic', ea, 2.5, 'minimi a ovest dell\'Iberia, correnti miti da sud-ovest', 'alta sull\'Atlantico orientale, correnti da nord'),
                                          ('SCAND – Scandinavia', sca, 2.5, 'alta sulla Scandinavia: blocchi e freddo da est verso l\'Europa', 'bassa sulla Scandinavia: correnti occidentali')):
                 o = next((x for x in out if x['n'] == n), None) or dict(n=n, u='dev. std', lim=lim, ab=False, pos=pos, neg=neg, w='indice mensile NOAA CPC')
                 t = np.arange(NDAY); sp = 0.25 + 0.9 * t / NDAY
                 o.update(A=r2(v * np.exp(-t / 45) + sp), B=r2(v * np.exp(-t / 45) - sp), today=round(v, 2), auto=True, ab=False)
-                key = 'EA' if n.startswith('EA') else 'SCAND'
+                key = 'EAWR' if n.startswith('EA/WR') else 'EA' if n.startswith('EA') else 'SCAND'
                 a_, b_ = proj_curve(key, 'A'), proj_curve(key, 'B')
                 if a_ is not None:   # the index computed from the model pressure fields (scenarios A and B); the monthly CPC value is only quoted
                     o.update(A=r2(a_), B=r2(b_), ab=True, today=round(float((a_[0] + b_[0]) / 2), 2),
@@ -280,8 +285,15 @@ def indices(today, D0, NDAY, cpc, prev):
     if oni:
         rows = [l.split() for l in oni.strip().splitlines()[1:] if len(l.split()) == 4]
         if rows: onival = float(rows[-1][3])
+    SST = cpc.get('sst') or {}
+    for key, n, pos in (('med', 'Mediterraneo – temperatura del mare (anomalia)', 'mare caldo: più energia per temporali, nevicate da mare e cicloni mediterranei'), ('atl', 'Nord Atlantico orientale – temperatura del mare (anomalia)', 'oceano caldo: perturbazioni atlantiche più cariche d\'acqua')):
+        if SST.get(key) is None: continue
+        o = next((x for x in out if x['n'] == n), None) or dict(n=n, u='°C', lim=2, ab=False, pos=pos, neg='mare più freddo del normale', w=f'osservata NOAA OISST · {SST.get("date", "")}')
+        o.update(today=SST[key], auto=True)
+        if o not in out: out.append(o)
     for n, p in old.items():
         if n.startswith('PNA'): continue
+        if n.startswith('Atlantico e Mediterraneo') and SST.get('med') is not None: continue      # replaced by the two observed sea indices
         if n.startswith('NAO') or n.startswith('AO') or any(x['n'] == n for x in out): continue
         o = dict(p); o['A'] = carry(p['A'], sh, NDAY); o['B'] = carry(p['B'], sh, NDAY); o['auto'] = False
         if n.startswith('El Niño') and onival is not None: o['today'] = onival; o['auto'] = True
@@ -301,7 +313,7 @@ def indices(today, D0, NDAY, cpc, prev):
         n = o['n']; lim = o.get('lim', 3)
         if n.startswith('El Niño'):     # a strong El Niño peaks in December–January, then fades by about 0.3–0.5 °C per month
             c = tv - np.clip(t - 20, 0, None) * 0.4 / 30; o.update(A=r2(c + 0.15 + 0.25 * t / NDAY), B=r2(c - 0.15 - 0.45 * t / NDAY), ab=False)
-        elif n.startswith('PDO') or n.startswith('Atlantico'):   # ocean indices: strong persistence
+        elif n.startswith('PDO') or n.startswith('Atlantico') or n.startswith('Mediterraneo') or n.startswith('Nord Atlantico'):   # ocean indices: strong persistence
             c = tv * np.exp(-t / 240); o.update(A=r2(c + 0.1 + 0.3 * t / NDAY), B=r2(c - 0.1 - 0.3 * t / NDAY), ab=False)
         elif n.startswith('Circolazione di Brewer') or n.startswith('Neve'):
             c = tv * np.exp(-t / 60); o.update(A=r2(c + 0.15 * lim * (0.3 + t / NDAY)), B=r2(c - 0.15 * lim * (0.3 + t / NDAY)), ab=False)

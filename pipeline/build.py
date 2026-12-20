@@ -58,6 +58,14 @@ def main():
     except Exception as e: log('vortice da GFS non disponibile:', e); cpc['vortex'] = None
     try: cpc['hflux'] = F.cached(f'hflux_{today}.json', F.heatflux)
     except Exception as e: log('flusso di calore da GFS non disponibile:', e); cpc['hflux'] = None
+    try: cpc['block'] = F.cached(f'block_{today}.json', F.blocking)
+    except Exception as e: log('blocchi non calcolati:', e); cpc['block'] = None
+    try:
+        import sea as SEA_; t_, xs_, ys_, an_ = SEA_.oisst()
+        box = lambda a0, a1, o0, o1, ex=lambda x, y: False: [a for x, y, a in zip(xs_, ys_, an_) if a0 <= y <= a1 and o0 <= x <= o1 and not ex(x, y)]
+        med = box(30, 46, -5.5, 36.5, lambda x, y: (x < 0 and y > 41) or (x > 27 and y > 40.5)); atl = box(40, 65, -25, -5)   # no Bay of Biscay, no Black Sea
+        cpc['sst'] = {'date': t_, 'med': round(float(np.mean(med)), 2) if med else None, 'atl': round(float(np.mean(atl)), 2) if atl else None}; log('anomalia del mare', cpc['sst'])
+    except Exception as e: log('anomalia del mare non disponibile:', e); cpc['sst'] = None
     # ---------- intervals: 6 weeks + 3 fortnights ----------
     wt = [dt.date.fromisoformat(t) for t in an['weekly'][0]['weekly']['time']]
     w0 = max([t for t in wt if t <= today] or [wt[0]])
@@ -229,20 +237,20 @@ def main():
     # ---------- teleconnection indices projected from the model pressure fields (EC46 weekly, SEAS5 monthly, scenario deviations) ----------
     try:
         def near(pts, x, y): return int(np.argmin([(px - x) ** 2 + (py - y) ** 2 for px, py in pts]))
-        CEN = {'azz': (-25, 38), 'isl': (-22.5, 63), 'irl': (-22.5, 55.5), 'sca': (20, 60.5), 'pol': [(x, 70.5) for x in (-20, -10, 0, 10, 20, 30, 40)], 'mid': [(x, 45.5) for x in (-20, -10, 0, 10, 20, 30, 40)]}
-        CCL = {'azz': (-20, 35), 'isl': (-20, 65), 'irl': (-20, 55), 'sca': (20, 65), 'pol': [(x, 65) for x in (-20, -10, 0, 10, 20, 30, 40)], 'mid': [(x, 45) for x in (-20, -10, 0, 10, 20, 30, 40)]}
-        proj = {k: {'mid': [], 'A': [], 'B': []} for k in ('NAO', 'AO', 'EA', 'SCAND')}
+        CEN = {'weu': [(0, 52), (10, 52)], 'wru': [(40, 52), (45, 55)], 'azz': (-25, 38), 'isl': (-22.5, 63), 'irl': (-22.5, 55.5), 'sca': (20, 60.5), 'pol': [(x, 70.5) for x in (-20, -10, 0, 10, 20, 30, 40)], 'mid': [(x, 45.5) for x in (-20, -10, 0, 10, 20, 30, 40)]}
+        CCL = {'weu': [(0, 50), (10, 50)], 'wru': [(40, 50), (40, 55)], 'azz': (-20, 35), 'isl': (-20, 65), 'irl': (-20, 55), 'sca': (20, 65), 'pol': [(x, 65) for x in (-20, -10, 0, 10, 20, 30, 40)], 'mid': [(x, 45) for x in (-20, -10, 0, 10, 20, 30, 40)]}
+        proj = {k: {'mid': [], 'A': [], 'B': []} for k in ('NAO', 'AO', 'EA', 'SCAND', 'EAWR')}
         for i, (a, b, kind) in enumerate(iv):
             M = mean_anom('pressure_msl_anomaly', a, b, kind)
             g = lambda key: float(np.nanmean([M[near(DENSE, *q)] for q in (CEN[key] if isinstance(CEN[key], list) else [CEN[key]])]))
             sd = 1.0 if kind == 'w' else 0.8                                                  # longer averages vary less
-            base = {'NAO': (g('azz') - g('isl')) / (9 * sd), 'AO': (g('mid') - g('pol')) / (6 * sd), 'EA': -g('irl') / (7 * sd), 'SCAND': g('sca') / (6 * sd)}
+            base = {'NAO': (g('azz') - g('isl')) / (9 * sd), 'AO': (g('mid') - g('pol')) / (6 * sd), 'EA': -g('irl') / (7 * sd), 'SCAND': g('sca') / (6 * sd), 'EAWR': (g('weu') - g('wru')) / (8 * sd)}
             sc = SC[i]
             def dev(nm, key):
                 q = CCL[key]; ids = [near(CLUS, *x) for x in (q if isinstance(q, list) else [q])]
                 return float(np.mean(sc[nm]['dP'][ids])) if nm in sc else 0.0
             for nm in ('A', 'B'):
-                d = {'NAO': (dev(nm, 'azz') - dev(nm, 'isl')) / (9 * sd), 'AO': (dev(nm, 'mid') - dev(nm, 'pol')) / (6 * sd), 'EA': -dev(nm, 'irl') / (7 * sd), 'SCAND': dev(nm, 'sca') / (6 * sd)}
+                d = {'NAO': (dev(nm, 'azz') - dev(nm, 'isl')) / (9 * sd), 'AO': (dev(nm, 'mid') - dev(nm, 'pol')) / (6 * sd), 'EA': -dev(nm, 'irl') / (7 * sd), 'SCAND': dev(nm, 'sca') / (6 * sd), 'EAWR': (dev(nm, 'weu') - dev(nm, 'wru')) / (8 * sd)}
                 for k_ in proj: proj[k_][nm].append(round(float(base[k_] + d[k_]), 2) if np.isfinite(base[k_]) else None)
             for k_ in proj: proj[k_]['mid'].append((a - D0).days + (b - a).days / 2)
         cpc['proj'] = proj; log('indici dai campi di pressione:', {k_: proj[k_]['A'][:3] for k_ in proj})
