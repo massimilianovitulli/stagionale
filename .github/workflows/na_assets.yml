@@ -17,6 +17,6 @@ jobs:
       - run: python -u tools/na_assets.py
         env: { REG: '${{ inputs.reg }}' }
       - run: |
-          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           R=${{ inputs.reg }}; git add grid/base_$R.jpg grid/lines_$R.png grid/static_$R.png grid/${R}_region.json && git commit -qm "Mappa base $R per Adesso" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push -q && break; sleep 10; done

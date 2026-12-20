@@ -1,4 +1,4 @@
-"""Season Weatherz – builds data.json from the processed fields."""
+"""Foreclime – builds data.json from the processed fields."""
 import re
 import datetime as dt, numpy as np, io, csv
 from scipy.stats import norm

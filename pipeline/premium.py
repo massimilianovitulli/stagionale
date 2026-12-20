@@ -343,7 +343,7 @@ def run(today, start=None, only=None):
     """start: past date for an example case (historical forecasts); only: keep only these maps"""
     FCU = 'https://historical-forecast-api.open-meteo.com/v1/forecast' if start else FC
     TP = ({'start_date': start.isoformat(), 'end_date': (start + dt.timedelta(days=2)).isoformat()} if start else {'forecast_days': 3})
-    out = {'updated': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'step': STEP, 'maps': {}, 'credits': 'ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Season Weatherz'}
+    out = {'updated': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'step': STEP, 'maps': {}, 'credits': 'ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Foreclime'}
     # pressure differences across the Alps and the Apennines (ICON seamless)
     P = F.om_points(FCU, [(8.55, 47.38), (9.0, 45.6), (11.25, 43.77), (13.5, 43.6), (4.85, 45.76), (9.11, 39.22), (15.98, 45.81), (13.77, 45.65)], {'hourly': 'pressure_msl', **TP, 'timezone': 'Europe/Rome'}, weight=1.0)
     p = [f3(arr(r, 'pressure_msl')) for r in P]; dP_alps = p[0] - p[1]; dP_app = p[2] - p[3]

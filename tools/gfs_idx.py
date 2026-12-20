@@ -10,7 +10,7 @@ import os, sys, json, datetime as dt, urllib.request
 import numpy as np
 from PIL import Image
 LIVE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
-UA = {'User-Agent': 'Mozilla/5.0 (SeasonWeatherz; github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Mozilla/5.0 (Foreclime; github.com/massimilianovitulli/stagionale)'}
 def log(*a): print('[idx]', *a, flush=True)
 def get(url, t=180):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=t) as r: return r.read()

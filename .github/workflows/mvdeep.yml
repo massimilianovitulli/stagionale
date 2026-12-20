@@ -24,6 +24,6 @@ jobs:
         run: |
           test -f /tmp/mvdeep/index.json || exit 0
           cd /tmp/mvdeep && git init -q -b mvdeep
-          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A && git commit -qm "MV Deep $(date -u +%Y-%m-%d_%H)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mvdeep

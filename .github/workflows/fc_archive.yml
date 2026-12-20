@@ -23,6 +23,6 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cd /tmp/arc
-          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A && git commit -qm "Previsioni $(date -u +%Y-%m-%d_%H)" || exit 0
           for i in 1 2 3 4 5; do git pull -q --rebase "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" archive && git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:archive && break; sleep 15; done

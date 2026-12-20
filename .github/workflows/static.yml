@@ -32,7 +32,7 @@ jobs:
           ls -la data/geo
       - name: Pubblica i confini
         run: |
-          git config user.name "season-weatherz-bot"; git config user.email "actions@users.noreply.github.com"
+          git config user.name "foreclime-bot"; git config user.email "actions@users.noreply.github.com"
           git add data/geo && (git commit -m "Confini comunali semplificati" && git pull --rebase -q && git push) || echo "confini invariati"
       - name: Foto dei comuni (Wikidata / Wikimedia Commons)
         if: ${{ inputs.foto }}
@@ -44,7 +44,7 @@ jobs:
         run: python tools/idrogeo.py 2>&1 | tee pipeline/static/idrogeo.log
       - name: Pubblica
         run: |
-          git config user.name "season-weatherz-bot"; git config user.email "actions@users.noreply.github.com"
+          git config user.name "foreclime-bot"; git config user.email "actions@users.noreply.github.com"
           git add data/geo pipeline/static/idrogeo_raw.json pipeline/static/idrogeo.log 2>/dev/null || true
           git commit -m "Dati statici: confini comunali e indicatori IdroGEO" || echo "niente da pubblicare"
           git pull --rebase -q && git push

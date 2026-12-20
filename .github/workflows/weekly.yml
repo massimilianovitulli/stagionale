@@ -36,7 +36,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         run: |
           sed -i "s/const VERSION = '[^']*'/const VERSION = 'v$(date +%Y%m%d%H%M)'/" sw.js
-          git config user.name "Season Weatherz bot"
+          git config user.name "Foreclime bot"
           git config user.email "massimilianovitulli@users.noreply.github.com"
           git add grid data sw.js pipeline/last_run.log pipeline/static
           git commit -m "Aggiornamento automatico $(date +%Y-%m-%d)" || echo "nessuna modifica"

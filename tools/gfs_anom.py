@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 LIVE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 PI = 0.88     # 1991-2020 above 1850-1900 (Copernicus C3S, ERA5): to express the value against the pre-industrial period
 def log(*a): print('[anomalia]', *a, flush=True)
 now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)

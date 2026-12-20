@@ -51,7 +51,7 @@ except SystemExit as e:
     print('[nam] Copernicus non disponibile:', e)
     if NIGHT: raise SystemExit(0)
     SRC = 'ncep'   # fallback: NCEP/NCAR reanalysis monthly geopotential height from NOAA PSL (public domain)
-    UA = {'User-Agent': 'Mozilla/5.0 (SeasonWeatherz; github.com/massimilianovitulli/stagionale)'}
+    UA = {'User-Agent': 'Mozilla/5.0 (Foreclime; github.com/massimilianovitulli/stagionale)'}
     for url in ('https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis.derived/pressure/hgt.mon.mean.nc', 'https://psl.noaa.gov/thredds/fileServer/Datasets/ncep.reanalysis/Monthlies/pressure/hgt.mon.mean.nc'):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r: open('/tmp/hgt.nc', 'wb').write(r.read())

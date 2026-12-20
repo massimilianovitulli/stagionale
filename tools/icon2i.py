@@ -14,7 +14,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEO = json.load(open(os.path.join(HERE, 'icon2i_geo.json'))); LAND = json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land10_med.json'))); COAST = json.load(open(os.path.join(HERE, 'synop_geo.json')))['it']
 BASE = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 def log(*a): print('[icon2i]', *a, flush=True)
 GEO_CREDIT = 'ICON-2I · ItaliaMeteo-ARPAE (CC BY 4.0)'
 AREAS = {'italia': ('Italia', (6.3, 19.0, 36.4, 47.2)), 'nordovest': ('Nord-Ovest', (6.5, 11.6, 43.7, 46.7)), 'nordest': ('Nord-Est', (10.3, 14.2, 44.0, 47.1)),

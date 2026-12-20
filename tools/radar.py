@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = json.load(open(os.path.join(ROOT, 'grid', 'meta.json')))['regions']['it']
 W, H = B['w'] // 2, B['h'] // 2
 API = 'https://radar-api.protezionecivile.it/'
-HD = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)', 'origin': 'https://radar.protezionecivile.it', 'content-type': 'application/json'}
+HD = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)', 'origin': 'https://radar.protezionecivile.it', 'content-type': 'application/json'}
 def log(*a): print('[radar]', *a, flush=True)
 def req(url, data=None, timeout=60):
     r = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None, headers=HD, method='POST' if data is not None else 'GET')

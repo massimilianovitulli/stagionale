@@ -1,7 +1,7 @@
 """Aurora: NOAA SWPC planetary Kp (observed and 3-day forecast) and the OVATION nowcast of aurora probability (next ~30-90 min)
 -> OUT/aurora.json. Usage: python tools/aurora.py OUTDIR"""
 import os, sys, json, urllib.request, datetime as dt
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'; UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'; UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 def get(u): return json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read())
 out = {'updated': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}
 try:

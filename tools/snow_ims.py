@@ -13,7 +13,7 @@ for back in range(0, 7):
     d = today - dt.timedelta(days=back)
     if old.get('date') == d.isoformat(): log('già aggiornata al', d); sys.exit(0)
     try:
-        raw = urllib.request.urlopen(urllib.request.Request(U.format(y=d.year, j=d.timetuple().tm_yday), headers={'User-Agent': 'SeasonWeatherz/1.0'}), timeout=180).read(); break
+        raw = urllib.request.urlopen(urllib.request.Request(U.format(y=d.year, j=d.timetuple().tm_yday), headers={'User-Agent': 'Foreclime/1.0'}), timeout=180).read(); break
     except Exception as e: log('manca', d, str(e)[:60])
 if raw is None: log('nessun file IMS recente'); sys.exit(0)
 import rasterio

@@ -1,4 +1,4 @@
-# Season Weatherz sul Google Play Store
+# Foreclime sul Google Play Store
 
 Guida pratica per pubblicare la PWA come app Android (Trusted Web Activity, "TWA").
 Una TWA è un piccolo guscio Android che apre il sito a schermo intero, senza barra
@@ -140,8 +140,8 @@ Il JSON non ammette commenti: le spiegazioni sono sotto il blocco.
 2. Controlla il punteggio del manifest (dovrebbe essere tutto verde) e scegli *Package for stores → Android*.
 3. Nelle opzioni:
    - *Package ID*: `io.github.massimilianovitulli.seasonweatherz`
-   - *App name*: `Season Weatherz`, *Launcher name*: `Season Weatherz` (massimo 12 caratteri circa
-     per non vederlo troncato sotto l'icona: valuta `Weatherz` o `Season W.`)
+   - *App name*: `Foreclime`, *Launcher name*: `Foreclime` (9 caratteri, sta per intero sotto l'icona)
+
    - *Host*: `massimilianovitulli.github.io`, *Start URL*: `/stagionale/index.html`
    - *Signing key*: "Create new" (nuova chiave)
 4. Scarica lo zip: contiene il file `.aab` (da caricare sullo Store), un `.apk` (per provarlo
@@ -154,7 +154,7 @@ Il JSON non ammette commenti: le spiegazioni sono sotto il blocco.
 
 ```bash
 npm i -g @bubblewrap/cli
-mkdir season-weatherz-android && cd season-weatherz-android
+mkdir foreclime-android && cd foreclime-android
 bubblewrap init --manifest https://massimilianovitulli.github.io/stagionale/manifest.webmanifest
 #   Domain: massimilianovitulli.github.io    URL path: /stagionale/index.html
 #   Application ID: io.github.massimilianovitulli.seasonweatherz
@@ -170,7 +170,7 @@ Per provarlo su un telefono collegato via USB (con il debug USB attivo): `bubble
 
 ## 5. Pubblicare su Play Console
 
-1. *Crea app*: nome "Season Weatherz", lingua predefinita italiano, app gratuita.
+1. *Crea app*: nome "Foreclime", lingua predefinita italiano, app gratuita.
 2. *Scheda dello Store*:
    - nome (max 30 caratteri), descrizione breve (max 80), descrizione completa (max 4000);
    - icona 512×512 (`icons/icon-512.png`), grafica in evidenza 1024×500 (da fare);

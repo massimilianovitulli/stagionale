@@ -15,7 +15,7 @@ import numpy as np
 LAT = np.arange(25, 72.001, 1.0); LON = np.arange(-40, 45.001, 1.0)
 VARS = ['z500', 'z850', 't850', 't2m', 'tp']
 OUT = os.environ.get('HIND_OUT', '/tmp/hind'); os.makedirs(OUT, exist_ok=True)
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 EC = 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com'
 GEFS = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/00/atmos/pgrb2ap5/geavg.t00z.pgrb2a.0p50.f{f:03d}'
 def log(*a): print('[hind]', *a, flush=True)

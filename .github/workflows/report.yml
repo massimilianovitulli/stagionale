@@ -17,6 +17,6 @@ jobs:
       - run: pip install numpy matplotlib pillow
       - run: python -u tools/report.py
       - run: |
-          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add report && git commit -m "Bollettino mensile $(date +%Y-%m)" || echo "nessuna modifica"
           for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && break; sleep 10; done

@@ -1,4 +1,4 @@
-"""Season Weatherz – core: 5-km grid, climatology, physical downscaling and encoding (no network)."""
+"""Foreclime – core: 5-km grid, climatology, physical downscaling and encoding (no network)."""
 import os, json, numpy as np
 from scipy import ndimage
 from scipy.interpolate import RBFInterpolator

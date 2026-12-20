@@ -2,7 +2,7 @@
 measured at Punta della Salute. Writes <dir>/venezia.json. Levels in cm on the Punta Salute datum (ZMPS)."""
 import sys, os, json, re, urllib.request
 OUT = os.path.join(sys.argv[1] if len(sys.argv) > 1 else '.', 'venezia.json')
-def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'SeasonWeatherz/1.0'}), timeout=60).read().decode('utf8', 'replace')
+def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=60).read().decode('utf8', 'replace')
 fc = json.loads(get('https://dati.venezia.it/sites/default/files/dataset/opendata/previsione.json'))
 ext = [{'t': r['DATA_ESTREMALE'][:16].replace(' ', 'T'), 'k': r['TIPO_ESTREMALE'], 'v': round(float(r['VALORE']))} for r in fc if r.get('VALORE') not in (None, '')]
 issued = max(r['DATA_PREVISIONE'] for r in fc)[:16].replace(' ', 'T')

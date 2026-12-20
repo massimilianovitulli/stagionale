@@ -1,4 +1,4 @@
--- Season Weatherz: archivio gratuito per segnalazioni dal territorio e avvisi ad app chiusa.
+-- Foreclime: archivio gratuito per segnalazioni dal territorio e avvisi ad app chiusa.
 -- Da eseguire una volta in Supabase → SQL Editor → New query → Run.
 
 -- 1) Segnalazioni anonime (posizione arrotondata a circa 2 km)

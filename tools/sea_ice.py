@@ -8,7 +8,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
 B = 'https://noaadata.apps.nsidc.org/NOAA/G02135/'
 MON = ['01_Jan', '02_Feb', '03_Mar', '04_Apr', '05_May', '06_Jun', '07_Jul', '08_Aug', '09_Sep', '10_Oct', '11_Nov', '12_Dec']
 def log(*a): print('[banchisa]', *a, flush=True)
-def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'SeasonWeatherz/1.0'}), timeout=180).read()
+def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=180).read()
 meta_p = os.path.join(OUT, 'seaice.json'); old = json.load(open(meta_p)) if os.path.exists(meta_p) else {}
 def extent(h):
     rows = []

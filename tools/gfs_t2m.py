@@ -5,7 +5,7 @@ import os, sys, json, time, datetime as dt, urllib.request
 import numpy as np
 from PIL import Image
 LIVE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 def log(*a): print('[gfs]', *a, flush=True)
 now = dt.datetime.now(dt.timezone.utc).replace(minute=0, second=0, microsecond=0)
 grib = None

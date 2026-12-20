@@ -1,7 +1,7 @@
-"""Season Weatherz – data download (Open-Meteo for ECMWF EC46/SEAS5, NOAA CPC indices, ERA5 archive). Cached in pipeline/raw/."""
+"""Foreclime – data download (Open-Meteo for ECMWF EC46/SEAS5, NOAA CPC indices, ERA5 archive). Cached in pipeline/raw/."""
 import os, json, time, urllib.request, urllib.error, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, 'raw'); os.makedirs(RAW, exist_ok=True)
-UA = {'User-Agent': 'season-weatherz/1.0 (https://massimilianovitulli.github.io/stagionale/)'}
+UA = {'User-Agent': 'foreclime/1.0 (https://massimilianovitulli.github.io/stagionale/)'}
 def get(url, tries=4, timeout=120):
     for k in range(tries):
         t0 = time.time()

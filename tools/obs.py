@@ -7,7 +7,7 @@ Sources (all free and open):
   t  Meteotrentino – Provincia autonoma di Trento (open data)
 Output: {"t": iso, "s": [[name, lat, lon, elev, T °C, gust km/h|null, wind km/h|null, src, minutes before t], ...]}"""
 import os, re, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 NOW = dt.datetime.now(dt.timezone.utc)
 OUT = os.environ.get('OBS_OUT', 'obs.json')
 S, LOG = [], {}

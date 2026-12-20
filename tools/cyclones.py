@@ -6,7 +6,7 @@
 Runs inside the hourly 'live' job but refreshes only every 3 hours. Usage: python tools/cyclones.py OUTDIR"""
 import os, sys, json, re, time, datetime as dt, urllib.request
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'; FN = os.path.join(OUT, 'cyclones.json')
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 NOW = dt.datetime.now(dt.timezone.utc)
 def log(*a): print('[cicloni]', *a, flush=True)
 def get(u, t=90):

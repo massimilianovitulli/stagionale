@@ -17,7 +17,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else
 LAT = np.arange(18, 72.001, 0.25); LON = np.arange(-135, 45.001, 0.25)    # common grid at the ECMWF resolution (Italy is cut from Europe); GEFS 0.5° is interpolated onto it
 DOM = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}
 STEPS = [int(x) for x in os.environ['MV_STEPS'].split(',')] if os.environ.get('MV_STEPS') else list(range(6, 241, 6))
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 
 LATP = np.arange(30, 90.001, 1.0); LONP = np.arange(-180, 180, 1.0)   # North Pole chart: 1° from 30°N to the pole, all longitudes
 def crop(vals, la0, lo0, dla, dlo, ni, nj, LAT=LAT, LON=LON):

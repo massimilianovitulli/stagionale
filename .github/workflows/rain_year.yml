@@ -23,6 +23,6 @@ jobs:
       - name: Pubblica sul ramo rainyear (solo lo stato attuale, senza storia)
         run: |
           cd ry && rm -rf .git && git init -q && git checkout -q -b rainyear
-          git config user.name "Season Weatherz bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A && git commit -qm "Pioggia caduta da inizio anno $(date +%Y-%m-%d)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rainyear

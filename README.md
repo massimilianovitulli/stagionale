@@ -1,4 +1,4 @@
-# Season Weatherz
+# Foreclime
 
 Proiezioni stagionali gratuite per Italia ed Europa (PWA installabile su Android e iPhone).
 Developed by Massimiliano Vitulli.

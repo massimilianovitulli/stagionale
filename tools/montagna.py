@@ -9,7 +9,7 @@ import os, sys, json, time, urllib.request, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.path.join(ROOT, 'data', 'geo', 'montagna.json')
 OVP = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']
-UA = 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)'
+UA = 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'
 def log(*a): print('[montagna]', *a, flush=True)
 def overpass(q):
     for u in OVP * 2:

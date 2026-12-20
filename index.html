@@ -9,13 +9,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Season Weatherz · meteo e stagioni</title>
+<title>Foreclime · meteo e stagioni</title>
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#5b6b80;--line:#e3e7ee;--navy:#13233d;--amber:#e8892a;--sky:#2f7fd6;--red:#b2182b;--blue:#2166ac;--A:#d08a00;--B:#3b6fb6;--C:#3a9a5b;--D:#8e44ad;--r:14px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
-header h1{font-size:17px;margin:0;flex:1;font-weight:650}
+header h1{font-size:17px;margin:0;flex:1;font-weight:650}header h1 .wm{font-weight:800;letter-spacing:-.4px;font-size:19px}
 header .upd{font-size:11.5px;opacity:.8;display:block;font-weight:400}
 .iconbtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer}
 main{max-width:720px;margin:0 auto;padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
@@ -287,14 +287,14 @@ h1 .hmark{width:28px;height:28px;vertical-align:-6px;margin-right:8px;flex:none}
 <body>
 <div id="splash" aria-hidden="true">
   <svg class="sw" viewBox="0 0 400 220"><line x1="40" y1="120" x2="360" y2="120" class="ax"/><path class="wave" d="M40 140 C 95 210, 150 190, 200 110 S 290 -10, 340 120 L 352 150"/></svg>
-  <div class="st"><div class="sn">Season Weatherz</div><div class="sg" id="splTag">Il meteo dalle prossime ore alla stagione</div></div>
+  <div class="st"><div class="sn">fore<span style="color:#ffd27a">clime</span></div><div class="sg" id="splTag">Il meteo dalle prossime ore alla stagione</div></div>
   <div class="sb">Developed by Massimiliano Vitulli</div>
 </div>
 <script>window.SPL0 = Date.now(); try { if (JSON.parse(localStorage.getItem('lang')) === 'en') document.getElementById('splTag').textContent = 'Weather from the next hours to the season'; } catch (e) {}
 function hideSplash() { const e = document.getElementById('splash'); if (!e || e.classList.contains('out')) return; setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 650); }, Math.max(0, 1900 - (Date.now() - window.SPL0))); }
 setTimeout(hideSplash, 7000);</script>
 <header>
-  <h1 id="title"><svg class="hmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="hmw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5aa9f0"/><stop offset=".5" stop-color="#f2f5f9"/><stop offset="1" stop-color="#f59e3b"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="rgba(255,255,255,.1)"/><path d="M96 256h320" stroke="rgba(255,255,255,.25)" stroke-width="10" stroke-linecap="round"/><path d="M96 256c40 0 56 96 96 96s56-192 96-192 56 96 96 96 32 0 32 0" fill="none" stroke="url(#hmw)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="372" cy="150" r="26" fill="#f59e3b"/></svg>Season Weather<span style="color:#f5a24b">z</span><small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Caricamento…</span></h1>
+  <h1 id="title"><svg class="hmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="hmw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5aa9f0"/><stop offset=".5" stop-color="#f2f5f9"/><stop offset="1" stop-color="#f59e3b"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="rgba(255,255,255,.1)"/><path d="M96 256h320" stroke="rgba(255,255,255,.25)" stroke-width="10" stroke-linecap="round"/><path d="M96 256c40 0 56 96 96 96s56-192 96-192 56 96 96 96 32 0 32 0" fill="none" stroke="url(#hmw)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="372" cy="150" r="26" fill="#f59e3b"/></svg><span class="wm">fore<span style="color:#f5a24b">clime</span></span><small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Caricamento…</span></h1>
   <button class="iconbtn" id="repBtn" aria-label="Segnala il tempo che fa" title="Segnala il tempo che fa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></button>
   <button class="iconbtn" id="findBtn" aria-label="Cerca"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
   <button class="iconbtn gear" id="gearBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -543,7 +543,7 @@ Object.assign(EN, {
  "Atlantico e Mediterraneo": "Atlantic and Mediterranean",
  "Avevamo detto": "We said",
  "Avvisi su misura": "Custom alerts",
- "Benvenuto in Season Weatherz": "Welcome to Season Weatherz",
+ "Benvenuto in Foreclime": "Welcome to Foreclime",
  "Bollette": "Bills",
  "Bollettino mensile (PDF)": "Monthly bulletin (PDF)",
  "C · Intermedio · dal prossimo aggiornamento": "C · Intermediate · from the next update",
@@ -568,7 +568,7 @@ Object.assign(EN, {
  "Comune": "Town",
  "Con il pulsante": "With the",
  "Con il pulsante Scenari in alto scegli quali scenari vedere. La linea nera è sempre il valore più probabile; l'area colorata è l'incertezza.": "Use the Scenarios button at the top to choose which scenarios to see. The black line is always the most likely value; the coloured area is the uncertainty.",
- "Condividi Season Weatherz": "Share Season Weatherz",
+ "Condividi Foreclime": "Share Foreclime",
  "Condizioni poco favorevoli alle infezioni nei prossimi 16 giorni.": "Conditions unfavourable to infections over the next 16 days.",
  "Confini comunali: openpolis (CC BY 4.0) · pericolosità frane e alluvioni: ISPRA IdroGEO (CC BY 4.0).": "Municipal boundaries: openpolis (CC BY 4.0) · landslide and flood hazard: ISPRA IdroGEO (CC BY 4.0).",
  "Copia e incolla questo codice nella pagina del tuo sito (WordPress: blocco \"HTML personalizzato\").": "Copy and paste this code into your website page (WordPress: \"Custom HTML\" block).",
@@ -606,7 +606,7 @@ Object.assign(EN, {
  "I membri dei modelli divisi in due famiglie secondo la temperatura: più miti (A) e più freddi (B).": "Model members split into two families by temperature: milder (A) and colder (B).",
  "I membri reali di EC46 e SEAS5, ricentrati sul MV e perturbati con i parametri del modello": "The actual EC46 and SEAS5 members, re-centred on MV and perturbed with the model parameters",
  "I motori lenti: oceani, convezione tropicale e copertura nevosa, che orientano la stagione nelle settimane e nei mesi.": "The slow drivers: oceans, tropical convection and snow cover, which steer the season over weeks and months.",
- "ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Season Weatherz · griglia ridotta di 0,3° (circa 30 km), in arrivo la piena risoluzione di 2 km.": "ICON-2I from ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indices computed by Season Weatherz · reduced 0.3° grid (about 30 km), full 2-km resolution coming soon.",
+ "ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Foreclime · griglia ridotta di 0,3° (circa 30 km), in arrivo la piena risoluzione di 2 km.": "ICON-2I from ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indices computed by Foreclime · reduced 0.3° grid (about 30 km), full 2-km resolution coming soon.",
  "Il calcolo usa i gradi giorno estivi della località (temperature osservate nelle estati 2021–2025, dati ERA5 tramite Open-Meteo), il fabbisogno di raffrescamento tipico della classe energetica, l'esposizione, la quota di casa climatizzata e l'efficienza stagionale (SEER) del climatizzatore. Quando l'estate entrerà nell'orizzonte delle proiezioni useremo anche l'anomalia prevista.": "The calculation uses the place's cooling degree days (temperatures observed in the summers 2021–2025, ERA5 data via Open-Meteo), the typical cooling need of the energy class, the sun exposure, the share of the home that is air-conditioned and the seasonal efficiency (SEER) of the air conditioner. Once summer enters the projection horizon we will also use the expected anomaly.",
  "Il diagramma delle fasi compare con il prossimo aggiornamento.": "The phase diagram will appear with the next update.",
  "Il grafico del NAM compare con il prossimo aggiornamento automatico.": "The NAM chart will appear with the next automatic update.",
@@ -622,7 +622,7 @@ Object.assign(EN, {
  "In arrivo con il prossimo aggiornamento completo.": "Coming with the next full update.",
  "Indici NOAA CPC e climatologia": "NOAA CPC indices and climatology",
  "Inserisci la data qui sopra.": "Enter the date above.",
- "Installa Season Weatherz": "Install Season Weatherz",
+ "Installa Foreclime": "Install Foreclime",
  "Inverni simili del passato": "Similar past winters",
  "Italiano": "Italiano",
  "English": "English",
@@ -880,7 +880,7 @@ Object.assign(EN, {
  "🏠 Rifugi": "🏠 Huts",
  "💧 Bilancio idrico": "💧 Water balance",
  "💨 Corrente a getto": "💨 Jet stream",
- "💬 Chiedi a Season Weatherz": "💬 Ask Season Weatherz",
+ "💬 Chiedi a Foreclime": "💬 Ask Foreclime",
  "📅 Le prossime settimane": "📅 The coming weeks",
  "📈 Anomalie MV": "📈 MV anomalies",
  "🚜 Quando posso fare i trattamenti?": "🚜 When can I spray?",
@@ -918,7 +918,7 @@ Object.assign(EN, {
  "Rischi a": "Risks in",
  "Weekend a": "Weekend in",
  "L'inverno a": "Winter in",
- "Season Weatherz · proiezioni stagionali": "Season Weatherz · seasonal outlooks",
+ "Foreclime · proiezioni stagionali": "Foreclime · seasonal outlooks",
  "Previsione di oggi non disponibile al momento.": "Today's forecast is not available right now.",
  "Non disponibile al momento.": "Not available right now.",
  "Questa settimana": "This week",
@@ -1069,7 +1069,7 @@ Object.assign(EN, {
  "Cerco la tua posizione…": "Finding your position…",
  "Grazie! Segnalazione inviata": "Thank you! Report sent",
  "Invio non riuscito: riprova tra poco.": "Sending failed: try again shortly.",
- "Segnalazioni dal territorio": "Local reports", "Qualità dell'aria": "Air quality", "❄ Neve al suolo da satellite": "❄ Snow on the ground from satellite", "Copertura nevosa vista dal satellite MODIS della NASA · dove c'erano nuvole il suolo non si vede": "Snow cover seen by NASA's MODIS satellite · where there were clouds the ground cannot be seen", x: "Snow cover seen by NASA's MODIS satellite · grey areas were under cloud", "Alpi": "Alps", "Ieri": "Yesterday", "2 giorni fa": "2 days ago", "3 giorni fa": "3 days ago", "foto": "photo", "Immagine del satellite non disponibile al momento.": "Satellite image not available right now.", "🌡 Acqua adesso: …": "🌡 Water now: …", "🌡 Temperatura dell'acqua non disponibile per questo tratto.": "🌡 Water temperature not available for this stretch.", "Nei prossimi 4 giorni il PM10 medio resta sotto il limite giornaliero di 50 µg/m³. Ogni giorno mostra il valore peggiore dell'indice. Fonte: CAMS Europa via Open-Meteo (CC BY 4.0).": "Over the next 4 days average PM10 stays below the daily limit of 50 µg/m³. Each day shows the worst value of the index. Source: CAMS Europe via Open-Meteo (CC BY 4.0).", "Buona": "Good", "Discreta": "Fair", "Moderata": "Moderate", "Scadente": "Poor", "Molto scadente": "Very poor", "Pessima": "Extremely poor", "Indice europeo adesso (0–100+)": "European index now (0–100+)", "Dati sulla qualità dell'aria non disponibili al momento.": "Air quality data not available right now.", "Adesso": "Now", "Esempio scelto automaticamente": "Automatically chosen example", "Le prossime settimane": "The coming weeks", "pioggia nella media": "average rain", "Temperatura e pioggia rispetto alla media 1991–2020 · media pesata degli scenari": "Temperature and rain vs the 1991–2020 average · probability-weighted scenarios", "Chiedi a Season Weatherz": "Ask Season Weatherz", "weekend, neve, mare, sci, trattamenti…": "weekend, snow, sea, ski, spraying…", "il nostro modello stagionale, settimana per settimana": "our seasonal model, week by week", "Oggi": "Today", "Domani": "Tomorrow", "Vento debole (sotto 18 km/h), niente pioggia nel giorno e in quello dopo, massime tra 6 e 28 °C.": "Light wind (below 18 km/h), no rain on the day and the day after, highs between 6 and 28 °C.", "Gelate, acqua e malattie ›": "Frost, water and diseases ›", "Nei prossimi 16 giorni non ci sono giorni adatti.": "No suitable days in the next 16 days.", "Quota neve": "Snow level", "Neve in 3 h": "Snow in 3 h", "Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.": "Snow level: dry snow below the first value, sleet between the two.", "Tabella per città · nessuna neve in questa fascia oraria": "Table by town · no snow in this time slot", "Tabella per città · nessuna neve prevista nei prossimi giorni": "Table by town · no snow expected in the next days", "Indice lento": "Slow index", "Cambia nel giro di mesi: ": "It changes over months: ", "In arrivo la proiezione dai modelli": "Model projection coming", "Con il prossimo aggiornamento completo questo indice sarà calcolato dai campi di pressione dei modelli, con gli scenari A e B. Per ora mostriamo l'ultimo valore mensile.": "With the next full update this index will be computed from the model pressure fields, with scenarios A and B. For now we show the latest monthly value.", "la più mite e": "the mildest and", "la più fredda; gli stessi membri si dividono anche secondo la pressione sull'Italia in": "the coldest; the same members are also split by pressure over Italy into", "anticiclonico e": "high pressure and", "perturbato.": "unsettled.", "Anticiclonico": "High pressure", "Perturbato": "Unsettled", "Pressione alta sull'Italia: tempo stabile, nebbie e inversioni": "High pressure over Italy: settled weather, fog and inversions", "Pressione bassa sull'Italia: perturbazioni, piogge e vento": "Low pressure over Italy: fronts, rain and wind", "Ingrandisci con due dita o con + per leggere i valori di tutte le stazioni.": "Zoom with two fingers or + to read the values of all stations.", "🌧 Radar": "🌧 Radar", "Radar": "Radar", "Radar non disponibile al momento.": "Radar not available right now.", "Ultime 2 ore, ogni 10 minuti. In grigio le zone non coperte dai radar. Fonte: Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0).": "Last 2 hours, every 10 minutes. Grey: areas not covered by the radars. Source: Radar-DPC, Italian Civil Protection Department (CC BY-SA 4.0).", "Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data), ARPAL Liguria (OMIRL), Centro Funzionale della Toscana (SIR), Centro Funzionale della Valle d'Aosta, Centri Funzionali di Umbria e Campania. Tocca la mappa per il valore di un comune o di una stazione.": "Colours: model temperature (Open-Meteo, CC BY 4.0) adjusted for altitude and corrected with nearby stations. Dots: measuring stations — airports (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Regione Lombardia Open Data, data a few hours late), Province of Bolzano (CC0), Meteotrentino (open data), ARPAL Liguria (OMIRL), Tuscany Functional Centre (SIR), Aosta Valley Functional Centre, Umbria and Campania Functional Centres. Tap the map for the value of a town or a station.", "🌡 Adesso": "🌡 Now", "🌡 Temperatura": "🌡 Temperature", "💨 Raffiche": "💨 Gusts", "stazioni": "stations", "Stazioni in Italia": "Stations in Italy", "🔥 Più caldo ora": "🔥 Warmest now", "🧊 Più freddo ora": "🧊 Coldest now", "💨 Raffiche più forti": "💨 Strongest gusts", "🌡 Mappa per comune e stazioni ›": "🌡 Map by town and stations ›", "Nessun dato in questo punto.": "No data at this point.", "Adesso: temperature, raffiche e radar in tempo reale": "Now: real-time temperatures, gusts and radar", "stazioni misurate e mappa per comune": "measured stations and map by town", "Segnalazioni dal territorio: nessuna nelle ultime 6 ore": "Local reports: none in the last 6 hours", "Segnala": "Report",
+ "Segnalazioni dal territorio": "Local reports", "Qualità dell'aria": "Air quality", "❄ Neve al suolo da satellite": "❄ Snow on the ground from satellite", "Copertura nevosa vista dal satellite MODIS della NASA · dove c'erano nuvole il suolo non si vede": "Snow cover seen by NASA's MODIS satellite · where there were clouds the ground cannot be seen", x: "Snow cover seen by NASA's MODIS satellite · grey areas were under cloud", "Alpi": "Alps", "Ieri": "Yesterday", "2 giorni fa": "2 days ago", "3 giorni fa": "3 days ago", "foto": "photo", "Immagine del satellite non disponibile al momento.": "Satellite image not available right now.", "🌡 Acqua adesso: …": "🌡 Water now: …", "🌡 Temperatura dell'acqua non disponibile per questo tratto.": "🌡 Water temperature not available for this stretch.", "Nei prossimi 4 giorni il PM10 medio resta sotto il limite giornaliero di 50 µg/m³. Ogni giorno mostra il valore peggiore dell'indice. Fonte: CAMS Europa via Open-Meteo (CC BY 4.0).": "Over the next 4 days average PM10 stays below the daily limit of 50 µg/m³. Each day shows the worst value of the index. Source: CAMS Europe via Open-Meteo (CC BY 4.0).", "Buona": "Good", "Discreta": "Fair", "Moderata": "Moderate", "Scadente": "Poor", "Molto scadente": "Very poor", "Pessima": "Extremely poor", "Indice europeo adesso (0–100+)": "European index now (0–100+)", "Dati sulla qualità dell'aria non disponibili al momento.": "Air quality data not available right now.", "Adesso": "Now", "Esempio scelto automaticamente": "Automatically chosen example", "Le prossime settimane": "The coming weeks", "pioggia nella media": "average rain", "Temperatura e pioggia rispetto alla media 1991–2020 · media pesata degli scenari": "Temperature and rain vs the 1991–2020 average · probability-weighted scenarios", "Chiedi a Foreclime": "Ask Foreclime", "weekend, neve, mare, sci, trattamenti…": "weekend, snow, sea, ski, spraying…", "il nostro modello stagionale, settimana per settimana": "our seasonal model, week by week", "Oggi": "Today", "Domani": "Tomorrow", "Vento debole (sotto 18 km/h), niente pioggia nel giorno e in quello dopo, massime tra 6 e 28 °C.": "Light wind (below 18 km/h), no rain on the day and the day after, highs between 6 and 28 °C.", "Gelate, acqua e malattie ›": "Frost, water and diseases ›", "Nei prossimi 16 giorni non ci sono giorni adatti.": "No suitable days in the next 16 days.", "Quota neve": "Snow level", "Neve in 3 h": "Snow in 3 h", "Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.": "Snow level: dry snow below the first value, sleet between the two.", "Tabella per città · nessuna neve in questa fascia oraria": "Table by town · no snow in this time slot", "Tabella per città · nessuna neve prevista nei prossimi giorni": "Table by town · no snow expected in the next days", "Indice lento": "Slow index", "Cambia nel giro di mesi: ": "It changes over months: ", "In arrivo la proiezione dai modelli": "Model projection coming", "Con il prossimo aggiornamento completo questo indice sarà calcolato dai campi di pressione dei modelli, con gli scenari A e B. Per ora mostriamo l'ultimo valore mensile.": "With the next full update this index will be computed from the model pressure fields, with scenarios A and B. For now we show the latest monthly value.", "la più mite e": "the mildest and", "la più fredda; gli stessi membri si dividono anche secondo la pressione sull'Italia in": "the coldest; the same members are also split by pressure over Italy into", "anticiclonico e": "high pressure and", "perturbato.": "unsettled.", "Anticiclonico": "High pressure", "Perturbato": "Unsettled", "Pressione alta sull'Italia: tempo stabile, nebbie e inversioni": "High pressure over Italy: settled weather, fog and inversions", "Pressione bassa sull'Italia: perturbazioni, piogge e vento": "Low pressure over Italy: fronts, rain and wind", "Ingrandisci con due dita o con + per leggere i valori di tutte le stazioni.": "Zoom with two fingers or + to read the values of all stations.", "🌧 Radar": "🌧 Radar", "Radar": "Radar", "Radar non disponibile al momento.": "Radar not available right now.", "Ultime 2 ore, ogni 10 minuti. In grigio le zone non coperte dai radar. Fonte: Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0).": "Last 2 hours, every 10 minutes. Grey: areas not covered by the radars. Source: Radar-DPC, Italian Civil Protection Department (CC BY-SA 4.0).", "Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data), ARPAL Liguria (OMIRL), Centro Funzionale della Toscana (SIR), Centro Funzionale della Valle d'Aosta, Centri Funzionali di Umbria e Campania. Tocca la mappa per il valore di un comune o di una stazione.": "Colours: model temperature (Open-Meteo, CC BY 4.0) adjusted for altitude and corrected with nearby stations. Dots: measuring stations — airports (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Regione Lombardia Open Data, data a few hours late), Province of Bolzano (CC0), Meteotrentino (open data), ARPAL Liguria (OMIRL), Tuscany Functional Centre (SIR), Aosta Valley Functional Centre, Umbria and Campania Functional Centres. Tap the map for the value of a town or a station.", "🌡 Adesso": "🌡 Now", "🌡 Temperatura": "🌡 Temperature", "💨 Raffiche": "💨 Gusts", "stazioni": "stations", "Stazioni in Italia": "Stations in Italy", "🔥 Più caldo ora": "🔥 Warmest now", "🧊 Più freddo ora": "🧊 Coldest now", "💨 Raffiche più forti": "💨 Strongest gusts", "🌡 Mappa per comune e stazioni ›": "🌡 Map by town and stations ›", "Nessun dato in questo punto.": "No data at this point.", "Adesso: temperature, raffiche e radar in tempo reale": "Now: real-time temperatures, gusts and radar", "stazioni misurate e mappa per comune": "measured stations and map by town", "Segnalazioni dal territorio: nessuna nelle ultime 6 ore": "Local reports: none in the last 6 hours", "Segnala": "Report",
  "📍 Segnala": "📍 Report",
  "Ancora nessuna segnalazione: sii il primo!": "No reports yet: be the first!",
  "vicino a te": "near you",
@@ -1300,7 +1300,7 @@ Object.assign(EN, {
  "settimana 2": "week 2",
  "settimane 3–4": "weeks 3–4",
  "settimane 5–6": "weeks 5–6",
- "ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Season Weatherz": "ICON-2I from ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indices computed by Season Weatherz",
+ "ICON-2I di ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indici calcolati da Foreclime": "ICON-2I from ItaliaMeteo-ARPAE via Open-Meteo (CC BY 4.0); indices computed by Foreclime",
  "flusso pacifico più zonale": "more zonal Pacific flow",
  "dorsale sulle Montagne Rocciose: getto più ondulato verso l'Europa": "ridge over the Rocky Mountains: wavier jet towards Europe",
  "+ dorsale sulle Montagne Rocciose: getto più ondulato verso l'Europa": "+ ridge over the Rocky Mountains: wavier jet towards Europe",
@@ -4057,7 +4057,7 @@ async function osmTrail(id) { const q = `[out:json][timeout:30];relation(${id});
     let bk = 0, bd = 1e9, rev = false; segs.forEach((g, q) => { const d1 = kmTo(e[0], e[1], g[0][0], g[0][1]), d2 = kmTo(e[0], e[1], g[g.length - 1][0], g[g.length - 1][1]); if (d1 < bd) { bd = d1; bk = q; rev = false; } if (d2 < bd) { bd = d2; bk = q; rev = true; } });
     if (bd > 1.5) break; const g = segs.splice(bk, 1)[0]; line = line.concat(rev ? g.slice().reverse() : g); }
   return { name: rel.tags.name || (rel.tags.ref ? 'Sentiero ' + rel.tags.ref : 'Sentiero OSM'), pts: line.map(p => [p[0], p[1], null]) }; }
-function rtGpxOut(r) { return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Season Weatherz" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${(r.name || 'Percorso').replace(/[<&]/g, '')}</name><trkseg>${r.pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('')}</trkseg></trk></gpx>`; }
+function rtGpxOut(r) { return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Foreclime" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${(r.name || 'Percorso').replace(/[<&]/g, '')}</name><trkseg>${r.pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('')}</trkseg></trk></gpx>`; }
 function routePage() { setTimeout(fillRoute, 0); const r = routeLoad();
   const days = [...Array(7).keys()].map(d => { const t = new Date(); t.setDate(t.getDate() + d); return [d, d === 0 ? 'Oggi' : d === 1 ? 'Domani' : t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' })]; });
   return `<button class="chip" data-go="montagna" style="margin-bottom:10px">‹ Montagna</button>
@@ -4616,7 +4616,7 @@ function setReg(r) {   // a new place: the maps open again on its defaults
 }
 function onboarding() {
   const P = myProf();
-  openSheet(`<h3>Benvenuto in Season Weatherz</h3><p class="note" style="margin:0 0 8px"><b>Dove ti trovi?</b> Le mappe e le città del tuo paese e del tuo continente verranno mostrate per prime.</p>${regChips('onbr')}<p class="note" style="margin:14px 0 8px"><b>Quanto ti intendi di meteo?</b> Così la guida iniziale parte dal punto giusto.</p><div class="chips regc">${[['poco', '🌱 Poco'], ['abbastanza', '🌤 Abbastanza'], ['molto', '🌀 Molto']].map(([k, n]) => `<button class="chip ${k === store.get('lvl', 'poco') ? 'on' : ''}" data-onbl="${k}">${n}</button>`).join('')}</div><p class="note" style="margin:14px 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
+  openSheet(`<h3>Benvenuto in Foreclime</h3><p class="note" style="margin:0 0 8px"><b>Dove ti trovi?</b> Le mappe e le città del tuo paese e del tuo continente verranno mostrate per prime.</p>${regChips('onbr')}<p class="note" style="margin:14px 0 8px"><b>Quanto ti intendi di meteo?</b> Così la guida iniziale parte dal punto giusto.</p><div class="chips regc">${[['poco', '🌱 Poco'], ['abbastanza', '🌤 Abbastanza'], ['molto', '🌀 Molto']].map(([k, n]) => `<button class="chip ${k === store.get('lvl', 'poco') ? 'on' : ''}" data-onbl="${k}">${n}</button>`).join('')}</div><p class="note" style="margin:14px 0 10px">Cosa ti interessa? Scegli uno o più profili: la Home si organizza per te. Potrai cambiarli quando vuoi dalle impostazioni ⚙.</p>
     <div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-onbp="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
     <button class="btn" data-onbgo style="margin-top:14px;width:100%">Inizia</button><button class="chip" data-onbskip style="margin-top:8px">Salta</button>`);
 }
@@ -4765,8 +4765,8 @@ function qMatch(txt) {
   return Object.keys(T).map(k => { let s = 0; for (const w of W) { if (T[k].has(w)) s += idf(w); else if ([...T[k]].some(v => pre(v, w))) s += 0.6 * idf(w); }
       if (ASKW[k] && ASKW[k].test(lt)) s += 0.5 * tot; return [k, s / tot]; }).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
 }
-function chatTab() { if ($('#chatTab')) return; const b = document.createElement('div'); b.innerHTML = `<button id="chatTab" aria-label="Chiedi a Season Weatherz"><span>💬</span><i></i></button>
-  <div id="chatBox" aria-hidden="true"><div class="chH"><div class="chAv">SW</div><div style="flex:1;min-width:0"><b>Season Weatherz</b><small id="chPl"></small></div><button class="chX" data-chatx aria-label="Chiudi">×</button></div>
+function chatTab() { if ($('#chatTab')) return; const b = document.createElement('div'); b.innerHTML = `<button id="chatTab" aria-label="Chiedi a Foreclime"><span>💬</span><i></i></button>
+  <div id="chatBox" aria-hidden="true"><div class="chH"><div class="chAv">FC</div><div style="flex:1;min-width:0"><b>Foreclime</b><small id="chPl"></small></div><button class="chX" data-chatx aria-label="Chiudi">×</button></div>
   <div id="chLog"></div><div class="chQ" id="chQ"></div><form id="chF"><input id="chIn" placeholder="Scrivi una domanda…" autocomplete="off"><button aria-label="Invia">➤</button></form></div>`;
   document.body.append(...b.children);
   $('#chIn').addEventListener('input', () => { const t = $('#chIn').value.trim(); if (t.length < 3) { chatQuick(); return; }
@@ -4805,7 +4805,7 @@ function quickAsk() {
 }
 function askPage() {
   const p = getPlace(), q = store.get('askQ', null);
-  return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>💬 Chiedi a Season Weatherz</h2><button class="chip" data-go="citta">${p.name} ›</button></div>
+  return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><div class="row" style="justify-content:space-between"><h2>💬 Chiedi a Foreclime</h2><button class="chip" data-go="citta">${p.name} ›</button></div>
     <p class="sub">Scegli una domanda: la risposta usa le previsioni e le tendenze dell'app per la città scelta</p><div class="askl">${ASKQ.map(([k, t]) => `<button class="${q === k ? 'on' : ''}" data-askq="${k}">${t}</button>`).join('')}</div>
     ${q === 'pioggia' ? `<label class="note" style="display:block;margin-top:10px">Giorno <input type="date" id="askDate" value="${store.get('askDate', '')}" min="${new Date().toISOString().slice(0, 10)}"></label>` : ''}</div>
     <div id="askOut">${q ? '<div class="card"><p class="note">Sto guardando i dati…</p></div>' : ''}</div>`;
@@ -4857,7 +4857,7 @@ async function fillAsk(elT, qT) {
 const SITE = 'https://massimilianovitulli.github.io/stagionale/';
 function wgState() { const p = getPlace(); return Object.assign({ days: 1, trend: 1, sea: 0, theme: 'light', color: '#1b2f4e' }, store.get('wg', {}), { lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4), name: p.name, elev: p.elev != null ? Math.round(p.elev) : '' }); }
 function wgUrl(o) { const q = new URLSearchParams({ lat: o.lat, lon: o.lon, name: o.name, days: o.days ? 1 : 0, trend: o.trend ? 1 : 0, sea: o.sea ? 1 : 0, theme: o.theme, color: o.color }); if (o.elev !== '') q.set('elev', o.elev); return SITE + 'widget.html?' + q; }
-function wgCode(o) { return `<iframe src="${wgUrl(o)}" title="Meteo ${o.name.replace(/"/g, '')} · Season Weatherz" style="width:100%;max-width:520px;height:${(o.days ? 130 : 0) + (o.trend ? 150 : 0) + (o.sea ? 90 : 0) + 80}px;border:0" loading="lazy"></iframe>`; }
+function wgCode(o) { return `<iframe src="${wgUrl(o)}" title="Meteo ${o.name.replace(/"/g, '')} · Foreclime" style="width:100%;max-width:520px;height:${(o.days ? 130 : 0) + (o.trend ? 150 : 0) + (o.sea ? 90 : 0) + 80}px;border:0" loading="lazy"></iframe>`; }
 function widgetPage() {
   const o = wgState(), local = wgUrl(o).replace(SITE, '');
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>🧩 Widget per il tuo sito</h2>
@@ -5276,7 +5276,7 @@ function fontiAnom() {
 }
 
 // ================= config, grids, places =================
-let CFG = { name: 'Season Weatherz', author: 'Massimiliano Vitulli', url: location.href.split('#')[0], feedbackUrl: '', goatcounter: '' };
+let CFG = { name: 'Foreclime', author: 'Massimiliano Vitulli', url: location.href.split('#')[0], feedbackUrl: '', goatcounter: '' };
 let GM = null, COMUNI = null, PREV = null, MVD = null;
 const GC = {};
 const dayLabel = i => { const d = new Date(D.d0 + 'T00:00:00'); d.setDate(d.getDate() + i); return d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' }); };
@@ -5812,9 +5812,9 @@ async function shareCard(card) {
   x.fillStyle = '#677284'; x.font = '26px sans-serif'; x.fillText(sub.slice(0, 80), 40, 110);
   const im = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src)); x.drawImage(im, 20, 130, Wd - 40, Hs - 40 * Hs / Wd);
   x.fillStyle = '#677284'; x.font = '24px sans-serif'; x.fillText(`${CFG.name} · aggiornato il ${new Date(D.updated).toLocaleDateString(LOC)} · ${CFG.url.replace('https://', '')}`, 40, cv.height - 30);
-  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), file = new File([blob], 'season-weatherz.png', { type: 'image/png' });
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), file = new File([blob], 'foreclime.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title, text: `${title} · ${CFG.name}` }); } catch (e) {} }
-  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'season-weatherz.png'; a.click(); }
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'foreclime.png'; a.click(); }
 }
 
 // ================= share a map as a 1080x1350 picture =================
@@ -5908,7 +5908,7 @@ async function shareMap(kind, btn) {
     x.fillStyle = '#1b2f4e'; x.fillRect(0, H - footH + 20, W, 6); x.font = F(500, 23); x.fillStyle = '#4a5568';
     const now = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }), upd = D && D.updated ? new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : '';
     x.fillText(`${now}${upd ? ' · dati aggiornati il ' + upd : ''}`, M, H - 26); x.textAlign = 'right'; x.font = F(400, 21); x.fillStyle = '#677284'; x.fillText(CFG.url.replace(/^https?:\/\//, '').replace(/index\.html$/, '').replace(/\/$/, ''), W - M, H - 26); x.textAlign = 'left';
-    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), name = `season-weatherz-${kind}-${new Date().toISOString().slice(0, 10)}.png`, file = new File([blob], name, { type: 'image/png' });
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), name = `foreclime-${kind}-${new Date().toISOString().slice(0, 10)}.png`, file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: I.title, text: `${I.title} · ${CFG.name} ${CFG.url}` }); } catch (e) {} }
     else { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
   } catch (e) { console.warn('shareMap', e); }

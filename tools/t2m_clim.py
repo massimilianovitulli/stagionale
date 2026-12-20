@@ -40,7 +40,7 @@ cleanup()
 def psl():
     """fallback without Copernicus: NCEP/NCAR reanalysis long-term monthly means 1991–2020 from NOAA PSL (public domain)"""
     import xarray as xr
-    UA = {'User-Agent': 'Mozilla/5.0 (SeasonWeatherz; github.com/massimilianovitulli/stagionale)'}
+    UA = {'User-Agent': 'Mozilla/5.0 (Foreclime; github.com/massimilianovitulli/stagionale)'}
     def dl(url, out):
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r: open(out, 'wb').write(r.read())
     ok = False

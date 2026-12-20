@@ -1,5 +1,5 @@
-"""Monthly PDF bulletin of Season Weatherz (Italian), built from the published data:
-report/Season-Weatherz-YYYY-MM.pdf  +  report/latest.pdf  +  report/index.json
+"""Monthly PDF bulletin of Foreclime (Italian), built from the published data:
+report/Foreclime-YYYY-MM.pdf  +  report/latest.pdf  +  report/index.json
 Pages: cover and summary · temperature and rain maps · indices · risks and snow · public verification register."""
 import os, json, datetime as dt, numpy as np
 import matplotlib
@@ -20,7 +20,7 @@ def page():
     f = plt.figure(figsize=(8.27, 11.69)); f.patch.set_facecolor('white'); return f
 def header(f, title, sub=''):
     f.patches.append(plt.Rectangle((0, 0.94), 1, 0.06, transform=f.transFigure, color=NAVY, zorder=0))
-    f.text(0.05, 0.968, 'Season Weatherz', color='white', fontsize=13, weight='bold', va='center')
+    f.text(0.05, 0.968, 'Foreclime', color='white', fontsize=13, weight='bold', va='center')
     f.text(0.95, 0.968, f'Bollettino di {MESI[today.month - 1]} {today.year}', color='white', fontsize=9, ha='right', va='center')
     f.text(0.05, 0.905, title, fontsize=17, weight='bold', color='#1c2430');
     if sub: f.text(0.05, 0.885, sub, fontsize=9, color=MUTE)
@@ -44,7 +44,7 @@ def italy_map(ax, Z, key, title):
 def colorbar(f, key, rect, label):
     cm, nm, lev = scale(key); ax = f.add_axes(rect); cb = matplotlib.colorbar.ColorbarBase(ax, cmap=cm, norm=nm, orientation='horizontal', ticks=lev[::2]); ax.tick_params(labelsize=7); ax.set_title(label, fontsize=7.5, color=MUTE, loc='left')
 
-pdf_path = os.path.join(OUT, f'Season-Weatherz-{today:%Y-%m}.pdf')
+pdf_path = os.path.join(OUT, f'Foreclime-{today:%Y-%m}.pdf')
 with PdfPages(pdf_path) as pdf:
     # ---- 1. cover and summary
     f = page(); header(f, 'La stagione in sintesi', f'Aggiornamento del {today.day} {MESI[today.month - 1]} {today.year} · Italia')
@@ -116,7 +116,7 @@ with PdfPages(pdf_path) as pdf:
     f.text(0.05, 0.26, 'Anomalia della temperatura massima in Italia. Voto 10 con errore sotto 0,5 °C, 8 fino a 1 °C, 6 fino a 1,5 °C, 4 fino a 2,5 °C, 2 oltre.', fontsize=8.5, color=MUTE)
     f.text(0.05, 0.2, 'App gratuita: massimilianovitulli.github.io/stagionale · Developed by Massimiliano Vitulli', fontsize=9, color=NAVY)
     footer(f, 5); pdf.savefig(f); plt.close(f)
-    d = pdf.infodict(); d['Title'] = f'Season Weatherz – Bollettino di {MESI[today.month - 1]} {today.year}'; d['Author'] = 'Massimiliano Vitulli'
+    d = pdf.infodict(); d['Title'] = f'Foreclime – Bollettino di {MESI[today.month - 1]} {today.year}'; d['Author'] = 'Massimiliano Vitulli'
 import shutil; shutil.copy(pdf_path, os.path.join(OUT, 'latest.pdf'))
 idx_p = os.path.join(OUT, 'index.json'); idx = json.load(open(idx_p)) if os.path.exists(idx_p) else []
 name = os.path.basename(pdf_path); idx = [i for i in idx if i['file'] != name] + [{'file': name, 'month': f'{MESI[today.month - 1]} {today.year}', 'date': today.isoformat()}]

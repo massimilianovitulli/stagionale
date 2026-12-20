@@ -1,4 +1,4 @@
-"""Season Weatherz – weekly build: downloads, scenario clustering, 5-km downscaling, grids + data.json for the app."""
+"""Foreclime – weekly build: downloads, scenario clustering, 5-km downscaling, grids + data.json for the app."""
 import os, sys, json, math, shutil, datetime as dt, numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)

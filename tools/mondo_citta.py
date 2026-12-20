@@ -5,7 +5,7 @@
                           Timor-Leste: cities from 100,000 inhabitants plus capitals and the main tourist places (list below)
 Source: GeoNames (CC BY 4.0) cities1000 and per-country dumps; elevation from the GeoNames DEM column."""
 import json, time, urllib.request, urllib.parse
-UA = {'User-Agent': 'SeasonWeatherz/1.0 (github.com/massimilianovitulli/stagionale)', 'Accept': 'application/sparql-results+json'}
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)', 'Accept': 'application/sparql-results+json'}
 def log(*a): print('[città]', *a, flush=True)
 import zipfile, io
 GN = 'https://download.geonames.org/export/dump/'
