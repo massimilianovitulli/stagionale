@@ -9,9 +9,14 @@ LIVE = sys.argv[1] if len(sys.argv) > 1 else 'live'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(LIVE, 'valanghe.json'); GEO = os.path.join(ROOT, 'data', 'geo', 'valanghe_regioni.json')
 def log(*a): print('[valanghe]', *a, flush=True)
+def tm(x):
+    t = dt.datetime.fromisoformat(str(x).replace('Z', '+00:00'))
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
 def get(u, t=60):
     try: return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=t).read()
-    except Exception as e: log('non letto', u, str(e)[:80]); return None
+    except Exception as e:
+        if '404' not in str(e): log('non letto', u, str(e)[:80])
+        return None
 if os.path.exists(OUT) and time.time() - os.path.getmtime(OUT) < 50 * 60 and os.environ.get('FORCE') != '1':
     try:
         if time.time() - dt.datetime.fromisoformat(json.load(open(OUT))['time'].replace('Z', '+00:00')).timestamp() < 50 * 60: log('aggiornato da meno di un\'ora'); sys.exit(0)
@@ -28,7 +33,7 @@ for p in PROV:
         if not raw: continue
         j = json.loads(raw)
         # only bulletins valid now (or starting within the next 18 hours, for the evening issue)
-        ok = [b for b in j.get('bulletins', []) if dt.datetime.fromisoformat(b['validTime']['endTime'].replace('Z', '+00:00')) > now]
+        ok = [b for b in j.get('bulletins', []) if tm(b['validTime']['endTime']) > now]
         if ok: j['bulletins'] = ok; break
         j = None
     if not j: log('nessun bollettino valido per', p); continue
@@ -45,7 +50,7 @@ for p in PROV:
         txt = lambda k: ((b.get(k) or {}).get('highlights') or '') if isinstance(b.get(k), dict) else ''
         B.append({'l': max(x[0] for x in D), 'lo': lo or None, 'hi': hi or None, 'z': bound, 'pm': later or None,
                   'pb': sorted({q.get('problemType') for q in b.get('avalancheProblems', []) if q.get('problemType')}),
-                  'h': (b.get('highlights') or txt('avalancheActivity'))[:400], 'from': b['validTime']['startTime'], 'to': b['validTime']['endTime'],
+                  'h': (b.get('highlights') or txt('avalancheActivity'))[:400], 'from': tm(b['validTime']['startTime']).strftime('%Y-%m-%dT%H:%MZ'), 'to': tm(b['validTime']['endTime']).strftime('%Y-%m-%dT%H:%MZ'),
                   'src': pr.get('name') or p, 'url': pr.get('website') or 'https://www.avalanches.org', 'lang': b.get('lang')})
         for r in b.get('regions', []):
             rid = r.get('regionID')
