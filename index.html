@@ -331,7 +331,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 let D = null;
 // ================= language (IT / EN) =================
 let LANG = store.get('lang', null) || 'it';
-const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT' }; let LOC = LOCS[LANG] || 'it-IT';
+const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL' }; let LOC = LOCS[LANG] || 'it-IT';
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
@@ -1612,7 +1612,7 @@ function trNode(root) {
 new MutationObserver(ms => { if (LANG !== 'it') ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? trNode(x) : x.nodeType === 3 && (x.nodeValue = trText(x.nodeValue)))); }).observe(document.body, { childList: true, subtree: true });
 function setLang(l) { LANG = l; LOC = LOCS[l] || 'it-IT'; store.set('lang', l); document.documentElement.lang = l; location.reload(); }
 function langSheet(first) {
-  openSheet(`<h3>Lingua · Language · Langue · Idioma · Sprache</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button><button data-lang="fr"><span>🇫🇷 Français</span><span>${LANG === 'fr' && !first ? '✓' : ''}</span></button><button data-lang="es"><span>🇪🇸 Español</span><span>${LANG === 'es' && !first ? '✓' : ''}</span></button><button data-lang="de"><span>🇩🇪 Deutsch</span><span>${LANG === 'de' && !first ? '✓' : ''}</span></button><button data-lang="pt"><span>🇵🇹 Português</span><span>${LANG === 'pt' && !first ? '✓' : ''}</span></button></div>`);
+  openSheet(`<h3>Lingua · Language · Langue · Idioma · Sprache · Taal · Język</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button><button data-lang="fr"><span>🇫🇷 Français</span><span>${LANG === 'fr' && !first ? '✓' : ''}</span></button><button data-lang="es"><span>🇪🇸 Español</span><span>${LANG === 'es' && !first ? '✓' : ''}</span></button><button data-lang="de"><span>🇩🇪 Deutsch</span><span>${LANG === 'de' && !first ? '✓' : ''}</span></button><button data-lang="pt"><span>🇵🇹 Português</span><span>${LANG === 'pt' && !first ? '✓' : ''}</span></button><button data-lang="nl"><span>🇳🇱 Nederlands</span><span>${LANG === 'nl' && !first ? '✓' : ''}</span></button><button data-lang="pl"><span>🇵🇱 Polski</span><span>${LANG === 'pl' && !first ? '✓' : ''}</span></button></div>`);
 }
 // ================= first-run tutorial =================
 const TUT = [   // the guided tour: each step opens its page behind the card; 'b' = basics, skipped for those who know the weather well
@@ -6545,7 +6545,7 @@ async function toggleNotify(on) {
 // ---------- start ----------
 Promise.all([
   fetch('data/data.json', { cache: 'no-cache' }).then(r => r.json()),
-  ['fr', 'es', 'de', 'pt'].includes(LANG) ? fetch(`data/i18n/${LANG}.json`).then(r => r.ok ? r.json() : null).then(j => { TRX = j; }).catch(() => {}) : null,
+  ['fr', 'es', 'de', 'pt', 'nl', 'pl'].includes(LANG) ? fetch(`data/i18n/${LANG}.json`).then(r => r.ok ? r.json() : null).then(j => { TRX = j; }).catch(() => {}) : null,
   fetch('grid/meta.json', { cache: 'no-cache' }).then(r => r.json()),
   fetch('data/config.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({})),
   fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
