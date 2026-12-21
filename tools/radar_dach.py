@@ -11,14 +11,15 @@ import numpy as np
 from PIL import Image
 LIVE0 = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-R = json.load(open(os.path.join(ROOT, 'grid', 'dach_region.json')))
+REG = os.environ.get('REG', 'dach')   # dach = Germany, Austria, Switzerland; ukie = United Kingdom and Ireland (Met Office)
+R = json.load(open(os.path.join(ROOT, 'grid', f'{REG}_region.json')))
 # shared helpers of the Italian radar (palette, value images, motion, nowcast): run its definitions with this grid
 NS = {'__name__': 'radar_shared', '__file__': os.path.join(HERE, 'radar.py')}
 src = open(os.path.join(HERE, 'radar.py')).read().split('\nos.makedirs(')[0]
-sys_argv = sys.argv[:]; sys.argv = [sys.argv[0], os.path.join(LIVE0, 'dach')]; exec(compile(src, 'radar.py', 'exec'), NS); sys.argv = sys_argv
+sys_argv = sys.argv[:]; sys.argv = [sys.argv[0], os.path.join(LIVE0, REG)]; exec(compile(src, 'radar.py', 'exec'), NS); sys.argv = sys_argv
 W, H = R['w'] // 2, R['h'] // 2
-NS.update(W=W, H=H, LIVE=os.path.join(LIVE0, 'dach'), model_rain=lambda: None)
-LIVE = NS['LIVE']; log = lambda *a: print('[radar dach]', *a, flush=True)
+NS.update(W=W, H=H, LIVE=os.path.join(LIVE0, REG), model_rain=lambda: None)
+LIVE = NS['LIVE']; log = lambda *a: print(f'[radar {REG}]', *a, flush=True)
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 def get(url, timeout=60):
     try:
@@ -73,28 +74,51 @@ def swiss(t):
     try: return odim(raw, 'ch')[0]
     except Exception as e: log('MeteoSvizzera non letto', repr(e)[:160]); return None
 
+def metoffice(t):
+    raw = get(f'https://met-office-radar-obs-data.s3.eu-west-2.amazonaws.com/radar/{t:%Y/%m/%d}/{t:%Y%m%d%H%M}_ODIM_ng_radar_rainrate_composite_1km_UK.h5')
+    if not raw: return None
+    try: return odim(raw, 'uk')[0]
+    except Exception as e: log('Met Office non letto', repr(e)[:160]); return None
+def metoffice_last():
+    import re
+    for d in (0, 1):
+        day = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=d)
+        t = (get(f'https://met-office-radar-obs-data.s3.eu-west-2.amazonaws.com/?list-type=2&prefix=radar/{day:%Y/%m/%d}/') or b'').decode()
+        K = re.findall(r'(\d{12})_ODIM_ng_radar_rainrate_composite_1km_UK\.h5', t)
+        if K: return dt.datetime.strptime(max(K), '%Y%m%d%H%M').replace(tzinfo=dt.timezone.utc)
+    return None
+
 os.makedirs(os.path.join(LIVE, 'radar'), exist_ok=True)
 meta_p = os.path.join(LIVE, 'radar.json'); meta = json.load(open(meta_p)) if os.path.exists(meta_p) else {'frames': []}
-raw = get('https://opendata.dwd.de/weather/radar/composite/hx/composite_hx_LATEST-hd5')
-if not raw: log('nessun dato DWD'); sys.exit(0)
-_, last = odim(raw, 'dwd'); log('ultimo composito DWD', last)
-want = [last - dt.timedelta(minutes=5 * k) for k in range(24)][::-1]
-have = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and f.get('ch') and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}
+if REG == 'ukie':
+    last = metoffice_last(); STEP, N = 15, 9
+    if not last: log('nessun dato Met Office'); sys.exit(0)
+    SOURCES = [metoffice]; SRC = 'Met Office (British Crown copyright, CC BY-SA)'
+else:
+    raw = get('https://opendata.dwd.de/weather/radar/composite/hx/composite_hx_LATEST-hd5')
+    if not raw: log('nessun dato DWD'); sys.exit(0)
+    _, last = odim(raw, 'dwd'); STEP, N = 5, 24
+    SOURCES = [dwd, swiss]; SRC = 'Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (open data)'
+log('ultimo dato', last)
+want = [last - dt.timedelta(minutes=STEP * k) for k in range(N)][::-1]
+full = len(SOURCES)
+have = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and f.get('ns', f.get('ch', 0) + 1) >= full and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}
 frames = []
 for t in want:
     ms = int(t.timestamp() * 1000)
     if ms in have: frames.append(have[ms]); continue
-    D = dwd(t); C = swiss(t)
-    if D is None and C is None: log('nessun dato per', t); continue
-    F = D if C is None else C if D is None else np.where(np.isnan(D), C, np.where(np.isnan(C), D, np.maximum(D, C)))
+    got = [F for F in (src(t) for src in SOURCES) if F is not None]
+    if not got: log('nessun dato per', t); continue
+    F = got[0]
+    for G in got[1:]: F = np.where(np.isnan(F), G, np.where(np.isnan(G), F, np.maximum(F, G)))
     name = f'{t:%Y%m%d%H%M}.png'; NS['palette_png'](F, os.path.join(LIVE, 'radar', name))
     cov = float(np.isfinite(F).mean()); mx = float(np.nanmax(F)) if cov else 0.0
-    frames.append({'t': ms, 'f': name, 'max': round(mx, 1), 'ch': int(C is not None)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}', 'DWD' if D is not None else '-', 'CH' if C is not None else '-')
+    frames.append({'t': ms, 'f': name, 'max': round(mx, 1), 'ns': len(got)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}, fonti {len(got)}/{full}')
 try: frames += NS['nowcast'](frames)
 except Exception as e: log('previsione non fatta', repr(e)[:200])
 keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
-json.dump({'v': 3, 'rmax': NS['RMAX'], 'src': 'Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · Source: MeteoSwiss (open data)', 'lev': NS['LEV'],
+json.dump({'v': 3, 'rmax': NS['RMAX'], 'src': SRC, 'lev': NS['LEV'],
            'col': ['#%02x%02x%02x' % c[:3] for c in NS['COL']], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
 log('fotogrammi', len(frames))

@@ -18,6 +18,7 @@ jobs:
       - run: git clone -q --depth 1 -b live "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/live || mkdir -p /tmp/live
       - run: python -u tools/radar.py /tmp/live
       - run: timeout 420 python -u tools/radar_dach.py /tmp/live || echo 'radar Germania, Austria, Svizzera non aggiornato'
+      - run: REG=ukie timeout 300 python -u tools/radar_dach.py /tmp/live || echo 'radar Regno Unito e Irlanda non aggiornato'
       - run: timeout 180 python -u tools/allerte.py /tmp/live || echo 'allerte ufficiali non aggiornate'
       - run: tools/live_publish.sh "Radar $(date -u +%H:%M)"
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
