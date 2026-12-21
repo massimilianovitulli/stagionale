@@ -112,42 +112,37 @@ def cget(u, t=90):   # MSC GeoMet answers GitHub runners reliably only over IPv4
     import subprocess
     r = subprocess.run(['curl', '-4', '-s', '-f', '-m', str(t), '-A', UA['User-Agent'], u], capture_output=True)
     return r.stdout if r.returncode == 0 else None
-CTAB_P = os.path.join(LIVE, 'eccc_colours.json')
-CTAB = json.load(open(CTAB_P)) if os.path.exists(CTAB_P) else {}
+# the 14 colours of the GeoMet discrete radar styles (from their legends), lowest class first; rain in mm/h, snow in cm/h (~ mm/h of water)
+ECOL = np.array([[0x99, 0xcc, 0xff], [0x00, 0x99, 0xff], [0x00, 0xff, 0x66], [0x00, 0xcc, 0x00], [0x00, 0x99, 0x00], [0x00, 0x66, 0x00], [0xff, 0xff, 0x00],
+                 [0xff, 0xcc, 0x00], [0xff, 0x99, 0x00], [0xff, 0x66, 0x00], [0xff, 0x00, 0x00], [0xff, 0x00, 0x99], [0x99, 0x33, 0xcc], [0x66, 0x00, 0x99]], np.float32)
+def mids(b): return [round(float(np.sqrt(b[k] * b[k + 1])), 2) for k in range(len(b) - 1)] + [b[-1] * 1.25]
+EVAL = {'RADAR_1KM_RRAI': ('Radar-Rain_Dis-14colors', mids([0.1, 1, 2, 4, 8, 12, 16, 24, 32, 50, 64, 100, 125, 200])),
+        'RADAR_1KM_RSNO': ('Radar-Snow_Dis-14colors', mids([0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7.5, 10, 20]))}
 def eccc_last():
     import re
     c = (cget(GM_ + 'service=WMS&version=1.3.0&request=GetCapabilities&layer=RADAR_1KM_RRAI') or b'').decode('utf8', 'ignore')
     m = re.search(r'<Dimension name="time"[^>]*default="([^"]+)"', c)
     return dt.datetime.strptime(m.group(1)[:16], '%Y-%m-%dT%H:%M').replace(tzinfo=dt.timezone.utc) if m else None
 def eccc(t):
-    """ECCC national radar composite (1 km, rain rate) as a WMS picture with 14 discrete colours; colours turned back
-    into mm/h with GetFeatureInfo on one pixel of each new colour (the table is kept between runs)"""
+    """ECCC North American radar composite (1 km): rain rate and snow rate as WMS pictures in 14 discrete colours, turned back
+    into the class values; the larger of the two per pixel"""
     import urllib.parse
     bb = f'{LAT1},{LON0},{LAT0},{LON1}'   # WMS 1.3.0 + EPSG:4326: lat/lon order
-    q = dict(service='WMS', version='1.3.0', request='GetMap', layers='RADAR_1KM_RRAI', styles='Radar-Rain_Dis-14colors', crs='EPSG:4326', bbox=bb, width=W, height=H, format='image/png', transparent='true', time=f'{t:%Y-%m-%dT%H:%M}:00Z')
-    raw = cget(GM_ + urllib.parse.urlencode(q))
-    if not raw or raw[:4] != b'\x89PNG': return None
-    a = np.array(Image.open(io.BytesIO(raw)).convert('RGBA')); key = (a[..., 0].astype(np.int32) << 16) | (a[..., 1].astype(np.int32) << 8) | a[..., 2]
-    out = np.zeros((H, W), np.float32); vis = a[..., 3] > 0
-    for k in np.unique(key[vis]):
-        ks = str(int(k))
-        if ks not in CTAB:
-            ii, jj = np.argwhere((key == k) & vis)[0]
-            fi = dict(q, request='GetFeatureInfo', query_layers='RADAR_1KM_RRAI', info_format='application/json', i=int(jj), j=int(ii))
-            try:
-                J = json.loads(cget(GM_ + urllib.parse.urlencode(fi)) or b'{}'); pr = (J.get('features') or [{}])[0].get('properties', {})
-                v = next((float(x) for x in pr.values() if isinstance(x, (int, float)) or (isinstance(x, str) and x.replace('.', '', 1).isdigit())), None)
-            except Exception: v = None
-            if v is None: continue
-            CTAB[ks] = v; log('colore', '#%06x' % int(k), '→', v, 'mm/h')
-        out[key == k] = CTAB[ks]
-    json.dump(CTAB, open(CTAB_P, 'w'))
+    out = None
+    for lay, (sty, val) in EVAL.items():
+        q = dict(service='WMS', version='1.3.0', request='GetMap', layers=lay, styles=sty, crs='EPSG:4326', bbox=bb, width=W, height=H, format='image/png', transparent='true', time=f'{t:%Y-%m-%dT%H:%M}:00Z')
+        raw = cget(GM_ + urllib.parse.urlencode(q))
+        if not raw or raw[:4] != b'\x89PNG': continue
+        a = np.array(Image.open(io.BytesIO(raw)).convert('RGBA')).astype(np.float32)
+        d = ((a[..., None, :3] - ECOL[None, None]) ** 2).sum(-1); k = d.argmin(-1)
+        v = np.where((a[..., 3] > 0) & (d.min(-1) < 3000), np.array(val, np.float32)[k], 0.0).astype(np.float32)
+        out = v if out is None else np.maximum(out, v)
     return out
 if REG == 'na':
     last = eccc_last(); STEP, N = 12, 10
     if not last: log('nessun dato ECCC'); sys.exit(0)
     last = last.replace(minute=last.minute // 12 * 12) if last.minute % 6 == 0 else last
-    SOURCES = [eccc]; SRC = 'Environment and Climate Change Canada (Open Government Licence – Canada)'
+    SOURCES = [eccc]; SRC = 'Environment and Climate Change Canada (Open Government Licence – Canada) · pioggia e neve'
 elif REG == 'europa':
     last = opera_links(); STEP, N = 15, 9
     if not last: log('nessun dato OPERA'); sys.exit(0)
