@@ -118,8 +118,63 @@ def ipma():
                     'desc': w.get('text') or '', 'from': iso(w.get('startTime')), 'to': iso(w.get('endTime')), 'area': d, 'poly': poly, 'url': 'https://www.ipma.pt/pt/otempo/prev-sam/'})
     log('IPMA', len(out), 'allerte'); return out
 
+NE_A1 = {}
+def admin1(a3):
+    """Natural Earth regions of a country: {normalised name: [rings]}"""
+    if 'geo' not in NE_A1: NE_A1['geo'] = json.loads(get('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson') or b'{}')
+    out = {}
+    for f in NE_A1['geo'].get('features', []):
+        pr = f['properties']
+        if pr.get('adm0_a3') != a3: continue
+        g = f['geometry']; P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+        rings = [r for r in (simp(p[0], 0.02) for p in P) if r]
+        for nm in (pr.get('name'), pr.get('name_en'), pr.get('name_alt')):
+            for part in str(nm or '').split('|'):
+                if part: out[NORM(part)] = rings
+    return out
+NORM = lambda t: re.sub(r'[^a-z]', '', __import__('unicodedata').normalize('NFD', t or '').encode('ascii', 'ignore').decode().lower())
+def met_norway():
+    raw = get('https://api.met.no/weatherapi/metalerts/2.0/current.json')
+    if not raw: return []
+    out = []
+    for f in json.loads(raw).get('features', []):
+        p = f.get('properties', {})
+        if p.get('geographicDomain') == 'marine': continue
+        try: lvl = int(str(p.get('awareness_level', '')).split(';')[0]) - 1
+        except Exception: continue
+        if lvl < 1: continue
+        g = f.get('geometry') or {}; P = [g['coordinates']] if g.get('type') == 'Polygon' else g.get('coordinates', []) if g.get('type') == 'MultiPolygon' else []
+        poly = [r for r in (simp(q[0]) for q in P) if r]
+        if not poly: continue
+        out.append({'src': 'MET Norway', 'cc': 'NO', 'lvl': min(lvl, 4), 'ev': p.get('eventAwarenessName') or p.get('event', ''), 'head': p.get('title', ''), 'desc': ' '.join(x for x in (p.get('description'), p.get('instruction')) if x),
+                    'from': iso(p.get('eventStartingTime') or p.get('onset')), 'to': iso(p.get('eventEndingTime')), 'area': p.get('area', ''), 'poly': poly, 'url': 'https://www.yr.no/en/weather-warnings'})
+    log('MET Norway', len(out), 'allerte'); return out
+SMHI_LV = {'YELLOW': 1, 'ORANGE': 2, 'RED': 3}
+def smhi():
+    raw = get('https://opendata-download-warnings.smhi.se/ibww/api/version/1/warning.json')
+    if not raw: return []
+    out = []; A1 = None
+    for w in json.loads(raw):
+        for a in w.get('warningAreas', []):
+            lvl = SMHI_LV.get((a.get('warningLevel') or {}).get('code'))
+            if not lvl: continue
+            g = a.get('area') or {}; g = g.get('geometry', g) if isinstance(g, dict) else {}
+            P = [g['coordinates']] if g.get('type') == 'Polygon' else g.get('coordinates', []) if g.get('type') == 'MultiPolygon' else []
+            poly = [r for r in (simp(q[0]) for q in P) if r]
+            if not poly:
+                A1 = A1 or admin1('SWE')
+                for aa in a.get('affectedAreas', []):
+                    nm = NORM(re.sub(r'\s*(County|län)$', '', aa.get('en') or aa.get('sv') or ''))
+                    poly += A1.get(nm) or A1.get(nm + 'lan') or []
+            if not poly: continue
+            ev = (a.get('eventDescription') or {}).get('en') or (w.get('event') or {}).get('en', '')
+            desc = ' '.join((d.get('text') or {}).get('en') or (d.get('text') or {}).get('sv', '') for d in a.get('descriptions', []))
+            out.append({'src': 'SMHI', 'cc': 'SE', 'lvl': lvl, 'ev': ev, 'head': f"{ev} · {(a.get('areaName') or {}).get('sv', '')}", 'desc': desc,
+                        'from': iso(a.get('approximateStart')), 'to': iso(a.get('approximateEnd')), 'area': (a.get('areaName') or {}).get('sv', ''), 'poly': poly, 'url': 'https://www.smhi.se/vader/varningar-och-brandrisk'})
+    log('SMHI', len(out), 'allerte'); return out
+
 A = []
-for f in (dwd, geosphere, met_eireann, ipma):
+for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi):
     try: A += f()
     except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
