@@ -6,6 +6,7 @@ import os, sys, json, time, datetime as dt, urllib.request
 import numpy as np
 from scipy import ndimage
 import matplotlib
+import matplotlib.patheffects
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/synop'; TEST = '--test' in sys.argv
@@ -81,6 +82,8 @@ T8_COLS = ['#3b1f6e', '#4a3fb0', '#2f6fd8', '#55a7ee', '#9ed3f5', '#e6f3fb', '#f
 T8_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t850', T8_COLS, N=len(T8_LEV) + 1)
 T2_LEV = np.round(np.arange(-24, 40.001, 0.5), 1)   # 2 m temperature: same palette, shifted to the range of surface values
 T2_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t2m', T8_COLS, N=len(T2_LEV) + 1)
+ZT_LEV = np.round(np.arange(-30, 30.001, 0.5), 1)   # 850 hPa temperature with 500 hPa heights: a livelier scale of its own, every 0.5 °C
+ZT_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('zt', ['#2d1b69', '#3b2aa8', '#1d4ed8', '#0284c7', '#22b8d8', '#5ed6c4', '#8fe0a0', '#cdeb8b', '#fbe58a', '#fbbf3c', '#f7902a', '#e8551e', '#c42222', '#8e1230', '#4c0519'], N=len(ZT_LEV) + 1)
 DEM = {}
 def dem_eu():
     """Copernicus GLO-90 relief at 0.01° (release static-data, /tmp/dem_eu.npz): None if missing"""
@@ -136,6 +139,30 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
         from PIL import Image
         Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png'); return
+    if mode == 'zt':       # the classic chart: 850 hPa temperature in colour, 500 hPa heights as lines, highs and lows of the upper air
+        T = sm(np.nan_to_num(S['t850']), k); Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k)
+        ax.contourf(lon, lat, T, levels=np.concatenate([[-80], ZT_LEV, [80]]), cmap=ZT_CMAP, norm=matplotlib.colors.BoundaryNorm(ZT_LEV, ZT_CMAP.N, extend='both'), extend='both', alpha=0.95, zorder=2)
+        ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
+        G = GEO.get(area, GEO['eu'])
+        for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#3b4350', lw=0.6, zorder=3)
+        for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#5b6270', lw=0.45, ls=(0, (3, 2)), zorder=3)
+        tl = np.arange(-40, 41, 2 if area == 'it' else 4); tl = tl[tl != 0]
+        cs = ax.contour(lon, lat, T, levels=tl, colors='#1f2937', linewidths=0.35, alpha=0.55, zorder=4); ax.clabel(cs, fmt='%d', fontsize=6.5, inline=True)
+        for v, c, lw in ((0, '#0b2a6f', 1.5), (-5, '#3b1f8f', 1.0)):   # 0 °C and −5 °C at 850 hPa: snow to low levels with precipitation below about −5
+            cs = ax.contour(lon, lat, T, levels=[v], colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt=f'{v}°', fontsize=7.5, inline=True)
+        zs = 2 if area == 'it' else 4
+        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#0f1115', linewidths=1.15, zorder=5); ax.clabel(cs, fmt='%d', fontsize=8, inline=True)
+        cs = ax.contour(lon, lat, Z5, levels=[552], colors='#0f1115', linewidths=2.2, zorder=5)   # 552 dam: the usual edge of cold air aloft in winter
+        zm = np.nanmean(Z5)
+        for kind, x, y, v in extrema(lat, lon, 1014 + (Z5 - zm) * 0.8, 33 if area != 'it' else 21):   # upper lows and highs well away from the mean height
+            v = (v - 1014) / 0.8 + zm
+            ax.text(x, y, 'B' if kind == 'L' else 'A', color='#0b3fb8' if kind == 'L' else '#b0151c', fontsize=16, fontweight='bold', ha='center', va='center', zorder=6, path_effects=[matplotlib.patheffects.withStroke(linewidth=2.5, foreground='white')])
+            ax.text(x, y - (la1 - la0) * 0.025, f'{v:.0f}', color='#111', fontsize=7, ha='center', va='top', zorder=6, path_effects=[matplotlib.patheffects.withStroke(linewidth=2, foreground='white')])
+        ax.text(lo0 + (lo1 - lo0) * 0.01, la1 - (la1 - la0) * 0.01, title, fontsize=8, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
+        if credit: ax.text(lo1 - (lo1 - lo0) * 0.01, la0 + (la1 - la0) * 0.012, credit, fontsize=7.5, ha='right', va='bottom', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
+        fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
+        from PIL import Image
+        Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=220, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png'); return
     if mode == 't850':     # filled 850 hPa temperature, colour every 0.5 °C
         T = sm(np.nan_to_num(S['t850']), k); nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
         ax.contourf(lon, lat, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2)
