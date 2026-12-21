@@ -1,0 +1,9 @@
+name: Prova sorgenti (una tantum)
+on: { workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q rasterio numpy pillow scipy h5py pyproj
+      - run: mkdir -p /tmp/x && REG=europa python -u tools/radar_dach.py /tmp/x && ls -la /tmp/x/europa/radar | head
