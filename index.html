@@ -335,6 +335,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Scandinavia e Finlandia": "Scandinavia and Finland", "Polonia, Cechia, Slovacchia, Ungheria": "Poland, Czechia, Slovakia, Hungary", "Balcani, Romania e Bulgaria": "Balkans, Romania and Bulgaria", "Grecia, Cipro e Turchia occidentale": "Greece, Cyprus and western Turkey", "Paesi baltici": "Baltic states", "Islanda": "Iceland",
  "Carico i dati…": "Loading data…",
  "♛ Fenomeni locali": "♛ Local phenomena",
  "Modello UKV del Met Office, circa 2 km, aggiornato ogni 6 ore fino a 48 ore. British Crown copyright, Met Office (CC BY-SA 4.0).": "Met Office UKV model, about 2 km, updated every 6 hours out to 48 hours. British Crown copyright, Met Office (CC BY-SA 4.0).", "Inghilterra e Galles": "England and Wales", "Scozia": "Scotland", "Irlanda": "Ireland",
@@ -3200,7 +3201,7 @@ function plainSyn(days) {
 // ---- ICON-D2 maps for Germany, Austria and Switzerland (tools/icon_d2.py): rain and fresh snow per day and over 48 h
 // which DWD map set fits the user's country: [model, default area, flags]
 const HIRES = { DE: ['d2', 'dach'], AT: ['d2', 'austria'], CH: ['d2', 'svizzera'], LI: ['d2', 'svizzera'], BE: ['d2', 'benelux'], NL: ['d2', 'benelux'], LU: ['d2', 'benelux'],
-  FR: ['eu', 'francia'], MC: ['eu', 'francia'], AD: ['eu', 'iberica'], ES: ['eu', 'iberica'], PT: ['eu', 'iberica'], GB: ['ukv', 'regnounito'], IE: ['ukv', 'irlanda'], IM: ['ukv', 'regnounito'], JE: ['ukv', 'inghilterra'], GG: ['ukv', 'inghilterra'] };
+  FR: ['eu', 'francia'], MC: ['eu', 'francia'], AD: ['eu', 'iberica'], ES: ['eu', 'iberica'], PT: ['eu', 'iberica'], NO: ['eu', 'scandinavia'], SE: ['eu', 'scandinavia'], FI: ['eu', 'scandinavia'], DK: ['eu', 'scandinavia'], IS: ['eu', 'islanda'], EE: ['eu', 'baltici'], LV: ['eu', 'baltici'], LT: ['eu', 'baltici'], PL: ['eu', 'europacentrale'], CZ: ['eu', 'europacentrale'], SK: ['eu', 'europacentrale'], HU: ['eu', 'europacentrale'], SI: ['eu', 'balcani'], HR: ['eu', 'balcani'], BA: ['eu', 'balcani'], RS: ['eu', 'balcani'], ME: ['eu', 'balcani'], MK: ['eu', 'balcani'], AL: ['eu', 'balcani'], XK: ['eu', 'balcani'], RO: ['eu', 'balcani'], BG: ['eu', 'balcani'], MD: ['eu', 'balcani'], GR: ['eu', 'grecia'], CY: ['eu', 'grecia'], TR: ['eu', 'grecia'], GB: ['ukv', 'regnounito'], IE: ['ukv', 'irlanda'], IM: ['ukv', 'regnounito'], JE: ['ukv', 'inghilterra'], GG: ['ukv', 'inghilterra'] };
 const hiresOf = () => HIRES[myCc()] || null;
 function d2Page() {
   const H = hiresOf(); if (!H) return ''; const m = H[0], sk = 'hr_' + m;

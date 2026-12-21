@@ -354,7 +354,13 @@
   "Scozia": "Schottland",
   "Irlanda": "Irland",
   "♛ Fenomeni locali": "♛ Lokale Wetterereignisse",
-  "Carico i dati…": "Daten werden geladen…"
+  "Carico i dati…": "Daten werden geladen…",
+  "Scandinavia e Finlandia": "Skandinavien und Finnland",
+  "Polonia, Cechia, Slovacchia, Ungheria": "Polen, Tschechien, Slowakei, Ungarn",
+  "Balcani, Romania e Bulgaria": "Balkan, Rumänien und Bulgarien",
+  "Grecia, Cipro e Turchia occidentale": "Griechenland, Zypern und Westtürkei",
+  "Paesi baltici": "Baltische Staaten",
+  "Islanda": "Island"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -714,7 +720,13 @@
   "Scozia": "Escócia",
   "Irlanda": "Irlanda",
   "♛ Fenomeni locali": "♛ Fenómenos locais",
-  "Carico i dati…": "A carregar dados…"
+  "Carico i dati…": "A carregar dados…",
+  "Scandinavia e Finlandia": "Escandinávia e Finlândia",
+  "Polonia, Cechia, Slovacchia, Ungheria": "Polónia, Chéquia, Eslováquia, Hungria",
+  "Balcani, Romania e Bulgaria": "Balcãs, Roménia e Bulgária",
+  "Grecia, Cipro e Turchia occidentale": "Grécia, Chipre e Turquia ocidental",
+  "Paesi baltici": "Países bálticos",
+  "Islanda": "Islândia"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -896,7 +908,13 @@
   "Scozia": "Écosse",
   "Irlanda": "Irlande",
   "♛ Fenomeni locali": "♛ Phénomènes locaux",
-  "Carico i dati…": "Chargement des données…"
+  "Carico i dati…": "Chargement des données…",
+  "Scandinavia e Finlandia": "Scandinavie et Finlande",
+  "Polonia, Cechia, Slovacchia, Ungheria": "Pologne, Tchéquie, Slovaquie, Hongrie",
+  "Balcani, Romania e Bulgaria": "Balkans, Roumanie et Bulgarie",
+  "Grecia, Cipro e Turchia occidentale": "Grèce, Chypre et Turquie occidentale",
+  "Paesi baltici": "Pays baltes",
+  "Islanda": "Islande"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1074,6 +1092,12 @@
   "Scozia": "Escocia",
   "Irlanda": "Irlanda",
   "♛ Fenomeni locali": "♛ Fenómenos locales",
-  "Carico i dati…": "Cargando datos…"
+  "Carico i dati…": "Cargando datos…",
+  "Scandinavia e Finlandia": "Escandinavia y Finlandia",
+  "Polonia, Cechia, Slovacchia, Ungheria": "Polonia, Chequia, Eslovaquia, Hungría",
+  "Balcani, Romania e Bulgaria": "Balcanes, Rumanía y Bulgaria",
+  "Grecia, Cipro e Turchia occidentale": "Grecia, Chipre y Turquía occidental",
+  "Paesi baltici": "Países bálticos",
+  "Islanda": "Islandia"
  }
 }

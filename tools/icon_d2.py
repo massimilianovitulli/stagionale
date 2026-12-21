@@ -33,10 +33,14 @@ if MODEL == 'ukv':   # Met Office UKV, 2 km, 54 h runs at 00/06/12/18 on AWS ope
              'scozia': ('Scozia', (-7.9, -0.6, 54.6, 59.0)), 'irlanda': ('Irlanda', (-10.8, -5.3, 51.3, 55.5))}
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.02, (-11.0, 2.5, 49.5, 60.0), 'UKV', ''
 elif MODEL == 'eu':
-    CC = ('FRA', 'ESP', 'PRT', 'GBR', 'IRL', 'AND', 'MCO')
+    CC = ('FRA', 'ESP', 'PRT', 'GBR', 'IRL', 'AND', 'MCO', 'NOR', 'SWE', 'FIN', 'DNK', 'ISL', 'EST', 'LVA', 'LTU', 'POL', 'CZE', 'SVK', 'HUN', 'SVN', 'HRV',
+          'BIH', 'SRB', 'MNE', 'MKD', 'ALB', 'KOS', 'ROU', 'BGR', 'MDA', 'GRC', 'CYP', 'MLT', 'TUR', 'UKR', 'BLR')
     AREAS = {'francia': ('Francia', (-5.2, 9.7, 41.3, 51.2)), 'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)),
-             'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0))}
-    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 72, 6, 0.05, (-11.5, 10.5, 35.3, 59.5), 'ICON-EU', 'icon-eu'
+             'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'scandinavia': ('Scandinavia e Finlandia', (4.0, 32.0, 54.5, 71.2)),
+             'europacentrale': ('Polonia, Cechia, Slovacchia, Ungheria', (12.0, 24.5, 45.6, 55.0)), 'balcani': ('Balcani, Romania e Bulgaria', (13.2, 30.0, 39.6, 48.4)),
+             'grecia': ('Grecia, Cipro e Turchia occidentale', (19.2, 35.0, 34.4, 42.2)), 'baltici': ('Paesi baltici', (20.5, 28.6, 53.6, 60.0)),
+             'islanda': ('Islanda', (-24.6, -13.2, 63.2, 66.7))}
+    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 72, 6, 0.05, (-25.0, 36.0, 34.0, 71.5), 'ICON-EU', 'icon-eu'
 else:
     CC = ('DEU', 'AUT', 'CHE', 'LIE', 'BEL', 'NLD', 'LUX')
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 3, 0.02, (2.3, 17.7, 45.3, 55.5), 'ICON-D2', 'icon-d2'
@@ -49,7 +53,9 @@ def geography():
         g = f['geometry']; P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
         for poly in P:
             r = poly[0]
-            if any(BBOX[0] - 2 <= q[0] <= BBOX[1] + 2 and BBOX[2] - 2 <= q[1] <= BBOX[3] + 2 for q in r[::10]): rings.append([[round(x, 3), round(y, 3)] for x, y in r[:: max(1, len(r) // 4000)]])
+            ins = lambda q: BBOX[0] - 2 <= q[0] <= BBOX[1] + 2 and BBOX[2] - 2 <= q[1] <= BBOX[3] + 2
+            if any(ins(q) for q in r[::10]):   # full detail inside the map, thinned outside (the Eurasia outline is huge)
+                rings.append([[round(x, 3), round(y, 3)] for k, (x, y) in enumerate(r) if ins((x, y)) or k % 50 == 0])
     reg = []
     for f in gj('ne_10m_admin_1_states_provinces_lines.geojson')['features']:
         p = f['properties']
