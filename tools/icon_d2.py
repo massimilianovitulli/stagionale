@@ -121,7 +121,7 @@ def main():
     cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // RUN_STEP * RUN_STEP) for h in (2, 2 + RUN_STEP, 2 + 2 * RUN_STEP, 2 + 3 * RUN_STEP)]
     run = next((r for r in cand if get(url(r, 'tot_prec', HOURS), timeout=60, tries=1) is not None), None)
     if run is None: log('nessuna corsa completa', url(cand[0], 'tot_prec', HOURS)); return
-    if old.get('run') == run.strftime('%Y-%m-%dT%HZ'): log('già aggiornata alla corsa', run); return
+    if old.get('run') == run.strftime('%Y-%m-%dT%HZ') and not os.environ.get('FORCE'): log('già aggiornata alla corsa', run); return
     log('corsa', run); global RUN; RUN = run
     P = periods(run); want = sorted({x for p in P for x in p}); acc = {'pioggia': {}, 'neve': {}}; lat = lon = None
     for s in want:

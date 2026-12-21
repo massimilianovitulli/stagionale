@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: '55 */3 * * *'    # ICON-D2 runs every 3 hours, complete about 2 hours later
   workflow_dispatch:
+    inputs:
+      force: { description: 'ridisegna anche se la corsa è la stessa (1 = sì)', default: '' }
 permissions:
   contents: write
 concurrency: icond2
@@ -16,7 +18,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4
       - run: git clone -q --depth 1 -b icond2 "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/icond2 || mkdir -p /tmp/icond2
-      - run: rm -rf /tmp/icond2/.git && python -u tools/icon_d2.py /tmp/icond2
+      - run: rm -rf /tmp/icond2/.git && FORCE='${{ inputs.force }}' python -u tools/icon_d2.py /tmp/icond2
       - name: Pubblica sul ramo icond2 (solo l'ultima corsa, senza storia)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
