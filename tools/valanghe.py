@@ -4,7 +4,7 @@ danger level (1-5, with the split by elevation), the highlights and the avalanch
 Output: LIVE/valanghe.json  {time, b: [bulletin], r: {region id: bulletin index}, src}
 and, once, data/geo/valanghe_regioni.json with the micro-region outlines (rounded to 0.01°).
 Runs at most once an hour (the bulletins come out once or twice a day)."""
-import os, sys, json, time, datetime as dt, urllib.request
+import os, sys, json, time, re, datetime as dt, urllib.request
 LIVE = sys.argv[1] if len(sys.argv) > 1 else 'live'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(LIVE, 'valanghe.json'); GEO = os.path.join(ROOT, 'data', 'geo', 'valanghe_regioni.json')
@@ -56,6 +56,27 @@ for p in PROV:
             rid = r.get('regionID')
             if rid and (rid not in R or B[R[rid]]['l'] < B[-1]['l']): R[rid] = len(B) - 1
     log(p, 'bollettini', len(B) - n0)
+# ---- Canada: Avalanche Canada (forecast regions of the mountain parks and backcountry), rating by elevation band
+CLV = {'low': 1, 'moderate': 2, 'considerable': 3, 'high': 4, 'extreme': 5}
+def cpb(v):
+    v = (v or '').lower()
+    return 'wind_slab' if 'wind' in v else 'persistent_weak_layers' if 'persistent' in v else 'wet_snow' if 'wet' in v else 'gliding_snow' if 'glid' in v else 'cornices' if 'cornice' in v else 'new_snow' if ('storm' in v or 'dry' in v or 'new' in v) else None
+try:
+    P_ = json.loads(get('https://api.avalanche.ca/forecasts/en/products', 90) or b'[]'); nC = 0
+    for pr_ in P_:
+        rep = pr_.get('report') or {}; aid = (pr_.get('area') or {}).get('id'); dr = (rep.get('dangerRatings') or [])
+        if pr_.get('type') != 'avalancheforecast' or not aid or not dr: continue
+        d0 = dr[0]; rt = {k: CLV.get(((d0.get('ratings') or {}).get(k) or {}).get('rating', {}).get('value')) for k in ('alp', 'tln', 'btl')}
+        if not any(rt.values()): continue   # early season / no rating
+        t0 = tm(d0['date']['value']); t1 = t0 + dt.timedelta(days=1)
+        if t1 < now: continue
+        B.append({'l': max(v for v in rt.values() if v), 'lo': rt['btl'], 'hi': rt['alp'], 'z': None, 'pm': None, 'alp': rt['alp'], 'tln': rt['tln'], 'btl': rt['btl'],
+                  'pb': sorted({x for x in (cpb(((q.get('type') or {}).get('value') if isinstance(q.get('type'), dict) else q.get('type'))) for q in rep.get('problems') or []) if x}),
+                  'h': re.sub(r'<[^>]+>', ' ', rep.get('highlights') or '').strip()[:400], 'from': tm(rep.get('dateIssued') or d0['date']['value']).strftime('%Y-%m-%dT%H:%MZ'), 'to': t1.strftime('%Y-%m-%dT%H:%MZ'),
+                  'src': 'Avalanche Canada', 'url': pr_.get('url') or 'https://avalanche.ca', 'lang': 'en', 'ca': 1})
+        R['CA-' + aid[:16]] = len(B) - 1; nC += 1
+    log('Avalanche Canada bollettini', nC)
+except Exception as e: log('Avalanche Canada non letto', repr(e)[:120])
 if not B: log('nessun bollettino'); sys.exit(0)
 os.makedirs(LIVE, exist_ok=True)
 json.dump({'time': now.strftime('%Y-%m-%dT%H:%MZ'), 'b': B, 'r': R, 'src': 'EAWS · avalanches.org'}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -77,3 +98,21 @@ if not os.path.exists(GEO) or os.environ.get('GEO') == '1':
         if P: out[rid] = P
     os.makedirs(os.path.dirname(GEO), exist_ok=True)
     json.dump(out, open(GEO, 'w'), separators=(',', ':')); log('regioni', len(out), os.path.getsize(GEO) // 1024, 'kB')
+try: G_ = json.load(open(GEO))
+except Exception: G_ = {}
+if not any(k.startswith('CA-') for k in G_) or os.environ.get('GEO') == '1':
+    try:
+        g = json.loads(get('https://api.avalanche.ca/forecasts/en/areas', 120) or b'{}'); n_ = 0
+        for f in g.get('features', []):
+            geo = f.get('geometry') or {}; polys = geo.get('coordinates', []) if geo.get('type') == 'MultiPolygon' else [geo.get('coordinates', [])] if geo.get('type') == 'Polygon' else []
+            P = []
+            for poly in polys:
+                ring = []
+                for x, y, *_ in poly[0]:
+                    q = [round(x, 2), round(y, 2)]
+                    if not ring or ring[-1] != q: ring.append(q)
+                if len(ring) >= 4: P.append(ring)
+            if P and f.get('id'): G_['CA-' + str(f['id'])[:16]] = P; n_ += 1
+        json.dump(G_, open(GEO, 'w'), separators=(',', ':')); log('regioni Canada', n_, os.path.getsize(GEO) // 1024, 'kB')
+    except Exception as e: log('regioni Canada non lette', repr(e)[:120])
+

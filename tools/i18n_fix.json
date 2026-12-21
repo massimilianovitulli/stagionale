@@ -442,7 +442,11 @@
   "Locali": "Lokale Effekte",
   "Cutoff": "Cut-off",
   "Scambio": "Austausch",
-  "Smorzamento": "Dämpfung"
+  "Smorzamento": "Dämpfung",
+  "Zona alpina": "Alpin",
+  "limite del bosco": "Waldgrenze",
+  "sotto il bosco": "unterhalb der Waldgrenze",
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Aus den offiziellen Lageberichten der europäischen Lawinenwarndienste (EAWS) und von Avalanche Canada, für deine Orte in den Bergen. Tippe oben auf ein Skigebiet oder eine Hütte für den Lagebericht seiner Region."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -890,7 +894,11 @@
   "Locali": "Efeitos locais",
   "Cutoff": "Cut-off",
   "Scambio": "Troca",
-  "Smorzamento": "Amortecimento"
+  "Smorzamento": "Amortecimento",
+  "Zona alpina": "Zona alpina",
+  "limite del bosco": "limite da floresta",
+  "sotto il bosco": "abaixo da floresta",
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Dos boletins oficiais dos serviços de avalanches europeus (EAWS) e da Avalanche Canada, para os seus locais de montanha. Toque numa estância ou num refúgio acima para o boletim da sua zona."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1160,7 +1168,11 @@
   "Locali": "Effets locaux",
   "Cutoff": "Cut-off",
   "Scambio": "Échange",
-  "Smorzamento": "Amortissement"
+  "Smorzamento": "Amortissement",
+  "Zona alpina": "Zone alpine",
+  "limite del bosco": "limite des arbres",
+  "sotto il bosco": "sous la limite des arbres",
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "D’après les bulletins officiels des services d’avalanche européens (EAWS) et d’Avalanche Canada, pour vos lieux en montagne. Touchez une station ou un refuge ci-dessus pour le bulletin de sa zone."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1426,7 +1438,11 @@
   "Locali": "Efectos locales",
   "Cutoff": "Cut-off",
   "Scambio": "Intercambio",
-  "Smorzamento": "Amortiguación"
+  "Smorzamento": "Amortiguación",
+  "Zona alpina": "Zona alpina",
+  "limite del bosco": "límite del bosque",
+  "sotto il bosco": "bajo el límite del bosque",
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "De los boletines oficiales de los servicios de aludes europeos (EAWS) y de Avalanche Canada, para tus lugares de montaña. Toca una estación o un refugio de arriba para el boletín de su zona."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
