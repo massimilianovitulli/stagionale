@@ -138,11 +138,30 @@ def eccc(t):
         v = np.where((a[..., 3] > 0) & (d.min(-1) < 3000), np.array(val, np.float32)[k], 0.0).astype(np.float32)
         out = v if out is None else np.maximum(out, v)
     return out
+_MR = {}
+def mrms(t):
+    """NOAA MRMS precipitation rate (CONUS, 1 km, every 2 minutes, public domain) on AWS open data; -1/-3 = no coverage"""
+    import gzip, eccodes
+    raw = get(f'https://noaa-mrms-pds.s3.amazonaws.com/CONUS/PrecipRate_00.00/{t:%Y%m%d}/MRMS_PrecipRate_00.00_{t:%Y%m%d-%H%M}00.grib2.gz', 60)
+    if not raw: return None
+    open('/tmp/mrms.grib2', 'wb').write(gzip.decompress(raw))
+    with open('/tmp/mrms.grib2', 'rb') as fh:
+        g = eccodes.codes_grib_new_from_file(fh)
+        try:
+            v = eccodes.codes_get_values(g).astype(np.float32)
+            if 'ij' not in _MR:
+                ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj'); la1, lo1 = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees')
+                dx, dy = eccodes.codes_get(g, 'iDirectionIncrementInDegrees'), eccodes.codes_get(g, 'jDirectionIncrementInDegrees'); lo1 = lo1 - 360 if lo1 > 180 else lo1
+                j = np.rint((GLON - lo1) / dx).astype(int); i = np.rint((la1 - GLAT) / dy).astype(int); ok = (i >= 0) & (i < nj) & (j >= 0) & (j < ni)
+                _MR['ij'] = (np.where(ok, i * ni + j, 0), ok); log('griglia MRMS', ni, nj, la1, lo1, dx)
+        finally: eccodes.codes_release(g)
+    idx, ok = _MR['ij']; out = v[idx]; out = np.where(ok & (out >= 0), out, np.nan)
+    return out
 if REG == 'na':
     last = eccc_last(); STEP, N = 12, 10
     if not last: log('nessun dato ECCC'); sys.exit(0)
     last = last.replace(minute=last.minute // 12 * 12) if last.minute % 6 == 0 else last
-    SOURCES = [eccc]; SRC = 'Environment and Climate Change Canada (Open Government Licence – Canada) · pioggia e neve'
+    SOURCES = [eccc, mrms]; SRC = 'Environment and Climate Change Canada (Open Government Licence – Canada) · NOAA MRMS'
 elif REG == 'europa':
     last = opera_links(); STEP, N = 15, 9
     if not last: log('nessun dato OPERA'); sys.exit(0)

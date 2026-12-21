@@ -278,12 +278,49 @@ def canada():   # Environment and Climate Change Canada, MSC GeoMet (Open Govern
                     'hfr': (p.get('alert_name_fr') or '').capitalize() + ' · ' + (p.get('feature_name_fr') or ''), 'dfr': (p.get('alert_text_fr') or '')[:600]})
     log('Environment Canada', len(out), 'allerte'); return out
 
+def usa():   # US National Weather Service (api.weather.gov, public domain): areas from the NWS zone/county outlines (data/geo/us_ugc.json)
+    import subprocess
+    try: UG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'geo', 'us_ugc.json')))
+    except Exception: log('USA: zone NWS mancanti'); return []
+    r = subprocess.run(['curl', '-4', '-s', '-f', '-m', '120', '-A', 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)', '-H', 'Accept: application/geo+json',
+                        'https://api.weather.gov/alerts/active?status=actual&message_type=alert,update'], capture_output=True)
+    if r.returncode: log('USA non letto', r.returncode); return []
+    from shapely.geometry import Polygon, shape
+    from shapely.ops import unary_union
+    SKIP = re.compile(r'Statement|Air Quality|Test|Small Craft|Gale|Hazardous Seas|Storm Warning$|Freezing Spray|Marine|Brisk Wind|Beach Hazards|Rip Current|Low Water|Special Weather', re.I)
+    out = []
+    for f in json.loads(r.stdout).get('features', []):
+        p = f.get('properties', {}); ev = p.get('event') or ''
+        t_ = iso(p.get('ends') or p.get('expires'))
+        if SKIP.search(ev) or (t_ and t_ < NOW.strftime('%Y-%m-%dT%H:%MZ')): continue
+        G = []
+        if f.get('geometry'):
+            try: G.append(shape(f['geometry']))
+            except Exception: pass
+        else:
+            for u in (p.get('geocode') or {}).get('UGC', []):
+                for ring in UG.get(u, []):
+                    try: G.append(Polygon(ring).buffer(0))
+                    except Exception: pass
+        if not G: continue   # marine zones: no land to warn
+        g = unary_union(G).simplify(0.03); P = [g] if g.geom_type == 'Polygon' else list(getattr(g, 'geoms', []))
+        poly = [[[round(x, 2), round(y, 2)] for x, y in q.exterior.coords] for q in P if q.area > 0.002] or [[[round(x, 2), round(y, 2)] for x, y in max(P, key=lambda q: q.area).exterior.coords]]
+        sev = p.get('severity'); w = ev.endswith('Warning') or ev.endswith('Emergency')
+        lvl = 3 if (w and sev == 'Extreme') or 'Emergency' in ev or ev.startswith(('Tornado Warning', 'Hurricane Warning', 'Blizzard Warning', 'Ice Storm Warning', 'Extreme Wind')) else 2 if w else 1
+        out.append({'src': 'NWS · ' + (p.get('senderName') or 'National Weather Service'), 'cc': 'US', 'lvl': lvl, 'ev': ev, 'head': ev + ' · ' + (p.get('areaDesc') or '')[:120],
+                    'desc': ((p.get('description') or '') + ('\n' + p['instruction'] if p.get('instruction') else ''))[:700], 'from': iso(p.get('onset') or p.get('effective')), 'to': iso(p.get('ends') or p.get('expires')),
+                    'area': (p.get('areaDesc') or '')[:200], 'poly': poly, 'url': 'https://alerts.weather.gov/'})
+    log('NWS USA', len(out), 'allerte'); return out
+
 A = []
-for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi, canada):
+for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi, canada, usa):
     try: A += f()
     except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
 try: A += meteoalarm(LIVE)
 except Exception as e: log('meteoalarm fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
-json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(A), 'alerts': A}, open(os.path.join(LIVE, 'alerts.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-log('scritte', len(A), 'allerte,', os.path.getsize(os.path.join(LIVE, 'alerts.json')) // 1024, 'kB')
+# Europe and North America in separate files: the app loads the second one only for places over there
+for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US')), ('alerts_na.json', lambda a: a['cc'] in ('CA', 'US'))):
+    B_ = [x for x in A if sel(x)]
+    json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(B_), 'alerts': B_}, open(os.path.join(LIVE, fn_), 'w'), ensure_ascii=False, separators=(',', ':'))
+    log('scritte', len(B_), 'allerte in', fn_, os.path.getsize(os.path.join(LIVE, fn_)) // 1024, 'kB')

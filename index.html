@@ -3948,11 +3948,15 @@ const ALD = { gelo: ['🥶', 'Gelo', 'minima sotto', '°C', -2, -1, d => d.tempe
 const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(([k, a]) => [k, { on: k !== 'caldo', th: a[4], up: 0, down: 0 }])));
 // ---- official warnings of the national weather services outside Italy (tools/allerte.py -> live/alerts.json), shown unaltered
 let OFFA = null, OFFA_T = 0;
-const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA; try { const r = await fetch(LIVE_URL + 'alerts.json?t=' + Math.floor(Date.now() / 3e5)); OFFA = r.ok ? await r.json() : { alerts: [] }; } catch (e) { OFFA = { alerts: [] }; } OFFA_T = Date.now(); return OFFA; };
+const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA;
+  const pls = [getPlace(), ...favs().slice(0, 3)], na = pls.some(p => p.lon < -50 && p.lat > 15), eu = pls.some(p => !(p.lon < -50 && p.lat > 15)), t = Math.floor(Date.now() / 3e5);   // North America (Canada, USA) in its own file
+  const one = f => fetch(LIVE_URL + f + '?t=' + t).then(r => r.ok ? r.json() : { alerts: [] }).catch(() => ({ alerts: [] }));
+  const L = await Promise.all([eu ? one('alerts.json') : null, na ? one('alerts_na.json') : null]);
+  OFFA = { alerts: L.flatMap(x => (x && x.alerts) || []) }; OFFA_T = Date.now(); return OFFA; };
 const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), safeUrl = u => /^https:\/\//.test(u || '') ? escH(u) : '#';
 const inRing = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const OFF_COL = ['', '#f5d23c', '#f39c34', '#e0453a', '#9b4dca'], OFF_LV = ['', 'Allerta gialla', 'Allerta arancione', 'Allerta rossa', 'Allerta viola'];
-const offIcon = e => { e = (e || '').toLowerCase(); return /gewitter|thunder|orage|torment/.test(e) ? '⛈' : /sturm|wind|böe|orkan|gale/.test(e) ? '💨' : /schnee|snow|neige|nieve/.test(e) ? '❄' : /glätte|glatteis|frost|ice|eis|kälte|cold|verglas/.test(e) ? '🧊' : /hitze|heat|chaleur|calor/.test(e) ? '🥵' : /nebel|fog|brouillard|niebla/.test(e) ? '🌫' : /regen|rain|pluie|lluvia|dauerregen|flood|hochwasser/.test(e) ? '🌧' : '⚠'; };
+const offIcon = e => { e = (e || '').toLowerCase(); return /tornado/.test(e) ? '🌪' : /hurricane|tropical storm|typhoon/.test(e) ? '🌀' : /fire|red flag/.test(e) ? '🔥' : /gewitter|thunder|orage|torment/.test(e) ? '⛈' : /blizzard|winter|schnee|snow|neige|nieve/.test(e) ? '❄' : /sturm|wind|böe|orkan|gale/.test(e) ? '💨' : /glätte|glatteis|frost|freez|ice|eis|kälte|cold|chill|verglas/.test(e) ? '🧊' : /hitze|heat|chaleur|calor/.test(e) ? '🥵' : /nebel|fog|brouillard|niebla/.test(e) ? '🌫' : /regen|rain|pluie|lluvia|dauerregen|flood|hochwasser/.test(e) ? '🌧' : '⚠'; };
 async function offAlerts() {
   const el = $('#hOff'); if (!el) return; const D = await offLoad(), A = (D && D.alerts) || []; if (!el.isConnected) return;
   const pls = [getPlace(), ...favs().slice(0, 3)], now = new Date().toISOString(), hits = [];

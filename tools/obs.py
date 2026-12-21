@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 MID = dt.datetime.now(ZoneInfo('Europe/Rome')).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc)   # local midnight: start of today's rain
 def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
     if T is None or not (-62 < T < 50): return
-    if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 84 and -142 < lon < -52)): return
+    if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 84 and -170 < lon < -52)): return
     m = mins(t)
     if m > maxm: return
     name = re.sub(r'[<>`]', '', str(name).replace('&', '+').replace('"', '’').replace("'", '’'))   # names come from third parties (also amateur networks): never markup
