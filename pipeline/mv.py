@@ -205,7 +205,7 @@ def load_c3s(pts, iv, nm):
         out['members'][name] = (T, months, idx)
     return out
 
-def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
+def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None):
     pts = grid_points(DENSE); NP_ = len(iv); NDAY = (iv[-1][1] - D0).days + 1
     log('punti della griglia', len(pts))
     nm = update_norms(load_norms(), [tuple(p) for p in CLUS] + [tuple(p) for p in pts])   # cluster points first: they feed the spaghetti
@@ -327,7 +327,7 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds):
                 e = C.enc(C.crop(fld, r), 't' if v == 't' else 'p')
                 Image.fromarray(np.dstack([e, e, e]), 'RGB').save(os.path.join(GRID, f'{key}_{r}_{k}.png'))
     # ---- spaghetti at the cluster points
-    spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=mods, W=W, gem=gem_cl, c3s=c3s)
+    spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=mods, W=W, gem=gem_cl, c3s=c3s, prof=prof)
     r2 = lambda a: [None if not np.isfinite(x) else round(float(x), 2) for x in a]
     out = {'updated': today.isoformat(), 'version': VERSION, 'periods': labels, 'kinds': kinds, 'd0': D0.isoformat(),
            'pts': [[p[0], p[1]] for p in pts], 't': [r2(MV['t'][j]) for j in range(len(pts))], 'p': [[None if not np.isfinite(x) else round(float(x), 1) for x in MV['p'][j]] for j in range(len(pts))],
@@ -409,7 +409,7 @@ def analogues(H, CLUS, nm, D0, NDAY, target, k=10):
     return out
 ANA_INFO = []
 
-def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None, gem=None, c3s=None):
+def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None, gem=None, c3s=None, prof=None):
     rng = np.random.default_rng(int(today.strftime('%Y%m%d')))
     days = [D0 + dt.timedelta(days=i) for i in range(NDAY)]
     per = np.array([next(k for k, (a, b, _) in enumerate(iv) if a <= d <= b) for d in days])
@@ -417,7 +417,8 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
     P = np.array(pts, float); rows = []; used = []
     def members(src, j, var='temperature_2m_mean'):
         d = src[j]['daily']; keys = sorted(k for k in d if k == var or k.startswith(var + '_member'))
-        if not keys: keys = sorted(k for k in d if k.startswith('temperature_2m_max'))
+        if not keys and var.startswith('temperature'): keys = sorted(k for k in d if k.startswith('temperature_2m_max'))
+        if not keys: raise KeyError(var)
         tt = d['time']; arr = np.full((len(keys), NDAY), np.nan)
         for i, t in enumerate(tt):
             dd = (dt.date.fromisoformat(t) - D0).days
@@ -438,6 +439,23 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
     ANA = analogues(H, CLUS, nm, D0, NDAY, target) if H else None
     log('spaghetti: probabilità SSW', round(p_ssw, 2), '· analoghi', 0 if ANA is None else len(ANA))
     damp = np.clip((lead - 10) / 50, 0, 1)                                                # medium-long range
+    def dz850(j):
+        """T(2 m) - T(850 hPa) per day: from ECMWF IFS for the first 15 days, then relaxed to the mean of its last week"""
+        try:
+            h = prof[j]['hourly']; a2, a8 = {}, {}
+            for t, x2, x8 in zip(h['time'], h['temperature_2m'], h['temperature_850hPa']):
+                if x2 is None or x8 is None: continue
+                d_ = (dt.date.fromisoformat(t[:10]) - D0).days; a2.setdefault(d_, []).append(x2); a8.setdefault(d_, []).append(x8)
+            v = np.full(NDAY, np.nan)
+            for d_ in a2:
+                if 0 <= d_ < NDAY and len(a2[d_]) >= 12: v[d_] = np.mean(a2[d_]) - np.mean(a8[d_])
+            f_ = np.where(np.isfinite(v))[0]
+            if len(f_) < 7: return None
+            v[:f_[0]] = v[f_[0]]; tail = float(np.mean(v[f_[-1] - 6:f_[-1] + 1]))
+            for d_ in range(f_[-1] + 1, NDAY): v[d_] = tail
+            return sm(v, 3)
+        except Exception: return None
+    t8rows, prows = [], []
     for j, c in enumerate(CLUS):
         nv = norm_of(nm, c)
         if nv is None: continue
@@ -449,12 +467,20 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
                 f_ = np.where(np.isfinite(r_))[0]
                 if len(f_): r_[:f_[0]] = r_[f_[0]]
             return arr
-        early = list(ffill(e46.copy()) - n)
+        try: p46 = members(m46, j, 'precipitation_sum'); p46 = p46 if len(p46) == len(e46) else None
+        except Exception: p46 = None
+        try: p5 = members(ms5, j, 'precipitation_sum'); p5 = p5 if len(p5) == len(s5) else None
+        except Exception: p5 = None
+        nan_ = np.full(NDAY, np.nan)
+        early = list(ffill(e46.copy()) - n); earlyp = list(p46) if p46 is not None else [nan_] * len(early)
         if gem is not None:
-            try: early += list(ffill(members(gem, j).copy()) - n)
+            try:
+                g_ = list(ffill(members(gem, j).copy()) - n); early += g_
+                earlyp += [p46[rng.integers(len(p46))] if p46 is not None else nan_ for _ in g_]
             except Exception: pass
-        early = [r_ for r_ in early if np.isfinite(r_[:7]).all()]
-        late = [r_ for r_ in (s5 - n) if np.isfinite(r_[-10:]).all()]
+        ke = [i_ for i_, r_ in enumerate(early) if np.isfinite(r_[:7]).all()]; early = [early[i_] for i_ in ke]; earlyp = [earlyp[i_] for i_ in ke]
+        kl = [i_ for i_, r_ in enumerate(s5 - n) if np.isfinite(r_[-10:]).all()]; late = [(s5 - n)[i_] for i_ in kl]
+        latep = [p5[i_] if p5 is not None else nan_ for i_ in kl]
         # Copernicus C3S members: monthly anomalies -> smooth daily curve + daily variability borrowed from a SEAS5 member
         if c3s and c3s.get('members') and late:
             dnum = np.arange(NDAY)
@@ -463,20 +489,21 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
                 if i_ is None: continue
                 mx = np.array([(mo - D0).days + 14 for mo in months], float)[:T.shape[-1]]
                 for mm in range(T.shape[1]):
-                    curve = np.interp(dnum, mx, T[i_, mm][:len(mx)]); src = late[rng.integers(len(late))]
+                    curve = np.interp(dnum, mx, T[i_, mm][:len(mx)]); k_s = rng.integers(len(late)); src = late[k_s]; latep.append(latep[k_s])
                     late.append(curve + (src - np.convolve(np.r_[src[:15][::-1], src, src[-15:][::-1]], np.ones(31) / 31, 'same')[15:-15]))
         if len(early) < 10 or not late: continue
-        an = []
-        for e_ in early:
+        an, anp = [], []
+        for e_, ep_ in zip(early, earlyp):
             cut = int(np.where(np.isfinite(e_))[0].max()) + 1
-            l_ = late[rng.integers(len(late))]; tr = np.array(e_, float)
+            k_l = rng.integers(len(late)); l_ = late[k_l]; tr = np.array(e_, float); trp = np.array(ep_, float)
             for dd in range(max(0, cut - 5), NDAY):
                 if not np.isfinite(l_[dd]): continue
                 tr[dd] = l_[dd] if dd >= cut else (1 - (dd - cut + 5) / 6) * e_[dd] + (dd - cut + 5) / 6 * l_[dd]
-            an.append(tr)
-        an = np.array(an); ok = np.isfinite(an).all(1)
+                if dd >= cut or not np.isfinite(trp[dd]): trp[dd] = latep[k_l][dd]
+            an.append(tr); anp.append(trp)
+        an = np.array(an); anp = np.array(anp); ok = np.isfinite(an).all(1)
         if ok.sum() < 10: continue
-        an = an[ok]; mean = an.mean(0); sd = an.std(0) + 0.3
+        an = an[ok]; anp = anp[ok]; mean = an.mean(0); sd = an.std(0) + 0.3
         cen0 = sm(idw(c, MV0['t'])); mean_s = sm(mean)
         cmod = {m: sm(idw(c, mods[m]['t'])) for m in (mods or {})}
         wl = {m: np.array(W[m]['t'], float)[per] for m in cmod} if W else {}
@@ -484,11 +511,17 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
         coast = 1.0 - float(C.LAND[max(0, C.cell(y, x)[0] - 3):C.cell(y, x)[0] + 4, max(0, C.cell(y, x)[1] - 3):C.cell(y, x)[1] + 4].mean())
         basin = float(C.BASIN[C.cell(y, x)]); med_south = (y < 43) and (10 <= x <= 25); iber = (x < 5) and (y < 42)
         imprint = {r_: float(REG_P[r_](x, y)) for r_ in R}; e_imp = sum(p0[i] * imprint[r_] for i, r_ in enumerate(R))
-        out = np.zeros((NSYN, NDAY))
+        pfac = np.ones(NDAY); pmv = idw(c, MV['p']) if MV.get('p') is not None else None
+        if pmv is not None:
+            for k_ in range(len(iv)):
+                sel = per == k_; ens = np.nanmean(np.nansum(np.where(np.isfinite(anp[:, sel]), anp[:, sel], 0), 1)); nrm_ = float(np.sum(np.array([nv['p'][d.timetuple().tm_yday - 1] for d in np.array(days)[sel]])))
+                if ens > 0.2 and np.isfinite(pmv[sel][0]): pfac[sel] = np.clip((1 + pmv[sel][0] / 100) * nrm_ / ens, 0.3, 3)
+        dz = dz850(j)
+        out = np.zeros((NSYN, NDAY)); outp = np.full((NSYN, NDAY), np.nan)
         for s_ in range(NSYN):
             # --- 1-4: source member, correction towards the MV, spread, predictor coefficients
             m = rng.integers(len(an)); bsc = rng.uniform(0.5, 1.5); inf = rng.uniform(0.85, 1.3); bj = rng.uniform(lo, hi)
-            dev = an[m] - mean
+            dev = an[m] - mean; outp[s_] = anp[m] * pfac
             # --- 8: analogue member instead of a model member
             if ANA is not None and rng.uniform() < rng.uniform(0.0, 0.3) and np.isfinite(ANA[:, j]).all():
                 dev = ANA[rng.integers(len(ANA)), j] - ANA[:, j].mean(0)
@@ -534,8 +567,14 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             k_ = rng.uniform(1.8, 2.6); z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.maximum(np.abs(z_) - k_, 0))), z_)
             out[s_] = x_
         rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
+        # 850 hPa temperature (°C): 2 m value of each member minus the 2 m - 850 hPa difference; 0 = no data
+        t8 = (n[None, :] + out - dz[None, :]) if dz is not None else np.full((NSYN, NDAY), np.nan)
+        t8rows.append(np.where(np.isfinite(t8), np.clip(np.round((t8 + 45) * 3), 1, 255), 0).astype(np.uint8))
+        prows.append(np.where(np.isfinite(outp), np.clip(np.round(np.maximum(outp, 0) * 2), 0, 254), 255).astype(np.uint8))   # mm/2, 255 = no data
     if not rows: return None
     Image.fromarray(np.vstack(rows), 'L').save(os.path.join(GRID, 'mv_spag.png'))
-    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)), 'ana': list(ANA_INFO) if ANA is not None else [],
+    Image.fromarray(np.vstack(t8rows), 'L').save(os.path.join(GRID, 'mv_spag_t8.png')); Image.fromarray(np.vstack(prows), 'L').save(os.path.join(GRID, 'mv_spag_p.png'))
+    log('spaghetti 850 hPa:', sum(int((r_ > 0).any()) for r_ in t8rows), 'punti · pioggia:', sum(int((r_ < 255).any()) for r_ in prows), 'punti')
+    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 't8': {'file': 'grid/mv_spag_t8.png', 'scale': 1 / 3, 'off': -45}, 'pr': {'file': 'grid/mv_spag_p.png', 'scale': 0.5, 'nodata': 255}, 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)), 'ana': list(ANA_INFO) if ANA is not None else [],
             'sources': ['EC46 (51)'] + (['GEM (21)'] if gem is not None else []) + ['SEAS5 (51)'] + [f'{k} ({v[0].shape[1]})' for k, v in ((c3s or {}).get('members') or {}).items()],
             'params': [{'k': k_, 'range': list(r_) if isinstance(r_, tuple) else r_, 'd': d_} for k_, r_, d_ in PERT]}

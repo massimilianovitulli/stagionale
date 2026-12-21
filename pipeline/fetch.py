@@ -63,18 +63,25 @@ def extra(pts):
 def _w(nvar, members, days): return max(1.0, nvar * members / 10 * days / 14)
 def members_ec46(pts):
     try:
+        return om_points(ENS, pts, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_mean,pressure_msl_mean,precipitation_sum', 'forecast_days': 36}, weight=_w(3, 51, 36))
+    except RuntimeError as e:
+        print('EC46 con pioggia non disponibile:', e)
+    try:
         return om_points(ENS, pts, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_mean,pressure_msl_mean', 'forecast_days': 36}, weight=_w(2, 51, 36))
     except RuntimeError as e:
         print('EC46 con pressione non disponibile, solo temperatura:', e)
         return om_points(ENS, pts, {'models': 'ecmwf_ec46', 'daily': 'temperature_2m_mean', 'forecast_days': 36}, weight=_w(1, 51, 36))
 def members_seas5(pts, start, end):
     days = (end - start).days + 1
-    for daily in ('temperature_2m_mean,pressure_msl_mean', 'temperature_2m_mean', 'temperature_2m_max'):
+    for daily in ('temperature_2m_mean,pressure_msl_mean,precipitation_sum', 'temperature_2m_mean,pressure_msl_mean', 'temperature_2m_mean', 'temperature_2m_max'):
         try:
             return om_points(SEAS, pts, {'daily': daily, 'start_date': start.isoformat(), 'end_date': end.isoformat()}, weight=_w(daily.count(',') + 1, 51, days))
         except RuntimeError as e:
             print('SEAS5 giornaliero', daily, 'non disponibile:', e)
     raise RuntimeError('SEAS5 non disponibile')
+def profile_850(pts):
+    """ECMWF IFS (deterministic, 15 days): hourly 2 m and 850 hPa temperature at the spaghetti points -> the 2 m - 850 hPa difference of the coming days"""
+    return om_points('https://api.open-meteo.com/v1/forecast', pts, {'models': 'ecmwf_ifs025', 'hourly': 'temperature_2m,temperature_850hPa', 'forecast_days': 15}, weight=2)
 def cpc():
     out = {}
     for k, u in {'nao_obs': 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.nao.cdas.z500.19500101_current.csv',
