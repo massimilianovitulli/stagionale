@@ -16,6 +16,14 @@ exec(compile(open(os.path.join(HERE, 'icon2i.py')).read().split('\ndef main():')
 log = lambda *a: print('[icon-d2]', *a, flush=True)
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 def get(u, timeout=300, tries=3):
+    if 'weather.gc.ca' in u:   # the MSC Datamart answers GitHub runners reliably only over IPv4
+        import subprocess
+        for k in range(tries):
+            r = subprocess.run(['curl', '-4', '-s', '-f', '-m', str(timeout), '-A', UA['User-Agent'], u], capture_output=True)
+            if r.returncode == 0: return r.stdout
+            if r.returncode == 22: return None   # 404: not there (yet)
+            log('riprovo', u[-60:], 'curl', r.returncode); time.sleep(10 * (k + 1))
+        return None
     for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=timeout) as r: return r.read()
@@ -32,6 +40,13 @@ if MODEL == 'ukv':   # Met Office UKV, 2 km, 54 h runs at 00/06/12/18 on AWS ope
     AREAS = {'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'inghilterra': ('Inghilterra e Galles', (-5.9, 2.0, 49.8, 55.9)),
              'scozia': ('Scozia', (-7.9, -0.6, 54.6, 59.0)), 'irlanda': ('Irlanda', (-10.8, -5.3, 51.3, 55.5))}
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.02, (-11.0, 2.5, 49.5, 60.0), 'UKV', ''
+elif MODEL == 'hrdps':   # ECCC HRDPS continental, 2.5 km, 48 h runs at 00/06/12/18 on the MSC Datamart (Open Government Licence – Canada)
+    CC = ('CAN', 'USA')
+    AREAS = {'canadaovest': ('Canada occidentale (BC e Alberta)', (-134.0, -109.5, 48.2, 60.0)), 'vancouver': ('Vancouver, Whistler e isola di Vancouver', (-128.6, -120.6, 48.2, 51.4)),
+             'rocciose': ('Montagne Rocciose (Banff, Jasper, Calgary)', (-121.5, -112.5, 49.0, 54.0)), 'prateria': ('Praterie (Alberta, Saskatchewan, Manitoba)', (-120.0, -88.5, 48.8, 60.0)),
+             'ontario': ('Ontario e Grandi Laghi', (-95.5, -74.0, 41.6, 52.0)), 'toronto': ('Toronto, Ottawa e Montréal', (-81.5, -72.5, 42.7, 46.8)),
+             'quebec': ('Québec', (-80.0, -63.5, 44.8, 53.0)), 'atlantico': ('Province atlantiche', (-68.5, -52.5, 43.2, 52.0))}
+    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.025, (-134.5, -52.0, 41.5, 60.0), 'HRDPS', ''
 elif MODEL == 'eu':
     CC = ('FRA', 'ESP', 'PRT', 'GBR', 'IRL', 'AND', 'MCO', 'NOR', 'SWE', 'FIN', 'DNK', 'ISL', 'EST', 'LVA', 'LTU', 'POL', 'CZE', 'SVK', 'HUN', 'SVN', 'HRV',
           'BIH', 'SRB', 'MNE', 'MKD', 'ALB', 'KOS', 'ROU', 'BGR', 'MDA', 'GRC', 'CYP', 'MLT', 'TUR', 'UKR', 'BLR', 'MAR', 'DZA', 'TUN')
@@ -113,7 +128,33 @@ def regrid_index(n):
         _IDX = (idx.reshape(GLA.shape), clat.size)
     if n != _IDX[1]: raise SystemExit(f'griglia inattesa: {n} punti invece di {_IDX[1]}')
     return _IDX[0]
+HRB = 'https://dd.weather.gc.ca/today/model_hrdps/continental/2.5km/'
+HRV = {'tot_prec': 'APCP', 'snow_gsp': 'WEASN'}
+def hr_url(run, var, step): return f'{HRB}{run:%H}/{step:03d}/{run:%Y%m%dT%H}Z_MSC_HRDPS_{HRV.get(var, var)}_Sfc_RLatLon0.0225_PT{step:03d}H.grib2'
+_HRI = None
+def hr_field(run, var, step):
+    """HRDPS on its rotated lat/lon grid: nearest point for every point of our grid (indices from the first file)"""
+    global _HRI
+    import eccodes
+    if var not in HRV: return None
+    raw = get(hr_url(run, var, step), timeout=180)
+    if raw is None: return None
+    open('/tmp/hr.grib2', 'wb').write(raw)
+    with open('/tmp/hr.grib2', 'rb') as fh:
+        g = eccodes.codes_grib_new_from_file(fh)
+        try:
+            v = eccodes.codes_get_values(g).astype(np.float32); v[v > 1e19] = np.nan
+            if _HRI is None:
+                from scipy.spatial import cKDTree
+                la, lo = eccodes.codes_get_array(g, 'latitudes'), eccodes.codes_get_array(g, 'longitudes'); lo = np.where(lo > 180, lo - 360, lo)
+                xyz = lambda a, o: np.c_[np.cos(np.radians(a)) * np.cos(np.radians(o)), np.cos(np.radians(a)) * np.sin(np.radians(o)), np.sin(np.radians(a))]
+                GLO, GLA = np.meshgrid(LON, LAT); d_, idx = cKDTree(xyz(la, lo)).query(xyz(GLA.ravel(), GLO.ravel()))
+                _HRI = (idx.reshape(GLA.shape), d_.reshape(GLA.shape) > 0.0012, v.size); log('griglia HRDPS', v.size, 'punti')
+        finally: eccodes.codes_release(g)
+    out = v[_HRI[0]]; out[_HRI[1]] = np.nan   # outside the model domain
+    return LAT, LON, out
 def field(run, var, step):
+    if MODEL == 'hrdps': return hr_field(run, var, step)
     import eccodes
     raw = get(url(run, var, step))
     if raw is None: return None
@@ -162,7 +203,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
     old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
     cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // RUN_STEP * RUN_STEP) for h in (2, 2 + RUN_STEP, 2 + 2 * RUN_STEP, 2 + 3 * RUN_STEP)]
-    chk = (lambda r: ukv_url(r, 'precipitation', HOURS)) if MODEL == 'ukv' else (lambda r: url(r, 'tot_prec', HOURS))
+    chk = (lambda r: ukv_url(r, 'precipitation', HOURS)) if MODEL == 'ukv' else (lambda r: hr_url(r, 'tot_prec', HOURS)) if MODEL == 'hrdps' else (lambda r: url(r, 'tot_prec', HOURS))
     run = next((r for r in cand if get(chk(r), timeout=60, tries=1) is not None), None)
     if run is None: log('nessuna corsa completa', chk(cand[0])); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ') and not os.environ.get('FORCE'): log('già aggiornata alla corsa', run); return
@@ -181,7 +222,7 @@ def main():
     acc['pioggia'][0] = np.zeros_like(acc['pioggia'][want[-1]]); acc['neve'][0] = np.zeros_like(acc['pioggia'][want[-1]])
     rings, geo = geography()
     COAST = {'coast': geo['coast'], 'border': geo['border']}   # coasts from the 1:10m land outline, national borders 1:10m
-    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='UKV · Met Office (British Crown copyright, CC BY-SA 4.0)' if MODEL == 'ukv' else f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
+    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='UKV · Met Office (British Crown copyright, CC BY-SA 4.0)' if MODEL == 'ukv' else 'HRDPS · Environment and Climate Change Canada (Open Government Licence – Canada)' if MODEL == 'hrdps' else f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
     os.makedirs(OUT, exist_ok=True); per = []; VARS = NS['VARS']; lab = {'pioggia': 'Precipitazione cumulata', 'neve': 'Neve fresca'}
     for a, b in P:
         t0, t1 = run + dt.timedelta(hours=a), run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx = {}
@@ -190,7 +231,7 @@ def main():
             ttl = f'{lab[var]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {LABEL} {run:%d/%m %H}Z'
             for ar in AREAS: NS['draw'](lat, lon, F, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS)}); log('periodo', key, mx)
-    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'UKV · Met Office' if MODEL == 'ukv' else f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()},
+    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'UKV · Met Office' if MODEL == 'ukv' else 'HRDPS · Environment Canada' if MODEL == 'hrdps' else f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()}, 'bb': {k: v[1] for k, v in AREAS.items()},
                'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in VARS}}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi')
 if __name__ == '__main__': main()

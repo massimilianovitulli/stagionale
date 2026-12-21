@@ -1,0 +1,29 @@
+name: Mappe HRDPS 2,5 km (Canada, Environment Canada)
+on:
+  schedule:
+    - cron: '50 4,10,16,22 * * *'   # HRDPS 00/06/12/18, complete on the Datamart about 4-5 hours later
+  workflow_dispatch:
+    inputs:
+      force: { description: 'ridisegna anche se la corsa è la stessa (1 = sì)', default: '' }
+permissions:
+  contents: write
+concurrency: hrdps
+jobs:
+  hrdps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes
+      - run: git clone -q --depth 1 -b hrdps "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/hrdps || mkdir -p /tmp/hrdps
+      - run: rm -rf /tmp/hrdps/.git && MODEL=hrdps FORCE='${{ inputs.force }}' python -u tools/icon_d2.py /tmp/hrdps
+      - name: Pubblica sul ramo hrdps (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/hrdps/index.json || exit 0
+          cd /tmp/hrdps && git init -q -b hrdps
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "HRDPS $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" hrdps

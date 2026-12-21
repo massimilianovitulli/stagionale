@@ -446,7 +446,16 @@
   "Zona alpina": "Alpin",
   "limite del bosco": "Waldgrenze",
   "sotto il bosco": "unterhalb der Waldgrenze",
-  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Aus den offiziellen Lageberichten der europäischen Lawinenwarndienste (EAWS) und von Avalanche Canada, für deine Orte in den Bergen. Tippe oben auf ein Skigebiet oder eine Hütte für den Lagebericht seiner Region."
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Aus den offiziellen Lageberichten der europäischen Lawinenwarndienste (EAWS) und von Avalanche Canada, für deine Orte in den Bergen. Tippe oben auf ein Skigebiet oder eine Hütte für den Lagebericht seiner Region.",
+  "Modello HRDPS di Environment and Climate Change Canada, circa 2,5 km, aggiornato ogni 6 ore fino a 48 ore. Open Government Licence – Canada.": "HRDPS-Modell von Environment and Climate Change Canada, etwa 2,5 km, alle 6 Stunden aktualisiert bis 48 Stunden. Open Government Licence – Canada.",
+  "Canada occidentale (BC e Alberta)": "Westkanada (BC und Alberta)",
+  "Vancouver, Whistler e isola di Vancouver": "Vancouver, Whistler und Vancouver Island",
+  "Montagne Rocciose (Banff, Jasper, Calgary)": "Rocky Mountains (Banff, Jasper, Calgary)",
+  "Praterie (Alberta, Saskatchewan, Manitoba)": "Prärien (Alberta, Saskatchewan, Manitoba)",
+  "Ontario e Grandi Laghi": "Ontario und Große Seen",
+  "Toronto, Ottawa e Montréal": "Toronto, Ottawa und Montréal",
+  "Québec": "Québec",
+  "Province atlantiche": "Atlantikprovinzen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -898,7 +907,16 @@
   "Zona alpina": "Zona alpina",
   "limite del bosco": "limite da floresta",
   "sotto il bosco": "abaixo da floresta",
-  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Dos boletins oficiais dos serviços de avalanches europeus (EAWS) e da Avalanche Canada, para os seus locais de montanha. Toque numa estância ou num refúgio acima para o boletim da sua zona."
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Dos boletins oficiais dos serviços de avalanches europeus (EAWS) e da Avalanche Canada, para os seus locais de montanha. Toque numa estância ou num refúgio acima para o boletim da sua zona.",
+  "Modello HRDPS di Environment and Climate Change Canada, circa 2,5 km, aggiornato ogni 6 ore fino a 48 ore. Open Government Licence – Canada.": "Modelo HRDPS da Environment and Climate Change Canada, cerca de 2,5 km, atualizado a cada 6 horas até 48 horas. Open Government Licence – Canada.",
+  "Canada occidentale (BC e Alberta)": "Canadá ocidental (BC e Alberta)",
+  "Vancouver, Whistler e isola di Vancouver": "Vancouver, Whistler e ilha de Vancouver",
+  "Montagne Rocciose (Banff, Jasper, Calgary)": "Montanhas Rochosas (Banff, Jasper, Calgary)",
+  "Praterie (Alberta, Saskatchewan, Manitoba)": "Pradarias (Alberta, Saskatchewan, Manitoba)",
+  "Ontario e Grandi Laghi": "Ontário e Grandes Lagos",
+  "Toronto, Ottawa e Montréal": "Toronto, Ottawa e Montreal",
+  "Québec": "Quebeque",
+  "Province atlantiche": "Províncias atlânticas"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1172,7 +1190,16 @@
   "Zona alpina": "Zone alpine",
   "limite del bosco": "limite des arbres",
   "sotto il bosco": "sous la limite des arbres",
-  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "D’après les bulletins officiels des services d’avalanche européens (EAWS) et d’Avalanche Canada, pour vos lieux en montagne. Touchez une station ou un refuge ci-dessus pour le bulletin de sa zone."
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "D’après les bulletins officiels des services d’avalanche européens (EAWS) et d’Avalanche Canada, pour vos lieux en montagne. Touchez une station ou un refuge ci-dessus pour le bulletin de sa zone.",
+  "Modello HRDPS di Environment and Climate Change Canada, circa 2,5 km, aggiornato ogni 6 ore fino a 48 ore. Open Government Licence – Canada.": "Modèle HRDPS d’Environnement et Changement climatique Canada, environ 2,5 km, mis à jour toutes les 6 heures jusqu’à 48 heures. Licence du gouvernement ouvert – Canada.",
+  "Canada occidentale (BC e Alberta)": "Ouest canadien (C.-B. et Alberta)",
+  "Vancouver, Whistler e isola di Vancouver": "Vancouver, Whistler et île de Vancouver",
+  "Montagne Rocciose (Banff, Jasper, Calgary)": "Rocheuses (Banff, Jasper, Calgary)",
+  "Praterie (Alberta, Saskatchewan, Manitoba)": "Prairies (Alberta, Saskatchewan, Manitoba)",
+  "Ontario e Grandi Laghi": "Ontario et Grands Lacs",
+  "Toronto, Ottawa e Montréal": "Toronto, Ottawa et Montréal",
+  "Québec": "Québec",
+  "Province atlantiche": "Provinces atlantiques"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1442,7 +1469,16 @@
   "Zona alpina": "Zona alpina",
   "limite del bosco": "límite del bosque",
   "sotto il bosco": "bajo el límite del bosque",
-  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "De los boletines oficiales de los servicios de aludes europeos (EAWS) y de Avalanche Canada, para tus lugares de montaña. Toca una estación o un refugio de arriba para el boletín de su zona."
+  "Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "De los boletines oficiales de los servicios de aludes europeos (EAWS) y de Avalanche Canada, para tus lugares de montaña. Toca una estación o un refugio de arriba para el boletín de su zona.",
+  "Modello HRDPS di Environment and Climate Change Canada, circa 2,5 km, aggiornato ogni 6 ore fino a 48 ore. Open Government Licence – Canada.": "Modelo HRDPS de Environment and Climate Change Canada, unos 2,5 km, actualizado cada 6 horas hasta 48 horas. Open Government Licence – Canada.",
+  "Canada occidentale (BC e Alberta)": "Canadá occidental (BC y Alberta)",
+  "Vancouver, Whistler e isola di Vancouver": "Vancouver, Whistler e isla de Vancouver",
+  "Montagne Rocciose (Banff, Jasper, Calgary)": "Montañas Rocosas (Banff, Jasper, Calgary)",
+  "Praterie (Alberta, Saskatchewan, Manitoba)": "Praderas (Alberta, Saskatchewan, Manitoba)",
+  "Ontario e Grandi Laghi": "Ontario y Grandes Lagos",
+  "Toronto, Ottawa e Montréal": "Toronto, Ottawa y Montreal",
+  "Québec": "Quebec",
+  "Province atlantiche": "Provincias atlánticas"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
