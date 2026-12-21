@@ -15,6 +15,7 @@ from PIL import Image
 REG = os.environ.get('REG', 'na')     # na = North America; ca = Central America and the Caribbean; dach = Germany, Austria, Switzerland (index.html: NA_REG, CA_REG, DACH_REG)
 if REG == 'ca': LON0, LAT0, DLON, DLAT, NX, NY = -118.0, 33.0, 0.1, 0.1, 600, 270   # southern Mexico to Panama, Caribbean down to Trinidad (6°N)
 elif REG == 'dach': LON0, LAT0, DLON, DLAT, NX, NY = 5.5, 55.2, 0.05, 0.05, 240, 192   # Germany, Austria and Switzerland (radar view)
+elif REG == 'hawaii': LON0, LAT0, DLON, DLAT, NX, NY = -160.8, 22.6, 0.02, 0.02, 320, 200   # Hawaiian islands (radar view, NOAA MRMS)
 elif REG == 'europa': LON0, LAT0, DLON, DLAT, NX, NY = -12.0, 71.5, 0.1, 0.1, 480, 370   # the whole of Europe (OPERA radar view)
 elif REG == 'ukie': LON0, LAT0, DLON, DLAT, NX, NY = -11.0, 61.0, 0.05, 0.05, 270, 232   # United Kingdom and Ireland (radar view)
 else: LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N
@@ -80,7 +81,7 @@ def lines(feats):
             out.append(p)
     return out
 coast = lines(land['features']); lk = lines(lakes['features'])      # coast = outline of the 1:10m land (the 1:50m coastline has gaps around Hudson Bay)
-A1 = ('MEX',) if REG == 'ca' else ('DEU', 'AUT', 'CHE') if REG == 'dach' else ('GBR', 'IRL') if REG == 'ukie' else () if REG == 'europa' else ('USA', 'CAN', 'MEX')
+A1 = ('MEX',) if REG == 'ca' else () if REG == 'hawaii' else ('DEU', 'AUT', 'CHE') if REG == 'dach' else ('GBR', 'IRL') if REG == 'ukie' else () if REG == 'europa' else ('USA', 'CAN', 'MEX')
 RES = '10m' if REG in ('dach', 'ukie') else '50m'
 b0 = lines(gj(f'ne_{RES}_admin_0_boundary_lines_land.geojson')['features'])
 b1 = lines([f for f in gj(f'ne_{RES}_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in A1 or f['properties'].get('ADM0_A3') in A1])

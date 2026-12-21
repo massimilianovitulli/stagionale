@@ -139,10 +139,10 @@ def eccc(t):
         out = v if out is None else np.maximum(out, v)
     return out
 _MR = {}
-def mrms(t):
+def mrms(t, dom='CONUS'):
     """NOAA MRMS precipitation rate (CONUS, 1 km, every 2 minutes, public domain) on AWS open data; -1/-3 = no coverage"""
     import gzip, eccodes
-    raw = get(f'https://noaa-mrms-pds.s3.amazonaws.com/CONUS/PrecipRate_00.00/{t:%Y%m%d}/MRMS_PrecipRate_00.00_{t:%Y%m%d-%H%M}00.grib2.gz', 60)
+    raw = get(f'https://noaa-mrms-pds.s3.amazonaws.com/{dom}/PrecipRate_00.00/{t:%Y%m%d}/MRMS_PrecipRate_00.00_{t:%Y%m%d-%H%M}00.grib2.gz', 60)
     if not raw: return None
     open('/tmp/mrms.grib2', 'wb').write(gzip.decompress(raw))
     with open('/tmp/mrms.grib2', 'rb') as fh:
@@ -157,7 +157,19 @@ def mrms(t):
         finally: eccodes.codes_release(g)
     idx, ok = _MR['ij']; out = v[idx]; out = np.where(ok & (out >= 0), out, np.nan)
     return out
-if REG == 'na':
+def mrms_last(dom):
+    import re
+    for d in (0, 1):
+        day = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=d)
+        K = re.findall(r'MRMS_PrecipRate_00\.00_(\d{8}-\d{4})00\.grib2\.gz', (get(f'https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&prefix={dom}/PrecipRate_00.00/{day:%Y%m%d}/&start-after={dom}/PrecipRate_00.00/{day:%Y%m%d}/MRMS_PrecipRate_00.00_{day:%Y%m%d}-{max(0, day.hour - 1):02d}') or b'').decode())
+        if K: return dt.datetime.strptime(max(K), '%Y%m%d-%H%M').replace(tzinfo=dt.timezone.utc)
+    return None
+if REG == 'hawaii':
+    last = mrms_last('HAWAII'); STEP, N = 10, 12
+    if not last: log('nessun dato MRMS Hawaii'); sys.exit(0)
+    last = last.replace(minute=last.minute // 10 * 10)
+    SOURCES = [lambda t: mrms(t, 'HAWAII')]; SRC = 'NOAA MRMS (pubblico dominio)'
+elif REG == 'na':
     last = eccc_last(); STEP, N = 12, 10
     if not last: log('nessun dato ECCC'); sys.exit(0)
     last = last.replace(minute=last.minute // 12 * 12) if last.minute % 6 == 0 else last
