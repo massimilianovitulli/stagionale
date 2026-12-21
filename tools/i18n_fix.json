@@ -206,7 +206,12 @@
   "Solo qualche goccia prevista…": "Nur ein paar Tropfen erwartet…",
   "ma meglio tenerlo a portata di mano!": "aber halt ihn lieber griffbereit!",
   "Prime gocce verso le": "Erste Tropfen gegen",
-  "totale nelle prossime 18 ore:": "Summe der nächsten 18 Stunden:"
+  "totale nelle prossime 18 ore:": "Summe der nächsten 18 Stunden:",
+  "Tutto pronto!": "Alles bereit!",
+  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "Gleich zeigen wir dir die App bei einer kurzen Tour.",
+  "Avanti": "Weiter",
+  "Inizia": "Los geht’s",
+  "Salta": "Überspringen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -418,7 +423,12 @@
   "Solo qualche goccia prevista…": "Só umas gotas previstas…",
   "ma meglio tenerlo a portata di mano!": "mas é melhor tê-lo à mão!",
   "Prime gocce verso le": "Primeiras gotas por volta das",
-  "totale nelle prossime 18 ore:": "total nas próximas 18 horas:"
+  "totale nelle prossime 18 ore:": "total nas próximas 18 horas:",
+  "Tutto pronto!": "Tudo pronto!",
+  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "Daqui a nada fazemos-te uma visita rápida à app.",
+  "Avanti": "Seguinte",
+  "Inizia": "Começar",
+  "Salta": "Saltar"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -455,7 +465,9 @@
   "Solo qualche goccia prevista…": "Seulement quelques gouttes prévues…",
   "ma meglio tenerlo a portata di mano!": "mais mieux vaut l’avoir sous la main !",
   "Prime gocce verso le": "Premières gouttes vers",
-  "totale nelle prossime 18 ore:": "total sur les 18 prochaines heures :"
+  "totale nelle prossime 18 ore:": "total sur les 18 prochaines heures :",
+  "Tutto pronto!": "Tout est prêt !",
+  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "Dans un instant, on vous fait faire un petit tour de l’application."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -488,6 +500,8 @@
   "Solo qualche goccia prevista…": "Solo se esperan unas gotas…",
   "ma meglio tenerlo a portata di mano!": "¡pero mejor tenerlo a mano!",
   "Prime gocce verso le": "Primeras gotas hacia las",
-  "totale nelle prossime 18 ore:": "total en las próximas 18 horas:"
+  "totale nelle prossime 18 ore:": "total en las próximas 18 horas:",
+  "Tutto pronto!": "¡Todo listo!",
+  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "En un momento te enseñamos la app en un paseo rápido."
  }
 }

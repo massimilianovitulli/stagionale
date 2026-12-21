@@ -285,6 +285,12 @@ h1 .hmark{width:32px;height:30px;vertical-align:-6px;margin-right:9px;flex:none}
 .mgclip{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease,opacity .25s ease;opacity:0}.mgclip>div{overflow:hidden;min-height:0}
 .mgwrap.open .mgclip{grid-template-rows:1fr;opacity:1}.mgwrap.open .mgrid{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.mgclip,.mgbar em i{transition:none}}
+.sld{overflow:hidden;margin:0 -2px;touch-action:pan-y;transition:height .42s cubic-bezier(.2,.8,.2,1)}.sldtr{display:flex;align-items:flex-start;transition:transform .42s cubic-bezier(.2,.8,.2,1)}.sldtr>section{flex:0 0 100%;min-width:0;padding:2px 4px;box-sizing:border-box;opacity:.25;transition:opacity .42s}.sldtr>section.on{opacity:1}
+.sldnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.sldots{display:flex;gap:6px;align-items:center}.sldots span{width:8px;height:8px;border-radius:4px;background:#ccd3dd;transition:all .3s}.sldots span.on{width:22px;background:var(--navy)}
+.sldnav .btn{width:auto;margin:0;padding:10px 22px}.sldic{font-size:46px;line-height:1;margin:6px 0 10px;animation:sldPop .5s ease}.sldtr>section:not(.on) .sldic{animation:none}
+@keyframes sldPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:none;opacity:1}}
+.tutin{animation:tutR .36s cubic-bezier(.2,.8,.2,1)}.tutin.l{animation-name:tutL}@keyframes tutR{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}@keyframes tutL{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sldtr,.sldtr>section,.sldots span{transition:none}.tutin,.sldic{animation:none}}
 </style>
 </head>
 <body>
@@ -320,6 +326,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Tutto pronto!": "All set!", "Tra un attimo ti facciamo fare un giro veloce dell'app.": "In a moment we'll give you a quick tour of the app.",
  "Solo qualche goccia prevista…": "Just a few drops expected…", "ma meglio tenerlo a portata di mano!": "but better keep it handy!", "Prime gocce verso le": "First drops around", "totale nelle prossime 18 ore:": "total over the next 18 hours:",
  "Prossimi 2 giorni": "Next 2 days", "Prossimi 3 giorni": "Next 3 days", "Totale 72 h": "72 h total", "Francia": "France", "Spagna e Portogallo": "Spain and Portugal", "Regno Unito e Irlanda": "UK and Ireland", "Belgio, Paesi Bassi, Lussemburgo": "Belgium, Netherlands, Luxembourg", "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "ICON-EU model of the Deutscher Wetterdienst, about 6.5 km, updated every 6 hours out to 72 hours. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
  "Austria": "Austria", "massimo": "max",
@@ -1605,15 +1612,17 @@ const TUT_EN = [
   ['🔤', 'Odd words? Tap them', 'Technical words with a dotted underline (freezing level, isobars, NAO…) explain themselves in two lines with a tap. Notes for the curious are in "ℹ How it\'s made".', 'montagna', 'b'],
   ['⚙️', 'Made to measure for you', 'In Settings change your place, your interests and notifications whenever you like. Over to you now: clear skies! ☀', 'impostazioni', '']
 ];
+let TUT_K = -1;
 function tutorial(k = 0) {
   const T0 = LANG === 'en' ? TUT_EN : LANG === 'it' ? TUT : TUT.map(([i, a, b, g, l]) => [i, TRD()[a] || a, TRD()[b] || b, g, l]);
   const T = store.get('lvl', 'poco') === 'molto' ? T0.filter(x => x[4] !== 'b') : T0; k = Math.min(k, T.length - 1); const [ic, t, d, go] = T[k];
   if (go && page !== go) { page = go; history.replaceState(null, '', '#' + go); render(); window.scrollTo(0, 0); }
-  openSheet(`<div class="tut"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:36px">${ic}</div><h3 style="margin:0">${t}</h3></div><p style="font-size:15px;line-height:1.5">${d}</p>
-    <div style="display:flex;justify-content:center;gap:6px;margin:10px 0">${T.map((_, i) => `<span class="dot" style="background:${i === k ? 'var(--navy)' : '#ccd3dd'}"></span>`).join('')}</div>
-    <div class="row" style="justify-content:space-between"><button class="chip" data-tut="${k ? k - 1 : 'end'}">${k ? '‹ ' + (LANG === 'it' ? 'Indietro' : 'Back') : (LANG === 'it' ? 'Salta' : TRD()['Salta'] || 'Skip')}</button>
+  const dir = k < TUT_K ? ' l' : ''; TUT_K = k;
+  openSheet(`<div class="tut tutin${dir}"><div style="display:flex;gap:12px;align-items:center"><div class="sldic" style="font-size:38px;margin:0">${ic}</div><h3 style="margin:0">${t}</h3></div><p style="font-size:15px;line-height:1.5">${d}</p>
+    <div class="sldots" style="justify-content:center;margin:12px 0">${T.map((_, i) => `<span class="${i === k ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="row" style="justify-content:space-between"><button class="chip" data-tut="${k ? k - 1 : 'end'}"${k ? ' data-swprev' : ''}>${k ? '‹ ' + (LANG === 'it' ? 'Indietro' : 'Back') : (LANG === 'it' ? 'Salta' : TRD()['Salta'] || 'Skip')}</button>
     <span class="note">${k + 1} / ${T.length}</span>
-    <button class="btn" style="width:auto;padding:10px 22px;margin:0" data-tut="${k + 1 < T.length ? k + 1 : 'end'}">${k + 1 < T.length ? (LANG === 'it' ? 'Avanti' : TRD()['Avanti'] || 'Next') : (LANG === 'it' ? 'Inizia' : TRD()['Inizia'] || 'Start')}</button></div></div>`);
+    <button class="btn" style="width:auto;padding:10px 22px;margin:0" data-tut="${k + 1 < T.length ? k + 1 : 'end'}" data-swnext>${k + 1 < T.length ? (LANG === 'it' ? 'Avanti' : TRD()['Avanti'] || 'Next') : (LANG === 'it' ? 'Inizia' : TRD()['Inizia'] || 'Start')}</button></div></div>`);
 }
 const INFO_EN = {
   'La mia città': 'Maximum temperature departure from the 1991–2020 normal at the chosen place, period by period. The coloured bar is the most likely value, the grey bar the range between scenarios.',
@@ -4691,15 +4700,29 @@ function setReg(r) {   // a new place: the maps open again on its defaults
   const pm = store.get('prem1', null); if (pm) { delete pm.sec; delete pm.ty; delete pm.m; store.set('prem1', pm); }
   ADS.r = ({ it: 'it', na: 'na', ca: 'ca' })[r] || 'eu';
 }
+let ONB_K = 0;
 function onboarding() {
-  const P = myProf();
-  openSheet(`<h3 class="onbh">Ciao, che piacere vederti qui ☕</h3><p class="onbi">Parlare del tempo è il nostro modo preferito di fare amicizia. Ci racconti qualcosa di te? Bastano trenta secondi, meno di un tè.</p>
-    <p class="onbq"><b>Da dove guardi il cielo?</b></p><p class="note onbs">Così mettiamo davanti le mappe e le città di casa tua.</p>${regChips('onbr')}
-    <p class="onbq"><b>E con il meteo come te la cavi?</b></p><p class="note onbs">Nessun giudizio: anche i meteorologi guardano fuori dalla finestra.</p><div class="chips regc">${LVLS.map(([k, n]) => `<button class="chip ${k === store.get('lvl', 'poco') ? 'on' : ''}" data-onbl="${k}">${n}</button>`).join('')}</div>
-    <p class="onbq"><b>Cosa ti fa uscire di casa?</b></p><p class="note onbs">Scegli tutto ciò che ti somiglia: la Home si sistemerà su misura, come un buon cappotto. Puoi cambiare idea quando vuoi da ⚙.</p>
-    <div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-onbp="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
-    <p class="note onbp">Promesso: niente pubblicità e niente spam. Solo il cielo, spiegato bene.</p>
-    <button class="btn" data-onbgo style="margin-top:10px;width:100%">Iniziamo ☀</button><button class="chip" data-onbskip style="margin-top:8px">Più tardi, grazie</button>`);
+  const P = myProf(); ONB_K = 0;
+  const S = [
+    `<div class="sldic">👋</div><h3 class="onbh">Ciao, che piacere vederti qui ☕</h3><p class="onbi">Parlare del tempo è il nostro modo preferito di fare amicizia. Ci racconti qualcosa di te? Bastano trenta secondi, meno di un tè.</p>`,
+    `<div class="sldic">🧭</div><p class="onbq"><b>Da dove guardi il cielo?</b></p><p class="note onbs">Così mettiamo davanti le mappe e le città di casa tua.</p>${regChips('onbr')}`,
+    `<div class="sldic">🌤</div><p class="onbq"><b>E con il meteo come te la cavi?</b></p><p class="note onbs">Nessun giudizio: anche i meteorologi guardano fuori dalla finestra.</p><div class="chips regc">${LVLS.map(([k, n]) => `<button class="chip ${k === store.get('lvl', 'poco') ? 'on' : ''}" data-onbl="${k}">${n}</button>`).join('')}</div>`,
+    `<div class="sldic">🥾</div><p class="onbq"><b>Cosa ti fa uscire di casa?</b></p><p class="note onbs">Scegli tutto ciò che ti somiglia: la Home si sistemerà su misura, come un buon cappotto. Puoi cambiare idea quando vuoi da ⚙.</p>
+      <div class="profs">${Object.entries(PROF).map(([k, [i, n]]) => `<button class="${P.includes(k) ? 'on' : ''}" data-onbp="${k}"><span>${i}</span>${n}</button>`).join('')}</div>`,
+    `<div class="sldic">☀</div><h3 class="onbh">Tutto pronto!</h3><p class="note onbp">Promesso: niente pubblicità e niente spam. Solo il cielo, spiegato bene.</p><p class="note">Tra un attimo ti facciamo fare un giro veloce dell'app.</p>`];
+  openSheet(`<div class="sld" id="onbSld"><div class="sldtr">${S.map((h, i) => `<section class="${i ? '' : 'on'}" aria-hidden="${i ? 'true' : 'false'}">${h}</section>`).join('')}</div></div>
+    <div class="sldnav"><button class="chip" data-onbprev data-swprev></button><div class="sldots">${S.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div><button class="btn" data-onbnext data-swnext></button></div>`);
+  onbGo(0);
+}
+function onbGo(k) {
+  const root = $('#onbSld'); if (!root) return; const sec = [...root.querySelectorAll('.sldtr>section')], n = sec.length; k = Math.max(0, Math.min(n - 1, k)); ONB_K = k;
+  root.querySelector('.sldtr').style.transform = `translateX(-${k * 100}%)`;
+  root.style.height = sec[k].offsetHeight + 'px';   // the box follows the current slide, no empty space under short slides
+  sec.forEach((e, i) => { e.classList.toggle('on', i === k); e.setAttribute('aria-hidden', i === k ? 'false' : 'true'); e.inert = i !== k; });
+  document.querySelectorAll('#sheetBody .sldots span').forEach((e, i) => e.classList.toggle('on', i === k));
+  const pv = $('#sheetBody [data-onbprev]'), nx = $('#sheetBody [data-onbnext]');
+  pv.innerHTML = k ? '‹ <span>Indietro</span>' : '<span>Più tardi, grazie</span>'; nx.innerHTML = k === n - 1 ? '<span>Iniziamo ☀</span>' : '<span>Avanti</span> ›';
+  $('#sheet') && ($('#sheet').scrollTop = 0);
 }
 function onbApply() {
   const P = myProf(), u = store.get('use', {});
@@ -6027,6 +6050,12 @@ function installHtml() {
 function maybeInstall() { if (standalone() || store.get('installDismissed', 0) > Date.now() - 7 * 864e5) return; setTimeout(() => openSheet(installHtml()), 1500); }
 
 // ---------- sheets ----------
+// swipe left/right inside the bottom sheet = the slide's Next / Back buttons (onboarding, tutorial)
+(() => { let x0 = null, y0 = 0;
+  document.addEventListener('touchstart', e => { const sh = e.target.closest && e.target.closest('#sheet'); if (!sh || e.target.closest('select,input,.zbox')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return; const b = $(`#sheetBody [data-sw${dx < 0 ? 'next' : 'prev'}]`); if (b) b.click(); }, { passive: true });
+})();
 function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheetBg').style.display = 'block'; requestAnimationFrame(() => $('#sheet').classList.add('open')); }
 function closeSheet() { $('#sheet').classList.remove('open'); setTimeout(() => $('#sheetBg').style.display = 'none', 250); }
 $('#sheetBg').onclick = closeSheet;
@@ -6368,6 +6397,8 @@ document.addEventListener('click', e => {
   const orb = T.closest('[data-onbr]') || T.closest('[data-setreg]'); if (orb) { setReg(orb.dataset.onbr || orb.dataset.setreg); orb.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('on', e === orb)); if (orb.dataset.setreg) render(); return; }
   const ob = T.closest('[data-onbp]'); if (ob) { const P = myProf(), k = ob.dataset.onbp; store.set('profiles', P.includes(k) ? P.filter(x => x !== k) : [...P, k]); ob.classList.toggle('on'); return; }
   if (T.closest('[data-onbgo]') || T.closest('[data-onbskip]')) { onbApply(); return; }
+  if (T.closest('[data-onbnext]')) { const n = document.querySelectorAll('#onbSld .sldtr>section').length; if (ONB_K >= n - 1) onbApply(); else onbGo(ONB_K + 1); return; }
+  if (T.closest('[data-onbprev]')) { if (ONB_K === 0) onbApply(); else onbGo(ONB_K - 1); return; }
   const tu = T.closest('[data-tut]'); if (tu) { if (tu.dataset.tut === 'end') { store.set('tutorialDone', 1); closeSheet(); if (page !== 'home') { page = 'home'; history.replaceState(null, '', '#home'); render(); window.scrollTo(0, 0); } setTimeout(maybeInstall, 400); } else tutorial(+tu.dataset.tut); return; }
   if (T.id === 'installLater') { store.set('installDismissed', Date.now()); closeSheet(); }
 });
