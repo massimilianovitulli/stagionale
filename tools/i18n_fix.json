@@ -352,7 +352,8 @@
   "Modello UKV del Met Office, circa 2 km, aggiornato ogni 6 ore fino a 48 ore. British Crown copyright, Met Office (CC BY-SA 4.0).": "UKV-Modell des Met Office, etwa 2 km, alle 6 Stunden bis 48 Stunden aktualisiert. British Crown copyright, Met Office (CC BY-SA 4.0).",
   "Inghilterra e Galles": "England und Wales",
   "Scozia": "Schottland",
-  "Irlanda": "Irland"
+  "Irlanda": "Irland",
+  "♛ Fenomeni locali": "♛ Lokale Wetterereignisse"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -710,7 +711,8 @@
   "Modello UKV del Met Office, circa 2 km, aggiornato ogni 6 ore fino a 48 ore. British Crown copyright, Met Office (CC BY-SA 4.0).": "Modelo UKV do Met Office, cerca de 2 km, atualizado a cada 6 horas até 48 horas. British Crown copyright, Met Office (CC BY-SA 4.0).",
   "Inghilterra e Galles": "Inglaterra e País de Gales",
   "Scozia": "Escócia",
-  "Irlanda": "Irlanda"
+  "Irlanda": "Irlanda",
+  "♛ Fenomeni locali": "♛ Fenómenos locais"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -890,7 +892,8 @@
   "Modello UKV del Met Office, circa 2 km, aggiornato ogni 6 ore fino a 48 ore. British Crown copyright, Met Office (CC BY-SA 4.0).": "Modèle UKV du Met Office, environ 2 km, mis à jour toutes les 6 heures jusqu'à 48 heures. British Crown copyright, Met Office (CC BY-SA 4.0).",
   "Inghilterra e Galles": "Angleterre et pays de Galles",
   "Scozia": "Écosse",
-  "Irlanda": "Irlande"
+  "Irlanda": "Irlande",
+  "♛ Fenomeni locali": "♛ Phénomènes locaux"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1066,6 +1069,7 @@
   "Modello UKV del Met Office, circa 2 km, aggiornato ogni 6 ore fino a 48 ore. British Crown copyright, Met Office (CC BY-SA 4.0).": "Modelo UKV del Met Office, unos 2 km, actualizado cada 6 horas hasta 48 horas. British Crown copyright, Met Office (CC BY-SA 4.0).",
   "Inghilterra e Galles": "Inglaterra y Gales",
   "Scozia": "Escocia",
-  "Irlanda": "Irlanda"
+  "Irlanda": "Irlanda",
+  "♛ Fenomeni locali": "♛ Fenómenos locales"
  }
 }
