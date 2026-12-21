@@ -162,9 +162,15 @@ rif_x = []
 try:
     import numpy as np
     A1 = admin1(); log('regioni estere', len(A1))
+    PREV = []
+    try: PREV = [r for r in json.load(open(OUT))['rifugi'] if len(r) > 7]   # huts abroad of the last run, kept for an area Overpass cannot serve now
+    except Exception: pass
     for (S_, W_, N_, E_) in ABROAD_BOX:
         bb = f'({S_},{W_},{N_},{E_})'
-        hut = overpass(f'[out:json][timeout:600];(nwr["tourism"="alpine_hut"]["name"]{bb};nwr["tourism"="wilderness_hut"]["name"]{bb};nwr["amenity"="shelter"]["shelter_type"="basic_hut"]["name"]{bb};);out center tags;')
+        try: hut = overpass(f'[out:json][timeout:600];(nwr["tourism"="alpine_hut"]["name"]{bb};nwr["tourism"="wilderness_hut"]["name"]{bb};nwr["amenity"="shelter"]["shelter_type"="basic_hut"]["name"]{bb};);out center tags;')
+        except Exception as e:
+            keep = [r for r in PREV if S_ <= r[1] <= N_ and W_ <= r[2] <= E_]; rif_x += keep
+            log('riquadro', bb, 'non disponibile ora: tengo i', len(keep), 'rifugi della volta scorsa'); continue
         n0 = len(rif_x)
         for e in hut:
             t = e.get('tags', {}); la = e.get('lat', (e.get('center') or {}).get('lat')); lo = e.get('lon', (e.get('center') or {}).get('lon'))
