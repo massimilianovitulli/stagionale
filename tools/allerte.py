@@ -250,8 +250,29 @@ def meteoalarm(live):
     json.dump({'at': time.time(), 'alerts': out}, open(cache, 'w'))
     return out
 
+def canada():   # Environment and Climate Change Canada, MSC GeoMet (Open Government Licence – Canada)
+    raw = get('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=2000', 120)
+    if not raw: return []
+    LV = {'yellow': 1, 'orange': 2, 'red': 3}; TY = {'warning': 2, 'watch': 1, 'advisory': 1, 'statement': 1}
+    out, seen = [], set()
+    for f in json.loads(raw).get('features', []):
+        p = f.get('properties', {})
+        if str(p.get('status_en', '')).lower() in ('ended', 'cancelled', 'expired'): continue
+        if (p.get('event_end_datetime') or p.get('expiration_datetime') or '') < NOW.strftime('%Y-%m-%dT%H:%M'): continue
+        k = (p.get('feature_id'), p.get('alert_code'))
+        if k in seen: continue
+        seen.add(k)
+        lvl = LV.get(str(p.get('risk_colour_en') or '').lower()) or TY.get(str(p.get('alert_type', '')).lower(), 1)
+        g = f.get('geometry') or {}; P = [g['coordinates']] if g.get('type') == 'Polygon' else g.get('coordinates', []) if g.get('type') == 'MultiPolygon' else []
+        poly = [r for r in (simp(q[0], 0.02) for q in P) if r]
+        if not poly: continue
+        out.append({'src': 'Environment Canada', 'cc': 'CA', 'lvl': lvl, 'ev': p.get('alert_short_name_en') or p.get('alert_name_en', ''), 'head': (p.get('alert_name_en') or '').capitalize() + ' · ' + (p.get('feature_name_en') or ''),
+                    'desc': (p.get('alert_text_en') or '')[:600], 'from': iso(p.get('validity_datetime') or p.get('publication_datetime')), 'to': iso(p.get('event_end_datetime') or p.get('expiration_datetime')),
+                    'area': p.get('feature_name_en', ''), 'poly': poly, 'url': 'https://weather.gc.ca/warnings/index_e.html'})
+    log('Environment Canada', len(out), 'allerte'); return out
+
 A = []
-for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi):
+for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi, canada):
     try: A += f()
     except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
 try: A += meteoalarm(LIVE)
