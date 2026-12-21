@@ -275,6 +275,7 @@ def render(M, f, cyc, frames):
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
                 if np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_zt.png'), mode='zt', **kw)
+                draw(D, a, '', os.path.join(OUT, f'{a}_{f:03d}{sfx}_fr.png'), mode='fronts', **kw)
                 if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)
                 if dom == 'eu' and np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.9:
                     zc = zclim(valid, D['lat'], D['lon'])
@@ -415,6 +416,7 @@ def draw_scenarios(cyc, steps, SC):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0 if a == 'it' else 1.4, credit=cr)
+                draw(D, a, '', os.path.join(OUT, f'sc{j}_{a}_{f:03d}_fr.png'), mode='fronts', smooth=1.0 if a == 'it' else 1.4)
                 if np.isfinite(D['t2']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_2.png'), mode='t2m', smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 if np.isfinite(D['z500']).mean() > 0.9:
                     zc = zclim(valid, la, lo)
@@ -502,6 +504,6 @@ def main():
     reg = None
     try: reg = regimes(cyc, [fr[0] for fr in frames])
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
-    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False}, open(os.path.join(OUT, 'index.json'), 'w'))
+    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(frames), 'passi')
 if __name__ == '__main__': main()

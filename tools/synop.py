@@ -77,6 +77,78 @@ def extrema(lat, lon, msl, size):
             if edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge: res.append((kind, lon[j], lat[i], msl[i, j]))
     return res
 
+
+def fronts(lat, lon, T, P, area):
+    """Fronts found from the fields, in the manner of Hewson (1998): the thermal front parameter on the smoothed 850 hPa
+    temperature marks the warm edge of the frontal zones; the geostrophic wind from the sea-level pressure says whether
+    the cold air advances (cold front) or retreats (warm front); near the centre of a deep low the two meet (occlusion).
+    Returns a list of (kind, [(lon, lat), ...]) with kind 'c', 'w' or 'o'. An objective analysis: an aid, not a forecaster's chart."""
+    R = 6.371e6; dy = np.radians(lat[1] - lat[0]) * R; cl = np.cos(np.radians(lat))[:, None]; dx = np.radians(lon[1] - lon[0]) * R * cl
+    tau = ndimage.gaussian_filter(T, 2.0 if area != 'it' else 1.6)
+    gy, gx = np.gradient(tau, axis=0) / dy, np.gradient(tau, axis=1) / dx; G = np.hypot(gx, gy) + 1e-12   # K/m
+    Gy, Gx = np.gradient(G, axis=0) / dy, np.gradient(G, axis=1) / dx
+    tfp = -(Gx * gx + Gy * gy) / G   # K/m^2
+    Ps = ndimage.gaussian_filter(P, 2.0) * 100; f = 2 * 7.292e-5 * np.sin(np.radians(np.clip(np.abs(lat), 10, 90)))[:, None]
+    py, px = np.gradient(Ps, axis=0) / dy, np.gradient(Ps, axis=1) / dx; ug, vg = -py / (1.25 * f), px / (1.25 * f)
+    adv = -(ug * gx + vg * gy)   # K/s: >0 warm air arriving
+    lows = [(x, y, v) for k_, x, y, v in extrema(lat, lon, ndimage.gaussian_filter(P, 2.0), 21) if k_ == 'L' and v < 1000]
+    fig = plt.figure(); cs = plt.contour(lon, lat, tfp, levels=[0]); segs = cs.allsegs[0]; plt.close(fig)
+    from scipy.interpolate import RegularGridInterpolator as RGI
+    iG = RGI((lat, lon), G * 1e5, bounds_error=False, fill_value=0); iA = RGI((lat, lon), ndimage.gaussian_filter(adv, 1.5), bounds_error=False, fill_value=0)
+    iT = RGI((lat, lon), tfp * 1e10, bounds_error=False, fill_value=0)
+    out = []
+    for sg in segs:
+        if len(sg) < 4: continue
+        pts = sg[:, ::-1]; g = iG(pts)   # (lat, lon)
+        # keep the stretches of real frontal zone: strong gradient (>= 2.2 K per 100 km) where the gradient is also concentrating
+        keep = g >= 2.2
+        runs, cur = [], []
+        for q, k_ in zip(sg, keep):
+            if k_: cur.append(q)
+            elif cur: runs.append(cur); cur = []
+        if cur: runs.append(cur)
+        for r in runs:
+            r = np.array(r)
+            if len(r) < 3: continue
+            km = np.sum(np.hypot(np.diff(r[:, 0]) * np.cos(np.radians(r[:-1, 1])), np.diff(r[:, 1]))) * 111
+            if km < 350: continue
+            a = iA(r[:, ::-1]); a = np.convolve(a, np.ones(5) / 5, mode='same')
+            occ = np.array([any(np.hypot((x - lx) * np.cos(np.radians(y)), y - ly) * 111 < 450 for lx, ly, _ in lows) for x, y in r])
+            kind = np.where(occ, 'o', np.where(a > 0, 'w', 'c'))
+            # split where the kind changes, dropping pieces too short to draw
+            st_ = 0
+            for i_ in range(1, len(r) + 1):
+                if i_ == len(r) or kind[i_] != kind[st_]:
+                    piece = r[max(0, st_ - 1):i_]
+                    if len(piece) >= 3 and np.sum(np.hypot(np.diff(piece[:, 0]) * np.cos(np.radians(piece[:-1, 1])), np.diff(piece[:, 1]))) * 111 > 150: out.append((kind[st_], piece, gx, gy))
+                    st_ = i_
+    return out, (gx, gy)
+
+def draw_fronts(ax, lat, lon, FR, lo0, lo1):
+    """Front symbols: cold = blue triangles, warm = red half-circles, occluded = purple, both; symbols on the side the front moves to"""
+    from scipy.interpolate import RegularGridInterpolator as RGI
+    col = {'c': '#1d4ed8', 'w': '#dc2626', 'o': '#7e22ce'}; sz = (lo1 - lo0) / 120
+    for kind, r, gx, gy in FR:
+        ax.plot(r[:, 0], r[:, 1], color=col[kind], lw=2.4, solid_capstyle='round', zorder=8)
+        cl = np.cos(np.radians(r[:, 1])); X, Y = r[:, 0] * cl.mean(), r[:, 1]
+        d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(X), np.diff(Y)))]); step = sz * 3.2
+        iGx = RGI((lat, lon), gx, bounds_error=False, fill_value=0); iGy = RGI((lat, lon), gy, bounds_error=False, fill_value=0)
+        for n_, s_ in enumerate(np.arange(step / 2, d[-1] - step / 4, step)):
+            j = min(np.searchsorted(d, s_), len(r) - 1); j0 = max(j - 1, 0)
+            tx, ty = X[j] - X[j0], Y[j] - Y[j0]; L = np.hypot(tx, ty) or 1; tx, ty = tx / L, ty / L
+            nx, ny = -ty, tx
+            wx, wy = iGx([[r[j, 1], r[j, 0]]])[0], iGy([[r[j, 1], r[j, 0]]])[0]   # towards the warm air
+            if nx * wx * cl.mean() + ny * wy < 0: nx, ny = -nx, -ny
+            k_ = kind if kind != 'o' else ('c' if n_ % 2 == 0 else 'w')
+            if k_ == 'w': nx, ny = -nx, -ny   # a warm front advances into the cold air
+            cx, cy = X[j], Y[j]
+            if k_ == 'c': poly = [(cx - tx * sz, cy - ty * sz), (cx + tx * sz, cy + ty * sz), (cx + nx * sz * 1.5, cy + ny * sz * 1.5)]
+            else:
+                th = np.linspace(0, np.pi, 9); b = np.arctan2(ty, tx)
+                poly = [(cx + sz * np.cos(b + t), cy + sz * np.sin(b + t)) for t in th]
+                if (np.cos(b + np.pi / 2) * nx + np.sin(b + np.pi / 2) * ny) < 0: poly = [(cx + sz * np.cos(b - t), cy + sz * np.sin(b - t)) for t in th]
+            ax.fill([q[0] / cl.mean() for q in poly], [q[1] for q in poly], color=col[kind], lw=0, zorder=8)
+
 T8_LEV = np.round(np.arange(-32, 32.001, 0.5), 1)   # a colour every 0.5 °C
 T8_COLS = ['#3b1f6e', '#4a3fb0', '#2f6fd8', '#55a7ee', '#9ed3f5', '#e6f3fb', '#fbf0d6', '#f9cf7c', '#f3a046', '#e2682b', '#c23224', '#8a1530', '#5b0f2a']
 T8_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t850', T8_COLS, N=len(T8_LEV) + 1)
@@ -117,6 +189,13 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     S = {k: (v[i0:i1, j0:j1] if isinstance(v, np.ndarray) and v.ndim == 2 else v) for k, v in D.items()}; lat, lon = D['lat'][i0:i1], D['lon'][j0:j1]
     asp = 1 / np.cos(np.radians((la0 + la1) / 2)); W = A['w'] / 100; H = W * (la1 - la0) * asp / (lo1 - lo0)
     fig = plt.figure(figsize=(W, H), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp); ax.axis('off')
+    if mode == 'fronts':   # transparent layer of fronts, laid over any map of the same area
+        fig.patch.set_alpha(0)
+        try: draw_fronts(ax, lat, lon, fronts(lat, lon, np.nan_to_num(S['t850'], nan=np.nanmean(S['t850'])), np.nan_to_num(S['msl'], nan=1013), area)[0], lo0, lo1)
+        except Exception as e: log('fronti non disegnati', repr(e)[:120])
+        fig.savefig(fn, dpi=100, transparent=True); plt.close(fig)
+        from PIL import Image
+        Image.open(fn).quantize(colors=16, method=Image.FASTOCTREE).save(fn); return
     ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dde8ef', zorder=0))
     for r in land_rings(A['b'], '10' if area == 'it' else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f2ec', lw=0, zorder=1)
     if area == 'na':
