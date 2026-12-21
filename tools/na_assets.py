@@ -15,7 +15,7 @@ from PIL import Image
 REG = os.environ.get('REG', 'na')     # na = North America; ca = Central America and the Caribbean; dach = Germany, Austria, Switzerland (index.html: NA_REG, CA_REG, DACH_REG)
 if REG == 'ca': LON0, LAT0, DLON, DLAT, NX, NY = -118.0, 33.0, 0.1, 0.1, 600, 270   # southern Mexico to Panama, Caribbean down to Trinidad (6°N)
 elif REG == 'dach': LON0, LAT0, DLON, DLAT, NX, NY = 5.5, 55.2, 0.05, 0.05, 240, 192   # Germany, Austria and Switzerland (radar view)
-elif REG == 'hawaii': LON0, LAT0, DLON, DLAT, NX, NY = -160.8, 22.6, 0.05, 0.05, 120, 78   # Hawaiian islands (radar view, NOAA MRMS)
+elif REG == 'hawaii': LON0, LAT0, DLON, DLAT, NX, NY = -160.8, 22.6, 0.1, 0.1, 60, 39   # Hawaiian islands (radar view, NOAA MRMS)
 elif REG == 'europa': LON0, LAT0, DLON, DLAT, NX, NY = -12.0, 71.5, 0.1, 0.1, 480, 370   # the whole of Europe (OPERA radar view)
 elif REG == 'ukie': LON0, LAT0, DLON, DLAT, NX, NY = -11.0, 61.0, 0.05, 0.05, 270, 232   # United Kingdom and Ireland (radar view)
 else: LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N
@@ -26,7 +26,7 @@ def log(*a): print('[' + REG + ']', *a, flush=True)
 def gj(name): return json.loads(urllib.request.urlopen(NE + name, timeout=300).read())
 
 # ---- relief at 0.05° (20 x 20 cells per 1° tile)
-F = 20; ST = 1 / F
+F = 50 if REG == 'hawaii' else 20; ST = 1 / F   # small islands need a finer relief
 Z = np.zeros((int(round((LAT0 - LAT1) * F)), int(round((LON1 - LON0) * F))), np.float32)
 def tile(la, lo):
     n = f"Copernicus_DSM_COG_30_{'N' if la >= 0 else 'S'}{abs(la):02d}_00_{'E' if lo >= 0 else 'W'}{abs(lo):03d}_00_DEM"
