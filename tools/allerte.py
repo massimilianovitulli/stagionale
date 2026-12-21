@@ -30,7 +30,7 @@ def simp(ring, step=0.01):
 
 # ---------- CAP (DWD, Met Éireann): one <alert> per file
 NS = {'c': 'urn:oasis:names:tc:emergency:cap:1.2'}
-def cap(xml, src, cc, url=None, lang_pref=('de', 'en')):
+def cap(xml, src, cc, url=None, lang_pref=('de', 'en'), sevmap=None):
     try: root = ET.fromstring(xml)
     except Exception: return []
     if root.findtext('c:status', '', NS) not in ('Actual', '') or root.findtext('c:msgType', '', NS) == 'Cancel': return []
@@ -38,7 +38,7 @@ def cap(xml, src, cc, url=None, lang_pref=('de', 'en')):
     info = next((i for l in lang_pref for i in infos if (i.findtext('c:language', '', NS) or '').lower().startswith(l)), infos[0] if infos else None)
     if info is None: return []
     if (info.findtext('c:responseType', '', NS) or '') == 'AllClear': return []
-    sev = SEV.get((info.findtext('c:severity', '', NS) or '').lower(), 0)
+    sev = (sevmap or SEV).get((info.findtext('c:severity', '', NS) or '').lower(), 0)
     for pr in info.findall('c:parameter', NS):   # MeteoAlarm colour, when given, is the reference (yellow 2 -> 1, orange 3 -> 2, red 4 -> 3)
         if (pr.findtext('c:valueName', '', NS) or '').lower() == 'awareness_level':
             try: sev = max(0, int((pr.findtext('c:value', '', NS) or '').split(';')[0]) - 1)
@@ -182,7 +182,7 @@ def fmi():
     if not raw: return []
     out = []
     for a in re.findall(rb'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">.*?</alert>', raw, re.S):
-        out += cap(a, 'FMI', 'FI', 'https://en.ilmatieteenlaitos.fi/warnings', ('en', 'fi'))
+        out += cap(a, 'FMI', 'FI', 'https://en.ilmatieteenlaitos.fi/warnings', ('en', 'fi'), {'moderate': 1, 'severe': 2, 'extreme': 3})   # MetCoOp profile: yellow = Moderate
     log('FMI', len(out), 'allerte'); return out
 
 A = []
