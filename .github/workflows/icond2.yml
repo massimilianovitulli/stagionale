@@ -1,4 +1,4 @@
-name: Mappe ICON-D2 (Germania, Austria, Svizzera)
+name: Mappe ICON-D2 (Germania, Austria, Svizzera, Benelux)
 on:
   schedule:
     - cron: '55 */3 * * *'    # ICON-D2 runs every 3 hours, complete about 2 hours later

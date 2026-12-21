@@ -1,4 +1,5 @@
-"""High-resolution maps for Germany, Austria and Switzerland from ICON-D2 (Deutscher Wetterdienst, about 2.2 km, open data,
+"""High-resolution maps from the DWD models: ICON-D2 for Germany, Austria, Switzerland and Benelux (MODEL=d2, 2.2 km, 48 h)
+and ICON-EU for France, Spain, Portugal, the UK and Ireland (MODEL=eu, 6.5 km, 72 h). Based on ICON-D2 (Deutscher Wetterdienst, about 2.2 km, open data,
 CC BY 4.0, "Datenbasis: Deutscher Wetterdienst"): accumulated precipitation (mm) and fresh snow (cm) per day and over the whole
 run (+48 h), for the whole area and four zoomed areas. Same drawing as the Italian ICON-2I maps (tools/icon2i.py).
 Writes OUT/{var}_{area}_{period}.png and OUT/index.json; published on the branch 'icond2'.
@@ -25,9 +26,17 @@ def get(u, timeout=300, tries=3):
     return None
 NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
 def gj(n): return json.loads(get(NE + n))
-CC = ('DEU', 'AUT', 'CHE', 'LIE')
-AREAS = {'dach': ('Germania, Austria, Svizzera', (5.6, 17.3, 45.7, 55.1)), 'germanianord': ('Germania nord', (5.8, 15.0, 50.6, 55.1)),
-         'germaniasud': ('Germania sud', (5.8, 13.9, 47.2, 50.9)), 'austria': ('Austria', (9.4, 17.2, 46.3, 49.1)), 'svizzera': ('Svizzera', (5.9, 10.6, 45.8, 47.9))}
+MODEL = os.environ.get('MODEL', 'd2')   # d2 = ICON-D2 (2.2 km, 48 h): Germany, Austria, Switzerland, Benelux; eu = ICON-EU (6.5 km, 72 h): western Europe
+if MODEL == 'eu':
+    CC = ('FRA', 'ESP', 'PRT', 'GBR', 'IRL', 'AND', 'MCO')
+    AREAS = {'francia': ('Francia', (-5.2, 9.7, 41.3, 51.2)), 'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)),
+             'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0))}
+    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 72, 6, 0.05, (-11.5, 10.5, 35.3, 59.5), 'ICON-EU', 'icon-eu'
+else:
+    CC = ('DEU', 'AUT', 'CHE', 'LIE', 'BEL', 'NLD', 'LUX')
+    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 3, 0.02, (2.3, 17.7, 45.3, 55.5), 'ICON-D2', 'icon-d2'
+    AREAS = {'dach': ('Germania, Austria, Svizzera', (5.6, 17.3, 45.7, 55.1)), 'germanianord': ('Germania nord', (5.8, 15.0, 50.6, 55.1)),
+         'germaniasud': ('Germania sud', (5.8, 13.9, 47.2, 50.9)), 'austria': ('Austria', (9.4, 17.2, 46.3, 49.1)), 'svizzera': ('Svizzera', (5.9, 10.6, 45.8, 47.9)), 'benelux': ('Belgio, Paesi Bassi, Lussemburgo', (2.4, 7.3, 49.3, 53.7))}
 
 def geography():
     rings = []
@@ -35,7 +44,7 @@ def geography():
         g = f['geometry']; P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
         for poly in P:
             r = poly[0]
-            if any(3 <= q[0] <= 20 and 43 <= q[1] <= 57 for q in r[::10]): rings.append([[round(x, 3), round(y, 3)] for x, y in r[:: max(1, len(r) // 4000)]])
+            if any(BBOX[0] - 2 <= q[0] <= BBOX[1] + 2 and BBOX[2] - 2 <= q[1] <= BBOX[3] + 2 for q in r[::10]): rings.append([[round(x, 3), round(y, 3)] for x, y in r[:: max(1, len(r) // 4000)]])
     reg = []
     for f in gj('ne_10m_admin_1_states_provinces_lines.geojson')['features']:
         p = f['properties']
@@ -50,7 +59,8 @@ def geography():
     log('geografia', len(rings), 'coste', len(reg), 'confini regionali', len(cities), 'città')
     return rings, {'reg': reg, 'cities': cities}
 
-def periods(run, hours=48):
+def periods(run, hours=None):
+    hours = hours or HOURS
     P, t, end = [], run, run + dt.timedelta(hours=hours)
     while t < end:
         nxt = min(end, (t + dt.timedelta(days=1)).replace(hour=0))
@@ -58,10 +68,10 @@ def periods(run, hours=48):
         t = nxt
     return P + [(0, hours)]
 
-B = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/'   # new layout since 2026: PARAM/r/RUN/s/PTxxxHxxM.grib2
+B = f'https://opendata.dwd.de/weather/nwp/v1/m/{PATH}/p/'   # new layout since 2026: PARAM/r/RUN/s/PTxxxHxxM.grib2
 def url(run, var, step): return f'{B}{var.upper()}/r/{run:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2'
 # ICON-D2 comes on its native triangular grid: cell centres from the DWD grid file, nearest cell for every point of a 0.02° grid
-LAT = np.arange(45.3, 55.5, 0.02); LON = np.arange(5.3, 17.7, 0.02); _IDX = None
+LAT = np.arange(BBOX[2], BBOX[3], GRID_STEP); LON = np.arange(BBOX[0], BBOX[1], GRID_STEP); _IDX = None
 def regrid_index(n):
     global _IDX
     if _IDX is None:
@@ -82,7 +92,7 @@ def regrid_index(n):
             log('file griglia', len(raw), raw[:8])
             open('/tmp/d2grid.nc', 'wb').write(bz2.decompress(raw) if raw[:3] == b'BZh' else raw)
             g = netCDF4.Dataset('/tmp/d2grid.nc'); clat, clon = np.degrees(g['clat'][:]), np.degrees(g['clon'][:])
-        log('griglia ICON-D2', clat.size, 'celle')
+        log('griglia', LABEL, clat.size, 'celle')
         xyz = lambda la, lo: np.c_[np.cos(np.radians(la)) * np.cos(np.radians(lo)), np.cos(np.radians(la)) * np.sin(np.radians(lo)), np.sin(np.radians(la))]
         GLO, GLA = np.meshgrid(LON, LAT); _, idx = cKDTree(xyz(clat, clon)).query(xyz(GLA.ravel(), GLO.ravel()))
         _IDX = (idx.reshape(GLA.shape), clat.size)
@@ -104,9 +114,9 @@ def field(run, var, step):
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
     old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
-    cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // 3 * 3) for h in (2, 5, 8, 11)]
-    run = next((r for r in cand if get(url(r, 'tot_prec', 48), timeout=60, tries=1) is not None), None)
-    if run is None: log('nessuna corsa completa', url(cand[0], 'tot_prec', 48)); return
+    cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // RUN_STEP * RUN_STEP) for h in (2, 2 + RUN_STEP, 2 + 2 * RUN_STEP, 2 + 3 * RUN_STEP)]
+    run = next((r for r in cand if get(url(r, 'tot_prec', HOURS), timeout=60, tries=1) is not None), None)
+    if run is None: log('nessuna corsa completa', url(cand[0], 'tot_prec', HOURS)); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ'): log('già aggiornata alla corsa', run); return
     log('corsa', run); global RUN; RUN = run
     P = periods(run); want = sorted({x for p in P for x in p}); acc = {'pioggia': {}, 'neve': {}}; lat = lon = None
@@ -120,16 +130,16 @@ def main():
     acc['pioggia'][0] = np.zeros_like(acc['pioggia'][want[-1]]); acc['neve'][0] = np.zeros_like(acc['pioggia'][want[-1]])
     rings, geo = geography()
     COAST = json.load(open(os.path.join(HERE, 'synop_geo.json')))['eu']
-    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='ICON-D2 · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
+    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT=f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
     os.makedirs(OUT, exist_ok=True); per = []; VARS = NS['VARS']; lab = {'pioggia': 'Precipitazione cumulata', 'neve': 'Neve fresca'}
     for a, b in P:
         t0, t1 = run + dt.timedelta(hours=a), run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx = {}
         for var in VARS:
             F = np.maximum(acc[var][b] - acc[var][a], 0); mx[var] = round(float(np.nanmax(F)), 1)
-            ttl = f'{lab[var]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · ICON-D2 {run:%d/%m %H}Z'
+            ttl = f'{lab[var]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {LABEL} {run:%d/%m %H}Z'
             for ar in AREAS: NS['draw'](lat, lon, F, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl, relief=False)
-        per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, 48)}); log('periodo', key, mx)
-    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'ICON-D2 · Deutscher Wetterdienst', 'hours': 48, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()},
+        per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS)}); log('periodo', key, mx)
+    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()},
                'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in VARS}}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi')
 if __name__ == '__main__': main()

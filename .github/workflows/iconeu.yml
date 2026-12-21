@@ -1,0 +1,27 @@
+name: Mappe ICON-EU (Francia, Spagna, Portogallo, Regno Unito, Irlanda)
+on:
+  schedule:
+    - cron: '20 4,10,16,22 * * *'   # ICON-EU 00/06/12/18 runs, 72 h complete about 4 hours later
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: iconeu
+jobs:
+  iconeu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4
+      - run: git clone -q --depth 1 -b iconeu "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/iconeu || mkdir -p /tmp/iconeu
+      - run: rm -rf /tmp/iconeu/.git && MODEL=eu python -u tools/icon_d2.py /tmp/iconeu
+      - name: Pubblica sul ramo iconeu (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/iconeu/index.json || exit 0
+          cd /tmp/iconeu && git init -q -b iconeu
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "ICON-EU $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" iconeu
