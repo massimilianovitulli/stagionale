@@ -5,9 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          D=$(date -u +%Y%m%d); Y=$(date -u -d yesterday +%Y%m%d)
-          for d in $D $Y; do for h in 18 12 06 00; do for f in 06 07 24 48; do u="https://nomads.ncep.noaa.gov/pub/data/nccf/com/nam/prod/nam.$d/nam.t${h}z.hawaiinest.hiresf$f.tm00.grib2.idx"; c=$(curl -s -m 30 "$u" | grep -i "APCP\|ASNOW\|WEASD"); [ -n "$c" ] && { echo "NAM $d $h f$f: $c"; }; done; done; done 2>/dev/null | head -20
-          for d in $D $Y; do for h in 18 12 06 00; do for f in 06 24 48; do u="https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.$d/alaska/hrrr.t${h}z.wrfsfcf$f.ak.grib2.idx"; c=$(curl -s -m 30 "$u" | grep "APCP\|ASNOW"); [ -n "$c" ] && echo "AK $d $h f$f: $c"; done; done; done | head -12
-          curl -s -m 30 "https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&prefix=HAWAII/PrecipRate_00.00/$D/&max-keys=3" | grep -o "<Key>[^<]*</Key>" | head -3
-          curl -s -m 30 "https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&prefix=ALASKA/PrecipRate_00.00/$D/&max-keys=3" | grep -o "<Key>[^<]*</Key>" | head -3
-          curl -s -m 30 "https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&delimiter=/" | grep -o "<Prefix>[^<]*</Prefix>" | head
+          D=$(date -u -d yesterday +%Y%m%d)
+          curl -s -m 30 "https://noaa-nam-pds.s3.amazonaws.com/?list-type=2&prefix=nam.$D/nam.t12z.hawaii&max-keys=8" | grep -o "<Key>[^<]*</Key>" | head -8
+          curl -s -m 30 "https://noaa-nam-pds.s3.amazonaws.com/?list-type=2&prefix=nam.$D/&max-keys=1000" | grep -o "<Key>[^<]*</Key>" | sed 's/<Key>nam.[0-9]*\/nam.t..z.//; s/f[0-9][0-9]*.*//' | sort | uniq -c | head -30
+          curl -s -m 30 -o /dev/null -w "nomads %{http_code}\n" "https://nomads.ncep.noaa.gov/pub/data/nccf/com/nam/prod/"
+          for b in noaa-hiresw-pds noaa-nws-hiresw-pds; do curl -s -m 30 "https://$b.s3.amazonaws.com/?list-type=2&delimiter=/&max-keys=5" | head -c 400; echo; done
+          f=$(curl -s -m 30 "https://noaa-nam-pds.s3.amazonaws.com/?list-type=2&prefix=nam.$D/nam.t12z.hawaiinest.hiresf06&max-keys=3" | grep -o "<Key>[^<]*idx</Key>" | head -1 | sed 's/<[^>]*>//g'); [ -n "$f" ] && curl -s "https://noaa-nam-pds.s3.amazonaws.com/$f" | grep "APCP\|ASNOW\|WEASD"
