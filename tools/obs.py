@@ -519,12 +519,98 @@ def metoffice():
         add(nm.title() if nm.isupper() else nm, la, lo, None, T, gu, w, 'k', t); n += 1
     LOG['k'] = n; log('Met Office', n)
 
+# ---------- more national networks with open data, no key needed
+def ipma():   # Portugal, IPMA (hourly, all stations)
+    st = {str(f['properties']['idEstacao']): (f['properties']['localEstacao'], f['geometry']['coordinates'][1], f['geometry']['coordinates'][0]) for f in json.loads(get('https://api.ipma.pt/open-data/observation/meteorology/stations/stations.json') or b'[]')}
+    O = json.loads(get('https://api.ipma.pt/open-data/observation/meteorology/stations/observations.json', timeout=120) or b'{}'); n = 0
+    if not O: return
+    for ts in sorted(O)[::-1][:3]:   # the latest hour, filled in from the two before for stations not yet in
+        t = dt.datetime.fromisoformat(ts).replace(tzinfo=dt.timezone.utc)
+        for k, v in (O[ts] or {}).items():
+            if not v or k not in st or st[k] is None: continue
+            T = v.get('temperatura'); T = None if T is None or T <= -99 else T
+            if T is None: continue
+            w = v.get('intensidadeVentoKM'); w = None if w is None or w < 0 else w
+            nm, la, lo = st[k]; add(nm, la, lo, None, T, None, w, 'p', t); st[k] = None; n += 1
+    LOG['p'] = n; log('IPMA', n)
+def fmi():    # Finland, FMI open data (10-minute values)
+    from xml.etree import ElementTree as ET
+    now = dt.datetime.now(dt.timezone.utc)
+    raw = get(f'https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::observations::weather::multipointcoverage&bbox=19,59,32,71&parameters=t2m,ws_10min,wg_10min&starttime={now - dt.timedelta(minutes=40):%Y-%m-%dT%H:%M:00Z}', timeout=120)
+    if not raw: return
+    x = raw.decode(); names = re.findall(r'<gml:name codeSpace="http://xml.fmi.fi/namespace/locationcode/name">([^<]+)</gml:name>', x)
+    pos = re.search(r'<gmlcov:positions>(.*?)</gmlcov:positions>', x, re.S).group(1).split(); val = re.search(r'<gml:doubleOrNilReasonTupleList>(.*?)</gml:doubleOrNilReasonTupleList>', x, re.S).group(1).split()
+    P = [(float(pos[i]), float(pos[i + 1]), int(pos[i + 2])) for i in range(0, len(pos), 3)]; V = [val[i:i + 3] for i in range(0, len(val), 3)]
+    # station names in the order of their first appearance among the positions
+    order = []; [order.append((la, lo)) for la, lo, _ in P if (la, lo) not in order]; nm = dict(zip(order, names))
+    last = {}
+    for (la, lo, ts), v in zip(P, V):
+        f = [None if q == 'NaN' else float(q) for q in v]
+        if f[0] is not None: last[(la, lo)] = (ts, f)
+    for (la, lo), (ts, f) in last.items():
+        add(nm.get((la, lo), 'FMI'), la, lo, None, f[0], None if f[2] is None else f[2] * 3.6, None if f[1] is None else f[1] * 3.6, 'f', dt.datetime.fromtimestamp(ts, dt.timezone.utc))
+    LOG['f'] = len(last); log('FMI', len(last))
+def smhi():   # Sweden, SMHI (hourly)
+    B = 'https://opendata-download-metobs.smhi.se/api/version/1.0/parameter/{}/station-set/all/period/latest-hour/data.json'
+    T = json.loads(get(B.format(1)) or b'{}').get('station', []); W = {s['key']: s for s in json.loads(get(B.format(4)) or b'{}').get('station', [])}
+    G = {s['key']: s for s in json.loads(get(B.format(21)) or b'{}').get('station', [])}; n = 0
+    v = lambda s: (float(s['value'][-1]['value']), s['value'][-1]['date']) if s and s.get('value') else (None, None)
+    for s in T:
+        t, ms = v(s)
+        if t is None: continue
+        w, _ = v(W.get(s['key'])); g, _ = v(G.get(s['key']))
+        add(s['name'], s['latitude'], s['longitude'], s.get('height'), t, None if g is None else g * 3.6, None if w is None else w * 3.6, 'h', dt.datetime.fromtimestamp(ms / 1000, dt.timezone.utc)); n += 1
+    LOG['h'] = n; log('SMHI', n)
+def arso():   # Slovenia, ARSO (10-minute values)
+    raw = get('https://meteo.arso.gov.si/uploads/probase/www/observ/surface/text/sl/observationAms_si_latest.xml', timeout=90)
+    if not raw: return
+    n = 0
+    for m in re.findall(r'<metData>(.*?)</metData>', raw.decode('utf-8', 'replace'), re.S):
+        f = lambda k: (lambda r: r.group(1).strip() if r else '')(re.search(f'<{k}>([^<]*)</{k}>', m))
+        num = lambda k: (lambda q: float(q) if re.fullmatch(r'-?\d+(\.\d+)?', q) else None)(f(k))
+        if num('t') is None or num('domain_lat') is None: continue
+        try: t = dt.datetime.strptime(f('valid_UTC'), '%d.%m.%Y %H:%M UTC').replace(tzinfo=dt.timezone.utc)
+        except Exception: continue
+        g = num('ffmax_val'); w = num('ffavg_val') or num('ff_val')
+        add(f('domain_longTitle') or f('domain_title'), num('domain_lat'), num('domain_lon'), num('domain_altitude'), num('t'), None if g is None else g * 3.6, None if w is None else w * 3.6, 'o', t); n += 1
+    LOG['o'] = n; log('ARSO', n)
+def dhmz():   # Croatia, DHMZ (hourly)
+    raw = get('https://vrijeme.hr/hrvatska_n.xml', timeout=60)
+    if not raw: return
+    x = raw.decode('utf-8', 'replace'); n = 0
+    d = re.search(r'<Datum>([^<]+)</Datum>\s*<Termin>(\d+)</Termin>', x)
+    t = (dt.datetime.strptime(d.group(1).strip(), '%d.%m.%Y').replace(hour=int(d.group(2))).replace(tzinfo=ZoneInfo('Europe/Zagreb'))) if d else NOW
+    for g in re.findall(r'<Grad[^>]*>(.*?)</Grad>', x, re.S):
+        f = lambda k: (lambda r: r.group(1).strip() if r else '')(re.search(f'<{k}>([^<]*)</{k}>', g))
+        try: T = float(f('Temp')); la, lo = float(f('Lat')), float(f('Lon'))
+        except Exception: continue
+        try: w = float(f('VjetarBrzina')) * 3.6
+        except Exception: w = None
+        add(f('GradIme'), la, lo, None, T, None, w, 'z', t); n += 1
+    LOG['z'] = n; log('DHMZ', n)
+def imgw():   # Poland, IMGW synoptic stations (hourly); coordinates from the WMO list of the DWD
+    S = json.loads(get('https://danepubliczne.imgw.pl/api/data/synop') or b'[]')
+    co = {}
+    for ln in (get('https://opendata.dwd.de/climate_environment/CDC/help/stations_list_CLIMAT_data.txt') or b'').decode('latin-1').splitlines()[1:]:
+        p_ = ln.split(';')
+        if len(p_) > 4:
+            try: co[p_[0].strip()] = (float(p_[2]), float(p_[3]), float(p_[4]))
+            except Exception: pass
+    n = 0
+    for s in S:
+        c = co.get(str(s.get('id_stacji')))
+        if not c or s.get('temperatura') in (None, ''): continue
+        t = dt.datetime.strptime(f"{s['data_pomiaru']} {int(s['godzina_pomiaru']):02d}", '%Y-%m-%d %H').replace(tzinfo=dt.timezone.utc)
+        w = s.get('predkosc_wiatru'); w = float(w) * 3.6 if w not in (None, '') else None
+        add(s['stacja'], c[0], c[1], c[2], float(s['temperatura']), None, w, 'y', t); n += 1
+    LOG['y'] = n; log('IMGW', n)
+
 # all sources at the same time: a slow regional server (timeouts and retries) must not hold up the others
 def run(f):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 import threading
-TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice)]
+TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw)]
 for t in TH: t.start()
 END = time.time() + 14 * 60
 for t in TH: t.join(max(1, END - time.time()))
