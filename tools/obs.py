@@ -518,9 +518,17 @@ def metoffice():
         add(nm.title() if nm.isupper() else nm, la, lo, None, T, gu, w, 'k', t); n += 1
     LOG['k'] = n; log('Met Office', n)
 
-for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice):
+# all sources at the same time: a slow regional server (timeouts and retries) must not hold up the others
+def run(f):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
+import threading
+TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice)]
+for t in TH: t.start()
+END = time.time() + 14 * 60
+for t in TH: t.join(max(1, END - time.time()))
+log('fonti ancora in corso dopo 14 min:', [t.name for t in TH if t.is_alive()])
+S = list(S)
 # drop exact duplicates (same place) keeping the regional station
 seen, out = set(), []
 for s in sorted(S, key=lambda s: (s[7] == 'm', s[8])):
