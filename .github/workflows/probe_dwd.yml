@@ -1,9 +1,0 @@
-name: Prova sorgenti (una tantum)
-on: { workflow_dispatch: {} }
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          for u in https://dd.weather.gc.ca/today/ http://dd.weather.gc.ca/today/ https://hpfx.collab.science.gc.ca/ https://api.weather.gc.ca/ ; do echo "== $u"; curl -4 -s -m 90 -o /tmp/o -w '%{http_code} %{time_total}s %{size_download}B\n' "$u" || echo fallito; head -c 300 /tmp/o | tr -s '\n' ' '; echo; done
-          nslookup dd.weather.gc.ca || true
