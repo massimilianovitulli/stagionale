@@ -86,6 +86,7 @@ def fronts(lat, lon, T, P, area):
     R = 6.371e6; dy = np.radians(lat[1] - lat[0]) * R; cl = np.cos(np.radians(lat))[:, None]; dx = np.radians(lon[1] - lon[0]) * R * cl
     tau = ndimage.gaussian_filter(T, 2.0 if area != 'it' else 1.6)
     gy, gx = np.gradient(tau, axis=0) / dy, np.gradient(tau, axis=1) / dx; G = np.hypot(gx, gy) + 1e-12   # K/m
+    e = 5; G[:e] = G[-e:] = 1e-12; G[:, :e] = G[:, -e:] = 1e-12   # no fronts on the edges of the data grid: smoothing there is one-sided
     Gy, Gx = np.gradient(G, axis=0) / dy, np.gradient(G, axis=1) / dx
     tfp = -(Gx * gx + Gy * gy) / G   # K/m^2
     Ps = ndimage.gaussian_filter(P, 2.0) * 100; f = 2 * 7.292e-5 * np.sin(np.radians(np.clip(np.abs(lat), 10, 90)))[:, None]
@@ -100,8 +101,8 @@ def fronts(lat, lon, T, P, area):
     for sg in segs:
         if len(sg) < 4: continue
         pts = sg[:, ::-1]; g = iG(pts)   # (lat, lon)
-        # keep the stretches of real frontal zone: strong gradient (>= 2.2 K per 100 km) where the gradient is also concentrating
-        keep = g >= 2.2
+        # keep the stretches of real frontal zone: strong gradient (>= 2.5 K per 100 km) where the gradient is also concentrating
+        keep = g >= 2.5
         runs, cur = [], []
         for q, k_ in zip(sg, keep):
             if k_: cur.append(q)
@@ -111,7 +112,7 @@ def fronts(lat, lon, T, P, area):
             r = np.array(r)
             if len(r) < 3: continue
             km = np.sum(np.hypot(np.diff(r[:, 0]) * np.cos(np.radians(r[:-1, 1])), np.diff(r[:, 1]))) * 111
-            if km < 350: continue
+            if km < 450: continue
             a = iA(r[:, ::-1]); a = np.convolve(a, np.ones(5) / 5, mode='same')
             occ = np.array([any(np.hypot((x - lx) * np.cos(np.radians(y)), y - ly) * 111 < 450 for lx, ly, _ in lows) for x, y in r])
             kind = np.where(occ, 'o', np.where(a > 0, 'w', 'c'))
@@ -120,7 +121,7 @@ def fronts(lat, lon, T, P, area):
             for i_ in range(1, len(r) + 1):
                 if i_ == len(r) or kind[i_] != kind[st_]:
                     piece = r[max(0, st_ - 1):i_]
-                    if len(piece) >= 3 and np.sum(np.hypot(np.diff(piece[:, 0]) * np.cos(np.radians(piece[:-1, 1])), np.diff(piece[:, 1]))) * 111 > 150: out.append((kind[st_], piece, gx, gy))
+                    if len(piece) >= 3 and np.sum(np.hypot(np.diff(piece[:, 0]) * np.cos(np.radians(piece[:-1, 1])), np.diff(piece[:, 1]))) * 111 > 250: out.append((kind[st_], piece, gx, gy))
                     st_ = i_
     return out, (gx, gy)
 

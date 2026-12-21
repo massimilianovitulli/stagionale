@@ -274,7 +274,8 @@ def canada():   # Environment and Climate Change Canada, MSC GeoMet (Open Govern
         if not poly: continue
         out.append({'src': 'Environment Canada', 'cc': 'CA', 'lvl': lvl, 'ev': p.get('alert_short_name_en') or p.get('alert_name_en', ''), 'head': (p.get('alert_name_en') or '').capitalize() + ' · ' + (p.get('feature_name_en') or ''),
                     'desc': (p.get('alert_text_en') or '')[:600], 'from': iso(p.get('validity_datetime') or p.get('publication_datetime')), 'to': iso(p.get('event_end_datetime') or p.get('expiration_datetime')),
-                    'area': p.get('feature_name_en', ''), 'poly': poly, 'url': 'https://weather.gc.ca/warnings/index_e.html'})
+                    'area': p.get('feature_name_en', ''), 'poly': poly, 'url': 'https://weather.gc.ca/warnings/index_e.html',
+                    'hfr': (p.get('alert_name_fr') or '').capitalize() + ' · ' + (p.get('feature_name_fr') or ''), 'dfr': (p.get('alert_text_fr') or '')[:600]})
     log('Environment Canada', len(out), 'allerte'); return out
 
 A = []

@@ -1,8 +1,0 @@
-name: Prova sorgenti (una tantum)
-on: { workflow_dispatch: {} }
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: mkdir -p /tmp/x && python3 -u tools/allerte.py /tmp/x && python3 -c "import json,collections;d=json.load(open('/tmp/x/alerts.json'));print('PER PAESE',collections.Counter((a['cc'],a['lvl']) for a in d['alerts'] if a['cc']=='CA'), [a['head'] for a in d['alerts'] if a['cc']=='CA'][:5])"

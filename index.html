@@ -3910,7 +3910,7 @@ async function offAlerts() {
   const tf = t => t ? new Date(t).toLocaleString(LOC, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '…';
   el.innerHTML = [...best.values()].slice(0, 4).map(({ a, p }) => `<div class="alert" style="border-left:6px solid ${OFF_COL[a.lvl] || '#999'};align-items:flex-start"><span class="aic">${offIcon(a.ev)}</span><div style="flex:1;min-width:0">
     <b><span>${OFF_LV[a.lvl] || 'Allerta'}</span> · ${p.name}</b><div class="note" style="margin:2px 0 0">${tf(a.from)} → ${tf(a.to)}</div>
-    <details style="margin-top:4px"><summary class="note" style="cursor:pointer"><span>${escH(a.head || a.ev)}</span></summary><p class="note notr" style="margin:4px 0">${(a.desc || '').replace(/</g, '&lt;')}</p></details>
+    <details style="margin-top:4px"><summary class="note" style="cursor:pointer"><span>${escH((LANG === 'fr' && a.hfr) || a.head || a.ev)}</span></summary><p class="note notr" style="margin:4px 0">${((LANG === 'fr' && a.dfr) || a.desc || '').replace(/</g, '&lt;')}</p></details>
     <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${safeUrl(a.url)}" target="_blank" rel="noopener" class="notr">${escH(a.src)}</a></div></div></div>`).join('');
 }
 async function alertBanner() {
@@ -4243,7 +4243,10 @@ function mntPlaceOf(r, imp) { const pv = imp ? r[5] : r[4], cc = (imp ? r[6] : r
   return cc === 'IT' ? (P ? { label: `${P[0]} (${pv}) · ${P[1]}`, keys: [pv.toLowerCase(), nrm(P[0]), nrm(P[1]), ...(REG_ALIAS[P[1].toLowerCase()] || []), 'italia', 'italy'] } : { label: '', keys: [] })
     : { label: `${flagOf(cc)} ${[r[7], ccName(cc)].filter(Boolean).join(' · ')}`, keys: [nrm(r[7]), nrm(ccName(cc)), cc.toLowerCase(), nrm(new Intl.DisplayNames(['en'], { type: 'region' }).of(cc)), sco] }; }
 const QALIAS = { scozia: 'scotland', ecosse: 'scotland', escocia: 'scotland', schottland: 'scotland', andorre: 'andorra', tirol: 'tyrol', karnten: 'carinthia', steiermark: 'styria', salzburgerland: 'salzburg', graubunden: 'graubunden', grigioni: 'graubunden', vallese: 'valais', wallis: 'valais', baviera: 'bavaria', bayern: 'bavaria', savoia: 'savoie', 'alta savoia': 'haute savoie', isere: 'isere', catalogna: 'catalonia', catalunya: 'catalonia', andorra: 'andorra', scozia: 'scotland', inghilterra: 'england' };
-function mntMatch(r, imp, q) { if (!q) return true; const n0 = nrm(q), n = QALIAS[n0] || n0; if (nrm(r[0]).includes(n)) return true; const K = mntPlaceOf(r, imp).keys;
+const MNT_GENERIC = new Set(['rifugio', 'bivacco', 'capanna', 'baita', 'malga', 'casera', 'rif', 'biv', 'hut', 'refuge', 'refugio', 'refugi', 'cabane', 'hutte', 'huette', 'bothy', 'chalet', 'koca', 'dom', 'chata', 'schronisko', 'stazione', 'impianto', 'ski']);
+function mntMatch(r, imp, q) { if (!q) return true; const n0 = nrm(q), n = QALIAS[n0] || n0; const nm = nrm(r[0]); if (nm.includes(n)) return true;
+  const W = n.split(/\s+/).filter(w => w.length > 1 && !MNT_GENERIC.has(w)); if (W.length && W.length < n.split(/\s+/).length && W.every(w => nm.includes(w))) return true;   // "rifugio Gaudolino" finds "Bivacco Gaudolino"
+  const K = mntPlaceOf(r, imp).keys;
   return n.length === 2 ? K.includes(n) : K.some(k => k && (k === n || k.startsWith(n) || (n.length >= 4 && k.includes(n)))); }
 async function fillMnt() {
   const el = $('#mntList'); if (!el) return; const D_ = await mntData(); if (!el.isConnected) return;
