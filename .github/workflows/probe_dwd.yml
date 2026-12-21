@@ -4,8 +4,10 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - run: |
-          mkdir -p /tmp/live; FORCE=1 python -u tools/valanghe.py /tmp/live | grep -v "bollettini [0-9]*$" | tail -8
-          python3 -c "import json,collections;d=json.load(open('/tmp/live/valanghe.json'));U=[b for b in d['b'] if b['src'] not in ('Avalanche Canada',) and b.get('ca')];print('US',len(U),collections.Counter(b['l'] for b in U),U[:1])"
-          python3 -c "import json,os;G=json.load(open('data/geo/valanghe_regioni.json'));print('GEO',sum(k.startswith('US-') for k in G),sum(k.startswith('CA-') for k in G),os.path.getsize('data/geo/valanghe_regioni.json')//1024,'kB')"
+          D=$(date -u +%Y%m%d); Y=$(date -u -d yesterday +%Y%m%d)
+          for d in $D $Y; do for h in 18 12 06 00; do for f in 06 07 24 48; do u="https://nomads.ncep.noaa.gov/pub/data/nccf/com/nam/prod/nam.$d/nam.t${h}z.hawaiinest.hiresf$f.tm00.grib2.idx"; c=$(curl -s -m 30 "$u" | grep -i "APCP\|ASNOW\|WEASD"); [ -n "$c" ] && { echo "NAM $d $h f$f: $c"; }; done; done; done 2>/dev/null | head -20
+          for d in $D $Y; do for h in 18 12 06 00; do for f in 06 24 48; do u="https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.$d/alaska/hrrr.t${h}z.wrfsfcf$f.ak.grib2.idx"; c=$(curl -s -m 30 "$u" | grep "APCP\|ASNOW"); [ -n "$c" ] && echo "AK $d $h f$f: $c"; done; done; done | head -12
+          curl -s -m 30 "https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&prefix=HAWAII/PrecipRate_00.00/$D/&max-keys=3" | grep -o "<Key>[^<]*</Key>" | head -3
+          curl -s -m 30 "https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&prefix=ALASKA/PrecipRate_00.00/$D/&max-keys=3" | grep -o "<Key>[^<]*</Key>" | head -3
+          curl -s -m 30 "https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&delimiter=/" | grep -o "<Prefix>[^<]*</Prefix>" | head
