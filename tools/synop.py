@@ -76,8 +76,37 @@ def extrema(lat, lon, msl, size):
             if edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge: res.append((kind, lon[j], lat[i], msl[i, j]))
     return res
 
-T8_LEV = np.arange(-32, 33, 2)
-T8_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t850', ['#3b1f6e', '#4a3fb0', '#2f6fd8', '#55a7ee', '#9ed3f5', '#e6f3fb', '#fbf0d6', '#f9cf7c', '#f3a046', '#e2682b', '#c23224', '#8a1530', '#5b0f2a'], N=len(T8_LEV) + 1)
+T8_LEV = np.round(np.arange(-32, 32.001, 0.5), 1)   # a colour every 0.5 °C
+T8_COLS = ['#3b1f6e', '#4a3fb0', '#2f6fd8', '#55a7ee', '#9ed3f5', '#e6f3fb', '#fbf0d6', '#f9cf7c', '#f3a046', '#e2682b', '#c23224', '#8a1530', '#5b0f2a']
+T8_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t850', T8_COLS, N=len(T8_LEV) + 1)
+T2_LEV = np.round(np.arange(-24, 40.001, 0.5), 1)   # 2 m temperature: same palette, shifted to the range of surface values
+T2_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t2m', T8_COLS, N=len(T2_LEV) + 1)
+DEM = {}
+def dem_eu():
+    """Copernicus GLO-90 relief at 0.01° (release static-data, /tmp/dem_eu.npz): None if missing"""
+    if 'z' not in DEM:
+        p_ = os.environ.get('DEM_EU', '/tmp/dem_eu.npz')
+        if not os.path.exists(p_): DEM['z'] = None; return None
+        d = np.load(p_); DEM.update(z=d['z'].astype(np.float32), lat=d['lat'], lon=d['lon'])
+    return DEM if DEM['z'] is not None else None
+def t2_downscaled(lat, lon, T2, la0, la1, lo0, lo1, step):
+    """2 m temperature of the 0.25° consensus brought down to the real relief: the model sees smoothed mountains, so each
+    point gets 6.5 °C per km of difference between the model terrain (relief averaged over ~25 km) and the real one"""
+    from scipy.interpolate import RegularGridInterpolator as RGI
+    G = dem_eu(); la = np.arange(la0, la1 + 1e-9, step); lo = np.arange(lo0, lo1 + 1e-9, step)
+    T = RGI((lat, lon), np.nan_to_num(T2, nan=np.nanmean(T2)), bounds_error=False, fill_value=None)(np.stack(np.meshgrid(la, lo, indexing='ij'), -1))
+    if G is None: return la, lo, T
+    i0, i1 = np.searchsorted(G['lat'], la0 - 0.5), np.searchsorted(G['lat'], la1 + 0.5); j0, j1 = np.searchsorted(G['lon'], lo0 - 0.5), np.searchsorted(G['lon'], lo1 + 0.5)
+    Z = G['z'][i0:i1, j0:j1]; gla, glo = G['lat'][i0:i1], G['lon'][j0:j1]
+    if Z.shape[0] < 50 or Z.shape[1] < 50: return la, lo, T   # outside the relief file (North America)
+    k = max(1, int(round(step / 0.01))); n0, n1 = Z.shape[0] // k * k, Z.shape[1] // k * k
+    Zr = Z[:n0, :n1].reshape(n0 // k, k, n1 // k, k).mean((1, 3)); lar = gla[:n0].reshape(-1, k).mean(1); lor = glo[:n1].reshape(-1, k).mean(1)
+    Zm = ndimage.uniform_filter(ndimage.zoom(Z[:n0 // 5 * 5, :n1 // 5 * 5].reshape(n0 // 5, 5, n1 // 5, 5).mean((1, 3)), 1), size=int(round(0.25 / 0.05)) * 1)   # model-like terrain at 0.05°, averaged over 0.25°
+    lam = gla[:n0 // 5 * 5].reshape(-1, 5).mean(1); lom = glo[:n1 // 5 * 5].reshape(-1, 5).mean(1)
+    P = np.stack(np.meshgrid(la, lo, indexing='ij'), -1)
+    zr = RGI((lar, lor), Zr, bounds_error=False, fill_value=0)(P); zm = RGI((lam, lom), Zm, bounds_error=False, fill_value=0)(P)
+    land = zr > 1
+    return la, lo, np.where(land, T + 0.0065 * (zm - zr), T)
 Z5_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('z5a', ['#312e81', '#3b5bdb', '#74a7f0', '#c4dcf7', '#f1f1ee', '#f7d4b5', '#f0996a', '#d2462f', '#7f1d1d'], N=20)
 def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     A = AREAS[area]; lo0, lo1, la0, la1 = A['b']
@@ -107,21 +136,29 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
         from PIL import Image
         Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png'); return
-    if mode == 't850':     # filled 850 hPa temperature, colour every 2 °C
+    if mode == 't850':     # filled 850 hPa temperature, colour every 0.5 °C
         T = sm(np.nan_to_num(S['t850']), k); nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
         ax.contourf(lon, lat, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2)
+    elif mode == 't2m':    # 2 m temperature on the real relief (valleys, basins, coasts), colour every 0.5 °C
+        st_ = {'it': 0.02, 'med': 0.04}.get(area, 0.08)
+        la2, lo2, T2 = t2_downscaled(lat, lon, sm(np.nan_to_num(S['t2'], nan=np.nanmean(S['t2'])), 0.6), la0, la1, lo0, lo1, st_)
+        nm = matplotlib.colors.BoundaryNorm(T2_LEV, T2_CMAP.N, extend='both')
+        ax.contourf(lo2, la2, T2, levels=np.concatenate([[-80], T2_LEV, [80]]), cmap=T2_CMAP, norm=nm, extend='both', alpha=0.95, zorder=2)
+        cs = ax.contour(lo2, la2, ndimage.gaussian_filter(T2, 1), levels=[0], colors='#1b4fa0', linewidths=1.2, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=7, inline=True)
     else: ax.imshow(ptype_rgba(S, 10 if area == 'it' else 5), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='antialiased', aspect='auto', zorder=2)
     ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
     G = GEO.get(area, GEO['eu'])
     for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#55606e', lw=0.6, zorder=3)
     for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
     for l in G.get('state', []): a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#a7abb2', lw=0.35, zorder=3)
-    T = sm(S['t850'], k); tl = np.arange(-40, 41, 4 if area != 'it' else 2)
-    for lev, c, lw in (((tl[tl < 0], '#1d2a44', 0.5), (tl[tl > 0], '#3a1a12', 0.5)) if mode == 't850' else ((tl[tl < 0], '#2f6fc4', 0.8), (tl[tl > 0], '#d0472e', 0.8))):
-        cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
-    cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=1.8, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=8, inline=True)
+    T = sm(S['t850'], k); tl = np.arange(-40, 41, 4 if area != 'it' else 2) if mode != 't2m' else np.array([])
+    for lev, c, lw in (((tl[tl < 0], '#1d2a44', 0.5), (tl[tl > 0], '#3a1a12', 0.5)) if mode in ('t850', 't2m') else ((tl[tl < 0], '#2f6fc4', 0.8), (tl[tl > 0], '#d0472e', 0.8))):
+        if len(lev): cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
+    if mode != 't2m': cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=1.8, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=8, inline=True)
     P = sm(S['msl'], k); pl = np.arange(940, 1061, A['iso'])
-    cs = ax.contour(lon, lat, P, levels=pl, colors='#1d232b', linewidths=0.75 if mode != 't850' else 0.55, alpha=1 if mode != 't850' else 0.7, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
+    p1 = np.arange(940, 1061, 1); p1 = p1[(p1 % A['iso']) != 0]   # every hPa: the in-between ones thin and unlabelled
+    ax.contour(lon, lat, P, levels=p1, colors='#1d232b', linewidths=0.3, alpha=0.55, zorder=5)
+    cs = ax.contour(lon, lat, P, levels=pl, colors='#1d232b', linewidths=0.75 if mode == 'prec' else 0.6, alpha=1 if mode == 'prec' else 0.8, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
     for kind, x, y, v in extrema(lat, lon, P, 33 if area != 'it' else 21):
         c = '#c62828' if kind == 'L' else '#1f5fbf'
         ax.text(x, y, kind, color=c, fontsize=16, fontweight='bold', ha='center', va='center', zorder=6)

@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q numpy scipy matplotlib pillow eccodes
+      - name: Rilievo Copernicus per la temperatura a 2 m
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release download static-data -p dem_eu.npz -D /tmp -R ${GITHUB_REPOSITORY} || echo 'rilievo non disponibile'
       - run: python -u tools/synop_mv.py /tmp/synopmv
         env: { MV_STEPS: '${{ github.event.inputs.steps }}' }
       - name: Pubblica sul ramo synopmv (solo l'ultima corsa, senza storia)

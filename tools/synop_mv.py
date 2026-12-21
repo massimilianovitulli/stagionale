@@ -49,7 +49,7 @@ def grib_fields(path):
 GEFS_URL = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/{h}/atmos/pgrb2ap5/{m}.t{h}z.pgrb2a.0p50.f{f:03d}'
 # pressure and 850 hPa temperature from the 0.5° files; precipitation and its type from the 0.25° files (pgrb2sp25, up to 240 h): twice the detail
 GEFS_URL_HI = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/{h}/atmos/pgrb2sp25/{m}.t{h}z.pgrb2s.0p25.f{f:03d}'
-GV = [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('t850', ('TMP:850 mb',)), ('z500', ('HGT:500 mb',))]
+GV = [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('t850', ('TMP:850 mb',)), ('z500', ('HGT:500 mb',)), ('t2m', ('TMP:2 m above ground',))]
 GV_HI = [('apcp', ('APCP:surface',)), ('crain', ('CRAIN:surface',)), ('csnow', ('CSNOW:surface',)), ('cfrzr', ('CFRZR:surface',)), ('cicep', ('CICEP:surface',))]
 GV_LO = GV + GV_HI
 def get(url, rng=None, tries=6):
@@ -106,7 +106,8 @@ def gefs_one(o, m, f, prev):
         pt = np.select([fz > 0.5, (ip > 0.5) | ((rain > 0.5) & (snow > 0.5)), snow > 0.5, rain > 0.5], [4, 3, 2, 1], 1 if True else 0).astype(np.int8)
         pt = np.where((pt == 1) & (rain < 0.5) & (o['t850'] - 273.15 < -2), 2, pt)          # no flag at all: decide from 850 hPa
         z5 = o['z500'] / 10 if o.get('z500') is not None else np.full_like(o['msl'], np.nan)      # dam
-        return dict(sys='gefs', id='GEFS ' + m.replace('_p', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5)
+        t2 = o['t2m'] - 273.15 if o.get('t2m') is not None else np.full_like(o['msl'], np.nan)
+        return dict(sys='gefs', id='GEFS ' + m.replace('_p', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5, t2=t2)
 
 # ---------------- ECMWF ENS open data
 def ens_ptype(t8, t2):
@@ -148,7 +149,7 @@ def ens_step(cyc, f, prev, kind='ifs'):
             tp = o['tp'] * (1000 if kind == 'ifs' else 1); pr = np.maximum(tp - prev.get(pk, 0), 0) / 6; prev[pk] = tp     # ENS: metres; AIFS: already mm (kg m-2), both from the start of the run
             t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
             z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)   # geopotential height in dam (AIFS gives geopotential)
-            both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5))
+            both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5, t2=t2))
         both[0]['P'] = both[1]; out.append(both[0])
     return out
 
@@ -184,6 +185,8 @@ def consensus(M, sl, f, LAT=LAT):
         msl, t8, pm = F('msl'), F('t850'), F('pr')
         Zs = np.stack([M[i].get('z500', np.full_like(M[i]['msl'], np.nan))[sl] for i in x]); okz = np.isfinite(Zs); wz = (w[:, None, None] * okz).sum(0)
         z5 = np.where(wz > 0.5, (np.nan_to_num(Zs) * w[:, None, None]).sum(0) / np.maximum(wz, 1e-6), np.nan)
+        T2s = np.stack([M[i].get('t2', np.full_like(M[i]['msl'], np.nan))[sl] for i in x]); ok2 = np.isfinite(T2s); w2 = (w[:, None, None] * ok2).sum(0)
+        t2 = np.where(w2 > 0.3, (np.nan_to_num(T2s) * w[:, None, None]).sum(0) / np.maximum(w2, 1e-6), np.nan)
         pool = np.sort(np.concatenate([np.nan_to_num(M[i]['pr'][sl]).ravel() for i in x]))[::-1]
         G = pm.size; pick = pool[(np.arange(G) * len(x) + len(x) // 2).clip(0, pool.size - 1)]
         pmm = np.empty(G, np.float32); pmm[np.argsort(-np.nan_to_num(pm).ravel(), kind='stable')] = pick; pmm = pmm.reshape(pm.shape)
@@ -193,7 +196,7 @@ def consensus(M, sl, f, LAT=LAT):
             for c in (1, 2, 3, 4): votes[c] += wi * (wet & (t == c))
         typ = votes[1:].argmax(0) + 1; typ = np.where(votes[1:].sum(0) > 0, typ, np.where(t8 > 0, 1, 2))
         spread = float(np.sqrt((np.average((np.stack([np.nan_to_num(M[i]['msl'][sl]) for i in x]) - np.nan_to_num(msl)) ** 2, 0, w) * cw).sum()))
-        out.append(dict(msl=msl, t850=t8, z500=z5, prate=pmm, crain=(typ == 1) * 1.0, csnow=(typ == 2) * 1.0, cicep=(typ == 3) * 1.0, cfrzr=(typ == 4) * 1.0,
+        out.append(dict(msl=msl, t850=t8, z500=z5, t2=t2, prate=pmm, crain=(typ == 1) * 1.0, csnow=(typ == 2) * 1.0, cicep=(typ == 3) * 1.0, cfrzr=(typ == 4) * 1.0,
                         w=float(W[x].sum() / W[idx].sum()), n=len(x), spread=spread))
     allspread = float(np.sqrt((np.average((Xf[idx] - np.average(Xf[idx], 0, W[idx])) ** 2, 0, W[idx]) * cw).sum()))
     return out, dict(n=n, ex=int(n - len(idx)), spread=round(allspread, 1), agr=int(round(100 * np.exp(-allspread / 5))), sys=sysn)
@@ -271,6 +274,7 @@ def render(M, f, cyc, frames):
                 kw = dict(smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)')
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
+                if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)
                 if dom == 'eu' and np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.9:
                     zc = zclim(valid, D['lat'], D['lon'])
                     if zc is not None: D['z5a'] = D['z500'] - zc
@@ -297,7 +301,8 @@ def save_members(M, f):
     os.makedirs(SCEN, exist_ok=True); sl = sl_of(DOM['eu']); ids = [m.get('id', '?') for m in M]
     st = lambda k, dt_: np.stack([np.nan_to_num(m[k][sl]) for m in M]).astype(dt_)
     z5 = np.stack([m.get('z500', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
-    np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), ids=np.array(ids), msl=st('msl', np.float16), t850=st('t850', np.float16), pr=st('pr', np.float16), pt=st('pt', np.int8), z500=z5)
+    t2 = np.stack([m.get('t2', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
+    np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), ids=np.array(ids), msl=st('msl', np.float16), t850=st('t850', np.float16), pr=st('pr', np.float16), pt=st('pt', np.int8), z500=z5, t2=t2)
 def kmedoids(D, k, w, it=50, init=None):
     n = len(D); med = [int(x) for x in init] if init is not None else [int(np.argmin((D * w).sum(1)))]
     while len(med) < k: med.append(int(np.argmax(np.min(D[:, med], 1) * w)))      # farthest-first start
@@ -372,7 +377,7 @@ def draw_scenarios(cyc, steps, SC):
     sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]
     def fields(fn, mid):
         z = np.load(fn); i = z['ids'].tolist().index(mid); pt = z['pt'][i]
-        return dict(lat=la, lon=lo, msl=z['msl'][i].astype(np.float32), t850=z['t850'][i].astype(np.float32), prate=z['pr'][i].astype(np.float32), z500=z['z500'][i].astype(np.float32) if 'z500' in z.files else np.full(z['msl'][i].shape, np.nan, np.float32),
+        return dict(lat=la, lon=lo, msl=z['msl'][i].astype(np.float32), t850=z['t850'][i].astype(np.float32), prate=z['pr'][i].astype(np.float32), z500=z['z500'][i].astype(np.float32) if 'z500' in z.files else np.full(z['msl'][i].shape, np.nan, np.float32), t2=z['t2'][i].astype(np.float32) if 't2' in z.files else np.full(z['msl'][i].shape, np.nan, np.float32),
                     crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
     # names: the alternatives by where their pressure (mean of the last 6 days) differs most from the MV scenario
     late = [f for f in steps if f >= 96 and os.path.exists(os.path.join(SCEN, f'f{f:03d}.npz'))]
@@ -408,6 +413,7 @@ def draw_scenarios(cyc, steps, SC):
             for a in ('eu', 'it', 'med'):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
+                if np.isfinite(D['t2']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_2.png'), mode='t2m', smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 if np.isfinite(D['z500']).mean() > 0.9:
                     zc = zclim(valid, la, lo)
                     if zc is not None: D['z5a'] = D['z500'] - zc
@@ -460,7 +466,7 @@ def main():
                 t8 = 20 - 0.55 * (LA - 25) - 6 * np.exp(-(np.hypot(LO - x0 + 7, LA - y0 - 3) / 7) ** 2)
                 pr = np.clip(5 * np.exp(-(np.hypot(LO - x0 - 3, LA - y0) / 3) ** 2) + rng.normal(0, .3, LO.shape) - .3, 0, None)
                 z5 = (575 - 0.9 * (LA - 25) - 12 * np.exp(-(r / 9) ** 2) + (14 * np.exp(-(np.hypot(LO - 15, LA - 62) / 9) ** 2) if fam else 0)).astype(np.float32)
-                M.append(dict(sys='gefs' if i % 2 else 'ens', id=('GEFS ' if i % 2 else 'ENS ') + str(i), msl=msl.astype(np.float32), t850=t8.astype(np.float32), pr=pr.astype(np.float32), z500=z5,
+                M.append(dict(sys='gefs' if i % 2 else 'ens', id=('GEFS ' if i % 2 else 'ENS ') + str(i), msl=msl.astype(np.float32), t850=t8.astype(np.float32), t2=(t8 + 6).astype(np.float32), pr=pr.astype(np.float32), z500=z5,
                               pt=np.where(t8 < -1, 2, 1).astype(np.int8)))
             render(M, f, cyc, frames); save_members(M, f)
         global SC_MIN; SC_MIN = 2
@@ -494,6 +500,6 @@ def main():
     reg = None
     try: reg = regimes(cyc, [fr[0] for fr in frames])
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
-    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True}, open(os.path.join(OUT, 'index.json'), 'w'))
+    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(frames), 'passi')
 if __name__ == '__main__': main()
