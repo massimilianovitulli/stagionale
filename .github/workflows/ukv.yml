@@ -1,0 +1,29 @@
+name: Mappe UKV 2 km (Regno Unito e Irlanda, Met Office)
+on:
+  schedule:
+    - cron: '35 4,10,16,22 * * *'   # UKV 00/06/12/18 runs, on AWS about 3-4 hours later
+  workflow_dispatch:
+    inputs:
+      force: { description: 'ridisegna anche se la corsa è la stessa (1 = sì)', default: '' }
+permissions:
+  contents: write
+concurrency: ukv
+jobs:
+  ukv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow netCDF4 pyproj
+      - run: git clone -q --depth 1 -b ukv "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/ukv || mkdir -p /tmp/ukv
+      - run: rm -rf /tmp/ukv/.git && MODEL=ukv FORCE='${{ inputs.force }}' python -u tools/icon_d2.py /tmp/ukv
+      - name: Pubblica sul ramo ukv (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/ukv/index.json || exit 0
+          cd /tmp/ukv && git init -q -b ukv
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "UKV $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ukv

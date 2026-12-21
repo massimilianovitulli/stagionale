@@ -27,7 +27,12 @@ def get(u, timeout=300, tries=3):
 NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
 def gj(n): return json.loads(get(NE + n))
 MODEL = os.environ.get('MODEL', 'd2')   # d2 = ICON-D2 (2.2 km, 48 h): Germany, Austria, Switzerland, Benelux; eu = ICON-EU (6.5 km, 72 h): western Europe
-if MODEL == 'eu':
+if MODEL == 'ukv':   # Met Office UKV, 2 km, 54 h runs at 00/06/12/18 on AWS open data (British Crown copyright, CC BY-SA 4.0)
+    CC = ('GBR', 'IRL', 'IMN')
+    AREAS = {'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'inghilterra': ('Inghilterra e Galles', (-5.9, 2.0, 49.8, 55.9)),
+             'scozia': ('Scozia', (-7.9, -0.6, 54.6, 59.0)), 'irlanda': ('Irlanda', (-10.8, -5.3, 51.3, 55.5))}
+    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.02, (-11.0, 2.5, 49.5, 60.0), 'UKV', ''
+elif MODEL == 'eu':
     CC = ('FRA', 'ESP', 'PRT', 'GBR', 'IRL', 'AND', 'MCO')
     AREAS = {'francia': ('Francia', (-5.2, 9.7, 41.3, 51.2)), 'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)),
              'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0))}
@@ -115,16 +120,52 @@ def field(run, var, step):
     os.remove(p)
     return LAT, LON, v[regrid_index(v.size)]
 
+UKB = 'https://met-office-atmospheric-model-data.s3.eu-west-2.amazonaws.com/uk-deterministic-2km/'
+def ukv_url(run, var, step): return f'{UKB}{run:%Y%m%dT%H%MZ}/{run + dt.timedelta(hours=step):%Y%m%dT%H%MZ}-PT{step:04d}H00M-{var}_accumulation-PT01H.nc'
+_UKI = None
+def ukv_hour(run, var, step):
+    """one hourly accumulation of the UKV (metres of water) on our lat/lon grid, in mm"""
+    global _UKI
+    import netCDF4
+    raw = get(ukv_url(run, var, step), timeout=120, tries=2)
+    if raw is None: return None
+    open('/tmp/ukv.nc', 'wb').write(raw); d = netCDF4.Dataset('/tmp/ukv.nc')
+    v = next(k for k in d.variables if d[k].dimensions == ('projection_y_coordinate', 'projection_x_coordinate'))
+    if _UKI is None:
+        from pyproj import CRS, Transformer
+        g = d['lambert_azimuthal_equal_area']; crs = CRS.from_cf({a: g.getncattr(a) for a in g.ncattrs()})
+        x, y = d['projection_x_coordinate'][:], d['projection_y_coordinate'][:]
+        GLO, GLA = np.meshgrid(LON, LAT); X, Y = Transformer.from_crs('EPSG:4326', crs, always_xy=True).transform(GLO, GLA)
+        ix = np.rint((X - x[0]) / (x[1] - x[0])).astype(int); iy = np.rint((Y - y[0]) / (y[1] - y[0])).astype(int)
+        ok = (ix >= 0) & (ix < len(x)) & (iy >= 0) & (iy < len(y)); _UKI = (np.clip(iy, 0, len(y) - 1), np.clip(ix, 0, len(x) - 1), ok)
+    a = np.ma.filled(d[v][:].astype(np.float32), np.nan) * 1000.0; d.close()
+    out = a[_UKI[0], _UKI[1]]; out[~_UKI[2]] = np.nan
+    return out
+def ukv_acc(run, want):
+    """cumulated rain and snow (mm of water) from the start of the run to each step in want"""
+    acc = {'pioggia': {}, 'neve': {}}; cp = cn = None
+    for h in range(1, max(want) + 1):
+        r = ukv_hour(run, 'precipitation', h)
+        if r is None: log('manca la pioggia oraria', h); return None
+        sn = ukv_hour(run, 'snowfall', h)
+        cp = r if cp is None else cp + r; cn = (sn if sn is not None else np.zeros_like(r)) + (0 if cn is None else cn)
+        if h in want: acc['pioggia'][h] = cp.copy(); acc['neve'][h] = cn.copy()
+    return acc
+
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
     old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
     cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // RUN_STEP * RUN_STEP) for h in (2, 2 + RUN_STEP, 2 + 2 * RUN_STEP, 2 + 3 * RUN_STEP)]
-    run = next((r for r in cand if get(url(r, 'tot_prec', HOURS), timeout=60, tries=1) is not None), None)
-    if run is None: log('nessuna corsa completa', url(cand[0], 'tot_prec', HOURS)); return
+    chk = (lambda r: ukv_url(r, 'precipitation', HOURS)) if MODEL == 'ukv' else (lambda r: url(r, 'tot_prec', HOURS))
+    run = next((r for r in cand if get(chk(r), timeout=60, tries=1) is not None), None)
+    if run is None: log('nessuna corsa completa', chk(cand[0])); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ') and not os.environ.get('FORCE'): log('già aggiornata alla corsa', run); return
     log('corsa', run); global RUN; RUN = run
     P = periods(run); want = sorted({x for p in P for x in p}); acc = {'pioggia': {}, 'neve': {}}; lat = lon = None
-    for s in want:
+    if MODEL == 'ukv':
+        acc = ukv_acc(run, [w for w in want if w]); lat, lon = LAT, LON
+        if acc is None: return
+    for s in (want if MODEL != 'ukv' else []):
         if s == 0: continue
         r = field(run, 'tot_prec', s)
         if r is None: log('manca tot_prec', s); return
@@ -134,7 +175,7 @@ def main():
     acc['pioggia'][0] = np.zeros_like(acc['pioggia'][want[-1]]); acc['neve'][0] = np.zeros_like(acc['pioggia'][want[-1]])
     rings, geo = geography()
     COAST = {'coast': geo['coast'], 'border': geo['border']}   # coasts from the 1:10m land outline, national borders 1:10m
-    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT=f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
+    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='UKV · Met Office (British Crown copyright, CC BY-SA 4.0)' if MODEL == 'ukv' else f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
     os.makedirs(OUT, exist_ok=True); per = []; VARS = NS['VARS']; lab = {'pioggia': 'Precipitazione cumulata', 'neve': 'Neve fresca'}
     for a, b in P:
         t0, t1 = run + dt.timedelta(hours=a), run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx = {}
@@ -143,7 +184,7 @@ def main():
             ttl = f'{lab[var]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {LABEL} {run:%d/%m %H}Z'
             for ar in AREAS: NS['draw'](lat, lon, F, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS)}); log('periodo', key, mx)
-    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()},
+    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'UKV · Met Office' if MODEL == 'ukv' else f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()},
                'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in VARS}}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi')
 if __name__ == '__main__': main()
