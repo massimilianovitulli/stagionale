@@ -56,8 +56,12 @@ def geography():
         p = f['properties']
         if p.get('adm0_a3') not in CC or (p.get('pop_max') or 0) < 40000: continue
         cities.append([p['name'], p['latitude'], p['longitude'], p.get('pop_max') or 0, 1 if p.get('adm0cap') == 1 or p.get('pop_max', 0) > 900000 else 0])
-    log('geografia', len(rings), 'coste', len(reg), 'confini regionali', len(cities), 'città')
-    return rings, {'reg': reg, 'cities': cities}
+    border = []
+    for f in gj('ne_10m_admin_0_boundary_lines_land.geojson')['features']:
+        g = f['geometry']; parts = [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']
+        border += [[[round(x, 3), round(y, 3)] for x, y in l] for l in parts if any(BBOX[0] - 1 <= q[0] <= BBOX[1] + 1 and BBOX[2] - 1 <= q[1] <= BBOX[3] + 1 for q in l)]
+    log('geografia', len(rings), 'coste', len(reg), 'confini regionali', len(border), 'confini nazionali', len(cities), 'città')
+    return rings, {'reg': reg, 'cities': cities, 'coast': rings, 'border': border}
 
 def periods(run, hours=None):
     hours = hours or HOURS
@@ -129,7 +133,7 @@ def main():
         acc['neve'][s] = sum(x[2] for x in sn if x is not None and x[2] is not None) if any(x is not None for x in sn) else np.zeros_like(r[2])
     acc['pioggia'][0] = np.zeros_like(acc['pioggia'][want[-1]]); acc['neve'][0] = np.zeros_like(acc['pioggia'][want[-1]])
     rings, geo = geography()
-    COAST = json.load(open(os.path.join(HERE, 'synop_geo.json')))['eu']
+    COAST = {'coast': geo['coast'], 'border': geo['border']}   # coasts from the 1:10m land outline, national borders 1:10m
     NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT=f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
     os.makedirs(OUT, exist_ok=True); per = []; VARS = NS['VARS']; lab = {'pioggia': 'Precipitazione cumulata', 'neve': 'Neve fresca'}
     for a, b in P:

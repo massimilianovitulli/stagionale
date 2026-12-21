@@ -195,7 +195,14 @@
   "Svizzera": "Schweiz",
   "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modell ICON-D2 des Deutschen Wetterdienstes, etwa 2 km, alle 3 Stunden aktualisiert, bis 48 Stunden. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
   "Austria": "Österreich",
-  "massimo": "Maximum"
+  "massimo": "Maximum",
+  "Prossimi 2 giorni": "Die nächsten 2 Tage",
+  "Prossimi 3 giorni": "Die nächsten 3 Tage",
+  "Francia": "Frankreich",
+  "Spagna e Portogallo": "Spanien und Portugal",
+  "Regno Unito e Irlanda": "Vereinigtes Königreich und Irland",
+  "Belgio, Paesi Bassi, Lussemburgo": "Belgien, Niederlande, Luxemburg",
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modell ICON-EU des Deutschen Wetterdienstes, etwa 6,5 km, alle 6 Stunden aktualisiert, bis 72 Stunden. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -396,7 +403,14 @@
   "Svizzera": "Suíça",
   "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 do Deutscher Wetterdienst, cerca de 2 km, atualizado a cada 3 horas até 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
   "Austria": "Áustria",
-  "massimo": "máximo"
+  "massimo": "máximo",
+  "Prossimi 2 giorni": "Próximos 2 dias",
+  "Prossimi 3 giorni": "Próximos 3 dias",
+  "Francia": "França",
+  "Spagna e Portogallo": "Espanha e Portugal",
+  "Regno Unito e Irlanda": "Reino Unido e Irlanda",
+  "Belgio, Paesi Bassi, Lussemburgo": "Bélgica, Países Baixos, Luxemburgo",
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-EU do Deutscher Wetterdienst, cerca de 6,5 km, atualizado a cada 6 horas até 72 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -422,7 +436,14 @@
   "Svizzera": "Suisse",
   "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modèle ICON-D2 du Deutscher Wetterdienst, environ 2 km, mis à jour toutes les 3 heures jusqu’à 48 heures. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
   "Austria": "Autriche",
-  "massimo": "maximum"
+  "massimo": "maximum",
+  "Prossimi 2 giorni": "2 prochains jours",
+  "Prossimi 3 giorni": "3 prochains jours",
+  "Francia": "France",
+  "Spagna e Portogallo": "Espagne et Portugal",
+  "Regno Unito e Irlanda": "Royaume-Uni et Irlande",
+  "Belgio, Paesi Bassi, Lussemburgo": "Belgique, Pays-Bas, Luxembourg",
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modèle ICON-EU du Deutscher Wetterdienst, environ 6,5 km, mis à jour toutes les 6 heures jusqu’à 72 heures. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -444,6 +465,13 @@
   "Svizzera": "Suiza",
   "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-D2 del Deutscher Wetterdienst, unos 2 km, actualizado cada 3 horas hasta 48 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
   "Austria": "Austria",
-  "massimo": "máximo"
+  "massimo": "máximo",
+  "Prossimi 2 giorni": "Próximos 2 días",
+  "Prossimi 3 giorni": "Próximos 3 días",
+  "Francia": "Francia",
+  "Spagna e Portogallo": "España y Portugal",
+  "Regno Unito e Irlanda": "Reino Unido e Irlanda",
+  "Belgio, Paesi Bassi, Lussemburgo": "Bélgica, Países Bajos, Luxemburgo",
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-EU del Deutscher Wetterdienst, unos 6,5 km, actualizado cada 6 horas hasta 72 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
  }
 }
