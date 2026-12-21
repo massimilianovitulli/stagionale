@@ -187,5 +187,8 @@ try:
 except Exception as e: log('rifugi esteri non disponibili', repr(e)[:200]); rif_x = []
 rif += rif_x
 imp.sort(key=lambda r: r[0].lower()); rif.sort(key=lambda r: r[0].lower())
+import re as _re
+clean = lambda L: [[_re.sub(r'[<>`]', '', x.replace('&', '+').replace('"', '’')) if isinstance(x, str) else x for x in r] for r in L]   # OSM names are editable by anyone: never markup
+imp, rif = clean(imp), clean(rif)
 json.dump({'impianti': imp, 'rifugi': rif, 'gruppi': GR, 'fonte': 'Impianti: OpenSkiMap, © OpenStreetMap contributors (ODbL) · rifugi e bivacchi: ' + ' + '.join(src)}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritti', len(imp), 'impianti e', len(rif), 'rifugi')

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1b3a">
@@ -291,6 +293,7 @@ h1 .hmark{width:32px;height:30px;vertical-align:-6px;margin-right:9px;flex:none}
 @keyframes sldPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:none;opacity:1}}
 .tutin{animation:tutR .36s cubic-bezier(.2,.8,.2,1)}.tutin.l{animation-name:tutL}@keyframes tutR{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}@keyframes tutL{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sldtr,.sldtr>section,.sldots span{transition:none}.tutin,.sldic{animation:none}}
+.skel{position:relative}.skel::after{content:'';position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid rgba(47,127,214,.22);border-top-color:var(--sky);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#busy{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-160%);z-index:60;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:20px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:13px;font-weight:600;transition:transform .25s ease;pointer-events:none}#busy.on{transform:translate(-50%,0)}#busy i{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(47,127,214,.22);border-top-color:var(--sky);animation:spin .8s linear infinite}
 </style>
 </head>
 <body>
@@ -302,6 +305,7 @@ h1 .hmark{width:32px;height:30px;vertical-align:-6px;margin-right:9px;flex:none}
 <script>window.SPL0 = Date.now(); try { if (JSON.parse(localStorage.getItem('lang')) === 'en') document.getElementById('splTag').textContent = 'WEATHER, AHEAD.'; } catch (e) {}
 function hideSplash() { const e = document.getElementById('splash'); if (!e || e.classList.contains('out')) return; setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 650); }, Math.max(0, 1900 - (Date.now() - window.SPL0))); }
 setTimeout(hideSplash, 7000);</script>
+<div id="busy" role="status" aria-live="polite"><i></i><span>Carico i dati…</span></div>
 <header>
   <h1 id="title"><svg class="hmark" viewBox="90 92 336 310" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M110 300 C110 170 210 100 300 110 C380 120 420 190 400 260" stroke="#fff" stroke-width="30" opacity=".5"/><path d="M160 300 C160 210 220 170 290 176 C345 182 368 226 352 268" stroke="#8fd3ff" stroke-width="30"/></g><circle cx="270" cy="270" r="46" fill="#f5a524"/><path d="M100 380 H412" stroke="#fff" stroke-width="30" stroke-linecap="round"/></svg><img class="wm" src="icons/wordmark-white.svg" alt="Foreclime"><small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Un attimo, guardiamo il cielo…</span></h1>
   <button class="iconbtn" id="repBtn" aria-label="Segnala il tempo che fa" title="Segnala il tempo che fa"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></button>
@@ -313,6 +317,11 @@ setTimeout(hideSplash, 7000);</script>
 <div class="sheet-bg" id="sheetBg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
 <script>
+// loading indicator: while data is on its way for more than half a second, a small spinner pill shows at the top
+(() => { const of = window.fetch.bind(window); let n = 0, tm = null; const el = () => document.getElementById('busy');
+  const upd = () => { clearTimeout(tm); if (n > 0) tm = setTimeout(() => { const e = el(); if (e && n > 0) e.classList.add('on'); }, 500); else { const e = el(); if (e) e.classList.remove('on'); } };
+  window.fetch = (u, ...a) => { const s = String(u && u.url || u); if (/supabase|\/stats|beacon/i.test(s)) return of(u, ...a); n++; upd(); return of(u, ...a).finally(() => { n = Math.max(0, n - 1); upd(); }); }; })();
+
 'use strict';
 const $ = s => document.querySelector(s);
 const fmt = (v, d = 1) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d).replace('.', ','); };
@@ -326,6 +335,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Carico i dati…": "Loading data…",
  "♛ Fenomeni locali": "♛ Local phenomena",
  "Modello UKV del Met Office, circa 2 km, aggiornato ogni 6 ore fino a 48 ore. British Crown copyright, Met Office (CC BY-SA 4.0).": "Met Office UKV model, about 2 km, updated every 6 hours out to 48 hours. British Crown copyright, Met Office (CC BY-SA 4.0).", "Inghilterra e Galles": "England and Wales", "Scozia": "Scotland", "Irlanda": "Ireland",
  "Tutti": "All", "⛺ Bivacchi": "⛺ Bivouacs", "bivacco": "bivouac", "I più vicini a": "Nearest to",
@@ -3878,6 +3888,7 @@ const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(
 // ---- official warnings of the national weather services outside Italy (tools/allerte.py -> live/alerts.json), shown unaltered
 let OFFA = null, OFFA_T = 0;
 const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA; try { const r = await fetch(LIVE_URL + 'alerts.json?t=' + Math.floor(Date.now() / 3e5)); OFFA = r.ok ? await r.json() : { alerts: [] }; } catch (e) { OFFA = { alerts: [] }; } OFFA_T = Date.now(); return OFFA; };
+const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), safeUrl = u => /^https:\/\//.test(u || '') ? escH(u) : '#';
 const inRing = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const OFF_COL = ['', '#f5d23c', '#f39c34', '#e0453a', '#9b4dca'], OFF_LV = ['', 'Allerta gialla', 'Allerta arancione', 'Allerta rossa', 'Allerta viola'];
 const offIcon = e => { e = (e || '').toLowerCase(); return /gewitter|thunder|orage|torment/.test(e) ? '⛈' : /sturm|wind|böe|orkan|gale/.test(e) ? '💨' : /schnee|snow|neige|nieve/.test(e) ? '❄' : /glätte|glatteis|frost|ice|eis|kälte|cold|verglas/.test(e) ? '🧊' : /hitze|heat|chaleur|calor/.test(e) ? '🥵' : /nebel|fog|brouillard|niebla/.test(e) ? '🌫' : /regen|rain|pluie|lluvia|dauerregen|flood|hochwasser/.test(e) ? '🌧' : '⚠'; };
@@ -3889,8 +3900,8 @@ async function offAlerts() {
   const tf = t => t ? new Date(t).toLocaleString(LOC, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '…';
   el.innerHTML = [...best.values()].slice(0, 4).map(({ a, p }) => `<div class="alert" style="border-left:6px solid ${OFF_COL[a.lvl] || '#999'};align-items:flex-start"><span class="aic">${offIcon(a.ev)}</span><div style="flex:1;min-width:0">
     <b><span>${OFF_LV[a.lvl] || 'Allerta'}</span> · ${p.name}</b><div class="note" style="margin:2px 0 0">${tf(a.from)} → ${tf(a.to)}</div>
-    <details style="margin-top:4px"><summary class="note" style="cursor:pointer"><span>${a.head || a.ev}</span></summary><p class="note notr" style="margin:4px 0">${(a.desc || '').replace(/</g, '&lt;')}</p></details>
-    <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${a.url || '#'}" target="_blank" rel="noopener" class="notr">${a.src}</a></div></div></div>`).join('');
+    <details style="margin-top:4px"><summary class="note" style="cursor:pointer"><span>${escH(a.head || a.ev)}</span></summary><p class="note notr" style="margin:4px 0">${(a.desc || '').replace(/</g, '&lt;')}</p></details>
+    <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${safeUrl(a.url)}" target="_blank" rel="noopener" class="notr">${escH(a.src)}</a></div></div></div>`).join('');
 }
 async function alertBanner() {
   const el = $('#hAlert'); if (!el) return; const A = AL(), pls = [getPlace(), ...favs().slice(0, 3)], hits = [], seen = store.get('alSeen', {});
@@ -4262,7 +4273,7 @@ function avaHtml(b, z) {
     ${b.pm && b.pm > lv ? `<div class="note" style="margin:2px 0 0"><span>Nel pomeriggio sale a</span> ${AVA_LV[b.pm]}</div>` : ''}
     ${b.pb && b.pb.length ? `<div class="chips" style="margin:4px 0 0">${b.pb.map(k => `<span class="chip" style="cursor:default">${AVA_PB[k] || k}</span>`).join('')}</div>` : ''}
     ${b.h ? `<p class="note notr" style="margin:4px 0">${b.h.replace(/<[^>]*>/g, ' ').replace(/</g, '&lt;')}</p>` : ''}
-    <div class="note" style="margin:2px 0 0">${tf(b.from)} → ${tf(b.to)} · <span>Bollettino ufficiale di</span> <a href="${b.url}" target="_blank" rel="noopener" class="notr">${b.src}</a> <span>(via EAWS)</span></div>
+    <div class="note" style="margin:2px 0 0">${tf(b.from)} → ${tf(b.to)} · <span>Bollettino ufficiale di</span> <a href="${safeUrl(b.url)}" target="_blank" rel="noopener" class="notr">${escH(b.src)}</a> <span>(via EAWS)</span></div>
     <div class="note" style="margin:2px 0 0;font-size:10.5px">Leggi sempre il bollettino completo prima di uscire: la scala va da 1 (debole) a 5 (molto forte).</div></div></div>`; }
 async function avaCard() {
   const el = $('#mntAva'); if (!el) return; const A = await avaLoad(); if (!el.isConnected) return;
@@ -4619,7 +4630,7 @@ function adesso() {
   setTimeout(fillAds, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>🌡 Adesso</h2><p class="sub" id="adsSub">Caricamento…</p>
     <div class="ctl">${adsZones()}${ddSel('adk', [['t', '🌡 Temperatura'], ['p', '💧 Pioggia oggi'], ['g', '💨 Raffiche'], ['r', '🌧 Radar']], ADS.k, 'Mappa')}</div><label class="note keep" id="adsStL" style="display:flex;align-items:center;gap:4px;margin:0 0 6px"><input type="checkbox" id="adsSt" ${ADS.st ? 'checked' : ''}> mostra le stazioni</label>
-    <div class="mapbox" style="position:relative"><canvas id="adsCv" style="display:block;width:100%;touch-action:none"></canvas><div style="position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px">${['+', '−', '⌂'].map(t => `<button class="chip" data-adz="${t}" style="width:32px;height:32px;padding:0;background:rgba(255,255,255,.9);color:#1c2430">${t}</button>`).join('')}</div></div>
+    <div class="mapbox" style="position:relative"><canvas id="adsCv" style="display:block;width:100%;touch-action:none"></canvas><div class="skel" id="adsWait" style="position:absolute;inset:0;margin:0;min-height:0;background:none;animation:none"></div><div style="position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px">${['+', '−', '⌂'].map(t => `<button class="chip" data-adz="${t}" style="width:32px;height:32px;padding:0;background:rgba(255,255,255,.9);color:#1c2430">${t}</button>`).join('')}</div></div>
     <div id="adsLeg" style="margin-top:6px"></div><div id="adsInfo" style="margin-top:8px"></div></div><div id="adsTop"></div>
     <div class="card" id="adsCred"><p class="note" style="margin:0">Colori: temperatura del modello (Open-Meteo, CC BY 4.0) adattata all'altitudine e corretta con le stazioni vicine. Pallini: stazioni misurate — aeroporti (NOAA AWC, METAR), Arpae Emilia-Romagna (CC BY 4.0), ARPA Lombardia (Open Data Regione Lombardia, dati con alcune ore di ritardo), Provincia di Bolzano (CC0), Meteotrentino (open data), ARPAL Liguria (OMIRL), Centro Funzionale della Toscana (SIR), Centro Funzionale della Valle d'Aosta, Centri Funzionali di Umbria e Campania. Tocca la mappa per il valore di un comune o di una stazione.</p><p class="note" style="margin:4px 0 0">Germania, Austria e Svizzera: Datenbasis Deutscher Wetterdienst (CC BY 4.0), GeoSphere Austria (CC BY 4.0), Source: MeteoSwiss (dati aperti).</p><p class="note" style="margin:4px 0 0">Regno Unito: osservazioni Met Office UK Land Surface Observations (British Crown copyright, Met Office, CC BY-SA).</p></div>`;
 }
@@ -4659,6 +4670,7 @@ function radToggle() {
   RAD.play = setInterval(() => { if (!$('#adsCv') || ADS.k !== 'r') { clearInterval(RAD.play); RAD.play = null; return; } const n = (RAD.d.frames || []).length; RAD.i = (RAD.i + 1) % n; fillRadar(); }, 700); fillRadar();
 }
 async function fillAds() {
+  if (ADS.k === 'r') { const w = $('#adsWait'); if (w) w.remove(); }
   if (ADS.k === 'r') { if (ADS.r !== 'it') { ADS.r = 'it'; document.querySelectorAll('[data-adr]').forEach(e => e.classList.toggle('on', e.dataset.adr === 'it')); const zs = document.querySelector('select[data-dd=adr]'); if (zs) zs.value = 'it'; } return fillRadar(); }
   const cv = $('#adsCv'); if (!cv) return; const r = ADS.r, b = GM.regions[r];
   ['#adsStL', '#adsCred', '[data-adr="eu"]', '[data-adr="na"]', '[data-adr="ca"]'].forEach(q => { const e = $(q); if (e) e.style.display = ''; });
@@ -4686,7 +4698,7 @@ async function fillAds() {
 // view: visible window of the base map (base pixel coordinates)
 function adsWin() { const b = ADS.draw.b, V = ADS.v, w = b.w / V.z, h = b.h / V.z; V.x = Math.max(0, Math.min(b.w - w, V.x)); V.y = Math.max(0, Math.min(b.h - h, V.y)); return [V.x, V.y, w, h]; }
 function adsDraw() {
-  const cv = $('#adsCv'); if (!cv || !ADS.draw) return; const { base, lines, off, S, b, age } = ADS.draw, [wx, wy, ww, wh] = adsWin();
+  const cv = $('#adsCv'); if (!cv || !ADS.draw) return; const { base, lines, off, S, b, age } = ADS.draw, [wx, wy, ww, wh] = adsWin(); { const w = $('#adsWait'); if (w) w.remove(); }
   const cw = cv.clientWidth, ch = b.h * cw / b.w, dpr = window.devicePixelRatio || 1, k = cw / ww;
   if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; }
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);

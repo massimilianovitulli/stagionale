@@ -353,7 +353,8 @@
   "Inghilterra e Galles": "England und Wales",
   "Scozia": "Schottland",
   "Irlanda": "Irland",
-  "♛ Fenomeni locali": "♛ Lokale Wetterereignisse"
+  "♛ Fenomeni locali": "♛ Lokale Wetterereignisse",
+  "Carico i dati…": "Daten werden geladen…"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -712,7 +713,8 @@
   "Inghilterra e Galles": "Inglaterra e País de Gales",
   "Scozia": "Escócia",
   "Irlanda": "Irlanda",
-  "♛ Fenomeni locali": "♛ Fenómenos locais"
+  "♛ Fenomeni locali": "♛ Fenómenos locais",
+  "Carico i dati…": "A carregar dados…"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -893,7 +895,8 @@
   "Inghilterra e Galles": "Angleterre et pays de Galles",
   "Scozia": "Écosse",
   "Irlanda": "Irlande",
-  "♛ Fenomeni locali": "♛ Phénomènes locaux"
+  "♛ Fenomeni locali": "♛ Phénomènes locaux",
+  "Carico i dati…": "Chargement des données…"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1070,6 +1073,7 @@
   "Inghilterra e Galles": "Inglaterra y Gales",
   "Scozia": "Escocia",
   "Irlanda": "Irlanda",
-  "♛ Fenomeni locali": "♛ Fenómenos locales"
+  "♛ Fenomeni locali": "♛ Fenómenos locales",
+  "Carico i dati…": "Cargando datos…"
  }
 }

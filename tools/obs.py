@@ -30,6 +30,7 @@ def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
     if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 72 and -140 < lon < -52)): return
     m = mins(t)
     if m > maxm: return
+    name = re.sub(r'[<>`]', '', str(name).replace('&', '+').replace('"', '’').replace("'", '’'))   # names come from third parties (also amateur networks): never markup
     S.append([name[:40], round(lat, 4), round(lon, 4), None if el is None else round(el), round(T, 1), None if gust is None else round(gust), None if wind is None else round(wind), src, m, None if rain is None or not (0 <= rain < 900) else round(rain, 1)])
 
 # ---------- METAR (Europe)
