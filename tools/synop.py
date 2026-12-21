@@ -170,7 +170,18 @@ def t2_downscaled(lat, lon, T2, la0, la1, lo0, lo1, step):
     point gets 6.5 °C per km of difference between the model terrain (relief averaged over ~25 km) and the real one"""
     from scipy.interpolate import RegularGridInterpolator as RGI
     G = dem_eu(); la = np.arange(la0, la1 + 1e-9, step); lo = np.arange(lo0, lo1 + 1e-9, step)
-    T = RGI((lat, lon), np.nan_to_num(T2, nan=np.nanmean(T2)), bounds_error=False, fill_value=None)(np.stack(np.meshgrid(la, lo, indexing='ij'), -1))
+    # holes or corrupt patches in a member's 2 m field (e.g. a missing piece of the download): nearest valid value; over
+    # the open sea, anything more than 7 °C away from the median of its 6° neighbourhood is replaced by that median
+    G = dem_eu(); T2 = np.array(T2, np.float32); bad = ~np.isfinite(T2)
+    if bad.all(): T2 = np.zeros_like(T2)
+    elif bad.any(): T2 = T2[tuple(ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True))]
+    out_ = np.zeros(T2.shape, bool); med = T2
+    if G is not None:   # over the open sea the 2 m temperature is smooth: a patch far off its 6° surroundings is broken data
+        sea = RGI((G['lat'][::25], G['lon'][::25]), G['z'][::25, ::25], bounds_error=False, fill_value=0)(np.stack(np.meshgrid(lat, lon, indexing='ij'), -1)) < 1
+        sea = ndimage.binary_erosion(sea, iterations=2); med6 = ndimage.median_filter(T2, size=25)
+        out_ |= sea & (np.abs(T2 - med6) > 7); med = np.where(sea, med6, med)
+    if out_.any(): T2 = np.where(out_, med, T2)
+    T = RGI((lat, lon), T2, bounds_error=False, fill_value=None)(np.stack(np.meshgrid(la, lo, indexing='ij'), -1))
     if G is None: return la, lo, T
     i0, i1 = np.searchsorted(G['lat'], la0 - 0.5), np.searchsorted(G['lat'], la1 + 0.5); j0, j1 = np.searchsorted(G['lon'], lo0 - 0.5), np.searchsorted(G['lon'], lo1 + 0.5)
     Z = G['z'][i0:i1, j0:j1]; gla, glo = G['lat'][i0:i1], G['lon'][j0:j1]

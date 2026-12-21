@@ -5,5 +5,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q numpy scipy pillow h5py pyproj matplotlib
-      - run: mkdir -p /tmp/live; REG=na timeout 400 python -u tools/radar_dach.py /tmp/live; ls /tmp/live/na/radar | head; python3 -c "import json;d=json.load(open('/tmp/live/na/radar.json'));print('FRAMES',len(d['frames']),[(f['f'],f.get('max')) for f in d['frames']])"; FORCE=1 python -u tools/valanghe.py /tmp/live | tail -5; python3 -c "import json;d=json.load(open('/tmp/live/valanghe.json'));C=[b for b in d['b'] if b.get('ca')];print('CA',len(C),C[:2])"; python3 -c "import json;G=json.load(open('data/geo/valanghe_regioni.json'));print('GEO CA',sum(k.startswith('CA-') for k in G))"
+      - run: |
+          mkdir -p /tmp/o
+          for s in Radar-Rain_Dis-14colors Radar-Rain_14colors Radar-Rain; do curl -4 -s -m 60 -o /tmp/o/leg_$s.png "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetLegendGraphic&layer=RADAR_1KM_RRAI&style=$s&format=image/png&sld_version=1.1.0"; done
+          curl -4 -s -m 60 -o /tmp/o/leg_snow.png "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetLegendGraphic&layer=RADAR_1KM_RSNO&format=image/png&sld_version=1.1.0"
+          curl -4 -s -m 60 "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetCapabilities&layer=RADAR_1KM_RRAI" | grep -o '<Abstract>[^<]*</Abstract>\|<Title>[^<]*</Title>' | head -8
+          ls -la /tmp/o
+      - uses: actions/upload-artifact@v4
+        with: { name: leg, path: /tmp/o }
