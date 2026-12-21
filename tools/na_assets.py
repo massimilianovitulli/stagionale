@@ -15,7 +15,7 @@ from PIL import Image
 REG = os.environ.get('REG', 'na')     # na = North America; ca = Central America and the Caribbean; dach = Germany, Austria, Switzerland (index.html: NA_REG, CA_REG, DACH_REG)
 if REG == 'ca': LON0, LAT0, DLON, DLAT, NX, NY = -118.0, 33.0, 0.1, 0.1, 600, 270   # southern Mexico to Panama, Caribbean down to Trinidad (6°N)
 elif REG == 'dach': LON0, LAT0, DLON, DLAT, NX, NY = 5.5, 55.2, 0.05, 0.05, 240, 192   # Germany, Austria and Switzerland (radar view)
-elif REG == 'europa': LON0, LAT0, DLON, DLAT, NX, NY = -12.0, 71.5, 0.08, 0.08, 600, 463   # the whole of Europe (OPERA radar view)
+elif REG == 'europa': LON0, LAT0, DLON, DLAT, NX, NY = -12.0, 71.5, 0.1, 0.1, 480, 370   # the whole of Europe (OPERA radar view)
 elif REG == 'ukie': LON0, LAT0, DLON, DLAT, NX, NY = -11.0, 61.0, 0.05, 0.05, 270, 232   # United Kingdom and Ireland (radar view)
 else: LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N
 LON1, LAT1 = LON0 + NX * DLON, LAT0 - NY * DLAT
