@@ -343,7 +343,12 @@
   "(via EAWS)": "(über EAWS)",
   "Leggi sempre il bollettino completo prima di uscire: la scala va da 1 (debole) a 5 (molto forte).": "Lies vor jeder Tour den vollständigen Lagebericht: Die Skala reicht von 1 (gering) bis 5 (sehr groß).",
   "Dai bollettini ufficiali dei servizi valanghe europei (EAWS), per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Aus den offiziellen Lageberichten der europäischen Lawinenwarndienste (EAWS), für deine Orte in den Bergen. Tippe oben auf ein Skigebiet oder eine Hütte für den Lagebericht der Region.",
-  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Derzeit kein Lawinenlagebericht für deine Orte (außerhalb der Berge oder außerhalb der Saison)."
+  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Derzeit kein Lawinenlagebericht für deine Orte (außerhalb der Berge oder außerhalb der Saison).",
+  "Tutti": "Alle",
+  "⛺ Bivacchi": "⛺ Biwaks",
+  "🏠 Rifugi": "🏠 Hütten",
+  "bivacco": "Biwak",
+  "I più vicini a": "Am nächsten bei"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -692,7 +697,12 @@
   "(via EAWS)": "(via EAWS)",
   "Leggi sempre il bollettino completo prima di uscire: la scala va da 1 (debole) a 5 (molto forte).": "Leia sempre o boletim completo antes de sair: a escala vai de 1 (fraco) a 5 (muito forte).",
   "Dai bollettini ufficiali dei servizi valanghe europei (EAWS), per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "Dos boletins oficiais dos serviços europeus de avalanches (EAWS), para os seus locais de montanha. Toque numa estância ou num refúgio acima para ver o boletim da zona.",
-  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Nenhum boletim de avalanches para os seus locais neste momento (fora das zonas de montanha ou fora de época)."
+  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Nenhum boletim de avalanches para os seus locais neste momento (fora das zonas de montanha ou fora de época).",
+  "Tutti": "Todos",
+  "⛺ Bivacchi": "⛺ Bivaques",
+  "🏠 Rifugi": "🏠 Refúgios",
+  "bivacco": "bivaque",
+  "I più vicini a": "Os mais próximos de"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -863,7 +873,12 @@
   "(via EAWS)": "(via EAWS)",
   "Leggi sempre il bollettino completo prima di uscire: la scala va da 1 (debole) a 5 (molto forte).": "Lisez toujours le bulletin complet avant de partir : l'échelle va de 1 (faible) à 5 (très fort).",
   "Dai bollettini ufficiali dei servizi valanghe europei (EAWS), per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "D'après les bulletins officiels des services européens de prévision des avalanches (EAWS), pour vos lieux en montagne. Touchez un domaine ou un refuge ci-dessus pour le bulletin de sa zone.",
-  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Aucun bulletin d'avalanche pour vos lieux pour le moment (hors zones de montagne ou hors saison)."
+  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Aucun bulletin d'avalanche pour vos lieux pour le moment (hors zones de montagne ou hors saison).",
+  "Tutti": "Tous",
+  "⛺ Bivacchi": "⛺ Bivouacs",
+  "🏠 Rifugi": "🏠 Refuges",
+  "bivacco": "bivouac",
+  "I più vicini a": "Les plus proches de"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1030,6 +1045,11 @@
   "(via EAWS)": "(vía EAWS)",
   "Leggi sempre il bollettino completo prima di uscire: la scala va da 1 (debole) a 5 (molto forte).": "Lee siempre el boletín completo antes de salir: la escala va de 1 (débil) a 5 (muy fuerte).",
   "Dai bollettini ufficiali dei servizi valanghe europei (EAWS), per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.": "De los boletines oficiales de los servicios europeos de aludes (EAWS), para tus lugares de montaña. Toca una estación o un refugio arriba para ver el boletín de su zona.",
-  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Ningún boletín de aludes para tus lugares en este momento (fuera de zonas de montaña o fuera de temporada)."
+  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "Ningún boletín de aludes para tus lugares en este momento (fuera de zonas de montaña o fuera de temporada).",
+  "Tutti": "Todos",
+  "⛺ Bivacchi": "⛺ Vivacs",
+  "🏠 Rifugi": "🏠 Refugios",
+  "bivacco": "vivac",
+  "I più vicini a": "Los más cercanos a"
  }
 }
