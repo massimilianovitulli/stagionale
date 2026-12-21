@@ -39,6 +39,10 @@ def cap(xml, src, cc, url=None, lang_pref=('de', 'en')):
     if info is None: return []
     if (info.findtext('c:responseType', '', NS) or '') == 'AllClear': return []
     sev = SEV.get((info.findtext('c:severity', '', NS) or '').lower(), 0)
+    for pr in info.findall('c:parameter', NS):   # MeteoAlarm colour, when given, is the reference (yellow 2 -> 1, orange 3 -> 2, red 4 -> 3)
+        if (pr.findtext('c:valueName', '', NS) or '').lower() == 'awareness_level':
+            try: sev = max(0, int((pr.findtext('c:value', '', NS) or '').split(';')[0]) - 1)
+            except Exception: pass
     to = iso(info.findtext('c:expires', '', NS))
     if not sev or (to and to < NOW.strftime('%Y-%m-%dT%H:%MZ')): return []
     poly, names = [], []
@@ -173,8 +177,16 @@ def smhi():
                         'from': iso(a.get('approximateStart')), 'to': iso(a.get('approximateEnd')), 'area': (a.get('areaName') or {}).get('sv', ''), 'poly': poly, 'url': 'https://www.smhi.se/vader/varningar-och-brandrisk'})
     log('SMHI', len(out), 'allerte'); return out
 
+def fmi():
+    raw = get('https://alerts.fmi.fi/cap/feed/atom_en-GB.xml', 120)
+    if not raw: return []
+    out = []
+    for a in re.findall(rb'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">.*?</alert>', raw, re.S):
+        out += cap(a, 'FMI', 'FI', 'https://en.ilmatieteenlaitos.fi/warnings', ('en', 'fi'))
+    log('FMI', len(out), 'allerte'); return out
+
 A = []
-for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi):
+for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi):
     try: A += f()
     except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
