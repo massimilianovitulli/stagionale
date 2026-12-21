@@ -109,7 +109,7 @@ if not any(k.startswith('CA-') for k in G_) or os.environ.get('GEO') == '1':
             for poly in polys:
                 ring = []
                 for x, y, *_ in poly[0]:
-                    q = [round(x, 2), round(y, 2)]
+                    q = [round(round(x / 0.03) * 0.03, 2), round(round(y / 0.03) * 0.03, 2)]
                     if not ring or ring[-1] != q: ring.append(q)
                 if len(ring) >= 4: P.append(ring)
             if P and f.get('id'): G_['CA-' + str(f['id'])[:16]] = P; n_ += 1
