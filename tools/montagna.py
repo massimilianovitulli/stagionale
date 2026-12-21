@@ -30,7 +30,7 @@ def elevations(pts):
         time.sleep(1.5)
     return out
 # ---- ski areas: OpenSkiMap (OpenStreetMap data with lift/run statistics, elevations included)
-SKI_CC = {'IT', 'FR', 'ES', 'CH', 'DE', 'AT', 'SI', 'HR', 'RO', 'BA', 'TR', 'US', 'CA', 'NO', 'SE', 'FI', 'GB', 'IE', 'PL', 'AD'}
+SKI_CC = {'IT', 'FR', 'ES', 'CH', 'DE', 'AT', 'SI', 'HR', 'RO', 'BA', 'TR', 'US', 'CA', 'NO', 'SE', 'FI', 'GB', 'IE', 'PL', 'AD', 'CZ', 'SK', 'BG', 'GR', 'RS', 'ME', 'MK', 'AL', 'UA', 'IS', 'LI'}
 ALPINE = {'IT', 'FR', 'ES', 'CH', 'DE', 'AT', 'SI', 'AD'}
 def skimap():
     rq = urllib.request.Request('https://tiles.openskimap.org/geojson/ski_areas.geojson', headers={'User-Agent': UA})
@@ -153,8 +153,11 @@ def admin1():
         for poly in polys:
             ring = np.array(poly[0]); out.append((cc, pr.get('name_en') or pr.get('name'), Path(ring), (ring[:, 0].min(), ring[:, 1].min(), ring[:, 0].max(), ring[:, 1].max())))
     return out
-ABROAD_CC = {'FR', 'CH', 'AT', 'DE', 'SI', 'LI', 'ES', 'AD', 'GB'}
-ABROAD_BOX = [(43.6, 4.8, 48.3, 16.8), (42.0, -2.3, 43.4, 3.4), (54.6, -7.8, 58.8, -0.7)]   # Alps, Pyrenees, Scotland (S, W, N, E)
+ABROAD_CC = {'FR', 'CH', 'AT', 'DE', 'SI', 'LI', 'ES', 'AD', 'GB', 'NO', 'SE', 'FI', 'PL', 'SK', 'CZ', 'RO', 'UA', 'BG', 'RS', 'BA', 'HR', 'ME', 'MK', 'AL', 'GR', 'XK', 'KV'}
+ABROAD_BOX = [(43.6, 4.8, 48.3, 16.8), (42.0, -2.3, 43.4, 3.4), (54.6, -7.8, 58.8, -0.7),   # Alps, Pyrenees, Scotland (S, W, N, E)
+              (57.8, 4.5, 64.0, 18.0), (64.0, 8.0, 71.2, 31.5),   # Norway and Sweden south, then the north with Finnish Lapland
+              (47.0, 17.5, 50.6, 27.5), (44.0, 20.0, 47.2, 27.5),   # Tatra and Carpathians
+              (36.3, 13.5, 46.6, 28.5)]   # Balkans and Greece
 rif_x = []
 try:
     import numpy as np
@@ -182,7 +185,7 @@ try:
     rif_x = U
     miss = [k for k, r in enumerate(rif_x) if r[3] is None]
     for k, z in zip(miss, elevations([(rif_x[k][1], rif_x[k][2]) for k in miss])): rif_x[k][3] = int(z) if z is not None else None
-    rif_x = [r for r in rif_x if r[3] is not None and (r[7] == 'GB' or r[3] >= 400)]   # Scottish bothies sit low, in the glens
+    rif_x = [r for r in rif_x if r[3] is not None and (r[7] in ('GB', 'NO', 'SE', 'FI') or r[3] >= 400)]   # Scottish bothies and Nordic huts sit low
     log('rifugi esteri', len(rif_x), {c: sum(r[7] == c for r in rif_x) for c in sorted(ABROAD_CC)})
 except Exception as e: log('rifugi esteri non disponibili', repr(e)[:200]); rif_x = []
 rif += rif_x
