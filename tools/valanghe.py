@@ -28,8 +28,8 @@ now = dt.datetime.now(dt.timezone.utc)
 B, R = [], {}
 for p in PROV:
     j = None
-    for d in (now + dt.timedelta(days=1), now, now - dt.timedelta(days=1)):   # the evening bulletin is filed under the next day
-        ds = d.strftime('%Y-%m-%d'); raw = get(f'https://static.avalanche.report/eaws_bulletins/{ds}/{ds}-{p}.json', 40)
+    for d in ([now + dt.timedelta(days=1)] if now.hour >= 15 else []) + [now, now - dt.timedelta(days=1)]:   # the evening bulletin is filed under the next day
+        time.sleep(0.5); ds = d.strftime('%Y-%m-%d'); raw = get(f'https://static.avalanche.report/eaws_bulletins/{ds}/{ds}-{p}.json', 20)
         if not raw: continue
         j = json.loads(raw)
         # only bulletins valid now (or starting within the next 18 hours, for the evening issue)
