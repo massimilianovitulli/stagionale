@@ -270,7 +270,7 @@ def render(M, f, cyc, frames):
             sfx = '' if j == 0 else 'b'
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
             title = f'MV Standard · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            for a in (['eu', 'it', 'med'] if dom == 'eu' else ['na']):
+            for a in (['eu', 'it', 'med', 'naf'] if dom == 'eu' else ['na']):
                 kw = dict(smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)')
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
@@ -291,7 +291,7 @@ def render(M, f, cyc, frames):
             cr = 'MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)'
             draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}.png'), credit=cr); draw_polar(D, title.replace('Polo Nord ·', 'Polo Nord · temperatura a 850 hPa ·'), os.path.join(OUT, f'np_{f:03d}_t.png'), credit=cr, mode='t850')
     except Exception as e: log('carta polare non fatta', f, repr(e)[:150])
-    info['it'] = info['med'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
+    info['it'] = info['med'] = info['naf'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
 
 # ---------------- MV scenarios: real members chosen among all of them, instead of the (smooth) mean
 # Every step saves the Europe fields of all members to disk; at the end each member gets a distance from every other one over the whole run
@@ -412,7 +412,7 @@ def draw_scenarios(cyc, steps, SC):
         for j, S in enumerate(SC):
             D = fields(fn, S['id']); title = f'MV Standard · {S["name"]} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
             cr = f'MV Standard · scenario scelto tra i membri GEFS, ECMWF ENS e AIFS (membro {S["id"]})'
-            for a in ('eu', 'it', 'med'):
+            for a in ('eu', 'it', 'med', 'naf'):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0 if a == 'it' else 1.4, credit=cr)
@@ -504,6 +504,6 @@ def main():
     reg = None
     try: reg = regimes(cyc, [fr[0] for fr in frames])
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
-    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False}, open(os.path.join(OUT, 'index.json'), 'w'))
+    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(frames), 'passi')
 if __name__ == '__main__': main()

@@ -16,7 +16,7 @@ def land_rings(b, src):
     R = LAND[src]; R = R if isinstance(R, list) else R.get('rings', R)
     return [r for r in R if any(b[0] - 2 <= q[0] <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
-AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'med': dict(b=(-9, 37, 29.5, 51.5), w=1000, iso=4, lab='Mediterraneo'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
+AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'med': dict(b=(-9, 37, 29.5, 51.5), w=1000, iso=4, lab='Mediterraneo'), 'naf': dict(b=(-18, 12, 25, 40.5), w=1000, iso=2, lab='Nord Africa e Marocco'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
 DL = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}          # download boxes (Italy is cut from Europe)
 STEPS = list(range(6, 241, 6))
 def log(*a): print('[synop]', *a, flush=True)
@@ -197,11 +197,11 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         from PIL import Image
         Image.open(fn).quantize(colors=16, method=Image.FASTOCTREE).save(fn); return
     ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dde8ef', zorder=0))
-    for r in land_rings(A['b'], '10' if area == 'it' else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f2ec', lw=0, zorder=1)
+    for r in land_rings(A['b'], '10' if area in ('it', 'naf') else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f2ec', lw=0, zorder=1)
     if area == 'na':
         for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'na_lakes.json')))['lakes']: a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#dde8ef', lw=0, zorder=1)
     sm = lambda a, s: ndimage.gaussian_filter(a, s)
-    k = smooth if smooth is not None else (1.2 if area == 'it' else 2.0)
+    k = smooth if smooth is not None else (1.2 if area == 'it' else 1.5 if area == 'naf' else 2.0)
     if mode == 'z500':     # 500 hPa: anomaly against ERA5 1991-2020 in colour, height every 6 dam, surface isobars thin; no 850 hPa lines
         Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k); ZA = sm(np.nan_to_num(S.get('z5a', np.zeros_like(Z5))), k)
         al = np.arange(-36, 37, 4); ax.contourf(lon, lat, ZA, levels=np.concatenate([[-400], al, [400]]), cmap=Z5_CMAP, norm=matplotlib.colors.BoundaryNorm(np.concatenate([[-400], al, [400]]), Z5_CMAP.N), alpha=0.85, zorder=2)
@@ -246,7 +246,7 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         T = sm(np.nan_to_num(S['t850']), k); nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
         ax.contourf(lon, lat, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2)
     elif mode == 't2m':    # 2 m temperature on the real relief (valleys, basins, coasts), colour every 0.5 °C
-        st_ = {'it': 0.02, 'med': 0.04}.get(area, 0.08)
+        st_ = {'it': 0.02, 'med': 0.04, 'naf': 0.03}.get(area, 0.08)
         la2, lo2, T2 = t2_downscaled(lat, lon, sm(np.nan_to_num(S['t2'], nan=np.nanmean(S['t2'])), 0.6), la0, la1, lo0, lo1, st_)
         nm = matplotlib.colors.BoundaryNorm(T2_LEV, T2_CMAP.N, extend='both')
         ax.contourf(lo2, la2, T2, levels=np.concatenate([[-80], T2_LEV, [80]]), cmap=T2_CMAP, norm=nm, extend='both', alpha=0.95, zorder=2)
