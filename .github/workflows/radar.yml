@@ -20,5 +20,8 @@ jobs:
       - run: timeout 420 python -u tools/radar_dach.py /tmp/live || echo 'radar Germania, Austria, Svizzera non aggiornato'
       - run: REG=ukie timeout 300 python -u tools/radar_dach.py /tmp/live || echo 'radar Regno Unito e Irlanda non aggiornato'
       - run: timeout 180 python -u tools/allerte.py /tmp/live || echo 'allerte ufficiali non aggiornate'
+      - run: timeout 240 python -u tools/valanghe.py /tmp/live || echo 'bollettini valanghe non aggiornati'
+      - run: |
+          if [ -n "$(git status --porcelain data/geo/valanghe_regioni.json)" ]; then git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git add data/geo/valanghe_regioni.json; git commit -qm "Regioni dei bollettini valanghe (EAWS)"; for i in 1 2 3; do git pull -q --rebase -X theirs && git push -q && break; sleep 5; done; fi
       - run: tools/live_publish.sh "Radar $(date -u +%H:%M)"
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }

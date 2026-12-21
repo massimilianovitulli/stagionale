@@ -1,0 +1,74 @@
+"""Avalanche danger for the whole of Europe, from the bulletins collected by EAWS (European Avalanche Warning Services)
+at static.avalanche.report: each warning service publishes in the common CAAMLv6 format, we keep per micro-region the
+danger level (1-5, with the split by elevation), the highlights and the avalanche problems, plus the link to the service.
+Output: LIVE/valanghe.json  {time, b: [bulletin], r: {region id: bulletin index}, src}
+and, once, data/geo/valanghe_regioni.json with the micro-region outlines (rounded to 0.01°).
+Runs at most once an hour (the bulletins come out once or twice a day)."""
+import os, sys, json, time, datetime as dt, urllib.request
+LIVE = sys.argv[1] if len(sys.argv) > 1 else 'live'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(LIVE, 'valanghe.json'); GEO = os.path.join(ROOT, 'data', 'geo', 'valanghe_regioni.json')
+def log(*a): print('[valanghe]', *a, flush=True)
+def get(u, t=60):
+    try: return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=t).read()
+    except Exception as e: log('non letto', u, str(e)[:80]); return None
+if os.path.exists(OUT) and time.time() - os.path.getmtime(OUT) < 50 * 60 and os.environ.get('FORCE') != '1':
+    try:
+        if time.time() - dt.datetime.fromisoformat(json.load(open(OUT))['time'].replace('Z', '+00:00')).timestamp() < 50 * 60: log('aggiornato da meno di un\'ora'); sys.exit(0)
+    except Exception: pass
+PROV = ['CH', 'AT-02', 'AT-03', 'AT-04', 'AT-05', 'AT-06', 'AT-07', 'AT-08', 'DE-BY', 'IT-21', 'IT-23', 'IT-25', 'IT-32-BZ', 'IT-32-TN', 'IT-34', 'IT-36', 'IT-57',
+        'IT-MeteoMont', 'FR', 'SI', 'AD', 'ES', 'ES-CT-L', 'GB', 'NO', 'SE', 'FI', 'PL', 'SK', 'CZ']
+LV = {'low': 1, 'moderate': 2, 'considerable': 3, 'high': 4, 'very_high': 5}
+now = dt.datetime.now(dt.timezone.utc)
+B, R = [], {}
+for p in PROV:
+    j = None
+    for d in (now + dt.timedelta(days=1), now, now - dt.timedelta(days=1)):   # the evening bulletin is filed under the next day
+        ds = d.strftime('%Y-%m-%d'); raw = get(f'https://static.avalanche.report/eaws_bulletins/{ds}/{ds}-{p}.json', 40)
+        if not raw: continue
+        j = json.loads(raw)
+        # only bulletins valid now (or starting within the next 18 hours, for the evening issue)
+        ok = [b for b in j.get('bulletins', []) if dt.datetime.fromisoformat(b['validTime']['endTime'].replace('Z', '+00:00')) > now]
+        if ok: j['bulletins'] = ok; break
+        j = None
+    if not j: log('nessun bollettino valido per', p); continue
+    n0 = len(B)
+    for b in j['bulletins']:
+        D = [(LV.get(x.get('mainValue')), x.get('elevation') or {}, x.get('validTimePeriod', 'all_day')) for x in b.get('dangerRatings', [])]
+        D = [x for x in D if x[0]]
+        if not D: continue
+        pm = [x for x in D if x[2] != 'later'] or D   # morning / all day first; the afternoon rise is kept apart
+        lo = max([x[0] for x in pm if 'upperBound' in x[1]] or [0]); hi = max([x[0] for x in pm if 'lowerBound' in x[1]] or [0])
+        bound = next((x[1].get('lowerBound') or x[1].get('upperBound') for x in pm if x[1]), None)
+        later = max([x[0] for x in D if x[2] == 'later'] or [0])
+        pr = b.get('source', {}).get('provider', {}) if isinstance(b.get('source'), dict) else {}
+        txt = lambda k: ((b.get(k) or {}).get('highlights') or '') if isinstance(b.get(k), dict) else ''
+        B.append({'l': max(x[0] for x in D), 'lo': lo or None, 'hi': hi or None, 'z': bound, 'pm': later or None,
+                  'pb': sorted({q.get('problemType') for q in b.get('avalancheProblems', []) if q.get('problemType')}),
+                  'h': (b.get('highlights') or txt('avalancheActivity'))[:400], 'from': b['validTime']['startTime'], 'to': b['validTime']['endTime'],
+                  'src': pr.get('name') or p, 'url': pr.get('website') or 'https://www.avalanches.org', 'lang': b.get('lang')})
+        for r in b.get('regions', []):
+            rid = r.get('regionID')
+            if rid and (rid not in R or B[R[rid]]['l'] < B[-1]['l']): R[rid] = len(B) - 1
+    log(p, 'bollettini', len(B) - n0)
+if not B: log('nessun bollettino'); sys.exit(0)
+os.makedirs(LIVE, exist_ok=True)
+json.dump({'time': now.strftime('%Y-%m-%dT%H:%MZ'), 'b': B, 'r': R, 'src': 'EAWS · avalanches.org'}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+log('scritto', OUT, len(B), 'bollettini', len(R), 'regioni', os.path.getsize(OUT) // 1024, 'kB')
+# the micro-region outlines change rarely: written into the repository once (the workflow commits it)
+if not os.path.exists(GEO) or os.environ.get('GEO') == '1':
+    g = json.loads(get('https://regions.avalanches.org/micro-regions.geojson', 300) or b'{}'); out = {}
+    for f in g.get('features', []):
+        rid = (f.get('properties') or {}).get('id'); geo = f.get('geometry') or {}
+        if not rid or rid not in R and not any(rid.startswith(p) for p in PROV): continue
+        polys = geo.get('coordinates', []) if geo.get('type') == 'MultiPolygon' else [geo.get('coordinates', [])] if geo.get('type') == 'Polygon' else []
+        P = []
+        for poly in polys:
+            ring = []
+            for x, y, *_ in poly[0]:
+                q = [round(x, 2), round(y, 2)]
+                if not ring or ring[-1] != q: ring.append(q)
+            if len(ring) >= 4: P.append(ring)
+        if P: out[rid] = P
+    os.makedirs(os.path.dirname(GEO), exist_ok=True)
+    json.dump(out, open(GEO, 'w'), separators=(',', ':')); log('regioni', len(out), os.path.getsize(GEO) // 1024, 'kB')
