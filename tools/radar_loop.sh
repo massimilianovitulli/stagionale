@@ -9,6 +9,7 @@ while [ $(( $(date +%s) - START )) -lt 3000 ]; do
   if [ $((i % 3)) -eq 0 ]; then
     REG=europa timeout 240 python -u tools/radar_dach.py /tmp/live || echo 'radar Europa non aggiornato'
     REG=ukie timeout 240 python -u tools/radar_dach.py /tmp/live || echo 'radar Regno Unito e Irlanda non aggiornato'
+    REG=na timeout 240 python -u tools/radar_dach.py /tmp/live || echo 'radar Canada non aggiornato'
     timeout 360 python -u tools/allerte.py /tmp/live || echo 'allerte ufficiali non aggiornate'
     timeout 300 python -u tools/valanghe.py /tmp/live || echo 'bollettini valanghe non aggiornati'
   fi

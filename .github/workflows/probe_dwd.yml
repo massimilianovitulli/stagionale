@@ -5,4 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q rasterio numpy; python3 -u tools/probe.py
+      - run: pip install -q numpy scipy pillow h5py pyproj matplotlib
+      - run: mkdir -p /tmp/live; REG=na timeout 400 python -u tools/radar_dach.py /tmp/live; ls /tmp/live/na/radar | head; python3 -c "import json;d=json.load(open('/tmp/live/na/radar.json'));print('FRAMES',len(d['frames']),[(f['f'],f.get('max')) for f in d['frames']])"; FORCE=1 python -u tools/valanghe.py /tmp/live | tail -5; python3 -c "import json;d=json.load(open('/tmp/live/valanghe.json'));C=[b for b in d['b'] if b.get('ca')];print('CA',len(C),C[:2])"; python3 -c "import json;G=json.load(open('data/geo/valanghe_regioni.json'));print('GEO CA',sum(k.startswith('CA-') for k in G))"
