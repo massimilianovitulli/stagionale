@@ -5,4 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u tools/probe.py
+      - run: mkdir -p /tmp/x && time python3 -u tools/allerte.py /tmp/x && python3 -c "import json,collections;d=json.load(open('/tmp/x/alerts.json'));print('PER PAESE',collections.Counter(a['cc'] for a in d['alerts']))" && ls -la /tmp/x

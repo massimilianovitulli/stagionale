@@ -185,10 +185,77 @@ def fmi():
         out += cap(a, 'FMI', 'FI', 'https://en.ilmatieteenlaitos.fi/warnings', ('en', 'fi'), {'moderate': 1, 'severe': 2, 'extreme': 3})   # MetCoOp profile: yellow = Moderate
     log('FMI', len(out), 'allerte'); return out
 
+# ---------- MeteoAlarm (EUMETNET): official warnings of the European services that have no open feed of their own here.
+# Areas come as codes: NUTS (France, Hungary, Bulgaria, part of Croatia) -> Eurostat GISCO outlines; EMMA_ID areas -> matched by name
+# with the Natural Earth regions where the names are the administrative ones (Italy, Netherlands, Lithuania, Croatia, Poland by voivodeship).
+MA_C = {'italy': ('IT', 'ITA'), 'netherlands': ('NL', 'NLD'), 'belgium': ('BE', 'BEL'), 'france': ('FR', 'FRA'), 'hungary': ('HU', 'HUN'), 'bulgaria': ('BG', 'BGR'),
+        'croatia': ('HR', 'HRV'), 'poland': ('PL', 'POL'), 'lithuania': ('LT', 'LTU'), 'latvia': ('LV', 'LVA'), 'estonia': ('EE', 'EST'), 'slovenia': ('SI', 'SVN'),
+        'czechia': ('CZ', 'CZE'), 'slovakia': ('SK', 'SVK'), 'luxembourg': ('LU', 'LUX'), 'romania': ('RO', 'ROU'), 'greece': ('GR', 'GRC'), 'cyprus': ('CY', 'CYP'),
+        'malta': ('MT', 'MLT'), 'denmark': ('DK', 'DNK'), 'switzerland': ('CH', 'CHE'), 'united-kingdom': ('GB', 'GBR'), 'spain': ('ES', 'ESP')}
+NUTS = {}
+def nuts():
+    if not NUTS:
+        g = json.loads(get('https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_2021_4326.geojson', 180) or b'{}')
+        for f in g.get('features', []):
+            gg = f['geometry']; P = [gg['coordinates']] if gg['type'] == 'Polygon' else gg['coordinates']
+            NUTS[f['properties'].get('NUTS_ID')] = [r for r in (simp(p[0], 0.02) for p in P) if r]
+    return NUTS
+def meteoalarm(live):
+    cache = os.path.join(live, 'alerts_ma.json')
+    if os.path.exists(cache):
+        try:
+            c = json.load(open(cache))
+            if time.time() - c['at'] < 55 * 60: log('MeteoAlarm dalla copia di', round((time.time() - c['at']) / 60), 'min fa'); return c['alerts']
+        except Exception: pass
+    out = []; LV = {'yellow': 1, 'orange': 2, 'red': 3}
+    for c, (cc, a3) in MA_C.items():
+        raw = get(f'https://feeds.meteoalarm.org/api/v1/warnings/feeds-{c}', 180)
+        if not raw: continue
+        A1 = None; n = 0
+        for w in json.loads(raw).get('warnings', []):
+            al = w.get('alert', {})
+            if al.get('status') not in (None, 'Actual') or al.get('msgType') == 'Cancel': continue
+            infos = al.get('info', []); info = next((i for i in infos if str(i.get('language', '')).lower().startswith('en')), infos[0] if infos else None)
+            if not info or not info.get('expires') or iso(info['expires']) < NOW.strftime('%Y-%m-%dT%H:%MZ'): continue
+            lvl = 0
+            for pr in info.get('parameter', []):
+                if pr.get('valueName') == 'awareness_level':
+                    try: lvl = int(str(pr.get('value')).split(';')[0]) - 1
+                    except Exception: pass
+            if lvl < 1: continue
+            poly, names = [], []
+            for a in info.get('area', []):
+                names.append(a.get('areaDesc', ''))
+                for pg in ([a['polygon']] if isinstance(a.get('polygon'), str) else a.get('polygon') or []):
+                    r = simp([tuple(map(float, q.split(',')))[::-1] for q in str(pg).split() if ',' in q])
+                    if r: poly.append(r)
+                if poly: continue
+                for gc in a.get('geocode', []):
+                    if str(gc.get('valueName', '')).startswith('NUTS'): poly += nuts().get(gc.get('value'), [])
+                if poly: continue
+                A1 = A1 if A1 is not None else admin1(a3)
+                nm = str(a.get('areaDesc', ''))
+                for cand in (nm, re.sub(r'\s+(apskritis|county|province|provincie)$', '', nm, flags=re.I), re.sub(r'^województwo\s+(\S+).*$', r'\1', nm)):
+                    if NORM(cand) in A1: poly += A1[NORM(cand)]; break
+            if not poly: continue
+            out.append({'src': f"MeteoAlarm · {info.get('senderName') or c.title()}", 'cc': cc, 'lvl': min(lvl, 4), 'ev': info.get('event', ''), 'head': info.get('headline') or info.get('event', ''),
+                        'desc': (info.get('description') or '')[:600], 'from': iso(info.get('onset') or info.get('effective')), 'to': iso(info.get('expires')),
+                        'area': ', '.join(sorted(set(n_ for n_ in names if n_)))[:200], 'poly': poly, 'url': info.get('web') or 'https://www.meteoalarm.org'}); n += 1
+        log('MeteoAlarm', c, n, 'allerte con area')
+    seen, U = set(), []   # the same warning repeated in several messages (updates, languages)
+    for a in out:
+        k = (a['cc'], a['ev'], a['lvl'], a['area'], a['from'], a['to'])
+        if k not in seen: seen.add(k); U.append(a)
+    out = U
+    json.dump({'at': time.time(), 'alerts': out}, open(cache, 'w'))
+    return out
+
 A = []
 for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi):
     try: A += f()
     except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
+try: A += meteoalarm(LIVE)
+except Exception as e: log('meteoalarm fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
 json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(A), 'alerts': A}, open(os.path.join(LIVE, 'alerts.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritte', len(A), 'allerte,', os.path.getsize(os.path.join(LIVE, 'alerts.json')) // 1024, 'kB')
