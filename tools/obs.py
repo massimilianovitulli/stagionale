@@ -482,7 +482,43 @@ def meteoswiss():
         log('MeteoSvizzera OGD', len(res))
     LOG['w'] = n; log('MeteoSvizzera', n)
 
-for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss):
+# ---------- United Kingdom: Met Office UK Land Surface Observations on AWS open data (British Crown copyright, Met Office)
+def metoffice():
+    from concurrent.futures import ThreadPoolExecutor
+    import re
+    B = 'https://met-office-land-observations-data.s3.eu-west-2.amazonaws.com/'
+    sa = (NOW - dt.timedelta(hours=5)).strftime('%Y%m%d%H')
+    t = (get(B + f'?list-type=2&delimiter=/&start-after={sa}&max-keys=1000', timeout=60, tries=2) or b'').decode()
+    P = [p for p in re.findall(r'<Prefix>(\d{12})_(\d{12})_(\d{12})/</Prefix>', t) if p[1][-2:] == '00' and p[2][-2:] == '59']
+    if not P: log('Met Office: nessuna cartella oraria'); return
+    pre = '_'.join(max(P)) + '/'
+    K = re.findall(r'<Key>([^<]*)</Key>', (get(B + f'?list-type=2&prefix={pre}&max-keys=1000', timeout=60, tries=2) or b'').decode())
+    log('Met Office cartella', pre, 'file', len(K))
+    def one(k):
+        b = get(B + urllib.parse.quote(k), timeout=40, tries=2)
+        if not b: return None
+        rd = list(csv.reader(b.decode('utf-8', 'replace').splitlines(), delimiter='|'))
+        if len(rd) < 2: return None
+        h = rd[0]; ix = {c: i for i, c in enumerate(h)}
+        f = lambda r, c: (lambda v: float(v) if v not in ('', None) else None)(r[ix[c]] if c in ix and ix[c] < len(r) else '')
+        rows = [r for r in rd[1:] if len(r) > 4]
+        last = next((r for r in reversed(rows) if f(r, 'air_temperature_near_surface_1_minute_mean') is not None), None)
+        if not last: return None
+        W = [f(r, 'wind_speed_near_surface_1_minute_mean') for r in rows[-10:]]; W = [w for w in W if w is not None]
+        Wh = [f(r, 'wind_speed_near_surface_1_minute_mean') for r in rows]; Wh = [w for w in Wh if w is not None]
+        R = [f(r, 'accumulated_precipitation_1_minute_total') for r in rows]; R = [x for x in R if x is not None]
+        name = re.sub(r'\s*(Automatic Weather Station|AWS|SAMOS)\s*$', '', last[ix['name']]).strip()
+        return (name, f(last, 'latitude'), f(last, 'longitude'), f(last, 'air_temperature_near_surface_1_minute_mean'),
+                max(Wh) * 3.6 if Wh else None, sum(W) / len(W) * 3.6 if W else None,
+                dt.datetime.fromisoformat(last[ix['timestep']].replace('Z', '+00:00')), sum(R) if len(R) > 30 else None)
+    with ThreadPoolExecutor(16) as ex: res = [x for x in ex.map(one, K) if x]
+    n = 0
+    for nm, la, lo, T, gu, w, t, r in res:
+        if la is None or lo is None: continue
+        add(nm.title() if nm.isupper() else nm, la, lo, None, T, gu, w, 'k', t); n += 1
+    LOG['k'] = n; log('Met Office', n)
+
+for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 # drop exact duplicates (same place) keeping the regional station
