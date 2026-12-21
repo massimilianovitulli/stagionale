@@ -3,6 +3,7 @@ Sources (all open data, shown unaltered with their source, as the licences ask):
   DWD          Germany: CAP warnings for municipalities, polygons (GeoNutzV / CC BY 4.0, "Quelle: Deutscher Wetterdienst")
   GeoSphere    Austria: current warnings as GeoJSON polygons (CC BY 4.0, "Datenquelle: GeoSphere Austria")
   Met Éireann  Ireland: CAP warnings (CC BY 4.0, warnings must not be altered and must be kept up to date)
+  IPMA         Portugal: warnings per district (open data, "Fonte: IPMA"); district outlines from Natural Earth 1:10m
 Each warning: {src, cc, lvl 1..4 (yellow, orange, red, violet), ev (short type), head, desc, from, to, area, poly: [[[lon, lat], ...], ...], url}
 Polygons are simplified (about 1 km) to keep the file small. Usage: python tools/allerte.py LIVE_DIR"""
 import os, sys, io, re, json, time, zipfile, datetime as dt, urllib.request, urllib.error
@@ -92,8 +93,33 @@ def met_eireann():
         except Exception as e: log('Met Éireann non letto', repr(e)[:150])
     log('Met Éireann', len(out), 'allerte'); return out
 
+IPMA_D = {'AVR': 'Aveiro', 'BJA': 'Beja', 'BRG': 'Braga', 'BGC': 'Bragança', 'CBO': 'Castelo Branco', 'CBR': 'Coimbra', 'EVR': 'Évora', 'FAR': 'Faro', 'GDA': 'Guarda',
+          'LRA': 'Leiria', 'LSB': 'Lisboa', 'PTG': 'Portalegre', 'PTO': 'Porto', 'STM': 'Santarém', 'STB': 'Setúbal', 'VCT': 'Viana do Castelo', 'VRL': 'Vila Real', 'VIS': 'Viseu'}
+IPMA_LV = {'yellow': 1, 'orange': 2, 'red': 3}
+def ipma():
+    raw = get('https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json')
+    if not raw: return []
+    W = json.loads(raw); W = [w for w in W if IPMA_LV.get(str(w.get('awarenessLevelID', '')).lower())]
+    log('IPMA', len(W), 'avvisi attivi', json.dumps(W[0])[:300] if W else '')
+    if not W: return []
+    geo = json.loads(get('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson') or b'{}')
+    norm = lambda t: re.sub(r'[^a-z]', '', __import__('unicodedata').normalize('NFD', t or '').encode('ascii', 'ignore').decode().lower())
+    shapes = {}
+    for f in geo.get('features', []):
+        pr = f['properties']
+        if pr.get('adm0_a3') != 'PRT': continue
+        g = f['geometry']; P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+        shapes[norm(pr.get('name'))] = [r for r in (simp(p[0], 0.02) for p in P) if r]
+    out = []
+    for w in W:
+        d = IPMA_D.get(w.get('idAreaAviso')); poly = shapes.get(norm(d)) if d else None
+        if not poly: continue
+        out.append({'src': 'IPMA', 'cc': 'PT', 'lvl': IPMA_LV[str(w['awarenessLevelID']).lower()], 'ev': w.get('awarenessTypeName', ''), 'head': f"{w.get('awarenessTypeName', '')} · {d}",
+                    'desc': w.get('text') or '', 'from': iso(w.get('startTime')), 'to': iso(w.get('endTime')), 'area': d, 'poly': poly, 'url': 'https://www.ipma.pt/pt/otempo/prev-sam/'})
+    log('IPMA', len(out), 'allerte'); return out
+
 A = []
-for f in (dwd, geosphere, met_eireann):
+for f in (dwd, geosphere, met_eireann, ipma):
     try: A += f()
     except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)

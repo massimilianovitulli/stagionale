@@ -211,7 +211,12 @@
   "Tra un attimo ti facciamo fare un giro veloce dell'app.": "Gleich zeigen wir dir die App bei einer kurzen Tour.",
   "Avanti": "Weiter",
   "Inizia": "Los geht’s",
-  "Salta": "Überspringen"
+  "Salta": "Überspringen",
+  "Allerta gialla": "Warnstufe Gelb",
+  "Allerta arancione": "Warnstufe Orange",
+  "Allerta rossa": "Warnstufe Rot",
+  "Allerta viola": "Warnstufe Violett",
+  "Avviso ufficiale, testo originale di": "Amtliche Warnung, Originaltext von"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -428,7 +433,12 @@
   "Tra un attimo ti facciamo fare un giro veloce dell'app.": "Daqui a nada fazemos-te uma visita rápida à app.",
   "Avanti": "Seguinte",
   "Inizia": "Começar",
-  "Salta": "Saltar"
+  "Salta": "Saltar",
+  "Allerta gialla": "Aviso amarelo",
+  "Allerta arancione": "Aviso laranja",
+  "Allerta rossa": "Aviso vermelho",
+  "Allerta viola": "Aviso violeta",
+  "Avviso ufficiale, testo originale di": "Aviso oficial, texto original de"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -467,7 +477,12 @@
   "Prime gocce verso le": "Premières gouttes vers",
   "totale nelle prossime 18 ore:": "total sur les 18 prochaines heures :",
   "Tutto pronto!": "Tout est prêt !",
-  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "Dans un instant, on vous fait faire un petit tour de l’application."
+  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "Dans un instant, on vous fait faire un petit tour de l’application.",
+  "Allerta gialla": "Vigilance jaune",
+  "Allerta arancione": "Vigilance orange",
+  "Allerta rossa": "Vigilance rouge",
+  "Allerta viola": "Vigilance violette",
+  "Avviso ufficiale, testo originale di": "Avis officiel, texte original de"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -502,6 +517,11 @@
   "Prime gocce verso le": "Primeras gotas hacia las",
   "totale nelle prossime 18 ore:": "total en las próximas 18 horas:",
   "Tutto pronto!": "¡Todo listo!",
-  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "En un momento te enseñamos la app en un paseo rápido."
+  "Tra un attimo ti facciamo fare un giro veloce dell'app.": "En un momento te enseñamos la app en un paseo rápido.",
+  "Allerta gialla": "Aviso amarillo",
+  "Allerta arancione": "Aviso naranja",
+  "Allerta rossa": "Aviso rojo",
+  "Allerta viola": "Aviso violeta",
+  "Avviso ufficiale, testo originale di": "Aviso oficial, texto original de"
  }
 }

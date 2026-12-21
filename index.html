@@ -326,6 +326,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Allerta gialla": "Yellow warning", "Allerta arancione": "Orange warning", "Allerta rossa": "Red warning", "Allerta viola": "Violet warning", "Avviso ufficiale, testo originale di": "Official warning, original text by",
  "Tutto pronto!": "All set!", "Tra un attimo ti facciamo fare un giro veloce dell'app.": "In a moment we'll give you a quick tour of the app.",
  "Solo qualche goccia prevista…": "Just a few drops expected…", "ma meglio tenerlo a portata di mano!": "but better keep it handy!", "Prime gocce verso le": "First drops around", "totale nelle prossime 18 ore:": "total over the next 18 hours:",
  "Prossimi 2 giorni": "Next 2 days", "Prossimi 3 giorni": "Next 3 days", "Totale 72 h": "72 h total", "Francia": "France", "Spagna e Portogallo": "Spain and Portugal", "Regno Unito e Irlanda": "UK and Ireland", "Belgio, Paesi Bassi, Lussemburgo": "Belgium, Netherlands, Luxembourg", "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "ICON-EU model of the Deutscher Wetterdienst, about 6.5 km, updated every 6 hours out to 72 hours. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
@@ -2096,7 +2097,7 @@ async function fillHot(el, pl) {
   el.innerHTML = `<div class="card"><h2>⚡ Da tenere d'occhio</h2><p class="sub">${pl ? `Fenomeni locali attesi vicino a ${pl.name} nei prossimi 3 giorni` : `Fenomeni locali attesi ${myReg() === 'it' ? 'in Italia' : 'nella tua zona (' + MYREG.find(x => x[0] === myReg())[2] + ')'} nei prossimi 3 giorni`}</p>${L.map(h => `<button class="vstrip" data-hot="${h.k}" style="margin:6px 0 0"><b style="font-size:18px">${HOT_IC[h.k]}</b><span style="color:inherit;font-size:14px"><b>${PMAPS[h.k][0]}</b>${h.l >= 3 ? ' <b style="color:var(--red)">forte</b>' : ''} · ${when(h.t)}${h.where ? ` · ${h.where}` : ''}</span><span>›</span></button>`).join('')}</div>`;
 }
 async function fillHome() {
-  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); alertBanner(); fillProf(p); fillReports();
+  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); offAlerts(); alertBanner(); fillProf(p); fillReports();
   const S = await pointSeries(p.lat, p.lon), tr = $('#hWeeks'); if (!tr) return;
   tr.innerHTML = S ? weeksStrip(S) : '<p class="note">Località fuori dall\'area coperta.</p>'; decorate($('#main'));
 }
@@ -3861,6 +3862,23 @@ const ALD = { gelo: ['🥶', 'Gelo', 'minima sotto', '°C', -2, -1, d => d.tempe
   pioggia: ['🌧', 'Pioggia forte', 'pioggia oltre', 'mm', 20, 5, d => d.precipitation_sum, (v, th) => v >= th], vento: ['💨', 'Vento', 'raffiche oltre', 'km/h', 60, 10, d => d.wind_gusts_10m_max, (v, th) => v >= th],
   caldo: ['🥵', 'Caldo', 'massima oltre', '°C', 33, 1, d => d.temperature_2m_max, (v, th) => v >= th] };
 const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(([k, a]) => [k, { on: k !== 'caldo', th: a[4], up: 0, down: 0 }])));
+// ---- official warnings of the national weather services outside Italy (tools/allerte.py -> live/alerts.json), shown unaltered
+let OFFA = null, OFFA_T = 0;
+const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA; try { const r = await fetch(LIVE_URL + 'alerts.json?t=' + Math.floor(Date.now() / 3e5)); OFFA = r.ok ? await r.json() : { alerts: [] }; } catch (e) { OFFA = { alerts: [] }; } OFFA_T = Date.now(); return OFFA; };
+const inRing = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const OFF_COL = ['', '#f5d23c', '#f39c34', '#e0453a', '#9b4dca'], OFF_LV = ['', 'Allerta gialla', 'Allerta arancione', 'Allerta rossa', 'Allerta viola'];
+const offIcon = e => { e = (e || '').toLowerCase(); return /gewitter|thunder|orage|torment/.test(e) ? '⛈' : /sturm|wind|böe|orkan|gale/.test(e) ? '💨' : /schnee|snow|neige|nieve/.test(e) ? '❄' : /glätte|glatteis|frost|ice|eis|kälte|cold|verglas/.test(e) ? '🧊' : /hitze|heat|chaleur|calor/.test(e) ? '🥵' : /nebel|fog|brouillard|niebla/.test(e) ? '🌫' : /regen|rain|pluie|lluvia|dauerregen|flood|hochwasser/.test(e) ? '🌧' : '⚠'; };
+async function offAlerts() {
+  const el = $('#hOff'); if (!el) return; const D = await offLoad(), A = (D && D.alerts) || []; if (!el.isConnected) return;
+  const pls = [getPlace(), ...favs().slice(0, 3)], now = new Date().toISOString(), hits = [];
+  for (const p of pls) for (const a of A) { if (a.to && a.to < now.slice(0, 16) + 'Z') continue; if (a.poly.some(R => inRing(p.lon, p.lat, R))) hits.push({ a, p }); }
+  hits.sort((x, y) => y.a.lvl - x.a.lvl); const best = new Map(); hits.forEach(h => { const k = h.p.name + '|' + h.a.ev; if (!best.has(k)) best.set(k, h); });
+  const tf = t => t ? new Date(t).toLocaleString(LOC, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '…';
+  el.innerHTML = [...best.values()].slice(0, 4).map(({ a, p }) => `<div class="alert" style="border-left:6px solid ${OFF_COL[a.lvl] || '#999'};align-items:flex-start"><span class="aic">${offIcon(a.ev)}</span><div style="flex:1;min-width:0">
+    <b><span>${OFF_LV[a.lvl] || 'Allerta'}</span> · ${p.name}</b><div class="note" style="margin:2px 0 0">${tf(a.from)} → ${tf(a.to)}</div>
+    <details style="margin-top:4px"><summary class="note" style="cursor:pointer"><span>${a.head || a.ev}</span></summary><p class="note notr" style="margin:4px 0">${(a.desc || '').replace(/</g, '&lt;')}</p></details>
+    <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${a.url || '#'}" target="_blank" rel="noopener" class="notr">${a.src}</a></div></div></div>`).join('');
+}
 async function alertBanner() {
   const el = $('#hAlert'); if (!el) return; const A = AL(), pls = [getPlace(), ...favs().slice(0, 3)], hits = [], seen = store.get('alSeen', {});
   for (const p of pls) { let d; try { d = (await fcst(p)).daily; } catch (e) { continue; }
@@ -5046,7 +5064,7 @@ const PAGES = {
     const pl = getPlace(), H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
     const row = (go, ic, t, sub) => `<button data-go="${go}"><span class="li">${ic}</span><span class="lt"><b>${t}</b><small>${sub}</small></span><span class="la">›</span></button>`;
     return `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="h3d" style="position:relative;z-index:1"></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
-    <div id="hAlert"></div>${quickAsk()}<div id="hHot"></div>
+    <div id="hOff"></div><div id="hAlert"></div>${quickAsk()}<div id="hHot"></div>
     <div id="hShort"></div>
     ${globeCard()}
     ${profCard()}
