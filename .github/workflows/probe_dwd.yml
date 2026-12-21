@@ -1,0 +1,21 @@
+name: Prova sorgenti (una tantum)
+on: { workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          L(){ echo "== $1"; curl -4 -s -m 60 "$1" | grep -o 'href="[^"?/][^"]*"' | sed 's/href=//' | tr '\n' ' ' | cut -c1-900; echo; }
+          L https://dd.weather.gc.ca/today/
+          L https://dd.weather.gc.ca/today/radar/
+          L https://dd.weather.gc.ca/today/radar/DPQPE/
+          L https://dd.weather.gc.ca/today/radar/DPQPE/GeoTIFF/
+          D=$(date -u +%H); L https://dd.weather.gc.ca/today/radar/DPQPE/GeoTIFF/$D/
+          L https://dd.weather.gc.ca/today/alerts/cap/
+          L https://dd.weather.gc.ca/today/observations/
+          L https://dd.weather.gc.ca/today/observations/swob-ml/
+          L https://dd.weather.gc.ca/today/model_hrdps/continental/2.5km/
+          L https://dd.weather.gc.ca/today/model_hrdps/continental/2.5km/12/
+          L https://dd.weather.gc.ca/today/model_hrdps/continental/2.5km/12/024/
+          curl -4 -s -m 60 'https://api.weather.gc.ca/collections/swob-realtime/items?f=json&limit=1' | head -c 1500; echo
+          curl -4 -s -m 60 'https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=1' | head -c 1500; echo
