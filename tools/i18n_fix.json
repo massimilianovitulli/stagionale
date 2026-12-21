@@ -202,7 +202,11 @@
   "Spagna e Portogallo": "Spanien und Portugal",
   "Regno Unito e Irlanda": "Vereinigtes Königreich und Irland",
   "Belgio, Paesi Bassi, Lussemburgo": "Belgien, Niederlande, Luxemburg",
-  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modell ICON-EU des Deutschen Wetterdienstes, etwa 6,5 km, alle 6 Stunden aktualisiert, bis 72 Stunden. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modell ICON-EU des Deutschen Wetterdienstes, etwa 6,5 km, alle 6 Stunden aktualisiert, bis 72 Stunden. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Solo qualche goccia prevista…": "Nur ein paar Tropfen erwartet…",
+  "ma meglio tenerlo a portata di mano!": "aber halt ihn lieber griffbereit!",
+  "Prime gocce verso le": "Erste Tropfen gegen",
+  "totale nelle prossime 18 ore:": "Summe der nächsten 18 Stunden:"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -410,7 +414,11 @@
   "Spagna e Portogallo": "Espanha e Portugal",
   "Regno Unito e Irlanda": "Reino Unido e Irlanda",
   "Belgio, Paesi Bassi, Lussemburgo": "Bélgica, Países Baixos, Luxemburgo",
-  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-EU do Deutscher Wetterdienst, cerca de 6,5 km, atualizado a cada 6 horas até 72 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-EU do Deutscher Wetterdienst, cerca de 6,5 km, atualizado a cada 6 horas até 72 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Solo qualche goccia prevista…": "Só umas gotas previstas…",
+  "ma meglio tenerlo a portata di mano!": "mas é melhor tê-lo à mão!",
+  "Prime gocce verso le": "Primeiras gotas por volta das",
+  "totale nelle prossime 18 ore:": "total nas próximas 18 horas:"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -443,7 +451,11 @@
   "Spagna e Portogallo": "Espagne et Portugal",
   "Regno Unito e Irlanda": "Royaume-Uni et Irlande",
   "Belgio, Paesi Bassi, Lussemburgo": "Belgique, Pays-Bas, Luxembourg",
-  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modèle ICON-EU du Deutscher Wetterdienst, environ 6,5 km, mis à jour toutes les 6 heures jusqu’à 72 heures. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modèle ICON-EU du Deutscher Wetterdienst, environ 6,5 km, mis à jour toutes les 6 heures jusqu’à 72 heures. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Solo qualche goccia prevista…": "Seulement quelques gouttes prévues…",
+  "ma meglio tenerlo a portata di mano!": "mais mieux vaut l’avoir sous la main !",
+  "Prime gocce verso le": "Premières gouttes vers",
+  "totale nelle prossime 18 ore:": "total sur les 18 prochaines heures :"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -472,6 +484,10 @@
   "Spagna e Portogallo": "España y Portugal",
   "Regno Unito e Irlanda": "Reino Unido e Irlanda",
   "Belgio, Paesi Bassi, Lussemburgo": "Bélgica, Países Bajos, Luxemburgo",
-  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-EU del Deutscher Wetterdienst, unos 6,5 km, actualizado cada 6 horas hasta 72 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0)."
+  "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "Modelo ICON-EU del Deutscher Wetterdienst, unos 6,5 km, actualizado cada 6 horas hasta 72 horas. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
+  "Solo qualche goccia prevista…": "Solo se esperan unas gotas…",
+  "ma meglio tenerlo a portata di mano!": "¡pero mejor tenerlo a mano!",
+  "Prime gocce verso le": "Primeras gotas hacia las",
+  "totale nelle prossime 18 ore:": "total en las próximas 18 horas:"
  }
 }

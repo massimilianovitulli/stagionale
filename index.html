@@ -320,6 +320,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Solo qualche goccia prevista…": "Just a few drops expected…", "ma meglio tenerlo a portata di mano!": "but better keep it handy!", "Prime gocce verso le": "First drops around", "totale nelle prossime 18 ore:": "total over the next 18 hours:",
  "Prossimi 2 giorni": "Next 2 days", "Prossimi 3 giorni": "Next 3 days", "Totale 72 h": "72 h total", "Francia": "France", "Spagna e Portogallo": "Spain and Portugal", "Regno Unito e Irlanda": "UK and Ireland", "Belgio, Paesi Bassi, Lussemburgo": "Belgium, Netherlands, Luxembourg", "Modello ICON-EU del Deutscher Wetterdienst, circa 6,5 km, aggiornato ogni 6 ore fino a 72 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "ICON-EU model of the Deutscher Wetterdienst, about 6.5 km, updated every 6 hours out to 72 hours. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
  "Austria": "Austria", "massimo": "max",
  "🇩🇪 🇦🇹 🇨🇭 Prossimi 2 giorni": "🇩🇪 🇦🇹 🇨🇭 Next 2 days", "Totale 48 h": "48 h total", "Germania, Austria, Svizzera": "Germany, Austria, Switzerland", "Germania nord": "Northern Germany", "Germania sud": "Southern Germany", "Svizzera": "Switzerland", "Modello ICON-D2 del Deutscher Wetterdienst, circa 2 km, aggiornato ogni 3 ore fino a 48 ore. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).": "ICON-D2 model of the Deutscher Wetterdienst, about 2 km, updated every 3 hours out to 48 hours. Datenbasis: Deutscher Wetterdienst (CC BY 4.0).",
@@ -4752,7 +4753,8 @@ const ASKX = {
     const j = await omJ(p, 'hourly=precipitation,precipitation_probability,snowfall&forecast_days=2'); if (!el.isConnected || !j || !j.hourly) return null;
     const H = j.hourly, i0 = nowIdx(H), I = [...Array(18).keys()].map(k => i0 + k).filter(i => i < H.time.length);
     const wet = I.filter(i => (H.precipitation[i] || 0) >= 0.2 || (H.precipitation_probability[i] || 0) >= 60), sn = wet.some(i => (H.snowfall[i] || 0) > 0.05), tot = I.reduce((t, i) => t + (H.precipitation[i] || 0), 0);
-    const big = !wet.length ? '<p class="big">No: nelle prossime 18 ore non è prevista pioggia.</p>' : wet.length <= 2 && tot < 1 ? '<p class="big">Tienilo in borsa: possibile qualche goccia.</p>'
+    const mx = Math.max(0, ...I.map(i => H.precipitation[i] || 0)), light = !sn && tot < 3 && mx < 2;   // a few drops: little in total and never more than a light shower in an hour
+    const big = !wet.length ? '<p class="big">No: nelle prossime 18 ore non è prevista pioggia.</p>' : light ? `<p class="big"><span>Solo qualche goccia prevista…</span> <span>ma meglio tenerlo a portata di mano!</span></p><p class="note" style="margin:2px 0 6px"><span>Prime gocce verso le</span> <b>${hrOf(H.time[wet[0]])}:00</b> · <span>totale nelle prossime 18 ore:</span> <b>${fmt(tot, 1).replace('+', '')} mm</b></p>`
       : `<p class="big">${sn ? 'Sì: neve dalle' : 'Sì: pioggia dalle'} <b>${hrOf(H.time[wet[0]])}:00</b></p><p class="note" style="margin:2px 0 6px">Totale nelle prossime 18 ore: <b>${fmt(tot, 1).replace('+', '')} mm</b></p>`;
     return card(`Ombrello a ${p.name}`, big + hBars(H, I) + '<p class="note" style="margin:4px 0 0">Pioggia ora per ora in mm (azzurro chiaro: neve) · sotto, la probabilità quando supera il 20%.</p>');
   },
