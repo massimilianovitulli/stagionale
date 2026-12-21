@@ -1,0 +1,11 @@
+name: Prova sorgenti (una tantum)
+on: { workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/live; FORCE=1 python -u tools/valanghe.py /tmp/live | grep -v "bollettini [0-9]*$" | tail -8
+          python3 -c "import json,collections;d=json.load(open('/tmp/live/valanghe.json'));U=[b for b in d['b'] if b['src'] not in ('Avalanche Canada',) and b.get('ca')];print('US',len(U),collections.Counter(b['l'] for b in U),U[:1])"
+          python3 -c "import json,os;G=json.load(open('data/geo/valanghe_regioni.json'));print('GEO',sum(k.startswith('US-') for k in G),sum(k.startswith('CA-') for k in G),os.path.getsize('data/geo/valanghe_regioni.json')//1024,'kB')"

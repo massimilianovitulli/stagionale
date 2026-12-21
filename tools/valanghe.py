@@ -77,6 +77,31 @@ try:
         R['CA-' + aid[:16]] = len(B) - 1; nC += 1
     log('Avalanche Canada bollettini', nC)
 except Exception as e: log('Avalanche Canada non letto', repr(e)[:120])
+# ---- United States: the forecast zones of the US avalanche centres, through the avalanche.org map layer (danger 1-5, -1 = no rating)
+US_G = {}
+try:
+    g = json.loads(get('https://api.avalanche.org/v2/public/products/map-layer', 90) or b'{}'); nU = 0
+    for f in g.get('features', []):
+        q = f.get('properties') or {}; lv = q.get('danger_level'); fid = 'US-' + str(f.get('id') or q.get('name'))
+        geo = f.get('geometry') or {}; polys = geo.get('coordinates', []) if geo.get('type') == 'MultiPolygon' else [geo.get('coordinates', [])] if geo.get('type') == 'Polygon' else []
+        P = []
+        for poly in polys:
+            ring = []
+            for x, y, *_ in poly[0]:
+                q_ = [round(round(x / 0.02) * 0.02, 2), round(round(y / 0.02) * 0.02, 2)]
+                if not ring or ring[-1] != q_: ring.append(q_)
+            if len(ring) >= 4: P.append(ring)
+        if P: US_G[fid] = P
+        if not isinstance(lv, int) or lv < 1: continue
+        try: t1 = tm(q.get('end_date')) if q.get('end_date') else now + dt.timedelta(hours=24)
+        except Exception: t1 = now + dt.timedelta(hours=24)
+        if t1 < now: continue
+        B.append({'l': min(lv, 5), 'lo': None, 'hi': None, 'z': None, 'pm': None, 'pb': [], 'h': re.sub(r'<[^>]+>', ' ', q.get('travel_advice') or '').strip()[:400],
+                  'from': tm(q['start_date']).strftime('%Y-%m-%dT%H:%MZ') if q.get('start_date') else now.strftime('%Y-%m-%dT%H:%MZ'), 'to': t1.strftime('%Y-%m-%dT%H:%MZ'),
+                  'src': q.get('center') or 'avalanche.org', 'url': q.get('link') or q.get('center_link') or 'https://avalanche.org', 'lang': 'en', 'ca': 1})
+        R[fid] = len(B) - 1; nU += 1
+    log('USA (avalanche.org) bollettini', nU, 'zone', len(US_G))
+except Exception as e: log('avalanche.org non letto', repr(e)[:120])
 if not B: log('nessun bollettino'); sys.exit(0)
 os.makedirs(LIVE, exist_ok=True)
 json.dump({'time': now.strftime('%Y-%m-%dT%H:%MZ'), 'b': B, 'r': R, 'src': 'EAWS · avalanches.org'}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -100,6 +125,8 @@ if not os.path.exists(GEO) or os.environ.get('GEO') == '1':
     json.dump(out, open(GEO, 'w'), separators=(',', ':')); log('regioni', len(out), os.path.getsize(GEO) // 1024, 'kB')
 try: G_ = json.load(open(GEO))
 except Exception: G_ = {}
+if US_G and (not any(k.startswith('US-') for k in G_) or os.environ.get('GEO') == '1'):
+    G_.update(US_G); json.dump(G_, open(GEO, 'w'), separators=(',', ':')); log('regioni USA', len(US_G))
 if not any(k.startswith('CA-') for k in G_) or os.environ.get('GEO') == '1':
     try:
         g = json.loads(get('https://api.avalanche.ca/forecasts/en/areas', 120) or b'{}'); n_ = 0
