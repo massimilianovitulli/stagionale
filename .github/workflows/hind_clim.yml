@@ -46,7 +46,7 @@ jobs:
       - run: pip install -q numpy cdsapi eccodes
       - env:
           CDSAPI_KEY: dummy
-        run: python -u tools/hind_clim.py; python -u tools/t2m_clim05.py
+        run: git pull -q --no-rebase origin ${{ github.ref_name }}; python -u tools/hind_clim.py; python -u tools/t2m_clim05.py   # pull first: the parts were pushed by the jobs above after this checkout
       - run: |
           git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A pipeline/static; git commit -qm "Climatologie ERA5 complete" || exit 0
