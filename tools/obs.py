@@ -608,14 +608,17 @@ def imgw():   # Poland, IMGW synoptic stations (hourly); coordinates from the WM
 # all sources at the same time: a slow regional server (timeouts and retries) must not hold up the others
 def eccc():   # Canada, Environment and Climate Change Canada: SWOB real-time observations (MSC GeoMet, Open Government Licence – Canada)
     import subprocess
-    W = ['avg_wnd_spd_10m_pst10mts', 'avg_wnd_spd_pst10mts', 'avg_wnd_spd_3m_pst1mt']
-    G = ['max_wnd_spd_10m_pst1hr', 'max_wnd_spd_pst1hr', 'max_wnd_spd_3m_pst1mt']
+    W = ['avg_wnd_spd_10m_pst10mts', 'avg_wnd_spd_pst10mts', 'avg_wnd_spd_10m_pst2mts', 'avg_wnd_spd_pst2mts', 'avg_wnd_spd_3m_pst1mt']
+    G = ['max_wnd_gst_spd_10m_pst10mts', 'max_wnd_spd_10m_pst1hr', 'max_wnd_spd_pst1hr', 'max_wnd_spd_3m_pst1mt']
     t0 = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=50)).strftime('%Y-%m-%dT%H:%M:00Z')
+    def cu(u): return subprocess.run(['curl', '-4', '-s', '-m', '150', '-A', 'Foreclime/1.0', u], capture_output=True)
+    ok = lambda k: b'"features"' in cu(f'https://api.weather.gc.ca/collections/swob-realtime/items?f=json&limit=1&properties=stn_nam-value,{k}').stdout   # the index knows only some of the field names
+    W = [k for k in W if ok(k)]; G = [k for k in G if ok(k)]; log('Canada campi vento', W, G)
     pr = ','.join(['stn_nam-value', 'date_tm-value', 'air_temp'] + W + G)
     last = {}
     for off in range(0, 50000, 10000):
         u = f'https://api.weather.gc.ca/collections/swob-realtime/items?f=json&limit=10000&offset={off}&sortby=-date_tm-value&datetime={t0}/..&properties={pr}'
-        r = subprocess.run(['curl', '-4', '-s', '-m', '150', '-A', 'Foreclime/1.0', u], capture_output=True)
+        r = cu(u)
         try: F = json.loads(r.stdout)['features']
         except Exception: log('errore Canada', r.returncode, r.stdout[:300]); break
         for f in F:
