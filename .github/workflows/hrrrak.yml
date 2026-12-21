@@ -1,0 +1,29 @@
+name: Mappe HRRR Alaska 3 km (NOAA)
+on:
+  schedule:
+    - cron: '40 2,8,14,20 * * *'   # HRRR 00/06/12/18 (48 h runs), complete on AWS about 2 hours later
+  workflow_dispatch:
+    inputs:
+      force: { description: 'ridisegna anche se la corsa è la stessa (1 = sì)', default: '' }
+permissions:
+  contents: write
+concurrency: hrrrak
+jobs:
+  hrrrak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes
+      - run: git clone -q --depth 1 -b hrrrak "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/hrrrak || mkdir -p /tmp/hrrrak
+      - run: rm -rf /tmp/hrrrak/.git && MODEL=hrrrak FORCE='${{ inputs.force }}' python -u tools/icon_d2.py /tmp/hrrrak
+      - name: Pubblica sul ramo hrrrak (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/hrrrak/index.json || exit 0
+          cd /tmp/hrrrak && git init -q -b hrrrak
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "HRRR $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" hrrrak

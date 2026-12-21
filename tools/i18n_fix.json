@@ -469,7 +469,11 @@
   "Texas e Golfo": "Texas und Golfküste",
   "Midwest e Grandi Laghi": "Mittlerer Westen und Große Seen",
   "Nord-est (New York, Boston, Washington)": "Nordosten (New York, Boston, Washington)",
-  "Sud-est e Florida": "Südosten und Florida"
+  "Sud-est e Florida": "Südosten und Florida",
+  "Alaska": "Alaska",
+  "Anchorage e Kenai": "Anchorage und Kenai",
+  "Fairbanks e interno": "Fairbanks und Landesinneres",
+  "Alaska sud-orientale (Juneau)": "Südost-Alaska (Juneau)"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -944,7 +948,11 @@
   "Texas e Golfo": "Texas e Golfo",
   "Midwest e Grandi Laghi": "Meio-Oeste e Grandes Lagos",
   "Nord-est (New York, Boston, Washington)": "Nordeste (Nova Iorque, Boston, Washington)",
-  "Sud-est e Florida": "Sudeste e Flórida"
+  "Sud-est e Florida": "Sudeste e Flórida",
+  "Alaska": "Alasca",
+  "Anchorage e Kenai": "Anchorage e Kenai",
+  "Fairbanks e interno": "Fairbanks e interior",
+  "Alaska sud-orientale (Juneau)": "Sudeste do Alasca (Juneau)"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1241,7 +1249,11 @@
   "Texas e Golfo": "Texas et golfe",
   "Midwest e Grandi Laghi": "Midwest et Grands Lacs",
   "Nord-est (New York, Boston, Washington)": "Nord-Est (New York, Boston, Washington)",
-  "Sud-est e Florida": "Sud-Est et Floride"
+  "Sud-est e Florida": "Sud-Est et Floride",
+  "Alaska": "Alaska",
+  "Anchorage e Kenai": "Anchorage et Kenai",
+  "Fairbanks e interno": "Fairbanks et l’intérieur",
+  "Alaska sud-orientale (Juneau)": "Sud-est de l’Alaska (Juneau)"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1534,7 +1546,11 @@
   "Texas e Golfo": "Texas y el Golfo",
   "Midwest e Grandi Laghi": "Medio Oeste y Grandes Lagos",
   "Nord-est (New York, Boston, Washington)": "Noreste (Nueva York, Boston, Washington)",
-  "Sud-est e Florida": "Sureste y Florida"
+  "Sud-est e Florida": "Sureste y Florida",
+  "Alaska": "Alaska",
+  "Anchorage e Kenai": "Anchorage y Kenai",
+  "Fairbanks e interno": "Fairbanks y el interior",
+  "Alaska sud-orientale (Juneau)": "Sureste de Alaska (Juneau)"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",

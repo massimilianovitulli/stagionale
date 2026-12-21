@@ -55,6 +55,11 @@ elif MODEL == 'hrrr':   # NOAA HRRR, 3 km, 48 h runs at 00/06/12/18 on AWS open 
              'texas': ('Texas e Golfo', (-107.0, -88.5, 25.5, 34.5)), 'midwest': ('Midwest e Grandi Laghi', (-97.5, -80.0, 37.0, 49.2)),
              'nordest': ('Nord-est (New York, Boston, Washington)', (-81.0, -66.5, 38.0, 47.6)), 'sudest': ('Sud-est e Florida', (-92.0, -75.0, 24.3, 37.0))}
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.03, (-125.5, -66.0, 24.0, 50.0), 'HRRR', ''
+elif MODEL == 'hrrrak':   # NOAA HRRR Alaska, 3 km, 48 h runs at 00/06/12/18 (public domain)
+    CC = ('USA', 'CAN')
+    AREAS = {'alaska': ('Alaska', (-168.0, -129.5, 52.0, 71.5)), 'anchorage': ('Anchorage e Kenai', (-154.5, -145.0, 58.8, 63.2)), 'fairbanks': ('Fairbanks e interno', (-153.0, -140.0, 62.0, 67.5)),
+             'juneau': ('Alaska sud-orientale (Juneau)', (-138.5, -129.8, 54.6, 60.2))}
+    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.03, (-168.5, -129.0, 51.5, 72.0), 'HRRR Alaska', ''
 elif MODEL == 'eu':
     CC = ('FRA', 'ESP', 'PRT', 'GBR', 'IRL', 'AND', 'MCO', 'NOR', 'SWE', 'FIN', 'DNK', 'ISL', 'EST', 'LVA', 'LTU', 'POL', 'CZE', 'SVK', 'HUN', 'SVN', 'HRV',
           'BIH', 'SRB', 'MNE', 'MKD', 'ALB', 'KOS', 'ROU', 'BGR', 'MDA', 'GRC', 'CYP', 'MLT', 'TUR', 'UKR', 'BLR', 'MAR', 'DZA', 'TUN')
@@ -162,7 +167,7 @@ def hr_field(run, var, step):
     out = v[_HRI[0]]; out[_HRI[1]] = np.nan   # outside the model domain
     return LAT, LON, out
 HRR = 'https://noaa-hrrr-bdp-pds.s3.amazonaws.com/'
-def hrrr_url(run, step): return f'{HRR}hrrr.{run:%Y%m%d}/conus/hrrr.t{run:%H}z.wrfsfcf{step:02d}.grib2'
+def hrrr_url(run, step): return f'{HRR}hrrr.{run:%Y%m%d}/alaska/hrrr.t{run:%H}z.wrfsfcf{step:02d}.ak.grib2' if MODEL == 'hrrrak' else f'{HRR}hrrr.{run:%Y%m%d}/conus/hrrr.t{run:%H}z.wrfsfcf{step:02d}.grib2'
 _RRI = None
 def hrrr_field(run, var, step):
     """HRRR on its Lambert grid, one message read by byte range through the .idx: total precipitation (APCP) and snowfall (ASNOW, m of snow) from the start of the run"""
@@ -194,7 +199,7 @@ def hrrr_field(run, var, step):
     return LAT, LON, out
 def field(run, var, step):
     if MODEL == 'hrdps': return hr_field(run, var, step)
-    if MODEL == 'hrrr': return hrrr_field(run, var, step)
+    if MODEL in ('hrrr', 'hrrrak'): return hrrr_field(run, var, step)
     import eccodes
     raw = get(url(run, var, step))
     if raw is None: return None
@@ -243,7 +248,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
     old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
     cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // RUN_STEP * RUN_STEP) for h in (2, 2 + RUN_STEP, 2 + 2 * RUN_STEP, 2 + 3 * RUN_STEP)]
-    chk = (lambda r: ukv_url(r, 'precipitation', HOURS)) if MODEL == 'ukv' else (lambda r: hr_url(r, 'tot_prec', HOURS)) if MODEL == 'hrdps' else (lambda r: hrrr_url(r, HOURS) + '.idx') if MODEL == 'hrrr' else (lambda r: url(r, 'tot_prec', HOURS))
+    chk = (lambda r: ukv_url(r, 'precipitation', HOURS)) if MODEL == 'ukv' else (lambda r: hr_url(r, 'tot_prec', HOURS)) if MODEL == 'hrdps' else (lambda r: hrrr_url(r, HOURS) + '.idx') if MODEL in ('hrrr', 'hrrrak') else (lambda r: url(r, 'tot_prec', HOURS))
     run = next((r for r in cand if get(chk(r), timeout=60, tries=1) is not None), None)
     if run is None: log('nessuna corsa completa', chk(cand[0])); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ') and not os.environ.get('FORCE'): log('già aggiornata alla corsa', run); return
@@ -262,7 +267,7 @@ def main():
     acc['pioggia'][0] = np.zeros_like(acc['pioggia'][want[-1]]); acc['neve'][0] = np.zeros_like(acc['pioggia'][want[-1]])
     rings, geo = geography()
     COAST = {'coast': geo['coast'], 'border': geo['border']}   # coasts from the 1:10m land outline, national borders 1:10m
-    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='UKV · Met Office (British Crown copyright, CC BY-SA 4.0)' if MODEL == 'ukv' else 'HRDPS · Environment and Climate Change Canada (Open Government Licence – Canada)' if MODEL == 'hrdps' else 'HRRR · NOAA (pubblico dominio)' if MODEL == 'hrrr' else f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
+    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='UKV · Met Office (British Crown copyright, CC BY-SA 4.0)' if MODEL == 'ukv' else 'HRDPS · Environment and Climate Change Canada (Open Government Licence – Canada)' if MODEL == 'hrdps' else 'HRRR · NOAA (pubblico dominio)' if MODEL in ('hrrr', 'hrrrak') else f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
     os.makedirs(OUT, exist_ok=True); per = []; VARS = NS['VARS']; lab = {'pioggia': 'Precipitazione cumulata', 'neve': 'Neve fresca'}
     for a, b in P:
         t0, t1 = run + dt.timedelta(hours=a), run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx = {}
@@ -271,7 +276,7 @@ def main():
             ttl = f'{lab[var]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {LABEL} {run:%d/%m %H}Z'
             for ar in AREAS: NS['draw'](lat, lon, F, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS)}); log('periodo', key, mx)
-    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'UKV · Met Office' if MODEL == 'ukv' else 'HRDPS · Environment Canada' if MODEL == 'hrdps' else 'HRRR · NOAA' if MODEL == 'hrrr' else f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()}, 'bb': {k: v[1] for k, v in AREAS.items()},
+    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'UKV · Met Office' if MODEL == 'ukv' else 'HRDPS · Environment Canada' if MODEL == 'hrdps' else 'HRRR · NOAA' if MODEL in ('hrrr', 'hrrrak') else f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()}, 'bb': {k: v[1] for k, v in AREAS.items()},
                'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in VARS}}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi')
 if __name__ == '__main__': main()
