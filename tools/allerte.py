@@ -13,6 +13,11 @@ UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 log = lambda *a: print('[allerte]', *a, flush=True)
 NOW = dt.datetime.now(dt.timezone.utc)
 def get(url, timeout=90):
+    if 'weather.gc.ca' in url:   # Environment Canada answers GitHub runners unevenly over Python: curl on IPv4 is reliable
+        import subprocess
+        r = subprocess.run(['curl', '-4', '-s', '-f', '-m', str(timeout), '-A', 'Foreclime/1.0', url], capture_output=True)
+        if r.returncode == 0 and r.stdout: return r.stdout
+        log('errore', url, 'curl', r.returncode); return None
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
     except Exception as e: log('errore', url[-80:], str(e)[:120]); return None
