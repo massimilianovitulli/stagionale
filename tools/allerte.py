@@ -132,7 +132,7 @@ def admin1(a3):
         if pr.get('adm0_a3') != a3: continue
         g = f['geometry']; P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
         rings = [r for r in (simp(p[0], 0.02) for p in P) if r]
-        for nm in (pr.get('name'), pr.get('name_en'), pr.get('name_alt')):
+        for nm in (pr.get('name'), pr.get('name_en'), pr.get('name_alt'), pr.get('name_local'), pr.get('gn_name'), pr.get('woe_name'), pr.get('name_it')):
             for part in str(nm or '').split('|'):
                 if part: out[NORM(part)] = rings
     return out
