@@ -140,6 +140,52 @@ def group(lat, lon):
     GR.append([nm, belt]); return len(GR) - 1
 rif = [r + [group(r[1], r[2])] for r in rif]
 log('bivacchi', sum(r[5] == 'b' for r in rif), 'rifugi', sum(r[5] == 'r' for r in rif))
+# ---------- huts abroad: the rest of the Alps, the Pyrenees and Scotland (bothies). Row: [name, lat, lon, ele, '', kind, -1, cc, region]
+def admin1():
+    """Natural Earth 10 m regions of the countries we cover, as (cc, region, polygons as matplotlib paths, bbox)"""
+    from matplotlib.path import Path
+    g = json.loads(urllib.request.urlopen('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson', timeout=300).read())
+    out = []
+    for f in g['features']:
+        pr = f['properties']; cc = pr.get('iso_a2')
+        if cc not in ABROAD_CC: continue
+        geo = f['geometry']; polys = geo['coordinates'] if geo['type'] == 'MultiPolygon' else [geo['coordinates']]
+        for poly in polys:
+            ring = np.array(poly[0]); out.append((cc, pr.get('name_en') or pr.get('name'), Path(ring), (ring[:, 0].min(), ring[:, 1].min(), ring[:, 0].max(), ring[:, 1].max())))
+    return out
+ABROAD_CC = {'FR', 'CH', 'AT', 'DE', 'SI', 'LI', 'ES', 'AD', 'GB'}
+ABROAD_BOX = [(43.6, 4.8, 48.3, 16.8), (42.0, -2.3, 43.4, 3.4), (54.6, -7.8, 58.8, -0.7)]   # Alps, Pyrenees, Scotland (S, W, N, E)
+rif_x = []
+try:
+    import numpy as np
+    A1 = admin1(); log('regioni estere', len(A1))
+    for (S_, W_, N_, E_) in ABROAD_BOX:
+        bb = f'({S_},{W_},{N_},{E_})'
+        hut = overpass(f'[out:json][timeout:600];(nwr["tourism"="alpine_hut"]["name"]{bb};nwr["tourism"="wilderness_hut"]["name"]{bb};nwr["amenity"="shelter"]["shelter_type"="basic_hut"]["name"]{bb};);out center tags;')
+        n0 = len(rif_x)
+        for e in hut:
+            t = e.get('tags', {}); la = e.get('lat', (e.get('center') or {}).get('lat')); lo = e.get('lon', (e.get('center') or {}).get('lon'))
+            if la is None or t.get('disused') == 'yes' or 'abandoned' in ' '.join(t): continue
+            if inside(la, lo): continue   # Italy is already covered above, with provinces and mountain groups
+            reg = next(((cc, nm) for cc, nm, P, b in A1 if b[0] <= lo <= b[2] and b[1] <= la <= b[3] and P.contains_point((lo, la))), None)
+            if not reg: continue
+            nm = t['name'].strip(); low = nm.lower()
+            kind = 'b' if (t.get('tourism') == 'wilderness_hut' or t.get('amenity') == 'shelter' or low.startswith(('bivacco', 'biwak', 'bivouac', 'bothy')) or 'bothy' in low) and not low.startswith(('rifugio', 'refuge', 'hütte', 'cabane')) else 'r'
+            z = None
+            try: z = int(float(str(t.get('ele', '')).replace(',', '.').split()[0]))
+            except Exception: pass
+            rif_x.append([nm, round(la, 4), round(lo, 4), z, '', kind, -1, reg[0], reg[1]])
+        log('rifugi esteri nel riquadro', bb, len(rif_x) - n0); time.sleep(5)
+    U = []
+    for r in sorted(rif_x, key=lambda r: (r[3] is None, r[0])):
+        if not any(abs(u[1] - r[1]) < 0.003 and abs(u[2] - r[2]) < 0.004 for u in U[-400:]): U.append(r)
+    rif_x = U
+    miss = [k for k, r in enumerate(rif_x) if r[3] is None]
+    for k, z in zip(miss, elevations([(rif_x[k][1], rif_x[k][2]) for k in miss])): rif_x[k][3] = int(z) if z is not None else None
+    rif_x = [r for r in rif_x if r[3] is not None and (r[7] == 'GB' or r[3] >= 400)]   # Scottish bothies sit low, in the glens
+    log('rifugi esteri', len(rif_x), {c: sum(r[7] == c for r in rif_x) for c in sorted(ABROAD_CC)})
+except Exception as e: log('rifugi esteri non disponibili', repr(e)[:200]); rif_x = []
+rif += rif_x
 imp.sort(key=lambda r: r[0].lower()); rif.sort(key=lambda r: r[0].lower())
 json.dump({'impianti': imp, 'rifugi': rif, 'gruppi': GR, 'fonte': 'Impianti: OpenSkiMap, © OpenStreetMap contributors (ODbL) · rifugi e bivacchi: ' + ' + '.join(src)}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritti', len(imp), 'impianti e', len(rif), 'rifugi')
