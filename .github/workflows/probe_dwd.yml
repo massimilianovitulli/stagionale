@@ -5,4 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u tools/probe.py
+      - run: pip install -q pypdf; mkdir -p /tmp/live; OBS_OUT=/tmp/live/obs.json timeout 1500 python -u tools/obs.py; python3 -c "import json;d=json.load(open('/tmp/live/obs.json'));S=d['s'] if isinstance(d,dict) else d;C=[x for x in S if x[7]=='x'];print('CANADA',len(C),C[:4]);print('VENTO',sum(x[6] is not None for x in C),'RAFFICA',sum(x[5] is not None for x in C),'ELEV',sum(x[3] is not None for x in C),'NORD72',sum(x[1]>72 for x in C))"

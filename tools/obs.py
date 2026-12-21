@@ -26,8 +26,8 @@ def mins(t): return max(0, round((NOW - t).total_seconds() / 60))
 from zoneinfo import ZoneInfo
 MID = dt.datetime.now(ZoneInfo('Europe/Rome')).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc)   # local midnight: start of today's rain
 def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
-    if T is None or not (-45 < T < 50): return
-    if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 72 and -140 < lon < -52)): return
+    if T is None or not (-62 < T < 50): return
+    if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 84 and -142 < lon < -52)): return
     m = mins(t)
     if m > maxm: return
     name = re.sub(r'[<>`]', '', str(name).replace('&', '+').replace('"', '’').replace("'", '’'))   # names come from third parties (also amateur networks): never markup
@@ -606,11 +606,37 @@ def imgw():   # Poland, IMGW synoptic stations (hourly); coordinates from the WM
     LOG['y'] = n; log('IMGW', n)
 
 # all sources at the same time: a slow regional server (timeouts and retries) must not hold up the others
+def eccc():   # Canada, Environment and Climate Change Canada: SWOB real-time observations (MSC GeoMet, Open Government Licence – Canada)
+    import subprocess
+    W = ['avg_wnd_spd_10m_pst10mts', 'avg_wnd_spd_pst10mts', 'avg_wnd_spd_10m_pst2mts', 'avg_wnd_spd_pst2mts', 'avg_wnd_spd_10m_pst1mt', 'avg_wnd_spd_3m_pst1mt']
+    G = ['max_wnd_gst_spd_10m_pst10mts', 'max_wnd_spd_10m_pst10mts', 'max_wnd_spd_10m_pst1hr', 'max_wnd_spd_pst1hr', 'max_wnd_spd_3m_pst1mt']
+    t0 = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=50)).strftime('%Y-%m-%dT%H:%M:00Z')
+    pr = ','.join(['stn_nam-value', 'date_tm-value', 'air_temp', 'pcpn_amt_snc_0utc', 'rnfl_amt_snc_0utc'] + W + G)
+    last = {}
+    for off in range(0, 50000, 10000):
+        u = f'https://api.weather.gc.ca/collections/swob-realtime/items?f=json&limit=10000&offset={off}&sortby=-date_tm-value&datetime={t0}/..&properties={pr}'
+        r = subprocess.run(['curl', '-4', '-s', '-f', '-m', '150', '-A', 'Foreclime/1.0', u], capture_output=True)
+        try: F = json.loads(r.stdout).get('features', [])
+        except Exception: log('errore Canada', r.returncode); break
+        for f in F:
+            q = f.get('properties', {}); c = (f.get('geometry') or {}).get('coordinates') or []
+            if len(c) < 2 or q.get('air_temp') is None: continue
+            k = (q.get('stn_nam-value'), round(c[0], 3), round(c[1], 3))
+            if k not in last or q.get('date_tm-value', '') > last[k][0].get('date_tm-value', ''): last[k] = (q, c)
+        if len(F) < 10000: break
+    n = 0
+    for (nm, _, _), (q, c) in last.items():
+        try: t = dt.datetime.fromisoformat(q['date_tm-value'].replace('Z', '+00:00'))
+        except Exception: continue
+        w = next((q[x] for x in W if q.get(x) is not None), None); g = next((q[x] for x in G if q.get(x) is not None), None)
+        add(nm or '?', c[1], c[0], c[2] if len(c) > 2 and c[2] is not None and -50 < c[2] < 6000 else None, q['air_temp'], g, w, 'x', t, 90); n += 1
+    LOG['x'] = n; log('Environment Canada', n)
+
 def run(f):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 import threading
-TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw)]
+TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
 for t in TH: t.start()
 END = time.time() + 14 * 60
 for t in TH: t.join(max(1, END - time.time()))
