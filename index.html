@@ -4701,7 +4701,7 @@ async function fillAds() {
   adsGestures(cv);
 }
 // view: visible window of the base map (base pixel coordinates)
-function adsWin() { const b = ADS.draw.b, V = ADS.v, w = b.w / V.z, h = b.h / V.z; V.x = Math.max(0, Math.min(b.w - w, V.x)); V.y = Math.max(0, Math.min(b.h - h, V.y)); return [V.x, V.y, w, h]; }
+function adsWin() { const b = ADS.draw.b, V = ADS.v || (ADS.v = { r: ADS.r, z: 1, x: 0, y: 0 }), w = b.w / V.z, h = b.h / V.z; V.x = Math.max(0, Math.min(b.w - w, V.x)); V.y = Math.max(0, Math.min(b.h - h, V.y)); return [V.x, V.y, w, h]; }
 function adsDraw() {
   const cv = $('#adsCv'); if (!cv || !ADS.draw) return; const { base, lines, off, S, b, age } = ADS.draw, [wx, wy, ww, wh] = adsWin(); { const w = $('#adsWait'); if (w) w.remove(); }
   const cw = cv.clientWidth, ch = b.h * cw / b.w, dpr = window.devicePixelRatio || 1, k = cw / ww;
