@@ -172,7 +172,8 @@ def hrrr_field(run, var, step):
     if not want: return None
     idx = get(hrrr_url(run, step) + '.idx', timeout=60)
     if not idx: return None
-    L = idx.decode().splitlines(); k = next((i for i, l in enumerate(L) if f':{want}:surface:0-{step} hour acc' in l), None)
+    L = idx.decode().splitlines(); tags = [f':{want}:surface:0-{step} hour acc'] + ([f':{want}:surface:0-{step // 24} day acc'] if step % 24 == 0 else [])   # 24/48 h written as days
+    k = next((i for i, l in enumerate(L) if any(t_ in l for t_ in tags)), None)
     if k is None: return None
     a = int(L[k].split(':')[1]); b = int(L[k + 1].split(':')[1]) - 1 if k + 1 < len(L) else ''
     req = urllib.request.Request(hrrr_url(run, step), headers=dict(UA, Range=f'bytes={a}-{b}'))
