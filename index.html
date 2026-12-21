@@ -4568,8 +4568,10 @@ async function adsObs() {
   if (ADS.obs && Date.now() - ADS.obs.at < 6e5) return ADS.obs;
   try { const o = await fetch(OBS_URL + '?t=' + Math.floor(Date.now() / 3e5), { cache: 'no-store' }).then(r => r.json()); o.at = Date.now(); return ADS.obs = o; } catch (e) { return ADS.obs = { s: [], at: Date.now() }; }
 }
-async function adsModel(r) {
+async function adsModel(r, fresh) {
   const key = 'adsMod5_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
+  // an older copy (up to 6 hours) is drawn at once while the new one loads in the background: the page never waits on the model
+  if (c && !fresh && Date.now() - c.at < 216e5) { if (!ADS.busy) { ADS.busy = 1; adsModel(r, 1).then(m => { ADS.busy = 0; if (m && m.time && $('#adsCv') && ADS.r === r) fillAds(); }).catch(() => { ADS.busy = 0; }); } return ADS.mod[r] = c; }
   const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' || r === 'ca' ? 0.5 : 2, [lat1, lat2, lon1, lon2] = { it: [36, 47.5, 6, 19], eu: [32, 72, -26, 46], na: [26, 72, -140, -52], ca: [7, 32.5, -118, -59] }[r];
   const land = (la, lo, rad) => { for (let a = -rad; a <= rad; a += rad / 2) for (let o = -rad; o <= rad; o += rad / 2) { const c = cellOf(r, la + a, lo + o); if (c >= 0 && stat.d[c] > 127) return true; } return false; };
   const pts = [], ny = Math.round((lat2 - lat1) / st) + 1, nx = Math.round((lon2 - lon1) / st) + 1;
@@ -4582,7 +4584,7 @@ async function adsModel(r) {
         if (q.hourly && q.hourly.time) PR[n] = q.hourly.time.reduce((a, t, h) => t.slice(0, 13) > midS && t.slice(0, 13) <= nowS ? a + (q.hourly.precipitation[h] || 0) : a, 0); } }); return; } catch (e) { await new Promise(ok => setTimeout(ok, 800 * (a + 1))); } } };
   const CH = []; for (let i = 0; i < pts.length; i += 50) CH.push(pts.slice(i, i + 50));
   const okc = ch => ch.some(p => !isNaN(T[p[0] * nx + p[1]]));
-  for (let i = 0; i < CH.length; i += 2) await Promise.all(CH.slice(i, i + 2).map(chunk));
+  { let q = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (q < CH.length) await chunk(CH[q++]); })); }   // 4 requests at a time instead of 2 by 2
   for (const ch of CH.filter(c => !okc(c))) { await new Promise(ok => setTimeout(ok, 2500)); await chunk(ch); }   // second pass, slower (request limits)
   // nodes still empty: the world NOAA GFS field of the last hour (reduced to sea level like the others where the height is known)
   if (pts.some(p => isNaN(T[p[0] * nx + p[1]]))) { try { const g = await rtGrid('t2m'); pts.forEach(p => { const n = p[0] * nx + p[1]; if (!isNaN(T[n])) return; const v = gSample(g.f, p[3], p[2]); if (v != null) T[n] = v; }); if (!time) time = new Date().toISOString().slice(0, 16); } catch (e) {} }

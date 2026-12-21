@@ -185,6 +185,12 @@ def load_c3s(pts, iv, nm):
     for c, inf in meta['centres'].items():
         if f'{c}_t' not in Z: continue
         T, Pd = Z[f'{c}_t'], Z[f'{c}_p']                       # pts x members x months
+        if T.shape[-1] > 12:   # some centres (UKMO) come as daily values from the start date: monthly means, as for the others
+            mon = np.array([(init + dt.timedelta(days=d)).replace(day=1).toordinal() for d in range(T.shape[-1])]); um = sorted(set(mon))[:6]
+            with np.errstate(all='ignore'):
+                T = np.stack([np.nanmean(T[..., mon == u], -1) for u in um], -1); Pd = np.stack([np.nanmean(Pd[..., mon == u], -1) for u in um], -1)
+            log('C3S', c, 'giornaliero convertito in', len(um), 'mesi')
+        months = [(init.replace(day=1) + dt.timedelta(days=32 * i)).replace(day=1) for i in range(T.shape[-1])]   # as many lead months as the centre gives
         name = C3S_NAME.get(c, 'C3S-' + c.upper()); mt = np.full((len(pts), len(iv)), np.nan); mp = np.full((len(pts), len(iv)), np.nan)
         for j, p in enumerate(pts):
             i = idx.get(tuple(p))
@@ -455,9 +461,9 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             for name, (T, months, idx) in c3s['members'].items():
                 i_ = idx.get(tuple(c))
                 if i_ is None: continue
-                mx = np.array([(mo - D0).days + 14 for mo in months], float)
+                mx = np.array([(mo - D0).days + 14 for mo in months], float)[:T.shape[-1]]
                 for mm in range(T.shape[1]):
-                    curve = np.interp(dnum, mx, T[i_, mm]); src = late[rng.integers(len(late))]
+                    curve = np.interp(dnum, mx, T[i_, mm][:len(mx)]); src = late[rng.integers(len(late))]
                     late.append(curve + (src - np.convolve(np.r_[src[:15][::-1], src, src[-15:][::-1]], np.ones(31) / 31, 'same')[15:-15]))
         if len(early) < 10 or not late: continue
         an = []
