@@ -90,7 +90,28 @@ def metoffice_last():
 
 os.makedirs(os.path.join(LIVE, 'radar'), exist_ok=True)
 meta_p = os.path.join(LIVE, 'radar.json'); meta = json.load(open(meta_p)) if os.path.exists(meta_p) else {'frames': []}
-if REG == 'ukie':
+OPL = {}
+def opera_links():
+    """EUMETNET OPERA rain-rate composite (NIMBUS, 2 km, every 15 minutes) through the Open Radar Data API: download links of the last hours"""
+    import urllib.parse, re
+    now = dt.datetime.now(dt.timezone.utc)
+    q = urllib.parse.urlencode({'datetime': f'{now - dt.timedelta(hours=3):%Y-%m-%dT%H:%MZ}/{now:%Y-%m-%dT%H:%MZ}', 'standard_name': 'RATE', 'format': 'ODIM'})
+    raw = get('https://api.meteogate.eu/eu-eumetnet-weather-radar/collections/observations/locations/0-20010-0-OPERA?' + q, 90)
+    for l in (json.loads(raw).get('links', []) if raw else []):
+        m = re.search(r'OPERA@(\d{8}T\d{4})@0@RATE\.h5$', l.get('href', ''))
+        if m: OPL[dt.datetime.strptime(m.group(1), '%Y%m%dT%H%M').replace(tzinfo=dt.timezone.utc)] = l['href']
+    return max(OPL) if OPL else None
+def opera(t):
+    u = OPL.get(t) or f'https://s3.r1.cloud.eumetsat.int/openradar-24h/{t:%Y/%m/%d}/OPERA/COMP/OPERA@{t:%Y%m%dT%H%M}@0@RATE.h5'
+    raw = get(u, 120)
+    if not raw: return None
+    try: return odim(raw, 'opera')[0]
+    except Exception as e: log('OPERA non letto', repr(e)[:160]); return None
+if REG == 'europa':
+    last = opera_links(); STEP, N = 15, 9
+    if not last: log('nessun dato OPERA'); sys.exit(0)
+    SOURCES = [opera]; SRC = 'EUMETNET OPERA (CC BY 4.0)'
+elif REG == 'ukie':
     last = metoffice_last(); STEP, N = 15, 9
     if not last: log('nessun dato Met Office'); sys.exit(0)
     SOURCES = [metoffice]; SRC = 'Met Office (British Crown copyright, CC BY-SA)'
