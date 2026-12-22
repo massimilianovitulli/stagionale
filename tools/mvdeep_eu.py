@@ -167,6 +167,7 @@ def gem_member(now):
 def msm_member(now):
     """JMA MSM 5 km (Japan, Korea; 78 h at 00/12 UTC) from the Kyoto University RISH archive: hourly / 3-hourly precipitation summed from the start"""
     import eccodes
+    eccodes.codes_grib_multi_support_on()   # JMA packs several fields in one GRIB message
     B = 'http://database.rish.kyoto-u.ac.jp/arch/jmadata/data/gpv/original/'
     for h in (4, 16, 28):
         r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 12 * 12)
