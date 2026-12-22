@@ -43,7 +43,7 @@ def cap(xml, src, cc, url=None, lang_pref=('de', 'en'), sevmap=None, geo=None):
     info = next((i for l in lang_pref for i in infos if (i.findtext('c:language', '', NS) or '').lower().startswith(l)), infos[0] if infos else None)
     if info is None: return []
     if (info.findtext('c:responseType', '', NS) or '') == 'AllClear': return []
-    sev = (sevmap or SEV).get((info.findtext('c:severity', '', NS) or '').lower(), 0)
+    sev = (sevmap or SEV).get((info.findtext('c:severity', '', NS) or '').lower().strip(), 0)
     for pr in info.findall('c:parameter', NS):   # MeteoAlarm colour, when given, is the reference (yellow 2 -> 1, orange 3 -> 2, red 4 -> 3)
         if (pr.findtext('c:valueName', '', NS) or '').lower() == 'awareness_level':
             try: sev = max(0, int((pr.findtext('c:value', '', NS) or '').split(';')[0]) - 1)
