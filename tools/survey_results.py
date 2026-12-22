@@ -52,7 +52,7 @@ def importance(rows):
     return {k: {'media': round(sum(v) / len(v), 2), 'top': round(sum(x >= 4 for x in v) / len(v), 3), 'n': len(v)} for k, v in out.items()}
 
 def block(rows):
-    return {'n': len(rows), 'eta': share(rows, 'eta'), 'zona': share(rows, 'zona'), 'profilo': share(rows, 'profilo'), 'freq': share(rows, 'freq'),
+    return {'n': len(rows), 'lingua': share(rows, 'lang'), 'eta': share(rows, 'eta'), 'zona': share(rows, 'zona'), 'profilo': share(rows, 'profilo'), 'freq': share(rows, 'freq'),
             'perche': share(rows, 'perche', True), 'app': share(rows, 'app', True), 'fastidi': share(rows, 'fastidi', True), 'pagato': share(rows, 'pagato'),
             'formula': share(rows, 'formula'), 'pubblicita': share(rows, 'pubblicita'), 'mezzi': share(rows, 'mezzi', True), 'prezzoviaggio': share(rows, 'prezzoviaggio'),
             'lavoro': share(rows, 'lavoro'), 'importanza': importance(rows), 'prezzo': vw(rows), 'consiglio': nps(rows)}
@@ -60,12 +60,15 @@ def block(rows):
 def main():
     if not URL or not KEY: print('manca la configurazione Supabase'); return
     rows = [r['answers'] for r in get('survey?select=answers,created_at&order=created_at.asc&limit=20000') if isinstance(r.get('answers'), dict)]
+    for a in rows: a.setdefault('lang', 'it')   # the first answers came only from the Italian page
     os.makedirs(OUT, exist_ok=True)
     res = {'aggiornato': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'), 'n': len(rows)}
     if len(rows) >= MIN_N:
         res['tutti'] = block(rows)
         prof = Counter(a.get('profilo') for a in rows)
         res['per_profilo'] = {p: block([a for a in rows if a.get('profilo') == p]) for p, c in prof.items() if p and c >= MIN_N}
+        lng = Counter(a.get('lang') for a in rows)   # Italy and each foreign language on their own
+        res['per_lingua'] = {l: block([a for a in rows if a.get('lang') == l]) for l, c in lng.items() if l and c >= MIN_N}
     try: res['contatti'] = dict(Counter(r['kind'] for r in get('contacts?select=kind&limit=20000')))
     except Exception as e: print('contatti non letti', e)
     try:

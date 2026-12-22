@@ -49,41 +49,55 @@ button:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
 .box{background:#fff3dc;border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:12px}
 .hide{display:none}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--soft)}
+.langs{margin:12px 0 0;font-size:13px;color:#bfd0e6}.langs a{color:#bfd0e6;margin-right:9px;text-decoration:none}.langs a.on{color:#f5a524;font-weight:800}
 .chk input{width:22px;height:22px;flex:none;margin-top:2px}
 </style>
 </head>
 <body>
 <header><div class="wrap">
 <div class="brand"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="24" r="17" fill="none" stroke="#8fd3ff" stroke-opacity=".45" stroke-width="2"/><circle cx="20" cy="24" r="11" fill="none" stroke="#8fd3ff" stroke-opacity=".7" stroke-width="2"/><path d="M14 24a6 6 0 0 1 12 0Z" fill="#f5a524"/><path d="M4 24h32" stroke="#8fd3ff" stroke-width="2.5" stroke-linecap="round"/></svg>Foreclime</div>
-<h1>Come usi il meteo?</h1>
-<p>Cinque minuti, anonimo. Ci aiuti a costruire un’app meteo utile davvero, senza pubblicità invadente.</p>
+<h1 data-t>Come usi il meteo?</h1>
+<p data-t>Cinque minuti, anonimo. Ci aiuti a costruire un’app meteo utile davvero, senza pubblicità invadente.</p>
+<p class="langs" id="langs"></p>
 <div class="bar" aria-hidden="true"><i id="prog"></i></div>
 </div></header>
 <main><div class="wrap">
 <form id="f" novalidate>
 <div id="steps"></div>
 <p class="err" id="err" role="alert"></p>
-<div class="nav"><button type="button" class="back" id="back">Indietro</button><button type="button" class="go" id="next">Avanti</button></div>
+<div class="nav"><button type="button" class="back" id="back" data-t>Indietro</button><button type="button" class="go" id="next" data-t>Avanti</button></div>
 </form>
 <div id="done" class="card hide" role="status">
-<h2>Grazie!</h2>
-<p>Le tue risposte sono arrivate. Se hai lasciato l’email per un’intervista o per la prova in anteprima, ti scriviamo noi.</p>
-<p>Intanto puoi provare Foreclime su <a href="https://foreclime.com/">foreclime.com</a>.</p>
+<h2 data-t>Grazie!</h2>
+<p data-t>Le tue risposte sono arrivate. Se hai lasciato l’email per un’intervista o per la prova in anteprima, ti scriviamo noi.</p>
+<p><span data-t>Intanto puoi provare Foreclime su</span> <a href="https://foreclime.com/">foreclime.com</a>.</p>
 </div>
-<p class="note">Le risposte sono anonime: non salviamo nome, posizione né indirizzo IP. L’email, se la lasci, serve solo per ricontattarti per ciò che hai scelto e la cancelliamo su richiesta. <a href="privacy.html">Privacy</a>.</p>
+<p class="note"><span data-t>Le risposte sono anonime: non salviamo nome, posizione né indirizzo IP. L’email, se la lasci, serve solo per ricontattarti per ciò che hai scelto e la cancelliamo su richiesta.</span> <a href="privacy.html">Privacy</a>.</p>
 </div></main>
 
 <script>
-{
+(async () => {
+const LANGS = ['it', 'en', 'fr', 'es', 'de', 'pt', 'nl', 'pl'], QS = new URLSearchParams(location.search);
+const LANG = [QS.get('lang'), ...(navigator.languages || [navigator.language || ''])].map(x => String(x || '').slice(0, 2).toLowerCase()).find(x => LANGS.includes(x)) || 'en';
+let TT = {};
+if (LANG !== 'it') { try { TT = (await (await fetch('data/i18n/questionario.json', {cache: 'no-cache'})).json())[LANG] || {}; } catch (e) {} }
+const L = t => TT[t] || t;
+document.documentElement.lang = LANG; document.title = L(document.title);
+const md = document.querySelector('meta[name=description]'); if (md) md.content = L(md.content);
+document.querySelectorAll('[data-t]').forEach(e => { e.textContent = L(e.textContent.trim()); });
+document.getElementById('langs').innerHTML = LANGS.map(l => { const q = new URLSearchParams(location.search); q.set('lang', l); return `<a href="?${q}" class="${l === LANG ? 'on' : ''}" hreflang="${l}">${l.toUpperCase()}</a>`; }).join('');
+const IT = LANG === 'it';
+const ZONE = IT ? ['Nord Italia', 'Centro Italia', 'Sud e isole', 'All’estero'] : ['Italia', 'Svizzera', 'Francia', 'Spagna', 'Germania', 'Austria', 'Regno Unito', 'Irlanda', 'Portogallo', 'Paesi Bassi', 'Belgio', 'Polonia', 'Altro paese in Europa', 'Fuori dall’Europa'];
+const APPS = IT ? ['iLMeteo', '3BMeteo', 'Meteo.it', 'App meteo del telefono', 'Windy', 'Ventusky', 'meteoblue', 'Forum o gruppi di appassionati', 'Altro'] : ['App meteo del telefono', 'Servizio meteo nazionale', 'AccuWeather', 'The Weather Channel', 'Windy', 'Ventusky', 'meteoblue', 'Forum o gruppi di appassionati', 'Altro'];
 const S = [
  {t: 'Chi sei', h: 'Tre domande per capire da dove guardi il cielo.', q: [
   {id: 'eta', t: 'Quanti anni hai?', k: 'one', o: ['meno di 18', '18–24', '25–34', '35–44', '45–54', '55–64', '65 o più'], req: 1},
-  {id: 'zona', t: 'Dove vivi?', k: 'one', o: ['Nord Italia', 'Centro Italia', 'Sud e isole', 'All’estero'], req: 1},
+  {id: 'zona', t: 'Dove vivi?', k: 'one', o: ZONE, req: 1},
   {id: 'profilo', t: 'Quale frase ti descrive meglio?', k: 'one', req: 1, o: ['Sono appassionato di meteo: guardo modelli e carte', 'Faccio sport all’aperto (montagna, sci, bici, mare)', 'Guardo il meteo per la vita di tutti i giorni', 'Il meteo conta nel mio lavoro (turismo, agricoltura, altro)']}]},
  {t: 'Come usi il meteo', h: 'Pensa alle ultime settimane.', q: [
   {id: 'freq', t: 'Quanto spesso controlli il meteo?', k: 'one', req: 1, o: ['Più volte al giorno', 'Una volta al giorno', 'Qualche volta a settimana', 'Raramente']},
   {id: 'perche', t: 'Per cosa ti serve? (anche più risposte)', k: 'many', req: 1, o: ['Vestiti e ombrello', 'Spostamenti e viaggi', 'Montagna e sci', 'Mare, vela, surf', 'Bici e corsa', 'Lavoro', 'Agricoltura e orto', 'Passione per la meteorologia']},
-  {id: 'app', t: 'Quali app o siti usi? (anche più risposte)', k: 'many', req: 1, o: ['iLMeteo', '3BMeteo', 'Meteo.it', 'App meteo del telefono', 'Windy', 'Ventusky', 'meteoblue', 'Forum o gruppi di appassionati', 'Altro']},
+  {id: 'app', t: 'Quali app o siti usi? (anche più risposte)', k: 'many', req: 1, o: APPS},
   {id: 'fastidi', t: 'Cosa ti dà più fastidio nelle app che usi? (al massimo 3)', k: 'many', max: 3, o: ['Pubblicità', 'Previsioni sbagliate', 'Troppe informazioni', 'Poco dettaglio sulla mia zona', 'Non vedono oltre pochi giorni', 'Non spiegano cosa succede', 'Avvisi che non arrivano', 'Niente, vanno bene']},
   {id: 'storia', t: 'Racconta l’ultima volta che il meteo ti ha creato un problema (facoltativo)', k: 'text'}]},
  {t: 'Cosa conta per te', h: 'Da 1 (per niente) a 5 (moltissimo).', q: [
@@ -105,33 +119,33 @@ const S = [
 ];
 const A = {}; let step = 0;
 const $ = s => document.querySelector(s), esc = x => String(x).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const opt = (type, name, val, txt) => `<label class="opt"><input type="${type}" name="${esc(name)}" value="${esc(val)}"><span>${esc(txt)}</span></label>`;
+const opt = (type, name, val, txt) => `<label class="opt"><input type="${type}" name="${esc(name)}" value="${esc(val)}"><span>${esc(L(String(txt)))}</span></label>`;
 function qHtml(q) {
-  const t = q.t ? `<p class="t">${esc(q.t)}</p>` : '';
+  const t = q.t ? `<p class="t">${esc(L(q.t))}</p>` : '';
   if (q.k === 'one' || q.k === 'many') return `<div class="q" data-q="${q.id}">${t}<div class="opts">${q.o.map(o => opt(q.k === 'one' ? 'radio' : 'checkbox', q.id, o, o)).join('')}</div></div>`;
-  if (q.k === 'text') return `<div class="q" data-q="${q.id}"><label for="${q.id}">${esc(q.t)}</label><textarea id="${q.id}" maxlength="400"></textarea></div>`;
-  if (q.k === 'scale') return `<div class="q scale" data-q="${q.id}">${q.o.map(([k, l]) => `<span class="lab">${esc(l)}</span><div class="dots" role="radiogroup" aria-label="${esc(l)}">${[1, 2, 3, 4, 5].map(n => opt('radio', 'imp_' + k, n, n)).join('')}</div>`).join('')}</div>`;
-  if (q.k === 'money') return `<div class="q" data-q="${q.id}">${t}<div class="money">${q.o.map(([k, l]) => `<div><label for="vw_${k}">${esc(l)}</label><input type="number" inputmode="decimal" min="0" max="500" step="0.5" id="vw_${k}" placeholder="€"></div>`).join('')}</div></div>`;
+  if (q.k === 'text') return `<div class="q" data-q="${q.id}"><label for="${q.id}">${esc(L(q.t))}</label><textarea id="${q.id}" maxlength="400"></textarea></div>`;
+  if (q.k === 'scale') return `<div class="q scale" data-q="${q.id}">${q.o.map(([k, l]) => `<span class="lab">${esc(L(l))}</span><div class="dots" role="radiogroup" aria-label="${esc(L(l))}">${[1, 2, 3, 4, 5].map(n => opt('radio', 'imp_' + k, n, n)).join('')}</div>`).join('')}</div>`;
+  if (q.k === 'money') return `<div class="q" data-q="${q.id}">${t}<div class="money">${q.o.map(([k, l]) => `<div><label for="vw_${k}">${esc(L(l))}</label><input type="number" inputmode="decimal" min="0" max="500" step="0.5" id="vw_${k}" placeholder="€"></div>`).join('')}</div></div>`;
   if (q.k === 'nps') return `<div class="q" data-q="${q.id}">${t}<div class="opts">${[...Array(11).keys()].map(n => opt('radio', 'nps', n, n)).join('')}</div></div>`;
-  if (q.k === 'email') return `<div class="q" data-q="email"><label for="email">${esc(q.t)}</label><input type="email" id="email" maxlength="120" autocomplete="email"><label class="chk" style="margin-top:10px"><input type="checkbox" id="consenso"><span>Acconsento a essere ricontattato da Foreclime solo per ciò che ho scelto sopra. Posso chiedere in ogni momento di cancellare la mia email.</span></label></div>`;
+  if (q.k === 'email') return `<div class="q" data-q="email"><label for="email">${esc(L(q.t))}</label><input type="email" id="email" maxlength="120" autocomplete="email"><label class="chk" style="margin-top:10px"><input type="checkbox" id="consenso"><span>${esc(L('Acconsento a essere ricontattato da Foreclime solo per ciò che ho scelto sopra. Posso chiedere in ogni momento di cancellare la mia email.'))}</span></label></div>`;
 }
-$('#steps').innerHTML = S.map((s, i) => `<section class="card step${i ? ' hide' : ''}" data-i="${i}"><h2>${esc(s.t)}</h2><p class="hint">${esc(s.h)}</p>${s.q.map(qHtml).join('')}</section>`).join('');
+$('#steps').innerHTML = S.map((s, i) => `<section class="card step${i ? ' hide' : ''}" data-i="${i}"><h2>${esc(L(s.t))}</h2><p class="hint">${esc(L(s.h))}</p>${s.q.map(qHtml).join('')}</section>`).join('');
 function read(i) {
   const err = [];
   for (const q of S[i].q) {
     const box = document.querySelector(`[data-q="${q.id}"]`);
-    if (q.k === 'one') { const c = box.querySelector('input:checked'); A[q.id] = c ? c.value : null; if (q.req && !c) err.push(q.t); }
-    if (q.k === 'many') { const c = [...box.querySelectorAll('input:checked')].map(x => x.value); A[q.id] = c; if (q.req && !c.length) err.push(q.t); if (q.max && c.length > q.max) err.push('Al massimo ' + q.max + ' risposte: ' + q.t); }
+    if (q.k === 'one') { const c = box.querySelector('input:checked'); A[q.id] = c ? c.value : null; if (q.req && !c) err.push(L(q.t)); }
+    if (q.k === 'many') { const c = [...box.querySelectorAll('input:checked')].map(x => x.value); A[q.id] = c; if (q.req && !c.length) err.push(L(q.t)); if (q.max && c.length > q.max) err.push(L('Al massimo {n} risposte: ').replace('{n}', q.max) + L(q.t)); }
     if (q.k === 'text') A[q.id] = box.querySelector('textarea').value.trim().slice(0, 400);
-    if (q.k === 'scale') { A.imp = {}; for (const [k] of q.o) { const c = box.querySelector(`input[name="imp_${k}"]:checked`); A.imp[k] = c ? +c.value : null; } if (Object.values(A.imp).some(v => v == null)) err.push('Dai un voto a ogni voce'); }
-    if (q.k === 'money') { A.vw = {}; for (const [k] of q.o) { const v = parseFloat(String(box.querySelector('#vw_' + k).value).replace(',', '.')); A.vw[k] = isFinite(v) ? v : null; } const v = A.vw; if (Object.values(v).some(x => x == null)) err.push('Scrivi un prezzo in tutte e quattro le caselle (anche 0)'); else if (!(v.economico <= v.affare && v.affare <= v.caro && v.caro <= v.troppo)) err.push('I quattro prezzi dovrebbero crescere dall’alto in basso'); }
-    if (q.k === 'nps') { const c = box.querySelector('input:checked'); A.nps = c ? +c.value : null; if (q.req && !c) err.push('Scegli un numero da 0 a 10'); }
+    if (q.k === 'scale') { A.imp = {}; for (const [k] of q.o) { const c = box.querySelector(`input[name="imp_${k}"]:checked`); A.imp[k] = c ? +c.value : null; } if (Object.values(A.imp).some(v => v == null)) err.push(L('Dai un voto a ogni voce')); }
+    if (q.k === 'money') { A.vw = {}; for (const [k] of q.o) { const v = parseFloat(String(box.querySelector('#vw_' + k).value).replace(',', '.')); A.vw[k] = isFinite(v) ? v : null; } const v = A.vw; if (Object.values(v).some(x => x == null)) err.push(L('Scrivi un prezzo in tutte e quattro le caselle (anche 0)')); else if (!(v.economico <= v.affare && v.affare <= v.caro && v.caro <= v.troppo)) err.push(L('I quattro prezzi dovrebbero crescere dall’alto in basso')); }
+    if (q.k === 'nps') { const c = box.querySelector('input:checked'); A.nps = c ? +c.value : null; if (q.req && !c) err.push(L('Scegli un numero da 0 a 10')); }
   }
   return err;
 }
 function show(i) {
   document.querySelectorAll('.step').forEach(s => s.classList.toggle('hide', +s.dataset.i !== i));
-  $('#back').style.visibility = i ? 'visible' : 'hidden'; $('#next').textContent = i === S.length - 1 ? 'Invia' : 'Avanti';
+  $('#back').style.visibility = i ? 'visible' : 'hidden'; $('#next').textContent = L(i === S.length - 1 ? 'Invia' : 'Avanti');
   $('#prog').style.width = Math.round(i / S.length * 100) + '%'; $('#err').textContent = ''; window.scrollTo(0, 0);
 }
 let CFG = null;
@@ -143,26 +157,26 @@ async function post(table, body) {
 }
 async function send() {
   const email = $('#email').value.trim(), ok = $('#consenso').checked, want = A.contatto || [];
-  if (email && !ok) { $('#err').textContent = 'Per lasciare l’email serve il consenso.'; return; }
-  if (want.length && !email) { $('#err').textContent = 'Lascia l’email per essere ricontattato, oppure togli la scelta.'; return; }
-  $('#next').disabled = true; $('#err').textContent = 'Invio in corso…';
+  if (email && !ok) { $('#err').textContent = L('Per lasciare l’email serve il consenso.'); return; }
+  if (want.length && !email) { $('#err').textContent = L('Lascia l’email per essere ricontattato, oppure togli la scelta.'); return; }
+  $('#next').disabled = true; $('#err').textContent = L('Invio in corso…');
   const src = new URLSearchParams(location.search).get('da') || '';
   try {
-    const ans = Object.assign({}, A); delete ans.email;
+    const ans = Object.assign({}, A, {lang: LANG}); delete ans.email;
     await post('survey', {version: 'v1', source: src.slice(0, 30) || null, answers: ans});
-    if (email && ok) for (const w of want) await post('contacts', {kind: w.includes('intervista') ? 'intervista' : w.includes('anteprima') ? 'anteprima' : 'fondatori', feature: null, email, consent: true, lang: 'it'});
+    if (email && ok) for (const w of want) await post('contacts', {kind: w.includes('intervista') ? 'intervista' : w.includes('anteprima') ? 'anteprima' : 'fondatori', feature: null, email, consent: true, lang: LANG});
     $('#f').classList.add('hide'); $('#done').classList.remove('hide'); $('#prog').style.width = '100%';
-  } catch (e) { $('#err').textContent = 'Invio non riuscito. Controlla la connessione e riprova.'; $('#next').disabled = false; }
+  } catch (e) { $('#err').textContent = L('Invio non riuscito. Controlla la connessione e riprova.'); $('#next').disabled = false; }
 }
 $('#next').addEventListener('click', () => {
   const e = read(step);
-  if (e.length) { $('#err').textContent = e[0].replace(/\?$/, '') + (e[0].endsWith('?') ? ': manca la risposta.' : ''); return; }
-  if (step === 0 && A.eta === 'meno di 18') { $('#f').classList.add('hide'); $('#done').classList.remove('hide'); $('#done').querySelector('p').textContent = 'Grazie! Questo questionario è per chi ha almeno 18 anni.'; return; }
+  if (e.length) { $('#err').textContent = e[0].replace(/\?$/, '') + (e[0].endsWith('?') ? L(': manca la risposta.') : ''); return; }
+  if (step === 0 && A.eta === 'meno di 18') { $('#f').classList.add('hide'); $('#done').classList.remove('hide'); $('#done').querySelector('p').textContent = L('Grazie! Questo questionario è per chi ha almeno 18 anni.'); return; }
   if (step < S.length - 1) show(++step); else send();
 });
 $('#back').addEventListener('click', () => { if (step) show(--step); });
 show(0);
-}
+})();
 </script>
 </body>
 </html>

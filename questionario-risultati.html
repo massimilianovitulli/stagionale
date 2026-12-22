@@ -44,7 +44,7 @@ svg text{font:12px Inter,system-ui,Arial,sans-serif;fill:var(--soft)}
 const SRC = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/survey/results.json';
 const $ = s => document.querySelector(s), esc = x => String(x).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LBL = {oraria: 'Previsione ora per ora', radar: 'Radar e fulmini', mappe: 'Mappe dettagliate', settimane: 'Tendenze a settimane', avvisi: 'Avvisi personali', viaggio: 'Meteo in viaggio', montagna: 'Neve e montagna', mare: 'Mare e vento', spiegato: 'Spiegato semplice', noads: 'Nessuna pubblicità'};
-const QS = [['profilo', 'Profilo'], ['formula', 'Come preferirebbero pagare'], ['pubblicita', 'Pubblicità'], ['fastidi', 'Cosa dà fastidio nelle app'], ['app', 'App usate oggi'], ['pagato', 'Hanno mai pagato?'], ['mezzi', 'Meteo in viaggio: mezzi'], ['prezzoviaggio', 'Prezzo per un viaggio'], ['lavoro', 'Offerta Business'], ['perche', 'A cosa serve il meteo'], ['freq', 'Quanto spesso'], ['eta', 'Età'], ['zona', 'Zona']];
+const QS = [['lingua', 'Lingua del questionario'], ['zona', 'Dove vivono'], ['profilo', 'Profilo'], ['formula', 'Come preferirebbero pagare'], ['pubblicita', 'Pubblicità'], ['fastidi', 'Cosa dà fastidio nelle app'], ['app', 'App usate oggi'], ['pagato', 'Hanno mai pagato?'], ['mezzi', 'Meteo in viaggio: mezzi'], ['prezzoviaggio', 'Prezzo per un viaggio'], ['lavoro', 'Offerta Business'], ['perche', 'A cosa serve il meteo'], ['freq', 'Quanto spesso'], ['eta', 'Età'], ['zona', 'Zona']];
 const bars = (t, s) => { if (!s || !s.n) return ''; const e = Object.entries(s.counts); return `<div class="card"><h2>${esc(t)} <span class="note">· ${s.n} risposte</span></h2>${e.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span class="track"><i style="width:${(v / s.n * 100).toFixed(1)}%"></i></span><b>${Math.round(v / s.n * 100)}%</b></div>`).join('')}</div>`; };
 function vwChart(p) {
   if (!p) return '<p class="note">Servono almeno 5 risposte complete sui prezzi.</p>';
@@ -59,7 +59,7 @@ function vwChart(p) {
   <div class="kpis"><div class="kpi"><b>${f(p.minimo_accettabile)} – ${f(p.massimo_accettabile)}</b><span>fascia di prezzo accettabile</span></div><div class="kpi"><b>${f(p.prezzo_ottimale)}</b><span>prezzo ottimale</span></div><div class="kpi"><b>${f(p.mediana_affare)}</b><span>prezzo «affare» mediano</span></div><div class="kpi"><b>${p.n}</b><span>risposte sui prezzi</span></div></div>`;
 }
 function draw(R, key) {
-  const D = key === 'tutti' ? R.tutti : R.per_profilo[key];
+  const D = key === 'tutti' ? R.tutti : key.startsWith('lang:') ? (R.per_lingua || {})[key.slice(5)] : R.per_profilo[key];
   if (!D) { $('#kpis').innerHTML = '<div class="kpi"><b>' + (R.n || 0) + '</b><span>risposte finora: ne servono almeno 5 per i risultati</span></div>'; return; }
   const c = R.contatti || {}, nps = D.consiglio;
   $('#kpis').innerHTML = [[D.n, 'risposte'], [nps ? nps.nps : '–', 'NPS: quanto la consiglierebbero'], [c.intervista || 0, 'disponibili per un’intervista'], [c.anteprima || 0, 'vogliono provarla in anteprima'], [c.fondatori || 0, 'prenotazioni Fondatori']].map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
@@ -69,7 +69,8 @@ function draw(R, key) {
 }
 fetch(SRC + '?t=' + Date.now()).then(r => r.ok ? r.json() : Promise.reject()).then(R => {
   $('#sub').textContent = `${R.n} risposte · aggiornato il ${new Date(R.aggiornato).toLocaleString('it-IT')}`;
-  const opts = [['tutti', 'Tutti']].concat(Object.keys(R.per_profilo || {}).map(k => [k, k]));
+  const LN = {it: 'italiano', en: 'inglese', fr: 'francese', es: 'spagnolo', de: 'tedesco', pt: 'portoghese', nl: 'olandese', pl: 'polacco'};
+  const opts = [['tutti', 'Tutti']].concat(Object.keys(R.per_profilo || {}).map(k => [k, k]), Object.keys(R.per_lingua || {}).map(k => ['lang:' + k, 'Lingua: ' + (LN[k] || k)]));
   $('#seg').innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
   $('#seg').addEventListener('change', e => draw(R, e.target.value)); draw(R, 'tutti');
 }).catch(() => { $('#sub').textContent = 'Nessun risultato ancora: il riepilogo si aggiorna ogni mattina.'; });
