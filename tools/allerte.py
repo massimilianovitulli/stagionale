@@ -357,7 +357,7 @@ def capworld(live):
         if time.time() - c['at'] < 30 * 60: log('CAP mondo dalla copia di', round((time.time() - c['at']) / 60), 'min fa'); return c['alerts']
     except Exception: pass
     from concurrent.futures import ThreadPoolExecutor
-    t_end = time.time() + 150   # the radar round must not wait: what is not read in time comes at the next refresh
+    t_end = time.time() + 110   # the radar round must not wait: what is not read in time comes at the next refresh
     def feed(f):
         sid, cc, name, url, lang = f; out = []
         raw = get(url, 40)
