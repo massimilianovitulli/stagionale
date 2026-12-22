@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 MID = dt.datetime.now(ZoneInfo('Europe/Rome')).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc)   # local midnight: start of today's rain
 def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
     if T is None or not (-62 < T < 50): return
-    if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 84 and -170 < lon < -52)): return
+    if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 84 and -170 < lon < -52) or (20 < lat < 46.5 and 122 < lon < 154.5)): return
     m = mins(t)
     if m > maxm: return
     name = re.sub(r'[<>`]', '', str(name).replace('&', '+').replace('"', '’').replace("'", '’'))   # names come from third parties (also amateur networks): never markup
@@ -633,6 +633,21 @@ def metie():
     LOG['i'] = n; log('Met Éireann', n)
 NORM_IE = lambda x: re.sub(r"[^a-z]", '', x.lower().replace('airport', ''))
 
+# Japan, JMA AMeDAS (Japan Meteorological Agency, Public Data Licence compatible with CC BY 4.0): about 900 thermometers every 10 minutes
+def jma():
+    lt = (get('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt') or b'').decode().strip()
+    if not lt: return
+    t = dt.datetime.fromisoformat(lt); tab = json.loads(get('https://www.jma.go.jp/bosai/amedas/const/amedastable.json') or b'{}')
+    M = json.loads(get(f'https://www.jma.go.jp/bosai/amedas/data/map/{t:%Y%m%d%H%M%S}.json') or b'{}')
+    ok = lambda v: v[0] if isinstance(v, list) and v and v[0] is not None and (len(v) < 2 or v[1] == 0) else None   # [value, quality flag]: 0 = normal
+    n = 0
+    for k, v in M.items():
+        c = tab.get(k); T = ok(v.get('temp'))
+        if not c or T is None: continue
+        w = ok(v.get('wind')); g = ok(v.get('gust'))
+        add(c.get('enName') or c.get('kjName') or k, c['lat'][0] + c['lat'][1] / 60, c['lon'][0] + c['lon'][1] / 60, c.get('alt'), T, None if g is None else g * 3.6, None if w is None else w * 3.6, 'j', t.astimezone(dt.timezone.utc), 60); n += 1
+    LOG['j'] = n; log('JMA AMeDAS', n)
+
 # United States, Iowa Environmental Mesonet (IEM): state networks beyond the airports — road weather (RWIS), hydro-met platforms
 # (DCP, with SNOTEL-like mountain sites) and NRCS SCAN; the airports come already from METAR. Positions from the IEM station tables.
 US_ST = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split()
@@ -696,7 +711,7 @@ def run(f):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 import threading
-TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (iem, metie, metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
+TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (jma, iem, metie, metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
 for t in TH: t.start()
 END = time.time() + 14 * 60
 for t in TH: t.join(max(1, END - time.time()))
@@ -708,7 +723,9 @@ for s in sorted(S, key=lambda s: (s[7] == 'm', s[8])):
     k = (round(s[1], 2), round(s[2], 2))
     if k in seen: continue
     seen.add(k); out.append(s)
-NA = lambda s: s[2] < -50 and s[1] > 15   # Canada and the USA in a file of their own: Europe does not download 7000 American stations
-json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': {k: v for k, v in LOG.items() if k not in 'xq'}, 's': [s for s in out if not NA(s)]}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
-json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': {k: v for k, v in LOG.items() if k in 'xqm'}, 's': [s for s in out if NA(s)]}, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'obs_na.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+# North America and East Asia in files of their own: Europe does not download 7000 American stations
+REG_OF = lambda s: 'na' if s[2] < -50 and s[1] > 15 else 'as' if s[2] > 100 else ''
+for rg, keep in (('', lambda k: k not in 'xqj'), ('na', lambda k: k in 'xqm'), ('as', lambda k: k in 'jm')):
+    json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': {k: v for k, v in LOG.items() if keep(k)}, 's': [s for s in out if REG_OF(s) == rg]},
+              open(OUT if not rg else os.path.join(os.path.dirname(os.path.abspath(OUT)), f'obs_{rg}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritte', len(out), 'stazioni', LOG, 'con pioggia di oggi', sum(1 for x in out if x[9] is not None))
