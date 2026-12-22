@@ -20,7 +20,7 @@ jobs:
           - { region: g10, branch: mvg10 }
     runs-on: ubuntu-latest
     timeout-minutes: 100
-    concurrency: mvdeep-${{ matrix.region }}
+    concurrency: mvdeep-${{ matrix.region }}-${{ inputs.region || 'all' }}
     steps:
       - uses: actions/checkout@v4
         if: ${{ inputs.region == '' || inputs.region == matrix.region }}
