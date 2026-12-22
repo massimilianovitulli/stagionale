@@ -192,11 +192,18 @@ def fmi():
 
 # ---------- MeteoAlarm (EUMETNET): official warnings of the European services that have no open feed of their own here.
 # Areas come as codes: NUTS (France, Hungary, Bulgaria, part of Croatia) -> Eurostat GISCO outlines; EMMA_ID areas -> matched by name
-# with the Natural Earth regions where the names are the administrative ones (Italy, Netherlands, Lithuania, Croatia, Poland by voivodeship).
+# with the Natural Earth regions (fallback; the EMMA_ID codes first use the MeteoAlarm outlines in data/geo/emma.json)
+# where the names are the administrative ones (Italy, Netherlands, Lithuania, Croatia, Poland by voivodeship).
 MA_C = {'italy': ('IT', 'ITA'), 'netherlands': ('NL', 'NLD'), 'belgium': ('BE', 'BEL'), 'france': ('FR', 'FRA'), 'hungary': ('HU', 'HUN'), 'bulgaria': ('BG', 'BGR'),
         'croatia': ('HR', 'HRV'), 'poland': ('PL', 'POL'), 'lithuania': ('LT', 'LTU'), 'latvia': ('LV', 'LVA'), 'estonia': ('EE', 'EST'), 'slovenia': ('SI', 'SVN'),
         'czechia': ('CZ', 'CZE'), 'slovakia': ('SK', 'SVK'), 'luxembourg': ('LU', 'LUX'), 'romania': ('RO', 'ROU'), 'greece': ('GR', 'GRC'), 'cyprus': ('CY', 'CYP'),
         'malta': ('MT', 'MLT'), 'denmark': ('DK', 'DNK'), 'switzerland': ('CH', 'CHE'), 'united-kingdom': ('GB', 'GBR'), 'spain': ('ES', 'ESP')}
+EMMA = {}
+def emma():
+    if not EMMA:
+        try: EMMA.update(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'geo', 'emma.json'))))
+        except Exception as e: log('aree EMMA mancanti', e); EMMA['_'] = []
+    return EMMA
 NUTS = {}
 def nuts():
     if not NUTS:
@@ -237,6 +244,9 @@ def meteoalarm(live):
                 if poly: continue
                 for gc in a.get('geocode', []):
                     if str(gc.get('valueName', '')).startswith('NUTS'): poly += nuts().get(gc.get('value'), [])
+                if poly: continue
+                for gc in a.get('geocode', []):   # MeteoAlarm area codes (Poland by county, Spain, Denmark, …): outlines in data/geo/emma.json
+                    if gc.get('valueName') == 'EMMA_ID': poly += [r for r in emma().get(gc.get('value'), [])]
                 if poly: continue
                 A1 = A1 if A1 is not None else admin1(a3)
                 nm = str(a.get('areaDesc', ''))
