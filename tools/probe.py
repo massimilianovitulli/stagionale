@@ -1,18 +1,11 @@
-import urllib.request, re, html
+import urllib.request, re
 def g(u, t=60):
     try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=t) as r: return r.read()
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 Foreclime/1.0'}), timeout=t) as r: return r.read()
     except Exception as e: print('ERR', u[:90], e); return None
-t = html.unescape(g('https://alerts.kde.org/sources/status').decode('utf-8', 'replace'))
-for r in re.findall(r'<tr.*?</tr>', t, re.S):
-    w = re.sub(r'<[^>]+>', ' ', r).split()
-    if w and (w[0].startswith('au-') or w[0].startswith('nz-') or 'fire' in r.lower()):
-        urls = [u for u in re.findall(r'https?://[^\s"<>\']+', r) if '/images/' not in u]
-        u = urls[0] if urls else ''
-        x = g(u) if u else None
-        its = re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', x or b'', re.S)
-        c = b''
-        if its:
-            lk = re.findall(rb'<link[^>]*href="([^"]+)"', its[0]) or re.findall(rb'<link>\s*([^<\s]+)', its[0])
-            if lk: c = g(lk[0].decode().replace('&amp;', '&')) or b''
-        print('FEED', w[0], u, len(its), 'poly' if b'polygon>' in c else '-', 'circle' if b'circle>' in c else '-', re.findall(rb'event>([^<]+)', c)[:1], re.findall(rb'severity>([^<]+)', c)[:1])
+for u in ('https://data.esa.act.gov.au/feeds/esa-cap-incidents.xml', 'https://www.rfs.nsw.gov.au/feeds/majorIncidentsCAP.xml', 'https://publiccontent-gis-psba-qld-gov-au.s3.amazonaws.com/content/Feeds/BushfireCurrentIncidents/bushfireAlert_capau.xml', 'https://data.eso.sa.gov.au/prod/cfs/criimson/cfs_cap_incidents.xml', 'https://alert.tas.gov.au/data/cap-au.xml', 'https://api.emergency.wa.gov.au/v1/capau', 'https://emergency.vic.gov.au/public/osom-cap.xml', 'https://www.emergency.vic.gov.au/public/events-cap.xml'):
+    x = g(u) or b''
+    al = re.findall(rb'<(?:\w+:)?alert[ >].*?</(?:\w+:)?alert>', x, re.S)
+    print('FEED', u, len(x), 'alerts', len(al), x[:150].replace(b'\n', b' '))
+    if al:
+        a = al[0]; print('   ', b'polygon>' in a, b'circle>' in a, re.findall(rb'event>([^<]+)', a)[:1], re.findall(rb'severity>([^<]+)', a)[:1], re.findall(rb'expires>([^<]+)', a)[:1], re.findall(rb'headline>([^<]+)', a)[:1])
