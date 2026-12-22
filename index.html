@@ -3317,7 +3317,7 @@ const G10LIST = [['g10m', 'messico', 'Messico'], ['g10m', 'messicocentro', 'Citt
   ['g10', 'indocina', 'Thailandia, Laos, Cambogia e Vietnam'], ['g10', 'thailandia', 'Thailandia'], ['g10', 'vietnam', 'Vietnam, Laos e Cambogia'], ['g10', 'malesia', 'Malesia, Singapore e Brunei'], ['g10', 'indonesia', 'Indonesia'],
   ['g10oc', 'australia', 'Australia'], ['g10oc', 'australiasud', 'Australia sud-orientale (Sydney, Melbourne, Adelaide, Tasmania)'], ['g10oc', 'australianord', 'Australia settentrionale e Queensland (Brisbane, Cairns, Darwin)'], ['g10oc', 'perth', 'Australia occidentale (Perth)'], ['g10oc', 'nuovazelanda', 'Nuova Zelanda']];
 // the world area around the city, for people outside Europe and North America (who start there instead of Europe)
-const synWorldHome = () => { const W = SYN.idx.mvw && SYN.idx.mvw.areas, g = getPlace(); if (!W || ['it', 'es', 'pt', 'fr', 'eu', 'af', 'na', 'ca'].includes(myReg())) return null;
+const synWorldHome = () => { const W = SYN.idx.mvw && SYN.idx.mvw.areas, g = getPlace(); if (!W || ['it', 'es', 'pt', 'fr', 'eu', 'na', 'ca'].includes(myReg()) || (myReg() === 'af' && g.lat > 27)) return null;   // sub-Saharan Africa and the Middle East start on their own world area
   const L = Object.entries(W).filter(([, x]) => !x.polar && g.lat >= x.b[2] && g.lat <= x.b[3] && (((g.lon - x.b[0]) % 360 + 360) % 360) <= x.b[1] - x.b[0]).sort((p, q) => (p[1].b[1] - p[1].b[0]) * (p[1].b[3] - p[1].b[2]) - (q[1].b[1] - q[1].b[0]) * (q[1].b[3] - q[1].b[2]));
   return L.length ? 'w:' + L[0][0] : null; };
 function plainSyn(days) {
