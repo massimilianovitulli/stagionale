@@ -6,7 +6,11 @@ U = ['https://www.ngdc.noaa.gov/thredds/fileServer/global/ETOPO2022/60s/60s_surf
 src = '/tmp/etopo.nc'
 for u in U:
     try:
-        print('scarico', u); urllib.request.urlretrieve(u, src); print('MB', os.path.getsize(src) // 2**20); break
+        print('scarico', u)
+        for k in range(8):   # the NCEI server drops long transfers: resume where it stopped
+            if os.system(f"curl -sS -f -L -C - --retry 5 --retry-all-errors -o {src} '{u}'") == 0: break
+        else: raise RuntimeError('scaricamento interrotto')
+        print('MB', os.path.getsize(src) // 2**20); break
     except Exception as e: print('no', e)
 else: sys.exit('ETOPO non scaricato')
 import netCDF4
