@@ -633,6 +633,35 @@ def metie():
     LOG['i'] = n; log('Met Éireann', n)
 NORM_IE = lambda x: re.sub(r"[^a-z]", '', x.lower().replace('airport', ''))
 
+# United States, Iowa Environmental Mesonet (IEM): state networks beyond the airports — road weather (RWIS), hydro-met platforms
+# (DCP, with SNOTEL-like mountain sites) and NRCS SCAN; the airports come already from METAR. Positions from the IEM station tables.
+US_ST = 'AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split()
+def iem():
+    from concurrent.futures import ThreadPoolExecutor
+    def cur(st):
+        try: return json.loads(get(f'https://mesonet.agron.iastate.edu/api/1/currents.json?state={st}&minutes=90', 60, 2) or b'{}').get('data', [])
+        except Exception: return []
+    with ThreadPoolExecutor(6) as ex: R = [r for L in ex.map(cur, US_ST) for r in L]
+    R = [r for r in R if r.get('tmpf') is not None and not str(r.get('network', '')).endswith(('_ASOS', '_COOP', 'AWOS'))]
+    nets = sorted({r['network'] for r in R}); pos = {}
+    def tab(n):
+        try: return [(f['properties'].get('sid') or f.get('id'), f['geometry']['coordinates'], f['properties'].get('elevation')) for f in json.loads(get(f'https://mesonet.agron.iastate.edu/geojson/network/{n}.geojson', 60, 2) or b'{}').get('features', [])]
+        except Exception: return []
+    if R and not ('lat' in R[0] and 'lon' in R[0]):
+        with ThreadPoolExecutor(6) as ex:
+            for n, L in zip(nets, ex.map(tab, nets)):
+                for sid, c, el in L: pos[(n, sid)] = (c[1], c[0], el)
+    n = 0
+    for r in R:
+        c = (r['lat'], r['lon'], r.get('elevation')) if 'lat' in r else pos.get((r['network'], r['station']))
+        if not c: continue
+        try: t = dt.datetime.fromisoformat(r['utc_valid'].replace('Z', '+00:00'))
+        except Exception: continue
+        T = (r['tmpf'] - 32) / 1.8; kn = lambda v: v * 1.852 if v is not None and 0 <= v < 150 else None
+        el = c[2] if c[2] is not None and -90 < c[2] < 4500 else None
+        add(r.get('name') or r['station'], c[0], c[1], el, T, kn(r.get('gust')), kn(r.get('sknt')), 'q', t, 90); n += 1
+    LOG['q'] = n; log('IEM (USA)', n, 'su', len(R), 'reti', len(nets))
+
 # all sources at the same time: a slow regional server (timeouts and retries) must not hold up the others
 def eccc():   # Canada, Environment and Climate Change Canada: SWOB real-time observations (MSC GeoMet, Open Government Licence – Canada)
     import subprocess
@@ -667,7 +696,7 @@ def run(f):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 import threading
-TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metie, metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
+TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (iem, metie, metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
 for t in TH: t.start()
 END = time.time() + 14 * 60
 for t in TH: t.join(max(1, END - time.time()))
