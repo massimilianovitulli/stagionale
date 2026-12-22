@@ -3373,8 +3373,9 @@ function hrCard(m, z0, zs) {
   const I = SYN.idx[m]; if (!I) return '';
   const near = (() => { const g = getPlace(), B_ = I.bb || {}; let k0 = null, a0 = 1e9; for (const [k, b] of Object.entries(B_)) { if (g.lon >= b[0] && g.lon <= b[1] && g.lat >= b[2] && g.lat <= b[3]) { const ar = (b[1] - b[0]) * (b[3] - b[2]); if (ar < a0) { a0 = ar; k0 = k; } } } return k0; })();   // the smallest zone around the chosen city
   const A = Object.fromEntries(Object.entries(I.areas || {}).filter(([k]) => !zs || zs.includes(k))), st = Object.assign({ v: 'pioggia', p: '' }, store.get(sk, {})); if (!A[st.z]) st.z = near in A ? near : H[1] in A ? H[1] : Object.keys(A)[0];
-  if (deep && I.h3 && st.h3) return hrH3(m, I, st, A);
-  const h3sel = deep && I.h3 ? ddSel('h3s', [[m + ':0', '📅 Giorno per giorno'], [m + ':1', '🕒 Ogni 3 ore']], m + ':0', 'Passo') : '';
+  const h3ok = deep && I.h3 && (!I.h3.areas || I.h3.areas.includes(st.z));
+  if (h3ok && st.h3) return hrH3(m, I, st, I.h3.areas ? Object.fromEntries(Object.entries(A).filter(([k]) => I.h3.areas.includes(k))) : A);
+  const h3sel = h3ok ? ddSel('h3s', [[m + ':0', '📅 Giorno per giorno'], [m + ':1', '🕒 Ogni 3 ore']], m + ':0', 'Passo') : '';
   const hrs = I.hours || 48, src = SYN_SRC[m], mod = m.startsWith('g10') ? 'ECMWF · GFS · GEM' : deep ? 'MV Deep' : m === 'smn' ? 'WRF SMN' : m === 'ukv' ? 'UKV' : m === 'hrdps' ? 'HRDPS' : m === 'hrrr' ? 'HRRR' : m === 'hrrrak' ? 'HRRR Alaska' : m === 'eu' ? 'ICON-EU' : 'ICON-D2';
   const P = (I.periods || []).filter(p => p.all || Date.now() < new Date(p.to).getTime()), per = P.find(p => p.k === st.p) || P.find(p => !p.all) || P[0] || {};
   const run = new Date(I.run.replace('Z', ':00Z')), pl = p => { if (p.all) return `Totale ${hrs} h`; const a = new Date(p.from), td = new Date();

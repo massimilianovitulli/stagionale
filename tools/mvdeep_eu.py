@@ -287,19 +287,23 @@ def geosphere_member(now):
     if not meta: log('GeoSphere: metadati non letti'); return []
     m = json.loads(meta); r = dt.datetime.fromisoformat(m['last_forecast_reftime']).replace(tzinfo=None)
     hmax = min(int(m.get('forecast_length', 61)) - 1, HOURS)
-    q = f"?parameters=tp&parameters=sf&start={r:%Y-%m-%dT%H:%M}&end={r + dt.timedelta(hours=hmax):%Y-%m-%dT%H:%M}&bbox=45.3,5.3,49.4,17.6&output_format=netcdf"
-    raw = get(B + q, timeout=240)
-    if not raw: log('GeoSphere: dati non letti'); return []
     import netCDF4
-    open('/tmp/geosphere.nc', 'wb').write(raw); ds = netCDF4.Dataset('/tmp/geosphere.nc')
-    try:
-        la, lo = np.asarray(ds.variables['lat'][:]), np.asarray(ds.variables['lon'][:])
-        hrs = [int(x) for x in np.asarray(ds.variables['time'][:])]
-        tp = np.nan_to_num(np.asarray(ds.variables['tp'][:], np.float32)); sf = np.nan_to_num(np.asarray(ds.variables['sf'][:], np.float32))
-        tp[0] = 0; sf[0] = 0; TP, SF = np.cumsum(tp, 0), np.cumsum(sf, 0)
-        rain = {h: regrid(la, lo, TP[k]) for k, h in enumerate(hrs) if h % 6 == 0}
-        snow = {h: regrid(la, lo, SF[k]) for k, h in enumerate(hrs) if h % 6 == 0}
-    finally: ds.close()
+    la = lo = None; TPs, SFs, hrs = [], [], []
+    for a in range(0, hmax + 1, 12):   # the API refuses large requests: 12 hours at a time
+        b = min(a + 11, hmax)
+        q = f"?parameters=tp&parameters=sf&start={r + dt.timedelta(hours=a):%Y-%m-%dT%H:%M}&end={r + dt.timedelta(hours=b):%Y-%m-%dT%H:%M}&bbox=45.4,5.5,49.3,17.5&output_format=netcdf"
+        raw = get(B + q, timeout=180)
+        if not raw: log('GeoSphere: dati non letti', a, b); break
+        open('/tmp/geosphere.nc', 'wb').write(raw); ds = netCDF4.Dataset('/tmp/geosphere.nc')
+        try:
+            la, lo = np.asarray(ds.variables['lat'][:]), np.asarray(ds.variables['lon'][:])
+            hrs += [int(x) for x in np.asarray(ds.variables['time'][:])]
+            TPs.append(np.nan_to_num(np.asarray(ds.variables['tp'][:], np.float32))); SFs.append(np.nan_to_num(np.asarray(ds.variables['sf'][:], np.float32)))
+        finally: ds.close()
+    if not TPs: return []
+    tp, sf = np.concatenate(TPs), np.concatenate(SFs); tp[0] = 0; sf[0] = 0; TP, SF = np.cumsum(tp, 0), np.cumsum(sf, 0)
+    rain = {h: regrid(la, lo, TP[k]) for k, h in enumerate(hrs) if h % 6 == 0}
+    snow = {h: regrid(la, lo, SF[k]) for k, h in enumerate(hrs) if h % 6 == 0}
     if 0 not in rain or 6 not in rain: return []
     log('membro AROME GeoSphere', r, 'fino a', max(rain), 'h'); return [dict(name='AROME', run=r, w=0.5, rain=rain, snow=snow)]
 def datetime_(t): return dt.datetime(t.year, t.month, t.day, t.hour, t.minute)
@@ -331,7 +335,8 @@ def periods_local(run, hours):
     return P + [(0, hours)]
 # ---- every 3 hours from the latest ICON-EU run (6.5 km): 850 hPa temperature with 500 hPa heights, 2 m temperature, the two anomalies,
 # low, mid and high clouds, rain and snow in 3 hours. Europe and Morocco only (the ICON-EU domain).
-H3_STEPS = list(range(3, 49, 3)) + list(range(54, 73, 6))
+H3_STEPS = list(range(3, 25, 3)) + list(range(30, 73, 6))
+H3_AREAS = [a for a in os.environ.get('H3_AREAS', 'iberica,franciabenelux,regnounito,balcani,scandinavia,alpi,marocco,egitto').split(',')]
 T_LEV = list(range(-30, 41, 2)); T_COL = ['#3b0a5c', '#4b1a85', '#3d2fb0', '#2e4fd0', '#2f74e0', '#3a97e8', '#56b6ec', '#7fd0ee', '#a8e3ec', '#cfeee6', '#e6f5d0',
       '#d5ecaa', '#bfe08a', '#a6d36d', '#8fc556', '#f3e98a', '#f7d86a', '#f9c350', '#f9ab3c', '#f78f2f', '#f2722a', '#e85628', '#d93d27', '#c42726', '#a91a2a', '#8d1230',
       '#730d36', '#5c0a3b', '#460a3e', '#33093d', '#26083a', '#1d0837', '#160733', '#10062e', '#0b0529']
@@ -396,8 +401,8 @@ def h3(IE, NS, M):
         for k_, n in (('r', 'pioggia3'), ('s', 'neve3')):
             if acc[k_] is not None:
                 p0 = prev.get(k_); out[n] = np.maximum(acc[k_] - (p0 if p0 is not None else 0), 0) * (1 if k_ == 'r' else 1.0); prev[k_] = acc[k_]
-        hrs = 3 if s <= 48 else 6; tasks = []
-        for ar in AREAS:
+        hrs = 3 if s <= 24 else 6; tasks = []
+        for ar in [a for a in AREAS if a in H3_AREAS]:
             for n, A in out.items():
                 if A is None: continue
                 ttl = f'ICON-EU · {VARS[n][0]}{" in " + str(hrs) + " ore" if n in ("pioggia3", "neve3") and hrs == 6 else ""} · corsa {run:%d/%m %H}Z · +{s} h · valida {when:%d/%m %H}:00 UTC'
@@ -408,7 +413,7 @@ def h3(IE, NS, M):
         have.append({'k': key, 't': when.strftime('%Y-%m-%dT%H:00Z'), 'h': hrs}); done += 1; log('h3 passo', s)
     pool.close(); pool.join(); IE.url = orig
     if not have: return None
-    return {'run': run.strftime('%Y-%m-%dT%HZ'), 'steps': have, 'vars': ['t850', 't2m', 't2a', 't8a', 'pioggia3', 'neve3', 'nubib', 'nubim', 'nubia'],
+    return {'run': run.strftime('%Y-%m-%dT%HZ'), 'steps': have, 'areas': [a for a in AREAS if a in H3_AREAS], 'vars': ['t850', 't2m', 't2a', 't8a', 'pioggia3', 'neve3', 'nubib', 'nubim', 'nubia'],
             'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('t850', 't2m', 't2a', 't8a', 'pioggia3', 'neve3', 'nubib')}}
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
