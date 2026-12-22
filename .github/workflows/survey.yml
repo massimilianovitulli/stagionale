@@ -1,0 +1,26 @@
+name: Riepilogo del questionario
+on:
+  schedule:
+    - cron: '47 4 * * *'   # ogni mattina
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: survey-results
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python -u tools/survey_results.py /tmp/survey
+      - name: Pubblica sul ramo survey (solo l'ultimo riepilogo)
+        run: |
+          test -f /tmp/survey/results.json || exit 0
+          cd /tmp/survey && git init -q -b survey
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "riepilogo questionario"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" survey

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Foreclime – Risultati del questionario</title>
+<style>
+:root{--navy:#0b1b3a;--ice:#8fd3ff;--amber:#f5a524;--bg:#f4f7fb;--ink:#0b1b3a;--soft:#4a5872;--line:#dde5f0;--blue:#2f6fb8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,Arial,sans-serif}
+header{background:var(--navy);color:#f4f7fb;padding:22px 18px}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:30px;margin:6px 0;letter-spacing:-.5px}
+header p{margin:0;color:#bfd0e6}
+main{padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:30px;letter-spacing:-.5px}
+.kpi span{color:var(--soft);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:18px;margin:0 0 10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 52px;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.track{height:12px;background:#eef3f9;border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--blue);border-radius:6px}
+.row b{text-align:right}
+.note{color:var(--soft);font-size:13px}
+select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);min-height:44px}
+svg text{font:12px Inter,system-ui,Arial,sans-serif;fill:var(--soft)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Risultati del questionario</h1><p id="sub">Caricamento…</p></div></header>
+<main><div class="wrap">
+<p><label for="seg">Gruppo: </label><select id="seg"></select></p>
+<div class="kpis" id="kpis"></div>
+<div class="card" style="margin-bottom:14px"><h2>Quanto pagherebbero il Premium (metodo Van Westendorp)</h2><div id="vw"></div><p class="note">Le curve mostrano la quota di persone per cui ogni prezzo annuale è «troppo economico», «un affare», «caro» o «troppo caro». Tra minimo e massimo accettabile c’è la fascia di prezzo giusta.</p></div>
+<div class="grid" id="blocks"></div>
+<p class="note">Solo totali: nessuna email e nessuna risposta libera. Con meno di 5 risposte in un gruppo, il gruppo non viene mostrato.</p>
+</div></main>
+<script>
+{
+const SRC = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/survey/results.json';
+const $ = s => document.querySelector(s), esc = x => String(x).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const LBL = {oraria: 'Previsione ora per ora', radar: 'Radar e fulmini', mappe: 'Mappe dettagliate', settimane: 'Tendenze a settimane', avvisi: 'Avvisi personali', viaggio: 'Meteo in viaggio', montagna: 'Neve e montagna', mare: 'Mare e vento', spiegato: 'Spiegato semplice', noads: 'Nessuna pubblicità'};
+const QS = [['profilo', 'Profilo'], ['formula', 'Come preferirebbero pagare'], ['pubblicita', 'Pubblicità'], ['fastidi', 'Cosa dà fastidio nelle app'], ['app', 'App usate oggi'], ['pagato', 'Hanno mai pagato?'], ['mezzi', 'Meteo in viaggio: mezzi'], ['prezzoviaggio', 'Prezzo per un viaggio'], ['lavoro', 'Offerta Business'], ['perche', 'A cosa serve il meteo'], ['freq', 'Quanto spesso'], ['eta', 'Età'], ['zona', 'Zona']];
+const bars = (t, s) => { if (!s || !s.n) return ''; const e = Object.entries(s.counts); return `<div class="card"><h2>${esc(t)} <span class="note">· ${s.n} risposte</span></h2>${e.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span class="track"><i style="width:${(v / s.n * 100).toFixed(1)}%"></i></span><b>${Math.round(v / s.n * 100)}%</b></div>`).join('')}</div>`; };
+function vwChart(p) {
+  if (!p) return '<p class="note">Servono almeno 5 risposte complete sui prezzi.</p>';
+  const W = 900, H = 300, L = 40, B = 30, gx = g => L + g / 60 * (W - L - 10), gy = v => H - B - v * (H - B - 10);
+  const C = [['troppo_economico', '#9fb0c8', 'troppo economico'], ['economico', '#2f6fb8', 'un affare'], ['caro', '#f5a524', 'caro'], ['troppo_caro', '#d9480f', 'troppo caro']];
+  const path = k => p.grid.map((g, i) => (i ? 'L' : 'M') + gx(g).toFixed(1) + ' ' + gy(p.curves[k][i]).toFixed(1)).join(' ');
+  const ax = [0, 10, 20, 30, 40, 50, 60].map(g => `<text x="${gx(g)}" y="${H - 8}" text-anchor="middle">${g} €</text><path d="M${gx(g)} ${H - B} V10" stroke="#eef3f9"/>`).join('') + [0, .5, 1].map(v => `<text x="${L - 6}" y="${gy(v) + 4}" text-anchor="end">${v * 100}%</text>`).join('');
+  const band = p.minimo_accettabile != null && p.massimo_accettabile != null ? `<rect x="${gx(p.minimo_accettabile)}" y="10" width="${Math.max(0, gx(p.massimo_accettabile) - gx(p.minimo_accettabile))}" height="${H - B - 10}" fill="#f5a524" fill-opacity=".1"/>` : '';
+  const f = x => x == null ? '–' : String(x).replace('.', ',') + ' €';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Curve di sensibilità al prezzo">${band}${ax}${C.map(([k, c]) => `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="3"/>`).join('')}</svg>
+  <p>${C.map(([, c, l]) => `<span style="color:${c};font-weight:700">━ ${l}</span>`).join(' &nbsp; ')}</p>
+  <div class="kpis"><div class="kpi"><b>${f(p.minimo_accettabile)} – ${f(p.massimo_accettabile)}</b><span>fascia di prezzo accettabile</span></div><div class="kpi"><b>${f(p.prezzo_ottimale)}</b><span>prezzo ottimale</span></div><div class="kpi"><b>${f(p.mediana_affare)}</b><span>prezzo «affare» mediano</span></div><div class="kpi"><b>${p.n}</b><span>risposte sui prezzi</span></div></div>`;
+}
+function draw(R, key) {
+  const D = key === 'tutti' ? R.tutti : R.per_profilo[key];
+  if (!D) { $('#kpis').innerHTML = '<div class="kpi"><b>' + (R.n || 0) + '</b><span>risposte finora: ne servono almeno 5 per i risultati</span></div>'; return; }
+  const c = R.contatti || {}, nps = D.consiglio;
+  $('#kpis').innerHTML = [[D.n, 'risposte'], [nps ? nps.nps : '–', 'NPS: quanto la consiglierebbero'], [c.intervista || 0, 'disponibili per un’intervista'], [c.anteprima || 0, 'vogliono provarla in anteprima'], [c.fondatori || 0, 'prenotazioni Fondatori']].map(([b, s]) => `<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('#vw').innerHTML = vwChart(D.prezzo);
+  const imp = Object.entries(D.importanza || {}).sort((a, b) => b[1].media - a[1].media);
+  $('#blocks').innerHTML = `<div class="card"><h2>Cosa conta di più <span class="note">· media da 1 a 5</span></h2>${imp.map(([k, v]) => `<div class="row"><span>${esc(LBL[k] || k)}</span><span class="track"><i style="width:${(v.media / 5 * 100).toFixed(1)}%;background:#f5a524"></i></span><b>${String(v.media).replace('.', ',')}</b></div>`).join('')}</div>` + QS.map(([k, t]) => bars(t, D[k])).join('') + (R.interesse ? bars('Interesse per le funzioni in arrivo (tocchi)', {n: Object.values(R.interesse).reduce((a, b) => Math.max(a, b), 0), counts: R.interesse}) : '');
+}
+fetch(SRC + '?t=' + Date.now()).then(r => r.ok ? r.json() : Promise.reject()).then(R => {
+  $('#sub').textContent = `${R.n} risposte · aggiornato il ${new Date(R.aggiornato).toLocaleString('it-IT')}`;
+  const opts = [['tutti', 'Tutti']].concat(Object.keys(R.per_profilo || {}).map(k => [k, k]));
+  $('#seg').innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+  $('#seg').addEventListener('change', e => draw(R, e.target.value)); draw(R, 'tutti');
+}).catch(() => { $('#sub').textContent = 'Nessun risultato ancora: il riepilogo si aggiorna ogni mattina.'; });
+}
+</script>
+</body>
+</html>

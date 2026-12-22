@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foreclime – Questionario sul meteo</title>
+<meta name="description" content="Cinque minuti per dirci come usi il meteo e cosa vorresti da un’app. Anonimo.">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--navy:#0b1b3a;--navy2:#132a52;--ice:#8fd3ff;--amber:#f5a524;--steel:#9fb0c8;--bg:#f4f7fb;--ink:#0b1b3a;--soft:#4a5872;--line:#dde5f0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,Arial,sans-serif}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+header{background:var(--navy);color:#f4f7fb;padding:22px 18px 26px}
+.wrap{max-width:720px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px}
+h1{font-size:30px;line-height:1.1;margin:18px 0 8px;letter-spacing:-.5px}
+header p{margin:0;color:#bfd0e6}
+.bar{height:6px;background:#203a66;border-radius:3px;margin-top:18px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
+main{padding:20px 18px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-bottom:16px}
+h2{font-size:21px;margin:0 0 4px}
+.hint{color:var(--soft);font-size:14px;margin:0 0 14px}
+.q{margin:0 0 22px}
+.q:last-child{margin-bottom:6px}
+.q > label,.q > p.t{display:block;font-weight:700;margin:0 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0}
+.opt span{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.opt input:checked + span{border-color:var(--navy);background:var(--navy);color:#fff}
+.opt input:focus-visible + span{outline:3px solid var(--ice);outline-offset:2px}
+.scale{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.scale .lab{font-size:15px}
+.dots{display:flex;gap:6px}
+.dots .opt span{min-width:40px;justify-content:center;padding:8px 0}
+input[type=number],input[type=email],textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.money label{font-size:14px;color:var(--soft);display:block;margin-bottom:4px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 22px;min-height:46px;cursor:pointer}
+.go{background:var(--amber);color:var(--navy)}
+.back{background:transparent;color:var(--soft);border:1.5px solid var(--line)}
+button:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.err{color:#b42318;font-size:14px;min-height:1.3em;margin:6px 0 0}
+.note{font-size:13px;color:var(--soft)}
+.box{background:#fff3dc;border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:12px}
+.hide{display:none}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--soft)}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="24" r="17" fill="none" stroke="#8fd3ff" stroke-opacity=".45" stroke-width="2"/><circle cx="20" cy="24" r="11" fill="none" stroke="#8fd3ff" stroke-opacity=".7" stroke-width="2"/><path d="M14 24a6 6 0 0 1 12 0Z" fill="#f5a524"/><path d="M4 24h32" stroke="#8fd3ff" stroke-width="2.5" stroke-linecap="round"/></svg>Foreclime</div>
+<h1>Come usi il meteo?</h1>
+<p>Cinque minuti, anonimo. Ci aiuti a costruire un’app meteo utile davvero, senza pubblicità invadente.</p>
+<div class="bar" aria-hidden="true"><i id="prog"></i></div>
+</div></header>
+<main><div class="wrap">
+<form id="f" novalidate>
+<div id="steps"></div>
+<p class="err" id="err" role="alert"></p>
+<div class="nav"><button type="button" class="back" id="back">Indietro</button><button type="button" class="go" id="next">Avanti</button></div>
+</form>
+<div id="done" class="card hide" role="status">
+<h2>Grazie!</h2>
+<p>Le tue risposte sono arrivate. Se hai lasciato l’email per un’intervista o per la prova in anteprima, ti scriviamo noi.</p>
+<p>Intanto puoi provare Foreclime su <a href="https://foreclime.com/">foreclime.com</a>.</p>
+</div>
+<p class="note">Le risposte sono anonime: non salviamo nome, posizione né indirizzo IP. L’email, se la lasci, serve solo per ricontattarti per ciò che hai scelto e la cancelliamo su richiesta. <a href="privacy.html">Privacy</a>.</p>
+</div></main>
+
+<script>
+{
+const S = [
+ {t: 'Chi sei', h: 'Tre domande per capire da dove guardi il cielo.', q: [
+  {id: 'eta', t: 'Quanti anni hai?', k: 'one', o: ['meno di 18', '18–24', '25–34', '35–44', '45–54', '55–64', '65 o più'], req: 1},
+  {id: 'zona', t: 'Dove vivi?', k: 'one', o: ['Nord Italia', 'Centro Italia', 'Sud e isole', 'All’estero'], req: 1},
+  {id: 'profilo', t: 'Quale frase ti descrive meglio?', k: 'one', req: 1, o: ['Sono appassionato di meteo: guardo modelli e carte', 'Faccio sport all’aperto (montagna, sci, bici, mare)', 'Guardo il meteo per la vita di tutti i giorni', 'Il meteo conta nel mio lavoro (turismo, agricoltura, altro)']}]},
+ {t: 'Come usi il meteo', h: 'Pensa alle ultime settimane.', q: [
+  {id: 'freq', t: 'Quanto spesso controlli il meteo?', k: 'one', req: 1, o: ['Più volte al giorno', 'Una volta al giorno', 'Qualche volta a settimana', 'Raramente']},
+  {id: 'perche', t: 'Per cosa ti serve? (anche più risposte)', k: 'many', req: 1, o: ['Vestiti e ombrello', 'Spostamenti e viaggi', 'Montagna e sci', 'Mare, vela, surf', 'Bici e corsa', 'Lavoro', 'Agricoltura e orto', 'Passione per la meteorologia']},
+  {id: 'app', t: 'Quali app o siti usi? (anche più risposte)', k: 'many', req: 1, o: ['iLMeteo', '3BMeteo', 'Meteo.it', 'App meteo del telefono', 'Windy', 'Ventusky', 'meteoblue', 'Forum o gruppi di appassionati', 'Altro']},
+  {id: 'fastidi', t: 'Cosa ti dà più fastidio nelle app che usi? (al massimo 3)', k: 'many', max: 3, o: ['Pubblicità', 'Previsioni sbagliate', 'Troppe informazioni', 'Poco dettaglio sulla mia zona', 'Non vedono oltre pochi giorni', 'Non spiegano cosa succede', 'Avvisi che non arrivano', 'Niente, vanno bene']},
+  {id: 'storia', t: 'Racconta l’ultima volta che il meteo ti ha creato un problema (facoltativo)', k: 'text'}]},
+ {t: 'Cosa conta per te', h: 'Da 1 (per niente) a 5 (moltissimo).', q: [
+  {id: 'imp', t: '', k: 'scale', req: 1, o: [['oraria', 'Previsione ora per ora affidabile'], ['radar', 'Radar e fulmini in tempo reale'], ['mappe', 'Mappe molto dettagliate della mia zona'], ['settimane', 'Tendenze per le prossime settimane'], ['avvisi', 'Avvisi personali (pioggia in arrivo, neve…)'], ['viaggio', 'Meteo lungo un viaggio'], ['montagna', 'Neve, valanghe e montagna'], ['mare', 'Mare, vento e onde'], ['spiegato', 'Spiegazioni in parole semplici'], ['noads', 'Nessuna pubblicità']]}]},
+ {t: 'Pagare per il meteo', h: 'Nessuna risposta è giusta o sbagliata: ci serve sapere cosa pensi davvero.', q: [
+  {id: 'pagato', t: 'Hai mai pagato per un’app meteo?', k: 'one', req: 1, o: ['Sì, pago adesso', 'Sì, in passato', 'No, mai']},
+  {id: 'pagatocosa', t: 'Se sì: quale e perché? (facoltativo)', k: 'text'},
+  {id: 'vw', t: 'Immagina un Premium con mappe molto dettagliate, tendenze a 6 settimane, avvisi personali e nessuna pubblicità. Quanto all’anno (in euro)…', k: 'money', req: 1, o: [['economico', '…è così poco da farti dubitare della qualità?'], ['affare', '…è un affare?'], ['caro', '…è caro, ma ci penseresti?'], ['troppo', '…è troppo caro, non lo prendi?']]},
+  {id: 'formula', t: 'Come preferiresti pagare?', k: 'one', req: 1, o: ['Abbonamento annuale', 'Abbonamento di qualche mese', 'Abbonamento mensile', 'Pacchetto per una stagione (inverno o estate)', 'Pochi euro per singolo viaggio', 'Tutto incluso, a un prezzo più alto', 'Non pagherei']},
+  {id: 'pubblicita', t: 'Tra queste, cosa preferisci?', k: 'one', req: 1, o: ['App gratis con pubblicità', 'App gratis senza pubblicità, con funzioni extra a pagamento', 'Va bene uno sponsor discreto in qualche sezione']}]},
+ {t: 'Meteo in viaggio', h: 'Scegli partenza, arrivo, ora e mezzo: l’app ti dice che tempo trovi lungo la strada, all’ora in cui passi.', q: [
+  {id: 'mezzi', t: 'Per quali viaggi ti servirebbe? (anche più risposte)', k: 'many', req: 1, o: ['Auto', 'Moto', 'Bici', 'A piedi', 'Treno', 'Aereo (anche turbolenza)', 'Barca o crociera', 'Non mi serve']},
+  {id: 'prezzoviaggio', t: 'Quanto pagheresti per un singolo viaggio?', k: 'one', req: 1, o: ['Niente', '0,49 €', '0,99 €', '1,99 €', '2,99 € o più']},
+  {id: 'lavoro', t: 'Solo se il meteo conta nel tuo lavoro: pagheresti per meteo da mostrare ai clienti, widget per il sito e avvisi per il tuo luogo?', k: 'one', o: ['Sì, fino a 50 € l’anno', 'Sì, fino a 100 € l’anno', 'Sì, anche di più', 'No', 'Non lavoro con il meteo']}]},
+ {t: 'Ultima cosa', h: 'Facoltativo: lascia l’email solo se vuoi.', q: [
+  {id: 'consiglio', t: 'Quanto è probabile che consiglieresti un’app così a un amico? (0 = per niente, 10 = di sicuro)', k: 'nps', req: 1},
+  {id: 'contatto', t: 'Vuoi aiutarci ancora?', k: 'many', o: ['Sì, per un’intervista di 20 minuti', 'Sì, per provare l’app in anteprima', 'Sì, per prenotare il Premium Fondatori a 6,99 € l’anno']},
+  {id: 'email', t: 'La tua email', k: 'email'}]}
+];
+const A = {}; let step = 0;
+const $ = s => document.querySelector(s), esc = x => String(x).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const opt = (type, name, val, txt) => `<label class="opt"><input type="${type}" name="${esc(name)}" value="${esc(val)}"><span>${esc(txt)}</span></label>`;
+function qHtml(q) {
+  const t = q.t ? `<p class="t">${esc(q.t)}</p>` : '';
+  if (q.k === 'one' || q.k === 'many') return `<div class="q" data-q="${q.id}">${t}<div class="opts">${q.o.map(o => opt(q.k === 'one' ? 'radio' : 'checkbox', q.id, o, o)).join('')}</div></div>`;
+  if (q.k === 'text') return `<div class="q" data-q="${q.id}"><label for="${q.id}">${esc(q.t)}</label><textarea id="${q.id}" maxlength="400"></textarea></div>`;
+  if (q.k === 'scale') return `<div class="q scale" data-q="${q.id}">${q.o.map(([k, l]) => `<span class="lab">${esc(l)}</span><div class="dots" role="radiogroup" aria-label="${esc(l)}">${[1, 2, 3, 4, 5].map(n => opt('radio', 'imp_' + k, n, n)).join('')}</div>`).join('')}</div>`;
+  if (q.k === 'money') return `<div class="q" data-q="${q.id}">${t}<div class="money">${q.o.map(([k, l]) => `<div><label for="vw_${k}">${esc(l)}</label><input type="number" inputmode="decimal" min="0" max="500" step="0.5" id="vw_${k}" placeholder="€"></div>`).join('')}</div></div>`;
+  if (q.k === 'nps') return `<div class="q" data-q="${q.id}">${t}<div class="opts">${[...Array(11).keys()].map(n => opt('radio', 'nps', n, n)).join('')}</div></div>`;
+  if (q.k === 'email') return `<div class="q" data-q="email"><label for="email">${esc(q.t)}</label><input type="email" id="email" maxlength="120" autocomplete="email"><label class="chk" style="margin-top:10px"><input type="checkbox" id="consenso"><span>Acconsento a essere ricontattato da Foreclime solo per ciò che ho scelto sopra. Posso chiedere in ogni momento di cancellare la mia email.</span></label></div>`;
+}
+$('#steps').innerHTML = S.map((s, i) => `<section class="card step${i ? ' hide' : ''}" data-i="${i}"><h2>${esc(s.t)}</h2><p class="hint">${esc(s.h)}</p>${s.q.map(qHtml).join('')}</section>`).join('');
+function read(i) {
+  const err = [];
+  for (const q of S[i].q) {
+    const box = document.querySelector(`[data-q="${q.id}"]`);
+    if (q.k === 'one') { const c = box.querySelector('input:checked'); A[q.id] = c ? c.value : null; if (q.req && !c) err.push(q.t); }
+    if (q.k === 'many') { const c = [...box.querySelectorAll('input:checked')].map(x => x.value); A[q.id] = c; if (q.req && !c.length) err.push(q.t); if (q.max && c.length > q.max) err.push('Al massimo ' + q.max + ' risposte: ' + q.t); }
+    if (q.k === 'text') A[q.id] = box.querySelector('textarea').value.trim().slice(0, 400);
+    if (q.k === 'scale') { A.imp = {}; for (const [k] of q.o) { const c = box.querySelector(`input[name="imp_${k}"]:checked`); A.imp[k] = c ? +c.value : null; } if (Object.values(A.imp).some(v => v == null)) err.push('Dai un voto a ogni voce'); }
+    if (q.k === 'money') { A.vw = {}; for (const [k] of q.o) { const v = parseFloat(String(box.querySelector('#vw_' + k).value).replace(',', '.')); A.vw[k] = isFinite(v) ? v : null; } const v = A.vw; if (Object.values(v).some(x => x == null)) err.push('Scrivi un prezzo in tutte e quattro le caselle (anche 0)'); else if (!(v.economico <= v.affare && v.affare <= v.caro && v.caro <= v.troppo)) err.push('I quattro prezzi dovrebbero crescere dall’alto in basso'); }
+    if (q.k === 'nps') { const c = box.querySelector('input:checked'); A.nps = c ? +c.value : null; if (q.req && !c) err.push('Scegli un numero da 0 a 10'); }
+  }
+  return err;
+}
+function show(i) {
+  document.querySelectorAll('.step').forEach(s => s.classList.toggle('hide', +s.dataset.i !== i));
+  $('#back').style.visibility = i ? 'visible' : 'hidden'; $('#next').textContent = i === S.length - 1 ? 'Invia' : 'Avanti';
+  $('#prog').style.width = Math.round(i / S.length * 100) + '%'; $('#err').textContent = ''; window.scrollTo(0, 0);
+}
+let CFG = null;
+fetch('data/config.json', {cache: 'no-cache'}).then(r => r.json()).then(c => { CFG = c; }).catch(() => {});
+async function post(table, body) {
+  if (!CFG || !CFG.supaUrl || !CFG.supaAnon) throw new Error('config');
+  const r = await fetch(CFG.supaUrl.replace(/\/$/, '') + '/rest/v1/' + table, {method: 'POST', headers: {apikey: CFG.supaAnon, Authorization: 'Bearer ' + CFG.supaAnon, 'Content-Type': 'application/json', Prefer: 'return=minimal'}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error('http ' + r.status);
+}
+async function send() {
+  const email = $('#email').value.trim(), ok = $('#consenso').checked, want = A.contatto || [];
+  if (email && !ok) { $('#err').textContent = 'Per lasciare l’email serve il consenso.'; return; }
+  if (want.length && !email) { $('#err').textContent = 'Lascia l’email per essere ricontattato, oppure togli la scelta.'; return; }
+  $('#next').disabled = true; $('#err').textContent = 'Invio in corso…';
+  const src = new URLSearchParams(location.search).get('da') || '';
+  try {
+    const ans = Object.assign({}, A); delete ans.email;
+    await post('survey', {version: 'v1', source: src.slice(0, 30) || null, answers: ans});
+    if (email && ok) for (const w of want) await post('contacts', {kind: w.includes('intervista') ? 'intervista' : w.includes('anteprima') ? 'anteprima' : 'fondatori', feature: null, email, consent: true, lang: 'it'});
+    $('#f').classList.add('hide'); $('#done').classList.remove('hide'); $('#prog').style.width = '100%';
+  } catch (e) { $('#err').textContent = 'Invio non riuscito. Controlla la connessione e riprova.'; $('#next').disabled = false; }
+}
+$('#next').addEventListener('click', () => {
+  const e = read(step);
+  if (e.length) { $('#err').textContent = e[0].replace(/\?$/, '') + (e[0].endsWith('?') ? ': manca la risposta.' : ''); return; }
+  if (step === 0 && A.eta === 'meno di 18') { $('#f').classList.add('hide'); $('#done').classList.remove('hide'); $('#done').querySelector('p').textContent = 'Grazie! Questo questionario è per chi ha almeno 18 anni.'; return; }
+  if (step < S.length - 1) show(++step); else send();
+});
+$('#back').addEventListener('click', () => { if (step) show(--step); });
+show(0);
+}
+</script>
+</body>
+</html>
