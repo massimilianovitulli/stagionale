@@ -335,6 +335,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Europa e Mediterraneo": "Europe and the Mediterranean", "America centrale e del Sud": "Central and South America", "Medio Oriente e Asia occidentale": "Middle East and Western Asia", "Oceani e poli": "Oceans and poles",
  "↳ 🇮🇹 Italia": "↳ 🇮🇹 Italy", "🌎 America del Sud": "🌎 South America", "🌍 Africa": "🌍 Africa", "🕌 Medio Oriente e Asia occidentale": "🕌 Middle East and Western Asia", "🌏 Asia": "🌏 Asia", "🦘 Oceania": "🦘 Oceania", "🇺🇸 Nord America": "🇺🇸 North America", "🌴 America centrale e Caraibi": "🌴 Central America and the Caribbean",
  "Canada (tutto il paese a sud del 60° parallelo)": "Canada (whole country south of 60°N)", "Ucraina, Bielorussia e Moldavia": "Ukraine, Belarus and Moldova", "Russia europea (Mosca, San Pietroburgo)": "European Russia (Moscow, St Petersburg)", "Malesia, Singapore e Brunei": "Malaysia, Singapore and Brunei", "Indonesia": "Indonesia", "Messico": "Mexico", "Città del Messico e Messico centrale": "Mexico City and central Mexico", "Yucatán, Cancún e Riviera Maya": "Yucatán, Cancún and Riviera Maya", "America centrale": "Central America", "Caraibi (Cuba, Hispaniola, Porto Rico, Antille)": "Caribbean (Cuba, Hispaniola, Puerto Rico, Antilles)", "Cina": "China", "Cina orientale (Pechino, Shanghai, Canton, Hong Kong)": "Eastern China (Beijing, Shanghai, Guangzhou, Hong Kong)", "Mongolia": "Mongolia", "Taiwan": "Taiwan", "Filippine": "Philippines", "Asia centrale (Kazakistan, Uzbekistan, Kirghizistan, Tagikistan, Turkmenistan)": "Central Asia (Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan, Turkmenistan)", "Australia": "Australia", "Australia sud-orientale (Sydney, Melbourne, Adelaide, Tasmania)": "South-eastern Australia (Sydney, Melbourne, Adelaide, Tasmania)", "Australia settentrionale e Queensland (Brisbane, Cairns, Darwin)": "Northern Australia and Queensland (Brisbane, Cairns, Darwin)", "Australia occidentale (Perth)": "Western Australia (Perth)", "Nuova Zelanda": "New Zealand", "America del Sud": "South America", "Brasile": "Brazil", "Brasile sud-orientale (San Paolo, Rio de Janeiro)": "South-eastern Brazil (São Paulo, Rio de Janeiro)", "Argentina, Uruguay e Paraguay": "Argentina, Uruguay and Paraguay", "Cile e Ande meridionali": "Chile and the southern Andes", "Colombia, Venezuela, Ecuador e Perù": "Colombia, Venezuela, Ecuador and Peru", "Algeria, Tunisia e Libia": "Algeria, Tunisia and Libya", "Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "West Africa (Senegal, Mali, Ghana, Nigeria)", "Africa centrale (Camerun, Congo, RD Congo, Angola)": "Central Africa (Cameroon, Congo, DR Congo, Angola)", "Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "East Africa (Ethiopia, Kenya, Tanzania, Uganda)", "Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "Southern Africa (South Africa, Namibia, Botswana, Zimbabwe, Mozambique)", "Medio Oriente e penisola arabica": "Middle East and the Arabian Peninsula", "Israele, Palestina, Libano, Giordania e Siria": "Israel, Palestine, Lebanon, Jordan and Syria", "Golfo Persico (Emirati, Qatar, Bahrein, Kuwait, Oman)": "Persian Gulf (UAE, Qatar, Bahrain, Kuwait, Oman)", "Iran e Iraq": "Iran and Iraq", "Caucaso (Georgia, Armenia, Azerbaigian)": "Caucasus (Georgia, Armenia, Azerbaijan)", "Pakistan e Afghanistan": "Pakistan and Afghanistan",
  "🇺🇦 🇧🇾 Ucraina, Bielorussia e Moldavia": "🇺🇦 🇧🇾 Ukraine, Belarus and Moldova", "🇷🇺 Russia europea": "🇷🇺 European Russia",
@@ -2227,7 +2228,7 @@ async function fillSpag(p) {
   spDraw(a0, a1);
 }
 function spDraw(a0, a1) {
-  const box = $('#spSvg'); if (!box || !SPG) return; const { T, P, main, t8 } = SPG, idx = [...Array(a1 - a0 + 1).keys()].map(i => a0 + i), m = idx.length;
+  const box = $('#spSvg'); if (!box || !SPG) return; setTimeout(addShareBtns, 50); const { T, P, main, t8 } = SPG, idx = [...Array(a1 - a0 + 1).keys()].map(i => a0 + i), m = idx.length;
   const W = 340, H1 = 170, H2 = P ? 62 : 0, gap = P ? 10 : 0, H = H1 + gap + H2 + 18, l = 30, r = 6, t = 8;
   const vals = T.flatMap(a => idx.map(i => a[i])).filter(v => v != null); if (!vals.length) { box.innerHTML = ''; return; }
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(1, (hi - lo) * 0.08); lo -= pad; hi += pad;
@@ -3254,6 +3255,8 @@ function synPage() {
     <p class="note" style="margin:6px 0 0">${scen ? `Scenario MV: tra tutti i membri di GEFS, ECMWF ENS e del modello a intelligenza artificiale ECMWF AIFS scegliamo quello più rappresentativo dell'evoluzione più seguita, per tutti i 10 giorni: è una previsione vera, con fronti e bande di pioggia netti come in una corsa singola, non una media.${SC.length > 1 ? ' Le alternative mostrano su cosa i modelli non sono d\'accordo nei giorni 4-10: cerchiamo la configurazione su cui i membri si dividono di più (NAO, East Atlantic, blocco scandinavo o EA/West Russia, cioè le correnti dall\'Atlantico o i ritorni da est), li ordiniamo lungo quell\'indice e prendiamo il membro più rappresentativo del terzo più alto e del terzo più basso. Lo Scenario MV è il più rappresentativo del terzo centrale.' : ''} ` : ''}${scen ? '' : st.m === 'mv' ? 'Carta MV: media dei membri GEFS ed ECMWF che concordano tra loro, escludendo quelli che vanno per conto loro. La pioggia resta dove la mette la media ma con l\'intensità realistica dei singoli membri; il tipo è quello indicato dalla maggioranza. ' : 'Una sola corsa del modello americano GFS: dettagliata, ma è un singolo scenario. '}Linee nere: isobare (hPa) con i centri di bassa (L) e alta pressione (H). Tratteggio: isoterme a 850 hPa (circa 1.500 m), rosse sopra zero, blu sotto; la linea blu spessa è lo 0 °C, il confine indicativo tra pioggia e neve in pianura. Colori: precipitazione in mm/h.</p>`}</div>`;
 }
 // ---- compact dropdowns instead of rows of buttons: a <select> that "clicks" the same data-attribute the buttons used
+// the same dropdown with <optgroup> headings (continents): groups = [[heading, items], …]
+const ddSelG = (attr, groups, cur, label) => `<label class="ddw">${label ? `<span>${label}</span>` : ''}<select class="dd" data-dd="${attr}">${groups.filter(([, it]) => it.length).map(([g, it]) => `<optgroup label="${escH(trText(g))}">${it.map(([k, n]) => `<option value="${k}"${String(k) === String(cur) ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
 const ddSel = (attr, items, cur, label) => `<label class="ddw">${label ? `<span>${label}</span>` : ''}<select class="dd" data-dd="${attr}">${items.map(([k, n]) => `<option value="${k}"${String(k) === String(cur) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
 document.addEventListener('change', e => { if (e.target.id === 'statsOn') { store.set('stats', e.target.checked); return; }
   const ccs = e.target.closest && e.target.closest('select.ccsel'); if (ccs) { if (ccs.value) setCountry(ccs.value, ccs.closest('.regp').dataset.at); return; }
@@ -3296,8 +3299,14 @@ function plainDeep(per, v, when) {
 function synZones(A, cur) {
   const want = ({ it: ['it', 'med', 'eu'], na: ['na'], ca: ['na'] })[myReg()] || ['eu', 'med'], prim = A.filter(([k]) => want.includes(k)), oth = A.filter(([k]) => !want.includes(k));
   const W = Object.entries((SYN.idx.mvw && SYN.idx.mvw.areas) || {}).map(([k, x]) => ['w:' + k, '🌍 ' + x.lab]);   // the sub-continental areas of the rest of the world
-  const G = G10LIST.map(([m, z, n]) => ['g:' + m + ':' + z, '🌧 ' + n]);   // the regional 10-day rain maps, open to everyone
-  return ddSel('syna', [...prim, ...oth.map(([k, n]) => [k, '🌍 ' + n]), ...W, ...G], cur, 'Area');
+  // grouped by continent: the MV charts (pressure, fronts, 850 hPa) and the regional 10-day rain maps (🌧)
+  const WC = { afr: 'Africa', mad: 'Africa', mo: 'Medio Oriente e Asia occidentale', cas: 'Medio Oriente e Asia occidentale', ind: 'Asia', eas: 'Asia', sea: 'Asia', cam: 'America centrale e del Sud', sam: 'America centrale e del Sud', aus: 'Oceania' };
+  const GC = { g10m: 'America centrale e del Sud', g10sa: 'America centrale e del Sud', g10af: 'Africa', g10me: 'Medio Oriente e Asia occidentale', g10as: 'Asia', g10oc: 'Oceania' }, G0 = { egitto: 'Africa', madagascar: 'Africa' };
+  const C = ['Europa e Mediterraneo', 'Nord America', 'America centrale e del Sud', 'Africa', 'Medio Oriente e Asia occidentale', 'Asia', 'Oceania', 'Oceani e poli'], B = Object.fromEntries(C.map(c => [c, []]));
+  A.forEach(([k, n]) => B[k === 'na' ? 'Nord America' : k === 'naf' ? 'Africa' : 'Europa e Mediterraneo'].push([k, n]));
+  W.forEach(([k, n]) => B[WC[k.slice(2)] || 'Oceani e poli'].push([k, n]));
+  G10LIST.forEach(([m, z, n]) => B[GC[m] || G0[z] || 'Asia'].push(['g:' + m + ':' + z, '🌧 ' + n]));
+  return ddSelG('syna', C.map(c => [c, B[c]]), cur, 'Area');
 }
 // regional 10-day maps (tools/mvdeep_eu.py, REGION=g10…): model branch, zone, name
 const G10LIST = [['g10m', 'messico', 'Messico'], ['g10m', 'messicocentro', 'Città del Messico e Messico centrale'], ['g10m', 'yucatan', 'Yucatán, Cancún e Riviera Maya'], ['g10m', 'centroamerica', 'America centrale'], ['g10m', 'caraibi', 'Caraibi (Cuba, Hispaniola, Porto Rico, Antille)'],
@@ -3378,6 +3387,7 @@ const GEO3 = [
   ['us', '🇺🇸 Stati Uniti (48 stati)', [['hrrr', null]]],
   ['ak', '🇺🇸 Alaska', [['hrrrak', null]]],
   ['jk', '🇯🇵 🇰🇷 Giappone e Corea del Sud', [['deepjk', null]]]];
+const CONT3 = [['Europa', ['it', 'dach', 'benelux', 'fr', 'ib', 'uk', 'ce', 'bal', 'gr', 'sc', 'fb', 'ua', 'ru', 'is']], ['Africa', ['ma']], ['Nord America', ['ca', 'us', 'ak']], ['Asia', ['jk']]];
 const MOD3 = { deep: 'MV Deep', deepeu: 'MV Deep', deepafr: 'MV Deep', deepjk: 'MV Deep', d2: 'ICON-D2', eu: 'ICON-EU', ukv: 'UKV (Met Office)', hrdps: 'HRDPS', hrrr: 'HRRR', hrrrak: 'HRRR Alaska' };
 function geo3Home() {   // the area of the place, from the country and (for the United States) the position
   const cc = myCc(), g = getPlace();
@@ -3398,7 +3408,7 @@ function h3Pick() {
 const MOD3X = { 'mode:rischi': '⚠ Rischi per comune', 'mode:prem': '♛ Fenomeni locali' };
 function h3Ctl() {   // first the area, then the model; the parameters are inside the map card
   const { gk, mods, mk } = h3Pick();
-  return `<div class="ctl h3c" style="margin-top:6px">${ddSel('h3g', GEO3.map(([k, n]) => [k, n]), gk, '🌍 Area geografica')}${mods.length > 1 ? ddSel('h3m', mods.map(([x]) => [x, MOD3[x] || MOD3X[x]]), mk, '🧮 Modello') : `<label class="ddw"><span>🧮 Modello</span><span class="note" style="padding:8px 2px;display:block">${MOD3[mk]}</span></label>`}</div>`;
+  return `<div class="ctl h3c" style="margin-top:6px">${ddSelG('h3g', CONT3.map(([g, ks]) => [g, ks.map(k => GEO3.find(x => x[0] === k)).filter(Boolean).map(([k, n]) => [k, n])]), gk, '🌍 Area geografica')}${mods.length > 1 ? ddSel('h3m', mods.map(([x]) => [x, MOD3[x] || MOD3X[x]]), mk, '🧮 Modello') : `<label class="ddw"><span>🧮 Modello</span><span class="note" style="padding:8px 2px;display:block">${MOD3[mk]}</span></label>`}</div>`;
 }
 function hr3Page() {
   const { mk: m, zs } = h3Pick();
@@ -6238,7 +6248,13 @@ async function boxShareInfo(btn) {
   const top = [...document.querySelectorAll('.ubar select.dd')].map(e => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean);
   return { cv, leg: domLegend(card), title: (h ? h.textContent.replace(/\s*i$/, '').trim() : '') || top[0] || 'Mappa', sub: [...top, ...sel, when ? when.textContent : ''].filter(Boolean).slice(0, 5).join(' · ') };
 }
-function addShareBtns() {   // a share button on every map of the page that has none yet
+function addShareBtns() {   // a share button on every map of the page that has none yet, and on every chart drawn after the page (spaghetti, graphs)
+  document.querySelectorAll('#main .card').forEach(card => {
+    const h = card.querySelector(':scope > h2, :scope > .row > h2'); if (!h || h.querySelector('[data-share]')) return;
+    if (![...card.querySelectorAll('svg')].some(v => !v.closest('.mshare, button, .ib') && v.getBoundingClientRect().width > 150)) return;
+    let box = h.querySelector('.hbtn'); if (!box) { box = document.createElement('span'); box.className = 'hbtn'; h.appendChild(box); }
+    box.insertAdjacentHTML('beforeend', '<button class="ib" data-share="1" aria-label="Condividi il grafico">⤴</button>');
+  });
   document.querySelectorAll('#main .zbox, #main .mapbox, #main div[style*="position:relative"]').forEach(b => {
     if (b.querySelector('.mshare') || b.closest('.mshare-no') || !(b.querySelector(':scope > img, :scope > canvas'))) return;
     if (b.querySelector(':scope > canvas#favCv')) return;

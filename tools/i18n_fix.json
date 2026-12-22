@@ -592,7 +592,15 @@
   "🌏 Asia": "🌏 Asien",
   "🦘 Oceania": "🦘 Ozeanien",
   "🇺🇸 Nord America": "🇺🇸 Nordamerika",
-  "🌴 America centrale e Caraibi": "🌴 Mittelamerika und Karibik"
+  "🌴 America centrale e Caraibi": "🌴 Mittelamerika und Karibik",
+  "Europa e Mediterraneo": "Europa und Mittelmeer",
+  "America centrale e del Sud": "Mittel- und Südamerika",
+  "Medio Oriente e Asia occidentale": "Naher Osten und Westasien",
+  "Oceani e poli": "Ozeane und Pole",
+  "Africa": "Afrika",
+  "Asia": "Asien",
+  "Oceania": "Ozeanien",
+  "Europa": "Europa"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1188,7 +1196,15 @@
   "🌏 Asia": "🌏 Ásia",
   "🦘 Oceania": "🦘 Oceânia",
   "🇺🇸 Nord America": "🇺🇸 América do Norte",
-  "🌴 America centrale e Caraibi": "🌴 América Central e Caraíbas"
+  "🌴 America centrale e Caraibi": "🌴 América Central e Caraíbas",
+  "Europa e Mediterraneo": "Europa e Mediterrâneo",
+  "America centrale e del Sud": "América Central e do Sul",
+  "Medio Oriente e Asia occidentale": "Médio Oriente e Ásia Ocidental",
+  "Oceani e poli": "Oceanos e polos",
+  "Africa": "África",
+  "Asia": "Ásia",
+  "Oceania": "Oceânia",
+  "Europa": "Europa"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1609,7 +1625,15 @@
   "🌏 Asia": "🌏 Asie",
   "🦘 Oceania": "🦘 Océanie",
   "🇺🇸 Nord America": "🇺🇸 Amérique du Nord",
-  "🌴 America centrale e Caraibi": "🌴 Amérique centrale et Caraïbes"
+  "🌴 America centrale e Caraibi": "🌴 Amérique centrale et Caraïbes",
+  "Europa e Mediterraneo": "Europe et Méditerranée",
+  "America centrale e del Sud": "Amérique centrale et du Sud",
+  "Medio Oriente e Asia occidentale": "Moyen-Orient et Asie occidentale",
+  "Oceani e poli": "Océans et pôles",
+  "Africa": "Afrique",
+  "Asia": "Asie",
+  "Oceania": "Océanie",
+  "Europa": "Europe"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2026,7 +2050,15 @@
   "🌏 Asia": "🌏 Asia",
   "🦘 Oceania": "🦘 Oceanía",
   "🇺🇸 Nord America": "🇺🇸 Norteamérica",
-  "🌴 America centrale e Caraibi": "🌴 Centroamérica y el Caribe"
+  "🌴 America centrale e Caraibi": "🌴 Centroamérica y el Caribe",
+  "Europa e Mediterraneo": "Europa y Mediterráneo",
+  "America centrale e del Sud": "América Central y del Sur",
+  "Medio Oriente e Asia occidentale": "Oriente Medio y Asia occidental",
+  "Oceani e poli": "Océanos y polos",
+  "Africa": "África",
+  "Asia": "Asia",
+  "Oceania": "Oceanía",
+  "Europa": "Europa"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
