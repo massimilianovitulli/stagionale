@@ -1,0 +1,30 @@
+name: Carte MV a 10 giorni del mondo (Africa, Medio Oriente, Asia)
+on:
+  schedule:
+    - cron: '17 11,23 * * *'   # ECMWF ENS open data of the 00/12 runs: after the busy release hour the download is 5x faster
+  workflow_dispatch:
+    inputs:
+      steps: { description: 'solo questi passi (prova), es. 6,12', required: false, default: '' }
+permissions:
+  contents: write
+concurrency: synopmvw
+jobs:
+  mv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes
+      - run: python -u tools/synop_mv.py /tmp/synopmvw
+        env: { MV_STEPS: '${{ github.event.inputs.steps }}', MV_WORLD: '1' }
+      - name: Pubblica sul ramo synopmvw (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/synopmvw/index.json || exit 0
+          test -z "${{ github.event.inputs.steps }}" || exit 0
+          cd /tmp/synopmvw && git init -q -b synopmvw
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Carte MV mondo $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" synopmvw
