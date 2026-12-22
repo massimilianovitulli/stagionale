@@ -297,7 +297,9 @@ def geosphere_member(now):
         open('/tmp/geosphere.nc', 'wb').write(raw); ds = netCDF4.Dataset('/tmp/geosphere.nc')
         try:
             la, lo = np.asarray(ds.variables['lat'][:]), np.asarray(ds.variables['lon'][:])
-            hrs += [int(x) for x in np.asarray(ds.variables['time'][:])]
+            tv = ds.variables['time']   # each chunk counts its own time from its own start: turn it into hours from the run
+            ts = netCDF4.num2date(tv[:], tv.units, only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+            hrs += [int(round((datetime_(t) - r).total_seconds() / 3600)) for t in ts]
             TPs.append(np.nan_to_num(np.asarray(ds.variables['tp'][:], np.float32))); SFs.append(np.nan_to_num(np.asarray(ds.variables['sf'][:], np.float32)))
         finally: ds.close()
     if not TPs: return []
@@ -375,7 +377,7 @@ def h3(IE, NS, M):
     hs = IE.field(run, 'hsurf', 0)
     global _DRAW; _DRAW = NS['draw']
     import multiprocessing; pool = multiprocessing.get_context('fork').Pool(os.cpu_count() or 2)
-    budget = float(os.environ.get('H3_MIN', '95')) * 60
+    budget = float(os.environ.get('H3_MIN', '120')) * 60
     done, have = 0, []
     prev = {}
     for s in H3_STEPS:
