@@ -4756,8 +4756,12 @@ function stopCol(S, v) { if (v <= S[0][0]) return hexRgb(S[0][1]); for (let i = 
 const RAIN_STOPS = [[0, '#eef3f6'], [1, '#c9e4f6'], [5, '#86c0ec'], [10, '#4a90dc'], [20, '#2e5cc4'], [40, '#6a3cb6'], [70, '#b4309a'], [100, '#e2565a']];
 const adsCol = v => ADS.k === 't' ? rtCol(v) : ADS.k === 'p' ? stopCol(RAIN_STOPS, v) : stopCol(GUST_STOPS, v);
 async function adsObs() {
-  if (ADS.obs && Date.now() - ADS.obs.at < 6e5) return ADS.obs;
-  try { const o = await fetch(OBS_URL + '?t=' + Math.floor(Date.now() / 3e5), { cache: 'no-store' }).then(r => r.json()); o.at = Date.now(); return ADS.obs = o; } catch (e) { return ADS.obs = { s: [], at: Date.now() }; }
+  const g = getPlace(), na = ['na', 'ca', 'us', 'hawaii'].includes(ADS.r) || (g.lon < -50 && g.lat > 15);   // Canada and the USA in a file of their own (obs_na.json)
+  if (ADS.obs && Date.now() - ADS.obs.at < 6e5 && (!na || ADS.obs.na)) return ADS.obs;
+  const t = Math.floor(Date.now() / 3e5), get = u => fetch(u + '?t=' + t, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [o, n] = await Promise.all([get(OBS_URL), na ? get(LIVE_URL + 'obs_na.json') : null]);
+  const r = o || { s: [], n: {} }; if (n) { r.s = r.s.concat(n.s || []); r.n = Object.assign({}, r.n, n.n); }
+  r.at = Date.now(); r.na = na; return ADS.obs = r;
 }
 async function adsModel(r, fresh) {
   const key = 'adsMod5_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;

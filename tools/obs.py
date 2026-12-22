@@ -708,5 +708,7 @@ for s in sorted(S, key=lambda s: (s[7] == 'm', s[8])):
     k = (round(s[1], 2), round(s[2], 2))
     if k in seen: continue
     seen.add(k); out.append(s)
-json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': LOG, 's': out}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+NA = lambda s: s[2] < -50 and s[1] > 15   # Canada and the USA in a file of their own: Europe does not download 7000 American stations
+json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': {k: v for k, v in LOG.items() if k not in 'xq'}, 's': [s for s in out if not NA(s)]}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': {k: v for k, v in LOG.items() if k in 'xqm'}, 's': [s for s in out if NA(s)]}, open(os.path.join(os.path.dirname(os.path.abspath(OUT)), 'obs_na.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritte', len(out), 'stazioni', LOG, 'con pioggia di oggi', sum(1 for x in out if x[9] is not None))
