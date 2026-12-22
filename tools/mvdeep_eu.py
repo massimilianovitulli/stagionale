@@ -296,12 +296,15 @@ def period_field(m, kind, t0, t1, sl):
     return F if np.isfinite(F).mean() > 0.8 else None   # the member must cover (almost) the whole area: holes are filled by the others
 
 def periods_local(run, hours):
-    """local days of the region (UTC + TZH) inside the window, the first partial, the last if >= 6 h, then the whole window"""
-    P, t, end = [], run, run + dt.timedelta(hours=hours)
-    while t < end:
-        loc = t + dt.timedelta(hours=TZH); nxt = min(end, (loc + dt.timedelta(days=1)).replace(hour=0) - dt.timedelta(hours=TZH))
-        if (nxt - t).total_seconds() >= 6 * 3600: P.append((int((t - run).total_seconds() // 3600), int((nxt - run).total_seconds() // 3600)))
-        t = nxt
+    """local days of the region (UTC + TZH) inside the window, the first partial, the last if >= 6 h, then the whole window.
+    The members are every 6 h, so each local midnight goes to the nearest 6-hour step (TZH 8: days from 18 UTC; 10: 12 UTC; -3: 06 UTC)"""
+    loc0 = run + dt.timedelta(hours=TZH); m = loc0.replace(hour=0, minute=0, second=0, microsecond=0) - dt.timedelta(hours=TZH)
+    cut = {0, hours}
+    while m < run + dt.timedelta(hours=hours):
+        h_ = int(round((m - run).total_seconds() / 3600 / 6)) * 6
+        if 0 < h_ < hours: cut.add(h_)
+        m += dt.timedelta(days=1)
+    c = sorted(cut); P = [(a, b) for a, b in zip(c, c[1:]) if b - a >= 6]
     return P + [(0, hours)]
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
