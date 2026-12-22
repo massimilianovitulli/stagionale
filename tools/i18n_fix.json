@@ -488,7 +488,17 @@
   "Egitto": "Ägypten",
   "Thailandia, Laos, Cambogia e Vietnam": "Thailand, Laos, Kambodscha und Vietnam",
   "Thailandia": "Thailand",
-  "Vietnam, Laos e Cambogia": "Vietnam, Laos und Kambodscha"
+  "Vietnam, Laos e Cambogia": "Vietnam, Laos und Kambodscha",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni. Probabilità: quota dei modelli con almeno 20 mm in un giorno (100 mm sui 10 giorni).": "Hier gibt es keine offenen hochauflösenden Modelle: Das ist der Konsens der globalen Modelle ECMWF, GFS und GEM (etwa 10–25 km), Tag für Tag bis 10 Tage. Wahrscheinlichkeit: Anteil der Modelle mit mindestens 20 mm an einem Tag (100 mm in 10 Tagen).",
+  "Prossimi 10 giorni": "Nächste 10 Tage",
+  "modelli globali": "globale Modelle",
+  "India": "Indien",
+  "Sri Lanka": "Sri Lanka",
+  "Madagascar, Mauritius e Riunione": "Madagaskar, Mauritius und Réunion",
+  "Giappone": "Japan",
+  "Tokyo, Osaka e Giappone centrale": "Tokio, Osaka und Zentraljapan",
+  "Hokkaido e Tohoku": "Hokkaido und Tohoku",
+  "Corea del Sud": "Südkorea"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -982,7 +992,17 @@
   "Egitto": "Egito",
   "Thailandia, Laos, Cambogia e Vietnam": "Tailândia, Laos, Camboja e Vietname",
   "Thailandia": "Tailândia",
-  "Vietnam, Laos e Cambogia": "Vietname, Laos e Camboja"
+  "Vietnam, Laos e Cambogia": "Vietname, Laos e Camboja",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni. Probabilità: quota dei modelli con almeno 20 mm in un giorno (100 mm sui 10 giorni).": "Aqui não há modelos abertos de alta resolução: é o consenso dos modelos globais ECMWF, GFS e GEM (cerca de 10–25 km), dia a dia até 10 dias. Probabilidade: proporção dos modelos com pelo menos 20 mm num dia (100 mm nos 10 dias).",
+  "Prossimi 10 giorni": "Próximos 10 dias",
+  "modelli globali": "modelos globais",
+  "India": "Índia",
+  "Sri Lanka": "Sri Lanka",
+  "Madagascar, Mauritius e Riunione": "Madagáscar, Maurícia e Reunião",
+  "Giappone": "Japão",
+  "Tokyo, Osaka e Giappone centrale": "Tóquio, Osaka e Japão central",
+  "Hokkaido e Tohoku": "Hokkaido e Tohoku",
+  "Corea del Sud": "Coreia do Sul"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1298,7 +1318,17 @@
   "Egitto": "Égypte",
   "Thailandia, Laos, Cambogia e Vietnam": "Thaïlande, Laos, Cambodge et Vietnam",
   "Thailandia": "Thaïlande",
-  "Vietnam, Laos e Cambogia": "Vietnam, Laos et Cambodge"
+  "Vietnam, Laos e Cambogia": "Vietnam, Laos et Cambodge",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni. Probabilità: quota dei modelli con almeno 20 mm in un giorno (100 mm sui 10 giorni).": "Pas de modèle ouvert à haute résolution ici : c’est le consensus des modèles globaux ECMWF, GFS et GEM (environ 10–25 km), jour par jour jusqu’à 10 jours. Probabilité : part des modèles avec au moins 20 mm en un jour (100 mm sur les 10 jours).",
+  "Prossimi 10 giorni": "10 prochains jours",
+  "modelli globali": "modèles globaux",
+  "India": "Inde",
+  "Sri Lanka": "Sri Lanka",
+  "Madagascar, Mauritius e Riunione": "Madagascar, Maurice et La Réunion",
+  "Giappone": "Japon",
+  "Tokyo, Osaka e Giappone centrale": "Tokyo, Osaka et Japon central",
+  "Hokkaido e Tohoku": "Hokkaido et Tohoku",
+  "Corea del Sud": "Corée du Sud"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1610,7 +1640,17 @@
   "Egitto": "Egipto",
   "Thailandia, Laos, Cambogia e Vietnam": "Tailandia, Laos, Camboya y Vietnam",
   "Thailandia": "Tailandia",
-  "Vietnam, Laos e Cambogia": "Vietnam, Laos y Camboya"
+  "Vietnam, Laos e Cambogia": "Vietnam, Laos y Camboya",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni. Probabilità: quota dei modelli con almeno 20 mm in un giorno (100 mm sui 10 giorni).": "Aquí no hay modelos abiertos de alta resolución: es el consenso de los modelos globales ECMWF, GFS y GEM (unos 10–25 km), día a día hasta 10 días. Probabilidad: proporción de modelos con al menos 20 mm en un día (100 mm en los 10 días).",
+  "Prossimi 10 giorni": "Próximos 10 días",
+  "modelli globali": "modelos globales",
+  "India": "India",
+  "Sri Lanka": "Sri Lanka",
+  "Madagascar, Mauritius e Riunione": "Madagascar, Mauricio y Reunión",
+  "Giappone": "Japón",
+  "Tokyo, Osaka e Giappone centrale": "Tokio, Osaka y Japón central",
+  "Hokkaido e Tohoku": "Hokkaido y Tohoku",
+  "Corea del Sud": "Corea del Sur"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",

@@ -1,11 +1,11 @@
-name: MV Deep fuori dall'Italia (Europa, Marocco ed Egitto, Indocina)
+name: MV Deep fuori dall'Italia (Europa, Marocco, Giappone-Corea) e pioggia a 10 giorni (Egitto, India, Madagascar, Indocina)
 on:
   schedule:
     - cron: '25 5,11,17,23 * * *'   # ICON-EU, ECMWF, GFS, GEM, UKV and MEPS of the last 00/06/12/18 runs
   workflow_dispatch:
     inputs:
       force: { description: 'ridisegna anche se i membri sono gli stessi (1 = sì)', default: '' }
-      region: { description: 'solo una regione (eu, africa, asia); vuoto = tutte', default: '' }
+      region: { description: 'solo una regione (eu, africa, jk, g10); vuoto = tutte', default: '' }
 permissions:
   contents: write
 jobs:
@@ -16,7 +16,8 @@ jobs:
         include:
           - { region: eu, branch: mvdeepeu }
           - { region: africa, branch: mvdeepafr }
-          - { region: asia, branch: mvdeepasia }
+          - { region: jk, branch: mvdeepjk }
+          - { region: g10, branch: mvg10 }
     runs-on: ubuntu-latest
     timeout-minutes: 100
     concurrency: mvdeep-${{ matrix.region }}

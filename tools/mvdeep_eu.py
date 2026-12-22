@@ -21,16 +21,24 @@ AREAS = {'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)), 'franciabe
          'islanda': ('Islanda', (-24.8, -12.8, 63.0, 67.0)), 'egeoturchia': ('Egeo, Turchia e Cipro', (19.5, 45.0, 34.3, 42.4))}
 LAT = np.round(np.arange(33.5, 71.6 + 1e-9, 0.05), 3); LON = np.round(np.arange(-25.2, 45.4 + 1e-9, 0.05), 3)   # common grid
 TZH, CCX, BR = 0, None, 'mvdeepeu'   # local offset of the days (h), extra countries for the map, branch
-if REGION == 'africa':
-    AREAS = {'marocco': ('Marocco', (-13.3, -0.9, 29.0, 36.0)), 'egitto': ('Egitto', (24.5, 37.0, 21.8, 32.0))}
-    LAT = np.round(np.arange(20.5, 37.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(-14.0, 38.0 + 1e-9, 0.05), 3); TZH = 0   # day boundaries on 6-hourly steps: UTC is closest
-    CCX = ('MAR', 'ESH', 'DZA', 'ESP', 'PRT', 'EGY', 'LBY', 'SDN', 'ISR', 'PSE', 'JOR', 'SAU', 'CYP', 'TUR', 'SYR', 'LBN'); BR = 'mvdeepafr'
-elif REGION == 'asia':
-    AREAS = {'indocina': ('Thailandia, Laos, Cambogia e Vietnam', (97.0, 110.0, 5.5, 23.6)), 'thailandia': ('Thailandia', (97.2, 106.0, 5.5, 20.6)),
-             'vietnam': ('Vietnam, Laos e Cambogia', (101.5, 110.0, 8.3, 23.5))}
-    LAT = np.round(np.arange(4.5, 24.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(96.0, 111.0 + 1e-9, 0.05), 3); TZH = 6   # UTC+7, on 6-hourly steps: days from 18 UTC
-    CCX = ('THA', 'LAO', 'KHM', 'VNM', 'MMR', 'MYS', 'CHN', 'IDN'); BR = 'mvdeepasia'
+if REGION == 'africa':   # Morocco: ICON-EU reaches it (down to ~29.5°N)
+    AREAS = {'marocco': ('Marocco', (-13.3, -0.9, 29.0, 36.0))}
+    LAT = np.round(np.arange(27.5, 37.0 + 1e-9, 0.05), 3); LON = np.round(np.arange(-14.0, 0.5 + 1e-9, 0.05), 3); TZH = 0   # day boundaries on 6-hourly steps: UTC is closest
+    CCX = ('MAR', 'ESH', 'DZA', 'ESP', 'PRT'); BR = 'mvdeepafr'
+elif REGION == 'jk':     # Japan and South Korea: JMA MSM 5 km (78 h runs at 00/12 UTC, through the Kyoto University RISH archive)
+    AREAS = {'giappone': ('Giappone', (128.5, 146.5, 30.0, 46.0)), 'giapponecentro': ('Tokyo, Osaka e Giappone centrale', (132.0, 141.5, 33.0, 38.5)),
+             'hokkaido': ('Hokkaido e Tohoku', (139.0, 146.0, 37.5, 45.6)), 'corea': ('Corea del Sud', (125.5, 130.2, 33.0, 38.7))}
+    LAT = np.round(np.arange(29.5, 46.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(124.5, 147.0 + 1e-9, 0.05), 3); TZH = 6   # UTC+9: days from 18 UTC (03 local)
+    CCX = ('JPN', 'KOR', 'PRK', 'CHN', 'RUS'); BR = 'mvdeepjk'
+elif REGION == 'g10':    # no open high-resolution model: 10 days of the global models (ECMWF, GFS, GEM), in the "10 days" section
+    AREAS = {'egitto': ('Egitto', (24.5, 37.0, 21.8, 32.0)), 'india': ('India', (67.5, 97.5, 6.5, 36.0)), 'srilanka': ('Sri Lanka', (79.3, 82.2, 5.7, 10.0)),
+             'madagascar': ('Madagascar, Mauritius e Riunione', (42.5, 58.5, -26.5, -11.5)), 'indocina': ('Thailandia, Laos, Cambogia e Vietnam', (97.0, 110.0, 5.5, 23.6)),
+             'thailandia': ('Thailandia', (97.2, 106.0, 5.5, 20.6)), 'vietnam': ('Vietnam, Laos e Cambogia', (101.5, 110.0, 8.3, 23.5))}
+    LAT = np.round(np.arange(-27.5, 37.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(23.5, 111.0 + 1e-9, 0.1), 3); TZH = 0
+    CCX = ('EGY', 'LBY', 'SDN', 'ISR', 'PSE', 'JOR', 'SAU', 'IND', 'LKA', 'PAK', 'NPL', 'BGD', 'BTN', 'CHN', 'MMR', 'MDG', 'MUS', 'COM', 'MOZ', 'FRA', 'THA', 'LAO', 'KHM', 'VNM', 'MYS'); BR = 'mvg10'
 HOURS = 72
+if os.environ.get('REGION') == 'g10': HOURS = 240
+LB = 'MV 10 giorni' if os.environ.get('REGION') == 'g10' else 'MV Deep'
 
 def load_icon(model):
     """tools/icon_d2.py as a module for one model (it reads MODEL at import)"""
@@ -102,10 +110,10 @@ def ifs_member(now):
         r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 12 * 12)
         for base in EC:
             u = lambda s, ext: f'{base}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d%H}0000-{s}h-oper-fc.{ext}'
-            if get(u(HOURS + 12, 'index'), tries=3, timeout=60) is None: log('ECMWF', r, base, 'non ancora completo'); continue
+            if get(u(min(HOURS + 12, 240), 'index'), tries=3, timeout=60) is None: log('ECMWF', r, base, 'non ancora completo'); continue
             rain, snow = {0: None}, {0: None}
             try:
-                for s in range(6, HOURS + 13, 6):
+                for s in range(6, min(HOURS + 12, 240) + 1, 6):
                     L = [json.loads(l) for l in get(u(s, 'index')).decode().strip().split('\n')]
                     for p_, D in (('tp', rain), ('sf', snow)):
                         x = next((x for x in L if x.get('param') == p_), None)
@@ -121,7 +129,7 @@ def gfs_member(now):
     for h in range(4, 30, 6):
         r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 6 * 6)
         u = lambda s: f'{B}gfs.{r:%Y%m%d}/{r:%H}/atmos/gfs.t{r:%H}z.pgrb2.0p25.f{s:03d}'
-        if get(u(HOURS + 6) + '.idx', tries=1, timeout=30) is None: continue
+        if get(u(HOURS + 6) + '.idx', tries=2, timeout=30) is None: continue
         rain = {}
         try:
             for s in range(6, HOURS + 7, 6):
@@ -140,11 +148,11 @@ def gem_member(now):
     for h in (5, 17):
         r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 12 * 12)
         u = lambda v, s: f'{B}{r:%H}/{s:03d}/{r:%Y%m%dT%H}Z_MSC_GDPS_{v}_Sfc_LatLon0.15_PT{s:03d}H.grib2'
-        raw = cg(u('Precip-Accum', HOURS + 6))
+        raw = cg(u('Precip-Accum', min(HOURS + 6, 240)))
         if raw is None: log('GEM', r, 'non pronto'); continue
         rain, snow = {}, {}
         try:
-            for s in range(6, HOURS + 7, 6):
+            for s in range(6, min(HOURS + 6, 240) + 1, 6):
                 rain[s] = regrid(*grib_ll(cg(u('Precip-Accum', s))))
                 sn = cg(u('Snow-Accum', s)); snow[s] = regrid(*grib_ll(sn)) if sn else None
             if any(v is None for v in snow.values()): snow = None
@@ -153,8 +161,42 @@ def gem_member(now):
                 snow = {k: v * f_ for k, v in snow.items()}; log('GEM neve: massimo', round(mx, 3), '× ', f_)
             z = np.zeros_like(rain[6]); rain[0] = z
             if snow: snow[0] = z
-            log('membro GEM', r, 'pioggia max', round(float(np.nanmax(rain[HOURS])), 1)); return [dict(name='GEM', run=r, w=0.2, rain=rain, snow=snow)]
+            log('membro GEM', r, 'pioggia max', round(float(np.nanmax(rain[max(rain)])), 1)); return [dict(name='GEM', run=r, w=0.2, rain=rain, snow=snow)]
         except Exception as e: log('GEM', r, repr(e)[:120])
+    return []
+def msm_member(now):
+    """JMA MSM 5 km (Japan, Korea; 78 h at 00/12 UTC) from the Kyoto University RISH archive: hourly / 3-hourly precipitation summed from the start"""
+    import eccodes
+    B = 'http://database.rish.kyoto-u.ac.jp/arch/jmadata/data/gpv/original/'
+    for h in (4, 16, 28):
+        r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 12 * 12)
+        fn = lambda part: f'{B}{r:%Y/%m/%d}/Z__C_RJTD_{r:%Y%m%d%H}0000_MSM_GPV_Rjp_Lsurf_FH{part}_grib2.bin'
+        parts = ['00-15', '16-33', '34-39', '40-51', '52-78']
+        if get(fn(parts[-1]), rng=(0, 10), tries=2, timeout=60) is None: log('MSM', r, 'non pronto'); continue
+        inc, lat, lon = {}, None, None
+        try:
+            for part in parts:
+                raw = get(fn(part), tries=3, timeout=600); open('/tmp/msm.bin', 'wb').write(raw)
+                with open('/tmp/msm.bin', 'rb') as fh:
+                    while True:
+                        g = eccodes.codes_grib_new_from_file(fh)
+                        if g is None: break
+                        try:
+                            if eccodes.codes_get(g, 'shortName') not in ('tp', 'prate') and eccodes.codes_get(g, 'parameterName') not in ('Total precipitation',): continue
+                            a_, b_ = (int(x) for x in str(eccodes.codes_get(g, 'stepRange')).split('-')) if '-' in str(eccodes.codes_get(g, 'stepRange')) else (None, None)
+                            if a_ is None: continue
+                            if lat is None:
+                                k = lambda n: eccodes.codes_get(g, n); ni, nj = k('Ni'), k('Nj')
+                                lat = k('latitudeOfFirstGridPointInDegrees') - np.arange(nj) * k('jDirectionIncrementInDegrees'); lon = k('longitudeOfFirstGridPointInDegrees') + np.arange(ni) * k('iDirectionIncrementInDegrees')
+                            inc[(a_, b_)] = eccodes.codes_get_values(g).reshape(len(lat), len(lon)).astype(np.float32)
+                        finally: eccodes.codes_release(g)
+            cum, t = {0: np.zeros((len(lat), len(lon)), np.float32)}, 0
+            for (a_, b_) in sorted(inc):
+                if a_ in cum: cum[b_] = cum[a_] + inc[(a_, b_)]
+            rain = {s: regrid(lat, lon, cum[s]) for s in cum if s % 6 == 0 and s <= HOURS + 6}
+            if 6 not in rain: continue
+            log('membro MSM', r, 'fino a', max(rain), 'h'); return [dict(name='JMA MSM', run=r, w=0.45, rain=rain, snow=None)]
+        except Exception as e: log('MSM', r, repr(e)[:150])
     return []
 def ukv_member(UK, now):
     for h in (4, 10, 16, 22):
@@ -228,6 +270,7 @@ def main():
     if REGION == 'eu' and not M: log('nessuna corsa ICON-EU completa'); return
     UK = load_icon('ukv') if REGION == 'eu' else None
     extra = [lambda: ukv_member(UK, now), lambda: meps_member(now)] if REGION == 'eu' else []
+    if REGION == 'jk': extra = [lambda: msm_member(now)]
     for f in [lambda: ifs_member(now), lambda: gfs_member(now), lambda: gem_member(now)] + extra:
         try: M += f()
         except Exception as e: log('membro non letto', repr(e)[:150])
@@ -240,7 +283,7 @@ def main():
     NS = IE.NS; IE.AREAS.clear(); IE.AREAS.update(AREAS)
     if CCX: IE.CC = CCX; IE.BBOX = (float(LON[0]), float(LON[-1]), float(LAT[0]), float(LAT[-1]))
     rings, geo = IE.geography(); NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST={'coast': geo['coast'], 'border': geo['border']},
-                                        GEO_CREDIT='MV Deep · ' + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('GEM', 'ECCC'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
+                                        GEO_CREDIT=('MV · modelli globali · ' if REGION == 'g10' else 'MV Deep · ') + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('GEM', 'ECCC'), ('JMA MSM', 'JMA'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
     VARS = NS['VARS']; VARS['prob'] = ('Probabilità di almeno 20 mm (50 mm sulle 72 h)', '%', [10, 20, 30, 40, 50, 60, 70, 80, 90, 1e9],
                                        ['#e2eef9', '#b9d6f2', '#86b8e8', '#4f93d8', '#2f6cc0', '#6d4bb3', '#9c3aa6', '#c4317f', '#e2425a'])
     os.makedirs(OUT, exist_ok=True); per = []
@@ -259,16 +302,16 @@ def main():
                     if F is not None: Fs.append(F); W.append(m['w']); N.append(m['name'] + ' ' + m['run'].strftime('%d/%m %HZ'))
                 if not Fs: continue
                 C = pm_mean(Fs, W); mx.setdefault(var, {})[ar] = round(float(np.nanmax(C)), 1); used.setdefault(var, {})[ar] = N
-                ttl = f'MV Deep · {VARS[var][0]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
+                ttl = f'{LB} · {VARS[var][0]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                 NS['draw'](lat, lon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl, relief=False)
                 if var == 'pioggia' and len(Fs) >= 2:
-                    th = 50 if (a, b) == (0, HOURS) else 20; Wn = np.array(W) / np.sum(W)
+                    th = (50 if HOURS <= 72 else 100) if (a, b) == (0, HOURS) else 20; Wn = np.array(W) / np.sum(W)
                     P = np.tensordot(Wn, np.stack([(np.nan_to_num(f) >= th).astype(np.float32) for f in Fs]), 1) * 100
                     mx.setdefault('prob', {})[ar] = int(round(float(P.max())))
-                    ttl = f'MV Deep · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
+                    ttl = f'{LB} · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                     NS['draw'](lat, lon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS), 'members': used}); log('periodo', key, mx)
-    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
+    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV 10 giorni' if REGION == 'g10' else 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
                'bb': {k: v[1] for k, v in AREAS.items()}, 'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('pioggia', 'neve', 'prob')}, 'credit': NS['GEO_CREDIT']},
               open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi ·', sig)
