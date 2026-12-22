@@ -109,6 +109,36 @@ def model_rain():
             return None
         return at
     except Exception as e: log('pioggia MV Deep non disponibile', str(e)[:120]); return None
+MOT = {}   # motion of the last nowcast (pixels per 5 minutes), for the lightning carried along
+def lightning(frames, box):
+    """lightning of the Lightning Imager (LIVE/../lightning.json) on the frames: each past frame gets the strikes of its 5 minutes,
+    each forecast frame the strikes of the last 15 minutes moved along the rain motion (where storms are heading)"""
+    lon0, lat0, lon1, lat1 = box
+    for base in (LIVE, os.path.dirname(LIVE)):
+        p_ = os.path.join(base, 'lightning.json')
+        if os.path.exists(p_): break
+    else: return
+    try: L = {int(k): np.array(v, np.float32).reshape(-1, 2) for k, v in json.load(open(p_))['pts'].items()}
+    except Exception as e: log('fulmini illeggibili', e); return
+    inb = lambda P: P[(P[:, 0] >= lon0) & (P[:, 0] <= lon1) & (P[:, 1] >= lat1) & (P[:, 1] <= lat0)] if len(P) else P
+    past = [f for f in frames if not f.get('fc')]
+    for f in past:
+        P = inb(L.get(f['t'], np.zeros((0, 2), np.float32)))
+        if len(P): f['lt'] = np.round(P, 2).tolist()
+        else: f.pop('lt', None)
+    if not past or 'uv' not in MOT: return
+    t0 = past[-1]['t']; P = np.concatenate([inb(v) for k, v in L.items() if t0 - 15 * 60000 < k <= t0] or [np.zeros((0, 2), np.float32)])
+    if not len(P): return
+    U, V = MOT['uv']; h_, w_ = U.shape
+    x = (P[:, 0] - lon0) / (lon1 - lon0) * w_ - 0.5; y = (lat0 - P[:, 1]) / (lat0 - lat1) * h_ - 0.5
+    ix, iy = np.clip(x.round().astype(int), 0, w_ - 1), np.clip(y.round().astype(int), 0, h_ - 1); u, v = U[iy, ix], V[iy, ix]
+    for f in frames:
+        if not f.get('fc'): continue
+        k = round((f['t'] - t0) / 300_000)
+        if k > 9: f.pop('lt', None); continue   # beyond 45 minutes a storm cell may well be gone
+        xs, ys = x + k * u, y + k * v
+        Q = np.stack([lon0 + (xs + 0.5) / w_ * (lon1 - lon0), lat0 - (ys + 0.5) / h_ * (lat0 - lat1)], 1)
+        Q = np.unique(np.round(Q, 2), axis=0); f['lt'] = Q.tolist()
 def nowcast(frames):
     """12 frames of 5 minutes after the last one, moved along the measured motion"""
     from scipy import ndimage
@@ -116,7 +146,7 @@ def nowcast(frames):
     if len(past) < 4: return []
     R0 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-1]['f'])); R3 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-4]['f']))
     lag = round((past[-1]['t'] - past[-4]['t']) / 300_000) or 3
-    U, V, n = motion(R3, R0, lag); log('moto delle piogge da', n, 'riquadri, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
+    U, V, n = motion(R3, R0, lag); MOT['uv'] = (U, V); log('moto delle piogge da', n, 'riquadri, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
     cov = np.isfinite(R0); R = np.nan_to_num(R0); yy, xx = np.mgrid[0:R.shape[0], 0:R.shape[1]].astype(np.float32); out = []
     MOD = model_rain()
     for k in range(1, 13):
@@ -157,6 +187,8 @@ for t in want:
     except Exception as e: log('errore fotogramma', t, repr(e)[:200])
 try: frames += nowcast(frames)
 except Exception as e: log('previsione non fatta', repr(e)[:200])
+try: lightning(frames, (B['lon0'], B['lat0'], B['lon0'] + B['nx'] * B['dlon'], B['lat0'] - B['ny'] * B['dlat']))
+except Exception as e: log('fulmini non aggiunti', repr(e)[:200])
 keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)

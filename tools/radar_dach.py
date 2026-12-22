@@ -204,6 +204,8 @@ for t in want:
     frames.append({'t': ms, 'f': name, 'max': round(mx, 1), 'ns': len(got)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}, fonti {len(got)}/{full}')
 try: frames += NS['nowcast'](frames)
 except Exception as e: log('previsione non fatta', repr(e)[:200])
+try: NS['lightning'](frames, (LON0, LAT0, LON1, LAT1))
+except Exception as e: log('fulmini non aggiunti', repr(e)[:200])
 keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
