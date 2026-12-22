@@ -158,7 +158,7 @@ def main():
     if old.get('sig') == sig and not os.environ.get('FORCE'): log('niente di nuovo', sig); return
     NS = IE.NS; IE.AREAS.clear(); IE.AREAS.update(AREAS)
     rings, geo = IE.geography(); NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST={'coast': geo['coast'], 'border': geo['border']},
-                                        GEO_CREDIT='MV Deep Europa · ' + ', '.join(sorted({m['name'] for m in M})) + ' · DWD, ECMWF, NOAA, Met Office (open data)')
+                                        GEO_CREDIT='MV Deep Europa · ' + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('UKV', 'Met Office')) if any(m['name'] == n for m in M)) + ' (open data)')
     VARS = NS['VARS']; VARS['prob'] = ('Probabilità di almeno 20 mm (50 mm sulle 72 h)', '%', [10, 20, 30, 40, 50, 60, 70, 80, 90, 1e9],
                                        ['#e2eef9', '#b9d6f2', '#86b8e8', '#4f93d8', '#2f6cc0', '#6d4bb3', '#9c3aa6', '#c4317f', '#e2425a'])
     os.makedirs(OUT, exist_ok=True); per = []
