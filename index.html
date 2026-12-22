@@ -4072,7 +4072,7 @@ const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(
 let OFFA = null, OFFA_T = 0;
 const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA;
   const pls = [getPlace(), ...favs().slice(0, 3)], nam = p => p.lon < -50 && p.lat > 15, t = Math.floor(Date.now() / 3e5);   // Canada and the USA in files of their own
-  const eu = pls.some(p => !nam(p)), ca = pls.some(p => nam(p) && p.lat > 41.5 && p.lon > -142), us = pls.some(p => nam(p) && (p.lat < 49.5 || p.lon < -129)), wl = pls.some(p => !nam(p) && !(p.lat > 34 && p.lon > -30 && p.lon < 45));
+  const eu = pls.some(p => !nam(p)), ca = pls.some(p => nam(p) && p.lat > 41.5 && p.lon > -142), us = pls.some(p => nam(p) && (p.lat < 49.5 || p.lon < -129)), wl = pls.some(p => !nam(p) && !(p.lat > 34 && p.lon > -30 && p.lon < 23));   // east of 23°E (Belarus, Russia, Turkey…) the national feeds count too
   const one = f => fetch(LIVE_URL + f + '?t=' + t).then(r => r.ok ? r.json() : { alerts: [] }).catch(() => ({ alerts: [] }));
   const L = await Promise.all([eu ? one('alerts.json') : null, ca ? one('alerts_ca.json') : null, us ? one('alerts_us.json') : null, wl ? one('alerts_w.json') : null]);   // rest of the world: national CAP feeds
   OFFA = { alerts: L.flatMap(x => (x && x.alerts) || []) }; OFFA_T = Date.now(); return OFFA; };

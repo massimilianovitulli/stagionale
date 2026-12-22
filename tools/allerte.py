@@ -350,36 +350,54 @@ def bom_geo(name, code):   # BoM warning areas: land districts only (marine area
         try: BOM.update(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'geo', 'bom_areas.json'))))
         except Exception as e: log('aree BoM mancanti', e); BOM['_'] = []
     return BOM.get(code, [])
-def capworld(live):
-    os.makedirs(live, exist_ok=True); cache = os.path.join(live, 'alerts_wcache.json')
+def cap_sources():   # the hand-checked list above, then every other national feed with polygons (tools/cap_sources.json, from the WMO Alert Hub / FOSS Public Alert Server lists)
+    S = [tuple(f) for f in CAPW]; have = {f[1] for f in S}
     try:
-        c = json.load(open(cache))
-        if time.time() - c['at'] < 30 * 60: log('CAP mondo dalla copia di', round((time.time() - c['at']) / 60), 'min fa'); return c['alerts']
-    except Exception: pass
+        for f in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cap_sources.json'))):
+            if f['cc'] not in have: S.append((f['id'], f['cc'], f['name'], f['url'], tuple(f['lang']))); have.add(f['cc'])
+    except Exception as e: log('elenco CAP mancante', e)
+    return S
+def capworld(live):
+    """every feed: list of its messages; each message read once and kept (cache by address), dropped when it leaves the feed"""
+    os.makedirs(live, exist_ok=True); cache = os.path.join(live, 'alerts_wcache.json')
+    try: C = json.load(open(cache))
+    except Exception: C = {}
+    if time.time() - C.get('at', 0) < 20 * 60 and 'alerts' in C: log('CAP mondo dalla copia di', round((time.time() - C['at']) / 60), 'min fa'); return C['alerts']
+    MSG = C.get('msg', {})   # address -> alerts parsed from it ([] = nothing to show)
     from concurrent.futures import ThreadPoolExecutor
     t_end = time.time() + 110   # the radar round must not wait: what is not read in time comes at the next refresh
+    SRC = cap_sources(); keep = {}
     def feed(f):
-        sid, cc, name, url, lang = f; out = []
+        sid, cc, name, url, lang = f
         raw = get(url, 40)
-        if not raw: log('CAP', sid, 'non letto'); return []
+        if not raw: log('CAP', sid, 'non letto'); return sid, None
         links = []
-        for it in re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', raw, re.S)[:150 if cc == 'AU' else 40]:   # the BoM feed is long: its newest messages
+        for it in re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', raw, re.S)[:150]:
             m = re.search(rb'<link[^>]*href="([^"]+)"', it) or re.search(rb'<link>\s*([^<\s]+)\s*</link>', it)
             if m:
                 u = m.group(1).decode().replace('&amp;', '&')
                 if 'weathersa.co.za' in u: u = u.replace('http://', 'https://')   # SAWS links are http, the server answers only https
                 if u not in links: links.append(u)
-        def one(u): return get(u, 30) if time.time() < t_end else None
-        with ThreadPoolExecutor(6) as ex2: X = list(ex2.map(one, links))
-        for x in X:
-            if x: out += cap(x, name, cc, url if url.startswith('https') else None, lang, {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3}, bom_geo if cc == 'AU' else None)
-        log('CAP', sid, len(links), 'messaggi', len(out), 'allerte'); return out
-    with ThreadPoolExecutor(8) as ex: R = [a for L in ex.map(feed, CAPW) for a in L]
+        new = [u for u in links if u not in MSG]
+        def one(u): return u, (get(u, 30) if time.time() < t_end else None)
+        with ThreadPoolExecutor(6) as ex2:
+            for u, x in ex2.map(one, new):
+                if x is not None: MSG[u] = cap(x, name, cc, url if url.startswith('https') else None, lang, {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3}, bom_geo if cc == 'AU' else None)
+        return sid, links
+    with ThreadPoolExecutor(10) as ex:
+        for sid, links in ex.map(feed, SRC):
+            if links is None: continue
+            for u in links: keep[u] = 1
+            log('CAP', sid, len(links), 'messaggi', sum(len(MSG.get(u) or []) for u in links), 'allerte')
+    now = NOW.strftime('%Y-%m-%dT%H:%MZ')
+    MSG = {u: v for u, v in MSG.items() if u in keep}   # a message gone from its feed is gone for us too
     seen, U = set(), []
-    for a in R:
-        k = (a['cc'], a['ev'], a['area'], a['to'])
-        if k not in seen: seen.add(k); U.append(a)
-    json.dump({'at': time.time(), 'alerts': U}, open(cache, 'w'))
+    for v in MSG.values():
+        for a in v or []:
+            if a.get('to') and a['to'] < now: continue
+            k = (a['cc'], a['ev'], a['area'], a['to'])
+            if k not in seen: seen.add(k); U.append(a)
+    json.dump({'at': time.time(), 'alerts': U, 'msg': MSG}, open(cache, 'w'))
     return U
 
 A = []
@@ -392,7 +410,7 @@ try: A += capworld(LIVE)
 except Exception as e: log('CAP mondo fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
 # Europe, Canada and the USA in separate files: the app loads the North American ones only for places over there
-WCC = {f[1] for f in CAPW}   # the rest of the world in its own file too
+WCC = {f[1] for f in cap_sources()}   # the rest of the world in its own file too
 for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US') and a['cc'] not in WCC), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US'), ('alerts_w.json', lambda a: a['cc'] in WCC)):
     B_ = [x for x in A if sel(x)]
     json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(B_), 'alerts': B_}, open(os.path.join(LIVE, fn_), 'w'), ensure_ascii=False, separators=(',', ':'))

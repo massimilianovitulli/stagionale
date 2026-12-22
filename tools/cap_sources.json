@@ -1,0 +1,693 @@
+[
+{
+"id": "ao-inamet-pt",
+"cc": "AO",
+"name": "Instituto Nacional de Hidrometeorología e Geofísica (Angola)",
+"url": "https://cap-sources.s3.amazonaws.com/ao-inamet-pt/rss.xml",
+"lang": [
+"pt",
+"en"
+]
+},
+{
+"id": "bf-meteo-fr",
+"cc": "BF",
+"name": "Agence Nationale de la Météorologie (Burkina Faso)",
+"url": "https://www.meteoburkina.bf/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "bh-meteo-en",
+"cc": "BH",
+"name": "Meteorological Directorate (Bahrain)",
+"url": "https://cap-sources.s3.amazonaws.com/bh-meteo-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "bi-igebu-fr",
+"cc": "BI",
+"name": "Institut Géographique du Burundi",
+"url": "https://www.igebu.bi/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "bj-meteo-fr",
+"cc": "BJ",
+"name": "Service Météorologique National (Benin)",
+"url": "https://www.meteobenin.bj/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "br-inmet-pt",
+"cc": "BR",
+"name": "Instituto Nacional de Meteorologia - INMET (Brazil)",
+"url": "https://apiprevmet3.inmet.gov.br/avisos/rss",
+"lang": [
+"pt",
+"en"
+]
+},
+{
+"id": "bw-met-en",
+"cc": "BW",
+"name": "Department of Meteorological Services (Botswana)",
+"url": "https://cap-sources.s3.amazonaws.com/bw-met-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "by-belhydromet-en",
+"cc": "BY",
+"name": "Belhydromet (Belarus)",
+"url": "https://meteoalert.meteoinfo.ru/belarus/cap-feed/en/atom.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "bz-nms-en",
+"cc": "BZ",
+"name": "National Meteorology Service (Belize)",
+"url": "https://cap-sources.s3.amazonaws.com/bz-nms-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "cd-mettelsat-fr",
+"cc": "CD",
+"name": "Agence Nationale de la Mét (Democratic Republic of the Congo)",
+"url": "https://meteordcongo.cd/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "cg-anac-fr",
+"cc": "CG",
+"name": "Agence Nationale de l'Aviation Civile (Congo)",
+"url": "https://dirmet.cg/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "cl-meteo-es",
+"cc": "CL",
+"name": "Dirección Meteorológica de Chile",
+"url": "https://archivos.meteochile.gob.cl/portaldmc/rss/rss.php",
+"lang": [
+"es",
+"en"
+]
+},
+{
+"id": "cm-meteo-en",
+"cc": "CM",
+"name": "Directorate of National Meteorology (Cameroon)",
+"url": "https://cap-sources.s3.amazonaws.com/cm-meteo-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "cr-imn-es",
+"cc": "CR",
+"name": "Instituto Meteorologico Nacional (Costa Rica)",
+"url": "https://cap-sources.s3.amazonaws.com/cr-imn-es/rss.xml",
+"lang": [
+"es",
+"en"
+]
+},
+{
+"id": "cw-meteo-en",
+"cc": "CW",
+"name": "Meteorological Department Curaçao",
+"url": "https://www.meteo.cw/rss/CAP_en.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "dj-meteo-fr",
+"cc": "DJ",
+"name": "Agence Nationale de la Météorologie (Djibouti)",
+"url": "https://meteodjibouti.dj/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "do-indomet-es",
+"cc": "DO",
+"name": "Instituto Dominicano de Meteorología (Dominican Republic)",
+"url": "https://cap-sources.s3.amazonaws.com/do-indomet-es/rss.xml",
+"lang": [
+"es",
+"en"
+]
+},
+{
+"id": "dz-meteo-en",
+"cc": "DZ",
+"name": "National Meteorological Office (Algeria)",
+"url": "https://ametvigilance.meteo.dz/rss/rss_meteo_dz.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "ec-inamhi-es",
+"cc": "EC",
+"name": "Instituto Nacional de Meteorología e Hidrología (IN (Ecuador)",
+"url": "https://cap-sources.s3.amazonaws.com/ec-inamhi-es/rss.xml",
+"lang": [
+"es",
+"en"
+]
+},
+{
+"id": "eg-ema-en",
+"cc": "EG",
+"name": "Egyptian Meteorological Authority",
+"url": "https://cap-sources.s3.amazonaws.com/eg-ema-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "et-emi-en",
+"cc": "ET",
+"name": "Ethiopian Meteorological Institute",
+"url": "https://www.ethiomet.gov.et/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "gh-gmet-en",
+"cc": "GH",
+"name": "Ghana Meteorological Agency",
+"url": "https://www.meteo.gov.gh/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "gm-dwr-en",
+"cc": "GM",
+"name": "Department of Water Resources (Gambia)",
+"url": "https://meteogambia.gm/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "gn-anm-fr",
+"cc": "GN",
+"name": "Agence Nationale de la Météorologie (Guinea)",
+"url": "https://anmeteo.gov.gn/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "gw-inm-pt",
+"cc": "GW",
+"name": "Instituto Nacional de Meteorologia (Guinea-Bissau)",
+"url": "https://meteoguinebissau.gw/api/cap/rss.xml",
+"lang": [
+"pt",
+"en"
+]
+},
+{
+"id": "gy-hms-en",
+"cc": "GY",
+"name": "Hydrometeorological Service (Guyana)",
+"url": "https://cap-sources.s3.amazonaws.com/gy-hms-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "hk-hko-xx",
+"cc": "HK",
+"name": "Hong Kong Observatory (Hong Kong, China)",
+"url": "https://alerts.weather.gov.hk/V1/cap_atom.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "id-bmkg-en",
+"cc": "ID",
+"name": "Agency for Meteorology Climatology and Geophysics (Indonesia)",
+"url": "https://www.bmkg.go.id/alerts/nowcast/en",
+"lang": [
+"en"
+]
+},
+{
+"id": "ir-irimo-en",
+"cc": "IR",
+"name": "Iran Meteorological Organization",
+"url": "https://cap-sources.s3.amazonaws.com/ir-irimo-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "jo-meteo-en",
+"cc": "JO",
+"name": "Jordanian Meteorological Department",
+"url": "https://cap-sources.s3.amazonaws.com/jo-meteo-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "ke-kmd-en",
+"cc": "KE",
+"name": "Kenya Meteorological Department",
+"url": "https://meteo.go.ke/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "kg-meteo-en",
+"cc": "KG",
+"name": "Kyrgyzhydromet (Kyrgyzstan)",
+"url": "https://meteoalert.meteoinfo.ru/kyrgyzstan/cap-feed/en/atom.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "km-anacm-fr",
+"cc": "KM",
+"name": "Agence Nationale de l'Aviation Civile et de la Mété (Comoros)",
+"url": "https://meteocomores.km/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "kr-kma-weather-en",
+"cc": "KR",
+"name": "기상청, 기상정보 (Republic of Korea)",
+"url": "https://www.weather.go.kr/w/rss/cap/warning.do",
+"lang": [
+"en"
+]
+},
+{
+"id": "kw-dom-en",
+"cc": "KW",
+"name": "Meteorological Department (Kuwait)",
+"url": "https://www.met.gov.kw/rss_eng/kuwait_cap.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "kz-kazhydromet-en",
+"cc": "KZ",
+"name": "Kazhydromet (Kazakhstan)",
+"url": "https://meteoalert.meteoinfo.ru/kazakhstan/cap-feed/en/atom.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "lc-ms-en",
+"cc": "LC",
+"name": "Meteorological Services (Saint Lucia)",
+"url": "https://saint-lucia.cap-composer.wiscaribbeancmo.org/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "lr-meteo-en",
+"cc": "LR",
+"name": "Liberia Meteorological Service",
+"url": "https://meteoliberia.com/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "ly-nmc-ar",
+"cc": "LY",
+"name": "هيئة السلامة الوطنية (Libya)",
+"url": "https://cap-sources.s3.amazonaws.com/ly-nmc-ar/rss.xml",
+"lang": [
+"ar",
+"en"
+]
+},
+{
+"id": "mg-meteo-en",
+"cc": "MG",
+"name": "Operational Meteorology (Madagascar)",
+"url": "https://cap-sources.s3.amazonaws.com/mg-meteo-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "ml-meteo-fr",
+"cc": "ML",
+"name": "Agence Nationale de la Météorologie du Mali",
+"url": "https://www.malimeteo.ml/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "mn-namem-en",
+"cc": "MN",
+"name": "National Agency for Meteorology and Environmental (Mongolia)",
+"url": "https://cap-sources.s3.amazonaws.com/mn-namem-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "mo-smg-xx",
+"cc": "MO",
+"name": "地球物理暨氣象局 (Macao, China)",
+"url": "https://rss.dsmg.gov.mo/cap_rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "mr-onm-fr",
+"cc": "MR",
+"name": "Office National de Météorologie (Mauritania)",
+"url": "https://meteomauritanie.mr/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "mu-mms-en",
+"cc": "MU",
+"name": "Mauritius Meteorological Services",
+"url": "https://cap-sources.s3.amazonaws.com/mu-mms-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "mv-met-en",
+"cc": "MV",
+"name": "Maldives Meteorological Service",
+"url": "https://cap.meteorology.gov.mv/rss/alerts/",
+"lang": [
+"en"
+]
+},
+{
+"id": "mw-met-en",
+"cc": "MW",
+"name": "Department of Climate Change and Meteorological Serv (Malawi)",
+"url": "https://www.metmalawi.gov.mw/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "mz-inam-pt",
+"cc": "MZ",
+"name": "Instituto Nacional de Metereologia (Mozambique)",
+"url": "https://inam.gov.mz/api/cap/rss.xml",
+"lang": [
+"pt",
+"en"
+]
+},
+{
+"id": "ng-nimet-en",
+"cc": "NG",
+"name": "Nigerian Meteorological Agency",
+"url": "https://cap-sources.s3.amazonaws.com/ng-nimet-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "pa-imhpa-es",
+"cc": "PA",
+"name": "Instituto de Meteorología e Hidrología de Panama",
+"url": "https://cap-sources.s3.amazonaws.com/pa-imhpa-es/rss.xml",
+"lang": [
+"es",
+"en"
+]
+},
+{
+"id": "pk-pmd-en",
+"cc": "PK",
+"name": "Pakistan Meteorological Department",
+"url": "https://cap-sources.s3.amazonaws.com/pk-pmd-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "py-dmh-es",
+"cc": "PY",
+"name": "Dirección de Meteorología e Hidrología (Paraguay)",
+"url": "https://cap-sources.s3.amazonaws.com/py-dmh-es/rss.xml",
+"lang": [
+"es",
+"en"
+]
+},
+{
+"id": "qa-caa-en",
+"cc": "QA",
+"name": "Civil Aviation Authority (Qatar)",
+"url": "https://cap-sources.s3.amazonaws.com/qa-caa-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "ru-roshydromet-en",
+"cc": "RU",
+"name": "Federal Service for Hydrometeorology and (Russian Federation)",
+"url": "https://meteoinfo.ru/hmc-output/cap/cap-feed/en/atom.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "sa-ncm-en",
+"cc": "SA",
+"name": "National Center for Meteorology (Saudi Arabia)",
+"url": "https://ncm.gov.sa/en/cap-alerts",
+"lang": [
+"en"
+]
+},
+{
+"id": "sb-met-en",
+"cc": "SB",
+"name": "Meteorological Service (Solomon Islands)",
+"url": "https://cap-sources.s3.amazonaws.com/sb-met-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "sc-meteo-en",
+"cc": "SC",
+"name": "Meteorological Authority (Seychelles)",
+"url": "https://www.meteo.sc/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "sd-sma-en",
+"cc": "SD",
+"name": "Sudan Meteorological Authority",
+"url": "https://meteosudan.sd/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "sl-slmet-en",
+"cc": "SL",
+"name": "Sierra Leone Meteorological Agency",
+"url": "https://slmet.gov.sl/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "so-snma-en",
+"cc": "SO",
+"name": "National Meteorological Agency (Somalia)",
+"url": "https://meteosomalia.so/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "ss-ssms-en",
+"cc": "SS",
+"name": "Meteorological Services (South Sudan)",
+"url": "https://meteosouthsudan.com.ss/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "sy-moeadm-ar",
+"cc": "SY",
+"name": "وزارة الطوارئ والكوارث (Syria)",
+"url": "https://climweb.med.gov.sy/api/cap/rss.xml",
+"lang": [
+"ar",
+"en"
+]
+},
+{
+"id": "sz-met-en",
+"cc": "SZ",
+"name": "Eswatini Meteorological Service",
+"url": "https://cap-sources.s3.amazonaws.com/sz-met-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "tc-gov-en",
+"cc": "TC",
+"name": "TCI Emergency Alerts (Turks and Caicos Islands)",
+"url": "https://cap-sources.s3.amazonaws.com/tc-gov-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "td-anam-fr",
+"cc": "TD",
+"name": "Agence Nationale de la Météorologie (Chad)",
+"url": "https://www.meteotchad.org/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "tg-anamet-fr",
+"cc": "TG",
+"name": "Agence Nationale de la Météorologie du Togo",
+"url": "https://meteotogo.tg/api/cap/rss.xml",
+"lang": [
+"fr",
+"en"
+]
+},
+{
+"id": "tl-dnmg-en",
+"cc": "TL",
+"name": "National Directorate of Meteorology and Geophys (Timor-Leste)",
+"url": "https://ms-api.dnmg.gov.tl/cap/feed/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "tt-ttms-en",
+"cc": "TT",
+"name": "Trinidad and Tobago Meteorological Serv",
+"url": "https://metproducts.gov.tt/ttms/public/api/feed?type=rss",
+"lang": [
+"en"
+]
+},
+{
+"id": "tz-tma-en",
+"cc": "TZ",
+"name": "Meteorological Authority (Tanzania)",
+"url": "https://cap-sources.s3.amazonaws.com/tz-tma-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "uy-inumet-es",
+"cc": "UY",
+"name": "Institute of Meteorology (Uruguay)",
+"url": "https://www.inumet.gub.uy/reportes/riesgo/rss.xml",
+"lang": [
+"es",
+"en"
+]
+},
+{
+"id": "uz-hydromet-en",
+"cc": "UZ",
+"name": "Uzhydromet (Uzbekistan)",
+"url": "https://meteoalert.meteoinfo.ru/uzbekistan/cap-feed/en/atom.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "vu-vmgd-en",
+"cc": "VU",
+"name": "Vanuatu Meteorology and Geo-hazards Department",
+"url": "https://cap-sources.s3.amazonaws.com/vu-vmgd-en/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "zm-zmd-en",
+"cc": "ZM",
+"name": "Meteorological Department (Zambia)",
+"url": "https://zmd.gov.zm/api/cap/rss.xml",
+"lang": [
+"en"
+]
+},
+{
+"id": "zw-msd-en",
+"cc": "ZW",
+"name": "Meteorological Services Department (Zimbabwe)",
+"url": "https://www.weatherzw.org.zw/api/cap/rss.xml",
+"lang": [
+"en"
+]
+}
+]
