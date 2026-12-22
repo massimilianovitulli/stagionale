@@ -8,4 +8,4 @@ jobs:
       - run: pip install -q shapely
       - run: time (timeout 400 python3 -u tools/allerte.py /tmp/x 2>&1 | grep -a "\] CAP\|scritte\|fallita" | sort | head -120)
       - run: time (timeout 400 python3 -u tools/allerte.py /tmp/x 2>&1 | grep -a "CAP mondo\|scritte")
-      - run: python3 -c "import json,collections,os; d=json.load(open('/tmp/x/alerts_w.json')); print('ALW', collections.Counter(a['cc'] for a in d['alerts'])); print('kB', os.path.getsize('/tmp/x/alerts_w.json')//1024, os.path.getsize('/tmp/x/alerts_wcache.json')//1024)"
+      - run: python3 -c "import json,collections,os; [print('W', f, os.path.getsize('/tmp/x/'+f)//1024, 'kB') for f in sorted(os.listdir('/tmp/x'))]"

@@ -365,7 +365,7 @@ def capworld(live):
     if time.time() - C.get('at', 0) < 20 * 60 and 'alerts' in C: log('CAP mondo dalla copia di', round((time.time() - C['at']) / 60), 'min fa'); return C['alerts']
     MSG = C.get('msg', {})   # address -> alerts parsed from it ([] = nothing to show)
     from concurrent.futures import ThreadPoolExecutor
-    t_end = time.time() + 110   # the radar round must not wait: what is not read in time comes at the next refresh
+    t_end = time.time() + 90   # the radar round must not wait: what is not read in time comes at the next refresh
     SRC = cap_sources(); keep = {}
     def feed(f):
         sid, cc, name, url, lang = f
@@ -392,9 +392,17 @@ def capworld(live):
     now = NOW.strftime('%Y-%m-%dT%H:%MZ')
     MSG = {u: v for u, v in MSG.items() if u in keep}   # a message gone from its feed is gone for us too
     seen, U = set(), []
+    def thin(R):   # lighter outlines for the rest of the world: 0.03° and at most 120 points a ring
+        out = []
+        for r in R:
+            q = simp([tuple(p) for p in r], 0.03) or r
+            if len(q) > 120: q = q[:: len(q) // 120 + 1]
+            out.append(q)
+        return out
     for v in MSG.values():
         for a in v or []:
             if a.get('to') and a['to'] < now: continue
+            a = dict(a, poly=thin(a['poly']))
             k = (a['cc'], a['ev'], a['area'], a['to'])
             if k not in seen: seen.add(k); U.append(a)
     json.dump({'at': time.time(), 'alerts': U, 'msg': MSG}, open(cache, 'w'))
@@ -410,8 +418,12 @@ try: A += capworld(LIVE)
 except Exception as e: log('CAP mondo fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
 # Europe, Canada and the USA in separate files: the app loads the North American ones only for places over there
-WCC = {f[1] for f in cap_sources()}   # the rest of the world in its own file too
-for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US') and a['cc'] not in WCC), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US'), ('alerts_w.json', lambda a: a['cc'] in WCC)):
+WCC = {f[1] for f in cap_sources()}   # the rest of the world in files of its own, by continent (the app picks the one of the place)
+def wreg(a):
+    P = [p for r in a['poly'] for p in r]; lo = sum(p[0] for p in P) / len(P); la = sum(p[1] for p in P) / len(P)
+    return 'am' if lo < -30 else 'oc' if lo > 110 and la < -9 else 'as' if lo >= 60 or la >= 36 else 'af'
+for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US') and a['cc'] not in WCC), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US'),
+                 *[(f'alerts_w{k}.json', (lambda k_: lambda a: a['cc'] in WCC and wreg(a) == k_)(k)) for k in ('am', 'af', 'as', 'oc')]):
     B_ = [x for x in A if sel(x)]
     json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(B_), 'alerts': B_}, open(os.path.join(LIVE, fn_), 'w'), ensure_ascii=False, separators=(',', ':'))
     log('scritte', len(B_), 'allerte in', fn_, os.path.getsize(os.path.join(LIVE, fn_)) // 1024, 'kB')
