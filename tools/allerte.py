@@ -334,7 +334,6 @@ CAPW = [('ar-smn-es', 'AR', 'Servicio Meteorológico Nacional (Argentina)', 'htt
         ('tz-tma-en', 'TZ', 'Tanzania Meteorological Authority', 'https://cap-sources.s3.amazonaws.com/tz-tma-en/rss.xml', ('en', 'sw')),
         ('br-inmet-pt', 'BR', 'INMET (Brasil)', 'https://apiprevmet3.inmet.gov.br/avisos/rss', ('pt',)),
         ('cl-meteo-es', 'CL', 'Dirección Meteorológica de Chile', 'https://archivos.meteochile.gob.cl/portaldmc/rss/rss.php', ('es',)),
-        ('au-bom-en', 'AU', 'Bureau of Meteorology (Australia)', 'https://severeweather.wmo.int/v2/cap-alerts/au-bom-en/rss.xml', ('en',)),
         ('nz-nms-en', 'NZ', 'MetService (New Zealand)', 'https://alerts.metservice.com/cap/rss', ('en',)),
         ('kr-kma-weather-en', 'KR', 'Korea Meteorological Administration', 'https://www.weather.go.kr/w/rss/cap/warning.do', ('en', 'ko')),
         ('id-bmkg-en', 'ID', 'BMKG (Indonesia)', 'https://www.bmkg.go.id/alerts/nowcast/en', ('en', 'id')),
