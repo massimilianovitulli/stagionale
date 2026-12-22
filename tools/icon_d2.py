@@ -45,6 +45,14 @@ if MODEL == 'ukv':   # Met Office UKV, 2 km, 54 h runs at 00/06/12/18 on AWS ope
     AREAS = {'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'inghilterra': ('Inghilterra e Galles', (-5.9, 2.0, 49.8, 55.9)),
              'scozia': ('Scozia', (-7.9, -0.6, 54.6, 59.0)), 'irlanda': ('Irlanda', (-10.8, -5.3, 51.3, 55.5))}
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.02, (-11.0, 2.5, 49.5, 60.0), 'UKV', ''
+elif MODEL == 'smn':   # WRF of the Servicio Meteorológico Nacional (Argentina), 4 km, 72 h runs at 00/06/12/18 on AWS open data (CC BY 2.5 AR)
+    CC = ('ARG', 'CHL', 'URY', 'PRY', 'BOL', 'BRA')
+    AREAS = {'argentina': ('Argentina, Cile, Uruguay e Paraguay', (-75.0, -53.0, -55.5, -21.5)), 'buenosaires': ('Buenos Aires, La Plata e Pampa', (-63.5, -56.0, -39.5, -32.5)),
+             'cordoba': ('Córdoba e Santa Fe', (-66.5, -59.5, -35.0, -29.0)), 'cuyo': ('Mendoza, San Juan e Cordigliera', (-71.0, -64.5, -37.5, -28.0)),
+             'nordovest': ('Nord-ovest (Salta, Jujuy, Tucumán)', (-68.5, -62.0, -28.5, -21.8)), 'nordest': ('Nord-est (Misiones, Corrientes, Chaco)', (-62.0, -53.5, -30.5, -22.0)),
+             'patagonia': ('Patagonia (Bariloche, El Calafate, Ushuaia)', (-74.5, -62.0, -55.5, -38.0)), 'santiago': ('Cile centrale (Santiago, Valparaíso)', (-73.0, -69.0, -37.5, -31.5)),
+             'uruguay': ('Uruguay', (-58.6, -53.0, -35.2, -29.8)), 'paraguay': ('Paraguay', (-62.7, -54.2, -27.7, -19.2))}
+    HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 72, 6, 0.04, (-76.0, -52.0, -56.0, -18.5), 'WRF SMN', ''
 elif MODEL == 'hrdps':   # ECCC HRDPS continental, 2.5 km, 48 h runs at 00/06/12/18 on the MSC Datamart (Open Government Licence – Canada)
     CC = ('CAN', 'USA')
     AREAS = {'canada': ('Canada (tutto il paese a sud del 60° parallelo)', (-134.5, -52.0, 41.5, 60.0)), 'canadaovest': ('Canada occidentale (BC e Alberta)', (-134.0, -109.5, 48.2, 60.0)), 'vancouver': ('Vancouver, Whistler e isola di Vancouver', (-128.6, -120.6, 48.2, 51.4)),
@@ -172,6 +180,41 @@ def hr_field(run, var, step):
         finally: eccodes.codes_release(g)
     out = v[_HRI[0]]; out[_HRI[1]] = np.nan   # outside the model domain
     return LAT, LON, out
+SMB = 'https://smn-ar-wrf.s3.us-west-2.amazonaws.com/DATA/WRF/DET/'
+def smn_url(run, step): return f'{SMB}{run:%Y/%m/%d/%H}/WRFDETAR_01H_{run:%Y%m%d_%H}_{step:03d}.nc'
+_SMI, _SMC = None, {}
+def smn_step(run, step):
+    """(accumulated rain, 2 m temperature) of one hourly file, on our grid (nearest WRF point; indices from the first file)"""
+    global _SMI
+    if step in _SMC: return _SMC[step]
+    raw = get(smn_url(run, step), timeout=300)
+    if raw is None: return None
+    import netCDF4
+    p = f'/tmp/smn_{step}.nc'; open(p, 'wb').write(raw); n = netCDF4.Dataset(p)
+    try:
+        if _SMI is None:
+            from scipy.spatial import cKDTree
+            la, lo = np.asarray(n.variables['lat'][:]).ravel(), np.asarray(n.variables['lon'][:]).ravel()
+            xyz = lambda a, o: np.c_[np.cos(np.radians(a)) * np.cos(np.radians(o)), np.cos(np.radians(a)) * np.sin(np.radians(o)), np.sin(np.radians(a))]
+            GLO, GLA = np.meshgrid(LON, LAT); d_, idx = cKDTree(xyz(la, lo)).query(xyz(GLA.ravel(), GLO.ravel()))
+            _SMI = (idx.reshape(GLA.shape), d_.reshape(GLA.shape) > 0.0012); log('griglia WRF SMN', la.size, 'punti')
+        rd = lambda v: np.ma.filled(n.variables[v][0], np.nan).astype(np.float32).ravel()[_SMI[0]]
+        pp, t2 = rd('PP'), rd('T2'); pp[_SMI[1]] = np.nan; t2[_SMI[1]] = np.nan
+    finally: n.close(); os.remove(p)
+    _SMC[step] = (pp, t2); return _SMC[step]
+def smn_field(run, var, step):
+    """rain from the accumulated PP; snow: the rain of each 3 hours where the 2 m temperature is at or below 1 °C (WRF SMN has no snowfall field)"""
+    if var == 'tot_prec':
+        r = smn_step(run, step); return None if r is None else (LAT, LON, r[0])
+    if var == 'snow_gsp':
+        acc = None; prev = smn_step(run, 0)
+        for h in range(3, step + 1, 3):
+            cur = smn_step(run, h)
+            if cur is None or prev is None: return None
+            inc = np.maximum(np.nan_to_num(cur[0]) - np.nan_to_num(prev[0]), 0) * (np.nan_to_num(cur[1], nan=9) <= 1.0)
+            acc = inc if acc is None else acc + inc; prev = cur
+        return (LAT, LON, acc if acc is not None else np.zeros((len(LAT), len(LON)), np.float32))
+    return None
 HRR = 'https://noaa-hrrr-bdp-pds.s3.amazonaws.com/'
 def hrrr_url(run, step): return f'{HRR}hrrr.{run:%Y%m%d}/alaska/hrrr.t{run:%H}z.wrfsfcf{step:02d}.ak.grib2' if MODEL == 'hrrrak' else f'{HRR}hrrr.{run:%Y%m%d}/conus/hrrr.t{run:%H}z.wrfsfcf{step:02d}.grib2'
 _RRI = None
@@ -204,6 +247,7 @@ def hrrr_field(run, var, step):
     out = v[_RRI[0]]; out[_RRI[1]] = np.nan
     return LAT, LON, out
 def field(run, var, step):
+    if MODEL == 'smn': return smn_field(run, var, step)
     if MODEL == 'hrdps': return hr_field(run, var, step)
     if MODEL in ('hrrr', 'hrrrak'): return hrrr_field(run, var, step)
     import eccodes
@@ -254,7 +298,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None, minute=0, second=0, microsecond=0)
     old = json.load(open(os.path.join(OUT, 'index.json'))) if os.path.exists(os.path.join(OUT, 'index.json')) else {}
     cand = [(now - dt.timedelta(hours=h)).replace(hour=(now - dt.timedelta(hours=h)).hour // RUN_STEP * RUN_STEP) for h in (2, 2 + RUN_STEP, 2 + 2 * RUN_STEP, 2 + 3 * RUN_STEP)]
-    chk = (lambda r: ukv_url(r, 'precipitation', HOURS)) if MODEL == 'ukv' else (lambda r: hr_url(r, 'tot_prec', HOURS)) if MODEL == 'hrdps' else (lambda r: hrrr_url(r, HOURS) + '.idx') if MODEL in ('hrrr', 'hrrrak') else (lambda r: url(r, 'tot_prec', HOURS))
+    chk = (lambda r: smn_url(r, HOURS)) if MODEL == 'smn' else (lambda r: ukv_url(r, 'precipitation', HOURS)) if MODEL == 'ukv' else (lambda r: hr_url(r, 'tot_prec', HOURS)) if MODEL == 'hrdps' else (lambda r: hrrr_url(r, HOURS) + '.idx') if MODEL in ('hrrr', 'hrrrak') else (lambda r: url(r, 'tot_prec', HOURS))
     run = next((r for r in cand if get(chk(r), timeout=60, tries=1) is not None), None)
     if run is None: log('nessuna corsa completa', chk(cand[0])); return
     if old.get('run') == run.strftime('%Y-%m-%dT%HZ') and not os.environ.get('FORCE'): log('già aggiornata alla corsa', run); return
@@ -273,7 +317,7 @@ def main():
     acc['pioggia'][0] = np.zeros_like(acc['pioggia'][want[-1]]); acc['neve'][0] = np.zeros_like(acc['pioggia'][want[-1]])
     rings, geo = geography()
     COAST = {'coast': geo['coast'], 'border': geo['border']}   # coasts from the 1:10m land outline, national borders 1:10m
-    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='UKV · Met Office (British Crown copyright, CC BY-SA 4.0)' if MODEL == 'ukv' else 'HRDPS · Environment and Climate Change Canada (Open Government Licence – Canada)' if MODEL == 'hrdps' else 'HRRR · NOAA (pubblico dominio)' if MODEL in ('hrrr', 'hrrrak') else f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
+    NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST=COAST, GEO_CREDIT='WRF · Servicio Meteorológico Nacional, Argentina (CC BY 2.5 AR)' if MODEL == 'smn' else 'UKV · Met Office (British Crown copyright, CC BY-SA 4.0)' if MODEL == 'ukv' else 'HRDPS · Environment and Climate Change Canada (Open Government Licence – Canada)' if MODEL == 'hrdps' else 'HRRR · NOAA (pubblico dominio)' if MODEL in ('hrrr', 'hrrrak') else f'{LABEL} · Datenbasis: Deutscher Wetterdienst (CC BY 4.0)')
     os.makedirs(OUT, exist_ok=True); per = []; VARS = NS['VARS']; lab = {'pioggia': 'Precipitazione cumulata', 'neve': 'Neve fresca'}
     for a, b in P:
         t0, t1 = run + dt.timedelta(hours=a), run + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx = {}
@@ -282,7 +326,7 @@ def main():
             ttl = f'{lab[var]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {LABEL} {run:%d/%m %H}Z'
             for ar in AREAS: NS['draw'](lat, lon, F, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS)}); log('periodo', key, mx)
-    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'UKV · Met Office' if MODEL == 'ukv' else 'HRDPS · Environment Canada' if MODEL == 'hrdps' else 'HRRR · NOAA' if MODEL in ('hrrr', 'hrrrak') else f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()}, 'bb': {k: v[1] for k, v in AREAS.items()},
+    json.dump({'run': run.strftime('%Y-%m-%dT%HZ'), 'model': 'WRF · SMN Argentina' if MODEL == 'smn' else 'UKV · Met Office' if MODEL == 'ukv' else 'HRDPS · Environment Canada' if MODEL == 'hrdps' else 'HRRR · NOAA' if MODEL in ('hrrr', 'hrrrak') else f'{LABEL} · Deutscher Wetterdienst', 'hours': HOURS, 'periods': per, 'areas': {k: v[0] for k, v in AREAS.items()}, 'bb': {k: v[1] for k, v in AREAS.items()},
                'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in VARS}}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi')
 if __name__ == '__main__': main()

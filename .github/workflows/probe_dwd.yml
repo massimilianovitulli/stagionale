@@ -1,8 +1,0 @@
-name: Prova sorgenti (una tantum)
-on: { workflow_dispatch: {} }
-jobs:
-  p:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q netCDF4 && python3 -u tools/probe.py

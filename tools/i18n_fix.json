@@ -611,7 +611,18 @@
   "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Abweichung vom Mittel 1991–2020 (ERA5) für dieselbe Jahreszeit: rot wärmer, blau kälter.",
   "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Bedeckung der Schicht: von hell (wenige Wolken) bis dunkel (bedeckt).",
   "Dalle 48 ore in poi i passi sono di 6 ore.": "Ab 48 Stunden sind die Schritte 6 Stunden lang.",
-  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modell ICON-EU des Deutschen Wetterdienstes DWD (6,5 km)."
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modell ICON-EU des Deutschen Wetterdienstes DWD (6,5 km).",
+  "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay e Cile": "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentinien, Uruguay, Paraguay und Chile",
+  "Argentina, Cile, Uruguay e Paraguay": "Argentinien, Chile, Uruguay und Paraguay",
+  "Buenos Aires, La Plata e Pampa": "Buenos Aires, La Plata und Pampa",
+  "Córdoba e Santa Fe": "Córdoba und Santa Fe",
+  "Mendoza, San Juan e Cordigliera": "Mendoza, San Juan und Kordilleren",
+  "Nord-ovest (Salta, Jujuy, Tucumán)": "Nordwesten (Salta, Jujuy, Tucumán)",
+  "Nord-est (Misiones, Corrientes, Chaco)": "Nordosten (Misiones, Corrientes, Chaco)",
+  "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonien (Bariloche, El Calafate, Ushuaia)",
+  "Cile centrale (Santiago, Valparaíso)": "Zentralchile (Santiago, Valparaíso)",
+  "Uruguay": "Uruguay",
+  "Paraguay": "Paraguay"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1226,7 +1237,18 @@
   "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Diferença em relação à média 1991–2020 (ERA5) da mesma época do ano: vermelho mais quente, azul mais frio.",
   "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Cobertura da camada: do claro (poucas nuvens) ao escuro (encoberto).",
   "Dalle 48 ore in poi i passi sono di 6 ore.": "A partir das 48 horas os passos são de 6 horas.",
-  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modelo ICON-EU do serviço meteorológico alemão DWD (6,5 km)."
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modelo ICON-EU do serviço meteorológico alemão DWD (6,5 km).",
+  "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay e Cile": "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguai, Paraguai e Chile",
+  "Argentina, Cile, Uruguay e Paraguay": "Argentina, Chile, Uruguai e Paraguai",
+  "Buenos Aires, La Plata e Pampa": "Buenos Aires, La Plata e Pampa",
+  "Córdoba e Santa Fe": "Córdoba e Santa Fé",
+  "Mendoza, San Juan e Cordigliera": "Mendoza, San Juan e Cordilheira",
+  "Nord-ovest (Salta, Jujuy, Tucumán)": "Noroeste (Salta, Jujuy, Tucumán)",
+  "Nord-est (Misiones, Corrientes, Chaco)": "Nordeste (Misiones, Corrientes, Chaco)",
+  "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagónia (Bariloche, El Calafate, Ushuaia)",
+  "Cile centrale (Santiago, Valparaíso)": "Chile central (Santiago, Valparaíso)",
+  "Uruguay": "Uruguai",
+  "Paraguay": "Paraguai"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1666,7 +1688,18 @@
   "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Écart à la moyenne 1991–2020 (ERA5) de la même période de l'année : rouge plus chaud, bleu plus froid.",
   "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Couverture de la couche : du clair (peu de nuages) au foncé (couvert).",
   "Dalle 48 ore in poi i passi sono di 6 ore.": "À partir de 48 heures, les pas sont de 6 heures.",
-  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modèle ICON-EU du service météo allemand DWD (6,5 km)."
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modèle ICON-EU du service météo allemand DWD (6,5 km).",
+  "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay e Cile": "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentine, Uruguay, Paraguay et Chili",
+  "Argentina, Cile, Uruguay e Paraguay": "Argentine, Chili, Uruguay et Paraguay",
+  "Buenos Aires, La Plata e Pampa": "Buenos Aires, La Plata et Pampa",
+  "Córdoba e Santa Fe": "Córdoba et Santa Fe",
+  "Mendoza, San Juan e Cordigliera": "Mendoza, San Juan et Cordillère",
+  "Nord-ovest (Salta, Jujuy, Tucumán)": "Nord-ouest (Salta, Jujuy, Tucumán)",
+  "Nord-est (Misiones, Corrientes, Chaco)": "Nord-est (Misiones, Corrientes, Chaco)",
+  "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonie (Bariloche, El Calafate, Ushuaïa)",
+  "Cile centrale (Santiago, Valparaíso)": "Chili central (Santiago, Valparaíso)",
+  "Uruguay": "Uruguay",
+  "Paraguay": "Paraguay"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2102,7 +2135,18 @@
   "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Diferencia con la media 1991–2020 (ERA5) de la misma época del año: rojo más cálido, azul más frío.",
   "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Cobertura de la capa: de claro (pocas nubes) a oscuro (cubierto).",
   "Dalle 48 ore in poi i passi sono di 6 ore.": "A partir de 48 horas los pasos son de 6 horas.",
-  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modelo ICON-EU del servicio meteorológico alemán DWD (6,5 km)."
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modelo ICON-EU del servicio meteorológico alemán DWD (6,5 km).",
+  "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay e Cile": "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay y Chile",
+  "Argentina, Cile, Uruguay e Paraguay": "Argentina, Chile, Uruguay y Paraguay",
+  "Buenos Aires, La Plata e Pampa": "Buenos Aires, La Plata y la Pampa",
+  "Córdoba e Santa Fe": "Córdoba y Santa Fe",
+  "Mendoza, San Juan e Cordigliera": "Mendoza, San Juan y Cordillera",
+  "Nord-ovest (Salta, Jujuy, Tucumán)": "Noroeste (Salta, Jujuy, Tucumán)",
+  "Nord-est (Misiones, Corrientes, Chaco)": "Noreste (Misiones, Corrientes, Chaco)",
+  "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonia (Bariloche, El Calafate, Ushuaia)",
+  "Cile centrale (Santiago, Valparaíso)": "Chile central (Santiago, Valparaíso)",
+  "Uruguay": "Uruguay",
+  "Paraguay": "Paraguay"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
