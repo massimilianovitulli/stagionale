@@ -625,7 +625,12 @@
   "Paraguay": "Paraguay",
   "☁ Nubi basse": "☁ Tiefe Wolken",
   "☁ Nubi medie": "☁ Mittelhohe Wolken",
-  "☁ Nubi alte": "☁ Hohe Wolken"
+  "☁ Nubi alte": "☁ Hohe Wolken",
+  "Fulmini visti dal satellite MTG di EUMETSAT:": "Blitze, gesehen vom EUMETSAT-Satelliten MTG:",
+  "ultimi 5 minuti": "letzte 5 Minuten",
+  "5–15 minuti": "5–15 Minuten",
+  "15–30 minuti": "15–30 Minuten",
+  "Nella previsione, dove si stanno spostando i temporali.": "In der Vorhersage, wohin die Gewitter ziehen."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1254,7 +1259,12 @@
   "Paraguay": "Paraguai",
   "☁ Nubi basse": "☁ Nuvens baixas",
   "☁ Nubi medie": "☁ Nuvens médias",
-  "☁ Nubi alte": "☁ Nuvens altas"
+  "☁ Nubi alte": "☁ Nuvens altas",
+  "Fulmini visti dal satellite MTG di EUMETSAT:": "Relâmpagos vistos pelo satélite MTG da EUMETSAT:",
+  "ultimi 5 minuti": "últimos 5 minutos",
+  "5–15 minuti": "5–15 minutos",
+  "15–30 minuti": "15–30 minutos",
+  "Nella previsione, dove si stanno spostando i temporali.": "Na previsão, para onde se deslocam as trovoadas."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1708,7 +1718,12 @@
   "Paraguay": "Paraguay",
   "☁ Nubi basse": "☁ Nuages bas",
   "☁ Nubi medie": "☁ Nuages moyens",
-  "☁ Nubi alte": "☁ Nuages hauts"
+  "☁ Nubi alte": "☁ Nuages hauts",
+  "Fulmini visti dal satellite MTG di EUMETSAT:": "Éclairs vus par le satellite MTG d’EUMETSAT :",
+  "ultimi 5 minuti": "5 dernières minutes",
+  "5–15 minuti": "5–15 minutes",
+  "15–30 minuti": "15–30 minutes",
+  "Nella previsione, dove si stanno spostando i temporali.": "Dans la prévision, là où se dirigent les orages."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2158,7 +2173,12 @@
   "Paraguay": "Paraguay",
   "☁ Nubi basse": "☁ Nubes bajas",
   "☁ Nubi medie": "☁ Nubes medias",
-  "☁ Nubi alte": "☁ Nubes altas"
+  "☁ Nubi alte": "☁ Nubes altas",
+  "Fulmini visti dal satellite MTG di EUMETSAT:": "Rayos vistos por el satélite MTG de EUMETSAT:",
+  "ultimi 5 minuti": "últimos 5 minutos",
+  "5–15 minuti": "5–15 minutos",
+  "15–30 minuti": "15–30 minutos",
+  "Nella previsione, dove si stanno spostando i temporali.": "En la previsión, hacia dónde se mueven las tormentas."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",

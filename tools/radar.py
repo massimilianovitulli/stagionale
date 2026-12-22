@@ -122,9 +122,15 @@ def lightning(frames, box):
     except Exception as e: log('fulmini illeggibili', e); return
     inb = lambda P: P[(P[:, 0] >= lon0) & (P[:, 0] <= lon1) & (P[:, 1] >= lat1) & (P[:, 1] <= lat0)] if len(P) else P
     past = [f for f in frames if not f.get('fc')]
-    for f in past:
-        P = inb(L.get(f['t'], np.zeros((0, 2), np.float32)))
-        if len(P): f['lt'] = np.round(P, 2).tolist()
+    for f in past:   # the strikes of the last 30 minutes before the image, with their age: 0 = last 5 min, 1 = 5-15 min, 2 = 15-30 min
+        out = {}
+        for k, v in L.items():
+            a = (f['t'] - k) / 60000
+            if not 0 <= a < 30: continue
+            age = 0 if a < 5 else 1 if a < 15 else 2
+            for q in np.round(inb(v), 2).tolist():
+                key = (q[0], q[1]); out[key] = min(out.get(key, 9), age)
+        if out: f['lt'] = [[x, y, g] for (x, y), g in out.items()]
         else: f.pop('lt', None)
     if not past or 'uv' not in MOT: return
     t0 = past[-1]['t']; P = np.concatenate([inb(v) for k, v in L.items() if t0 - 15 * 60000 < k <= t0] or [np.zeros((0, 2), np.float32)])
@@ -138,7 +144,7 @@ def lightning(frames, box):
         if k > 9: f.pop('lt', None); continue   # beyond 45 minutes a storm cell may well be gone
         xs, ys = x + k * u, y + k * v
         Q = np.stack([lon0 + (xs + 0.5) / w_ * (lon1 - lon0), lat0 - (ys + 0.5) / h_ * (lat0 - lat1)], 1)
-        Q = np.unique(np.round(Q, 2), axis=0); f['lt'] = Q.tolist()
+        Q = np.unique(np.round(Q, 2), axis=0); f['lt'] = [[x, y, 0] for x, y in Q.tolist()]
 def nowcast(frames):
     """12 frames of 5 minutes after the last one, moved along the measured motion"""
     from scipy import ndimage
