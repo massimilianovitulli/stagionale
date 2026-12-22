@@ -16,6 +16,11 @@ def log(*a): print('[mv]', *a, flush=True)
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/synopmv'; TEST = '--test' in sys.argv
 LAT = np.arange(18, 72.001, 0.25); LON = np.arange(-135, 45.001, 0.25)    # common grid at the ECMWF resolution (Italy is cut from Europe); GEFS 0.5° is interpolated onto it
 DOM = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}
+WORLD = os.environ.get('MV_WORLD') == '1'     # the world areas (Africa, Middle East, Asia...): own run, 0.5° grid, own branch
+WAREAS = ['afr', 'mad', 'mo', 'ind', 'eas', 'sea']
+if WORLD:
+    LAT = np.arange(-40, 60.001, 0.5); LON = np.arange(-22, 152.001, 0.5)
+    DOM = {a: AREAS[a]['b'] for a in WAREAS}
 STEPS = [int(x) for x in os.environ['MV_STEPS'].split(',')] if os.environ.get('MV_STEPS') else list(range(6, 241, 6))
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 
@@ -220,9 +225,17 @@ def fam_name(F, other, sl, dom):
     la, lo = LAT[sl[0]], LON[sl[1]]; d = np.nan_to_num(F['msl'] - other['msl'])
     from scipy import ndimage; d = ndimage.gaussian_filter(d, 3)
     i, j = np.unravel_index(np.abs(d).argmax(), d.shape); y, x = la[i], lo[j]; v = float(np.nan_to_num(F['msl'])[i, j])
-    pl = min(PLACES[dom], key=lambda q: (q[1] - x) ** 2 * np.cos(np.radians(y)) ** 2 + (q[2] - y) ** 2)[0]
+    pl = min(PLACES[dom], key=lambda q: (q[1] - x) ** 2 * np.cos(np.radians(y)) ** 2 + (q[2] - y) ** 2)[0] if dom in PLACES else where_world(x, y)
     what = ('Anticiclone' if v >= 1020 else 'Pressione più alta') if d[i, j] > 0 else ('Depressione' if v <= 1008 else 'Pressione più bassa')
     return f'{what} {pl}'
+def where_world(x, y):
+    """a rough place name for the world areas"""
+    P = [('sul Sahel', 5, 14), ('sul Golfo di Guinea', 2, 3), ('sul Congo', 22, -2), ('sull\'Africa orientale', 37, 2), ('sull\'Africa australe', 25, -27), ('sull\'Angola', 17, -12),
+         ('sul Madagascar', 47, -19), ('sull\'Oceano Indiano', 70, -20), ('sulla Penisola arabica', 46, 23), ('sull\'Iran', 54, 32), ('sulla Turchia', 33, 39), ('sul Mar Caspio', 51, 41),
+         ('sull\'India', 78, 21), ('sul Pakistan', 69, 30), ('sul Golfo del Bengala', 89, 15), ('sul Mar Arabico', 64, 15), ('sul Tibet', 88, 32), ('sulla Cina', 110, 32),
+         ('sulla Mongolia', 104, 46), ('sul Giappone', 138, 37), ('sulle Coree', 127, 37), ('sul Mar Cinese meridionale', 114, 14), ('sull\'Indocina', 104, 15), ('sull\'Indonesia', 115, -2),
+         ('sulle Filippine', 123, 12), ('sul Pacifico occidentale', 145, 20)]
+    return min(P, key=lambda q: (q[1] - x) ** 2 * np.cos(np.radians(y)) ** 2 + (q[2] - y) ** 2)[0]
 TRACK = {}
 def track(dom, fams, sl):
     """order the two families as 'a', 'b' so that each one follows the solution it was on at the previous step"""
@@ -271,18 +284,19 @@ def render(M, f, cyc, frames):
             sfx = '' if j == 0 else 'b'
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
             title = f'MV Standard · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            for a in (['eu', 'it', 'med', 'naf'] if dom == 'eu' else ['na']):
-                kw = dict(smooth=1.2 if a == 'it' else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)')
+            for a in ([dom] if WORLD else ['eu', 'it', 'med', 'naf'] if dom == 'eu' else ['na']):
+                kw = dict(smooth=1.2 if a == 'it' else 1.0 if WORLD else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)')
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
                 if np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_zt.png'), mode='zt', **kw)
                 draw(D, a, '', os.path.join(OUT, f'{a}_{f:03d}{sfx}_fr.png'), mode='fronts', **kw)
-                if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)
+                if not WORLD and np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)
                 if dom == 'eu' and np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.9:
                     zc = zclim(valid, D['lat'], D['lon'])
                     if zc is not None: D['z5a'] = D['z500'] - zc
                     draw(D, a, title.replace('MV Standard ·', 'MV Standard · 500 hPa e anomalia ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_z.png'), mode='z500', **kw)
     # North Pole: consensus on the 1° polar grid, the main family only
+    if WORLD: frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items()}); return
     try:
         MP = [m['P'] for m in M if 'P' in m]
         if len(MP) >= 20:
@@ -301,7 +315,17 @@ def render(M, f, cyc, frames):
 # the others its alternatives. A member is a real forecast, so fronts and rain bands keep their sharp 0.25° shape.
 SCEN = os.path.join('/tmp', 'mv_scen'); SC_SUB = 4; SC_MIN = 10
 def save_members(M, f):
-    os.makedirs(SCEN, exist_ok=True); sl = sl_of(DOM['eu']); ids = [m.get('id', '?') for m in M]
+    os.makedirs(SCEN, exist_ok=True); ids = [m.get('id', '?') for m in M]
+    if WORLD:
+        D_ = {'ids': np.array(ids)}
+        for a in WAREAS:
+            sl = sl_of(DOM[a])
+            for k, dt_ in (('msl', np.float16), ('t850', np.float16), ('pr', np.float16), ('pt', np.int8), ('z500', np.float16)):
+                D_[f'{k}_{a}'] = np.stack([np.nan_to_num(m[k][sl]) if k != 'z500' else m.get('z500', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(dt_)
+        for k, k2 in (('gmsl', 'msl'), ('gz5', 'z500'), ('gpr', 'pr')):
+            D_[k] = np.stack([m['G'][k2] if 'G' in m else np.full((len(LATG), len(LONG)), np.nan, np.float32) for m in M]).astype(np.float16)
+        np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), **D_); return
+    sl = sl_of(DOM['eu'])
     st = lambda k, dt_: np.stack([np.nan_to_num(m[k][sl]) for m in M]).astype(dt_)
     z5 = np.stack([m.get('z500', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
     t2 = np.stack([m.get('t2', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
@@ -328,7 +352,7 @@ HNAME = {'NAO': ('NAO positiva (correnti atlantiche forti)', 'NAO negativa (bloc
          'SAM': ('SAM positiva (venti occidentali australi forti)', 'SAM negativa (venti occidentali australi deboli)', 'hPa'),
          'ITCZ': ('ITCZ più a nord', 'ITCZ più a sud', '°'),
          'MJOc': ('MJO con piogge sull\'Oceano Indiano e sull\'Africa', 'MJO con piogge sul Pacifico', ''), 'MJOs': ('MJO con piogge sul Continente marittimo', 'MJO con piogge sulle Americhe', '')}
-def hemi_indices(files, ids, cyc, nh=True, sh=False):
+def hemi_indices(files, ids, cyc, nh=True, sh=False, trop=None):
     """indices per member, mean over the run (steps >= 72 h weigh twice): returns (names, matrix members x indices) or None"""
     LA, LO = np.meshgrid(LATG, LONG, indexing='ij'); cw = np.cos(np.radians(LA))
     box = lambda A, a0, a1, o0, o1: np.nanmean(np.where((LA >= a0) & (LA <= a1) & (((LO - o0) % 360) <= ((o1 - o0) % 360)), A, np.nan).reshape(A.shape[0], -1), 1)
@@ -348,7 +372,7 @@ def hemi_indices(files, ids, cyc, nh=True, sh=False):
             I['PNA'] = 0.25 * (pt(Z, 20, -160) - pt(Z, 44, -166) + pt(Z, 54, -116) - pt(Z, 30, -84))
             I['ALEU'] = box(P, 45, 60, 170, -150); I['SIB'] = box(P, 40, 64, 80, 120)
         if sh: I['SAM'] = zm(P, -44, -36) - zm(P, -68, -60)
-        if HEMI == 'all':
+        if (HEMI == 'all') if trop is None else trop:
             tr = (LA >= -20) & (LA <= 20); w_ = np.where(tr, np.nan_to_num(R_), 0) * cw; I['ITCZ'] = (w_ * LA).reshape(len(ix), -1).sum(1) / np.maximum(w_.reshape(len(ix), -1).sum(1), 1e-6)
             band = np.nanmean(np.where((LA >= -15) & (LA <= 15), np.nan_to_num(R_), np.nan), 1); ang = np.radians(LONG)
             I['MJOc'] = (band * np.cos(ang - np.radians(70))).mean(1); I['MJOs'] = (band * np.sin(ang - np.radians(70))).mean(1)
@@ -494,6 +518,61 @@ def regimes(cyc, steps):
     ks = sorted(days)
     out = {'days': ks, 'p': {k: [round(float(np.mean(days[d][k])) * 100) for d in ks] for k in list(REGS) + ['no']}}
     log('regimi', {d: max(out['p'], key=lambda k: out['p'][k][i]) for i, d in enumerate(ks)}); return out
+def scenarios_world(cyc, steps):
+    """world areas: one set of scenarios per group of areas (northern extratropics, southern extratropics, tropics), chosen with that group's indices;
+    the same members are used for every area of the group"""
+    files = [os.path.join(SCEN, f'f{f:03d}.npz') for f in steps if os.path.exists(os.path.join(SCEN, f'f{f:03d}.npz'))]
+    if len(files) < SC_MIN: return {}
+    common = None
+    for fn in files:
+        x = set(np.load(fn)['ids'].tolist()); common = x if common is None else common & x
+    ids = sorted(common); n = len(ids)
+    if n < 20: return {}
+    sysw = {s_: sum(1 for v in ids if v.startswith(s_)) for s_ in ('GEFS', 'ENS', 'AIFS')}; ns = sum(1 for v in sysw.values() if v)
+    w = np.array([1 / (ns * sysw[v.split()[0]]) for v in ids]); LA = LATG[:, None] * np.ones(len(LONG)); out = {}
+    for g, band, keys in (('nh', (20, 80), ('gmsl', 'gz5')), ('sh', (-80, -20), ('gmsl', 'gz5')), ('trop', (-25, 25), ('gmsl', 'gpr'))):
+        if not any(AREAS[a].get('g') == g for a in WAREAS): continue
+        msk = (LA >= band[0]) & (LA <= band[1]); cw = np.where(msk, np.cos(np.radians(LA)), 0); cw = cw / cw.sum(); Dt = np.zeros((n, n))
+        for fn in files:
+            z = np.load(fn); pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
+            for k in keys:
+                X = (np.nan_to_num(z[k][ix].astype(np.float32)) * np.sqrt(cw)[None]).reshape(n, -1)
+                Gm = X @ X.T; q = np.diag(Gm); d = np.sqrt(np.maximum(q[:, None] + q[None, :] - 2 * Gm, 0))
+                Dt += d / max(np.median(d[np.triu_indices(n, 1)]), 1e-6)
+        m0 = int(np.argmin((Dt * w).sum(1))); d0 = Dt[:, m0]; q1, q3 = np.percentile(d0, [25, 75]); ok = np.where(d0 <= q3 + 1.5 * (q3 - q1))[0]
+        Dk, wk = Dt[np.ix_(ok, ok)], w[ok] / w[ok].sum()
+        def medoid(sub): sub = np.array(sub); return int(ok[sub[np.argmin((Dk[np.ix_(sub, sub)] * wk[sub]).sum(1))]])
+        H = hemi_indices(files, ids, cyc, nh=g == 'nh', sh=g == 'sh', trop=g == 'trop')
+        if H is None or len(ok) < 12: out[g] = [dict(id=ids[medoid(range(len(ok)))], name='Scenario MV')]; continue
+        names, V = H; Vk = V[ok]; mu = np.average(Vk, 0, wk); sd = np.sqrt(np.average((Vk - mu) ** 2, 0, wk)); Zs = (Vk - mu) / np.where(sd > 1e-9, sd, 1)
+        U_, S_, Vt = np.linalg.svd(Zs * np.sqrt(wk)[:, None], full_matrices=False); load = Vt[0]; pc = Zs @ load; j = int(np.argmax(np.abs(load))); key = names[j]
+        if load[j] < 0: pc = -pc
+        order = np.argsort(pc); th = [order[:len(ok) // 3], order[len(ok) // 3: 2 * len(ok) // 3], order[2 * len(ok) // 3:]]
+        lo_m, mid_m, hi_m = medoid(th[0]), medoid(th[1]), medoid(th[2]); pn, nn, _ = HNAME[key]
+        out[g] = [dict(id=ids[mid_m], name='Scenario MV', idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn}'), dict(id=ids[lo_m], name=f'Alternativa {nn}')]
+        log('scenari', g, '→', key, {n_: round(float(l_), 2) for n_, l_ in zip(names, load)}, [o['id'] for o in out[g]])
+    return out
+def draw_scenarios_world(cyc, steps, SCW):
+    res = {}
+    for f in steps:
+        fn = os.path.join(SCEN, f'f{f:03d}.npz')
+        if not os.path.exists(fn): continue
+        z = np.load(fn); idl = z['ids'].tolist(); valid = cyc + dt.timedelta(hours=f)
+        for g, SC in SCW.items():
+            for j, S in enumerate(SC):
+                if S['id'] not in idl: continue
+                i = idl.index(S['id'])
+                for a in [a for a in WAREAS if AREAS[a].get('g') == g]:
+                    sl = sl_of(DOM[a]); pt = z[f'pt_{a}'][i]
+                    D = dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=z[f'msl_{a}'][i].astype(np.float32), t850=z[f't850_{a}'][i].astype(np.float32), prate=z[f'pr_{a}'][i].astype(np.float32),
+                             z500=z[f'z500_{a}'][i].astype(np.float32), crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
+                    title = f'MV Standard · {S["name"]} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'; cr = f'MV Standard · scenario scelto tra i membri GEFS, ECMWF ENS e AIFS (membro {S["id"]})'
+                    draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0, credit=cr)
+                    draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0, credit=cr)
+                    if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0, credit=cr)
+                    draw(D, a, '', os.path.join(OUT, f'sc{j}_{a}_{f:03d}_fr.png'), mode='fronts', smooth=1.0)
+        log('scenari disegnati', f)
+    return {g: [dict(k=f'sc{j}', name=S['name']) for j, S in enumerate(SC)] for g, SC in SCW.items()}
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
@@ -511,8 +590,8 @@ def main():
                               pt=np.where(t8 < -1, 2, 1).astype(np.int8)))
             render(M, f, cyc, frames); save_members(M, f)
         global SC_MIN; SC_MIN = 2
-        sc = draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
-        json.dump({'run': '2026-12-18T00Z', 'frames': frames, 'scen': sc, 'reg': regimes(cyc, [fr[0] for fr in frames])}, open(os.path.join(OUT, 'index.json'), 'w')); return
+        sc = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames])) if WORLD else draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
+        json.dump({'run': '2026-12-18T00Z', 'frames': frames, 'scen': sc, 'reg': None if WORLD else regimes(cyc, [fr[0] for fr in frames])}, open(os.path.join(OUT, 'index.json'), 'w')); return
     now = dt.datetime.now(dt.timezone.utc); cyc = None
     for back in range(6, 49, 6):                      # newest 00/12 run whose +240 h ENS file is out (and GEFS with it)
         c = now - dt.timedelta(hours=back); c = c.replace(hour=c.hour // 12 * 12, minute=0, second=0, microsecond=0)
@@ -536,6 +615,12 @@ def main():
         except Exception as e: log('scenari: membri non salvati', f, str(e)[:120])
         log(f'  {len(M)} membri, {time.time() - t0:.0f} s')
     scen = []
+    if WORLD:
+        try: scen = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames]))
+        except Exception as e: log('scenari non fatti', repr(e)[:200])
+        json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True,
+                   'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b']} for a in WAREAS}}, open(os.path.join(OUT, 'index.json'), 'w'))
+        log('fatto (mondo)', len(frames), 'passi'); return
     try: scen = draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
     except Exception as e: log('scenari non fatti', repr(e)[:200])
     reg = None

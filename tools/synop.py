@@ -17,6 +17,14 @@ def land_rings(b, src):
     return [r for r in R if any(b[0] - 2 <= q[0] <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'med': dict(b=(-9, 37, 29.5, 51.5), w=1000, iso=4, lab='Mediterraneo'), 'naf': dict(b=(-18, 12, 25, 40.5), w=1000, iso=2, lab='Nord Africa e Marocco'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
+# world areas (tools/synop_mv.py with MV_WORLD=1, 0.5° grid); 'g' = hemisphere group whose indices choose the scenarios
+AREAS.update({
+    'afr': dict(b=(-20, 55, -36, 24), w=1000, iso=4, lab='Africa centrale, occidentale e meridionale', g='trop'),
+    'mad': dict(b=(40, 62, -28, -10), w=1000, iso=2, lab='Madagascar, Mauritius e Riunione', g='sh'),
+    'mo': dict(b=(24, 64, 10, 42), w=1000, iso=4, lab='Medio Oriente', g='nh'),
+    'ind': dict(b=(60, 100, 2, 38), w=1000, iso=4, lab='India, Pakistan, Bangladesh, Sri Lanka, Nepal e Tibet', g='trop'),
+    'eas': dict(b=(95, 150, 18, 55), w=1000, iso=4, lab='Asia orientale (Cina, Mongolia, Giappone, Coree)', g='nh'),
+    'sea': dict(b=(90, 132, -12, 26), w=1000, iso=4, lab='Sud-est asiatico', g='trop')})
 DL = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}          # download boxes (Italy is cut from Europe)
 STEPS = list(range(6, 241, 6))
 def log(*a): print('[synop]', *a, flush=True)
@@ -87,9 +95,10 @@ def fronts(lat, lon, T, P, area):
     tau = ndimage.gaussian_filter(T, 2.0 if area != 'it' else 1.6)
     gy, gx = np.gradient(tau, axis=0) / dy, np.gradient(tau, axis=1) / dx; G = np.hypot(gx, gy) + 1e-12   # K/m
     e = 5; G[:e] = G[-e:] = 1e-12; G[:, :e] = G[:, -e:] = 1e-12   # no fronts on the edges of the data grid: smoothing there is one-sided
+    G[np.abs(lat) < 18] = 1e-12   # no fronts in the tropics: weak temperature contrasts, other kinds of weather systems
     Gy, Gx = np.gradient(G, axis=0) / dy, np.gradient(G, axis=1) / dx
     tfp = -(Gx * gx + Gy * gy) / G   # K/m^2
-    Ps = ndimage.gaussian_filter(P, 2.0) * 100; f = 2 * 7.292e-5 * np.sin(np.radians(np.clip(np.abs(lat), 10, 90)))[:, None]
+    Ps = ndimage.gaussian_filter(P, 2.0) * 100; f = 2 * 7.292e-5 * np.sign(lat + 1e-9)[:, None] * np.sin(np.radians(np.clip(np.abs(lat), 10, 90)))[:, None]   # negative in the southern hemisphere
     py, px = np.gradient(Ps, axis=0) / dy, np.gradient(Ps, axis=1) / dx; ug, vg = -py / (1.25 * f), px / (1.25 * f)
     adv = -(ug * gx + vg * gy)   # K/s: >0 warm air arriving
     lows = [(x, y, v) for k_, x, y, v in extrema(lat, lon, ndimage.gaussian_filter(P, 2.0), 21) if k_ == 'L' and v < 1000]
