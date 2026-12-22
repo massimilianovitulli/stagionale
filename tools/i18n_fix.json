@@ -716,7 +716,16 @@
   "Franco-argilloso": "Toniger Lehm",
   "Argilloso": "Tonig",
   "Nessun blocco esteso nei prossimi 15 giorni: correnti occidentali.": "Keine ausgedehnte Blockade in den nächsten 15 Tagen: Westströmung.",
-  "pioggia, vento": "Regen, Wind"
+  "pioggia, vento": "Regen, Wind",
+  "vento": "Wind",
+  "freddo": "Kälte",
+  "caldo": "Hitze",
+  "neve": "Schnee",
+  "gelo": "Frost",
+  "polveri sottili": "Feinstaub",
+  "temporali": "Gewitter",
+  "nebbia": "Nebel",
+  "ghiaccio": "Glätte"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1435,7 +1444,16 @@
   "Franco-argilloso": "Franco-argiloso",
   "Argilloso": "Argiloso",
   "Nessun blocco esteso nei prossimi 15 giorni: correnti occidentali.": "Nenhum bloqueio extenso nos próximos 15 dias: correntes de oeste.",
-  "pioggia, vento": "chuva, vento"
+  "pioggia, vento": "chuva, vento",
+  "vento": "vento",
+  "freddo": "frio",
+  "caldo": "calor",
+  "neve": "neve",
+  "gelo": "geada",
+  "polveri sottili": "partículas finas",
+  "temporali": "trovoadas",
+  "nebbia": "nevoeiro",
+  "ghiaccio": "gelo"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1980,7 +1998,16 @@
   "Franco-argilloso": "Limono-argileux",
   "Argilloso": "Argileux",
   "Nessun blocco esteso nei prossimi 15 giorni: correnti occidentali.": "Aucun blocage étendu dans les 15 prochains jours : courants d’ouest.",
-  "pioggia, vento": "pluie, vent"
+  "pioggia, vento": "pluie, vent",
+  "vento": "vent",
+  "freddo": "froid",
+  "caldo": "chaleur",
+  "neve": "neige",
+  "gelo": "gel",
+  "polveri sottili": "particules fines",
+  "temporali": "orages",
+  "nebbia": "brouillard",
+  "ghiaccio": "verglas"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2521,7 +2548,16 @@
   "Franco-argilloso": "Franco-arcilloso",
   "Argilloso": "Arcilloso",
   "Nessun blocco esteso nei prossimi 15 giorni: correnti occidentali.": "Ningún bloqueo extenso en los próximos 15 días: corrientes del oeste.",
-  "pioggia, vento": "lluvia, viento"
+  "pioggia, vento": "lluvia, viento",
+  "vento": "viento",
+  "freddo": "frío",
+  "caldo": "calor",
+  "neve": "nieve",
+  "gelo": "helada",
+  "polveri sottili": "partículas finas",
+  "temporali": "tormentas",
+  "nebbia": "niebla",
+  "ghiaccio": "hielo"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -2632,7 +2668,17 @@
   "Franco-argilloso": "Kleileem",
   "Argilloso": "Klei",
   "Nessun blocco esteso nei prossimi 15 giorni: correnti occidentali.": "Geen uitgebreide blokkade in de komende 15 dagen: westelijke stroming.",
-  "pioggia, vento": "regen, wind"
+  "pioggia, vento": "regen, wind",
+  "pioggia": "regen",
+  "vento": "wind",
+  "freddo": "kou",
+  "caldo": "hitte",
+  "neve": "sneeuw",
+  "gelo": "vorst",
+  "polveri sottili": "fijnstof",
+  "temporali": "onweer",
+  "nebbia": "mist",
+  "ghiaccio": "ijzel"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -2743,6 +2789,16 @@
   "Franco-argilloso": "Glina ilasta",
   "Argilloso": "Ilasta",
   "Nessun blocco esteso nei prossimi 15 giorni: correnti occidentali.": "Brak rozległej blokady w ciągu 15 dni: napływ z zachodu.",
-  "pioggia, vento": "deszcz, wiatr"
+  "pioggia, vento": "deszcz, wiatr",
+  "pioggia": "deszcz",
+  "vento": "wiatr",
+  "freddo": "zimno",
+  "caldo": "upał",
+  "neve": "śnieg",
+  "gelo": "mróz",
+  "polveri sottili": "pyły",
+  "temporali": "burze",
+  "nebbia": "mgła",
+  "ghiaccio": "lód"
  }
 }
