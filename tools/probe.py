@@ -1,19 +1,15 @@
-import urllib.request, json, sys
-B='https://dataset.api.hub.geosphere.at/v1/grid/forecast/nwp-v1-1h-2500m'
+import urllib.request, json
 def g(u):
-    r=urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent':'Foreclime/1.0 (foreclime.com)'}), timeout=120); return r.read()
-m=json.loads(g(B+'/metadata'))
-print('KEYS', list(m.keys()))
-for k in m:
-    if k!='parameters': print(k, str(m[k])[:300])
-import time
-u=B+'?parameters=rr_acc,snow_acc&bbox=45.6,5.6,49.2,17.3&output_format=netcdf'
-try:
-    d=g(u); open('/tmp/g.nc','wb').write(d); print('nc bytes', len(d))
-    import netCDF4; ds=netCDF4.Dataset('/tmp/g.nc'); print(ds); 
-    for v in ds.variables: print(v, ds.variables[v].shape, getattr(ds.variables[v],'units',''))
-    t=ds.variables['time']; print(t[:5], t.units)
-except Exception as e: print('ERR', repr(e)[:400])
-try:
-    d=g(B+'?parameters=rr_acc&start=2026-12-22T18:00&end=2026-12-23T00:00&bbox=45.6,5.6,49.2,17.3&output_format=netcdf'); print('range bytes', len(d))
-except Exception as e: print('ERR2', repr(e)[:400])
+    return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent':'Foreclime/1.0'}), timeout=120).read()
+for ds in ('nwp-v2-1h-1km','ensemble-v2-1h-1km','ensemble-v1-1h-2500m'):
+    B='https://dataset.api.hub.geosphere.at/v1/grid/forecast/'+ds
+    try:
+        m=json.loads(g(B+'/metadata'))
+        print(ds, m.get('last_forecast_reftime'), m.get('forecast_length'), m.get('bbox'), m.get('spatial_resolution'))
+        print('  params', [p['name'] for p in m['parameters']][:60])
+        rt=m.get('last_forecast_reftime','')[:16]
+    except Exception as e: print(ds,'ERR',repr(e)[:200]); continue
+    try:
+        d=g(B+'?parameters=rr_acc&start='+rt+'&end='+rt+'&bbox=46.0,9.0,48.0,17.0&output_format=netcdf'); open('/tmp/g.nc','wb').write(d)
+        import netCDF4; n=netCDF4.Dataset('/tmp/g.nc'); print('  vars', {v:n.variables[v].shape for v in n.variables})
+    except Exception as e: print('  ERRdata', repr(e)[:300])
