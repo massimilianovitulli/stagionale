@@ -299,7 +299,7 @@ def render(M, f, cyc, frames):
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
                 if np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_zt.png'), mode='zt', **kw)
                 draw(D, a, '', os.path.join(OUT, f'{a}_{f:03d}{sfx}_fr.png'), mode='fronts', **kw)
-                if not WORLD and np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)
+                if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8 and (not WORLD or b[1] <= 180):   # world: relief ETOPO 2022 (not across the date line) draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)
                 if dom == 'eu' and np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.9:
                     zc = zclim(valid, D['lat'], D['lon'])
                     if zc is not None: D['z5a'] = D['z500'] - zc
@@ -650,7 +650,7 @@ def main():
     if WORLD:
         try: scen = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames]))
         except Exception as e: log('scenari non fatti', repr(e)[:200])
-        json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True,
+        json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True, 't2': True,
                    'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b'], 'polar': bool(AREAS[a].get('polar'))} for a in WAREAS}}, open(os.path.join(OUT, 'index.json'), 'w'))
         log('fatto (mondo)', len(frames), 'passi'); return
     try: scen = draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))

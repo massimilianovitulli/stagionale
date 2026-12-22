@@ -178,7 +178,7 @@ T2_LEV = np.round(np.arange(-24, 40.001, 0.5), 1)   # 2 m temperature: same pale
 T2_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('t2m', T8_COLS, N=len(T2_LEV) + 1)
 ZT_LEV = np.round(np.arange(-30, 30.001, 0.5), 1)   # 850 hPa temperature with 500 hPa heights: a livelier scale of its own, every 0.5 °C
 ZT_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('zt', ['#2d1b69', '#3b2aa8', '#1d4ed8', '#0284c7', '#22b8d8', '#5ed6c4', '#8fe0a0', '#cdeb8b', '#fbe58a', '#fbbf3c', '#f7902a', '#e8551e', '#c42222', '#8e1230', '#4c0519'], N=len(ZT_LEV) + 1)
-DEM = {}
+DEM, DEMW = {}, {}
 def dem_eu():
     """Copernicus GLO-90 relief at 0.01° (release static-data, /tmp/dem_eu.npz): None if missing"""
     if 'z' not in DEM:
@@ -186,31 +186,45 @@ def dem_eu():
         if not os.path.exists(p_): DEM['z'] = None; return None
         d = np.load(p_); DEM.update(z=d['z'].astype(np.float32), lat=d['lat'], lon=d['lon'])
     return DEM if DEM['z'] is not None else None
+def dem_world():
+    """NOAA ETOPO 2022 relief at 0.05° for the rest of the world (release static-data, /tmp/dem_world.npz): None if missing"""
+    if 'z' not in DEMW:
+        p_ = os.environ.get('DEM_WORLD', '/tmp/dem_world.npz')
+        if not os.path.exists(p_): DEMW['z'] = None; return None
+        d = np.load(p_); DEMW.update(z=d['z'].astype(np.float32), lat=d['lat'], lon=d['lon'])
+    return DEMW if DEMW['z'] is not None else None
+def dem_for(la0, la1, lo0, lo1):   # the finest relief that covers the whole map
+    for G in (dem_eu(), dem_world()):
+        if G is not None and G['lat'][0] <= la0 - 0.4 and G['lat'][-1] >= la1 + 0.4 and G['lon'][0] <= lo0 - 0.4 and G['lon'][-1] >= lo1 + 0.4: return G
+    return None
 def t2_downscaled(lat, lon, T2, la0, la1, lo0, lo1, step):
-    """2 m temperature of the 0.25° consensus brought down to the real relief: the model sees smoothed mountains, so each
-    point gets 6.5 °C per km of difference between the model terrain (relief averaged over ~25 km) and the real one"""
+    """2 m temperature of the consensus brought down to the real relief: the model sees smoothed mountains, so each
+    point gets 6.5 °C per km of difference between the model terrain (relief averaged over the model grid) and the real one"""
     from scipy.interpolate import RegularGridInterpolator as RGI
-    G = dem_eu(); la = np.arange(la0, la1 + 1e-9, step); lo = np.arange(lo0, lo1 + 1e-9, step)
+    la = np.arange(la0, la1 + 1e-9, step); lo = np.arange(lo0, lo1 + 1e-9, step)
     # holes or corrupt patches in a member's 2 m field (e.g. a missing piece of the download): nearest valid value; over
     # the open sea, anything more than 7 °C away from the median of its 6° neighbourhood is replaced by that median
-    G = dem_eu(); T2 = np.array(T2, np.float32); bad = ~np.isfinite(T2)
+    G = dem_for(la0, la1, lo0, lo1); T2 = np.array(T2, np.float32); bad = ~np.isfinite(T2)
     if bad.all(): T2 = np.zeros_like(T2)
     elif bad.any(): T2 = T2[tuple(ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True))]
     out_ = np.zeros(T2.shape, bool); med = T2
     if G is not None:   # over the open sea the 2 m temperature is smooth: a patch far off its 6° surroundings is broken data
-        sea = RGI((G['lat'][::25], G['lon'][::25]), G['z'][::25, ::25], bounds_error=False, fill_value=0)(np.stack(np.meshgrid(lat, lon, indexing='ij'), -1)) < 1
-        sea = ndimage.binary_erosion(sea, iterations=2); med6 = ndimage.median_filter(T2, size=25)
+        r = float(G['lat'][1] - G['lat'][0]); s_ = max(1, int(round(0.25 / r)))
+        sea = RGI((G['lat'][::s_], G['lon'][::s_]), G['z'][::s_, ::s_], bounds_error=False, fill_value=0)(np.stack(np.meshgrid(lat, lon, indexing='ij'), -1)) < 1
+        sea = ndimage.binary_erosion(sea, iterations=2); med6 = ndimage.median_filter(T2, size=max(3, int(round(6 / abs(float(lat[1] - lat[0]))))))
         out_ |= sea & (np.abs(T2 - med6) > 7); med = np.where(sea, med6, med)
     if out_.any(): T2 = np.where(out_, med, T2)
     T = RGI((lat, lon), T2, bounds_error=False, fill_value=None)(np.stack(np.meshgrid(la, lo, indexing='ij'), -1))
     if G is None: return la, lo, T
+    r = float(G['lat'][1] - G['lat'][0])
     i0, i1 = np.searchsorted(G['lat'], la0 - 0.5), np.searchsorted(G['lat'], la1 + 0.5); j0, j1 = np.searchsorted(G['lon'], lo0 - 0.5), np.searchsorted(G['lon'], lo1 + 0.5)
     Z = G['z'][i0:i1, j0:j1]; gla, glo = G['lat'][i0:i1], G['lon'][j0:j1]
-    if Z.shape[0] < 50 or Z.shape[1] < 50: return la, lo, T   # outside the relief file (North America)
-    k = max(1, int(round(step / 0.01))); n0, n1 = Z.shape[0] // k * k, Z.shape[1] // k * k
+    if Z.shape[0] < 20 or Z.shape[1] < 20: return la, lo, T
+    k = max(1, int(round(step / r))); n0, n1 = Z.shape[0] // k * k, Z.shape[1] // k * k
     Zr = Z[:n0, :n1].reshape(n0 // k, k, n1 // k, k).mean((1, 3)); lar = gla[:n0].reshape(-1, k).mean(1); lor = glo[:n1].reshape(-1, k).mean(1)
-    Zm = ndimage.uniform_filter(ndimage.zoom(Z[:n0 // 5 * 5, :n1 // 5 * 5].reshape(n0 // 5, 5, n1 // 5, 5).mean((1, 3)), 1), size=int(round(0.25 / 0.05)) * 1)   # model-like terrain at 0.05°, averaged over 0.25°
-    lam = gla[:n0 // 5 * 5].reshape(-1, 5).mean(1); lom = glo[:n1 // 5 * 5].reshape(-1, 5).mean(1)
+    b = max(1, int(round(0.05 / r))); m0, m1 = Z.shape[0] // b * b, Z.shape[1] // b * b   # model-like terrain: 0.05° blocks averaged over one model grid cell
+    Zm = ndimage.uniform_filter(Z[:m0, :m1].reshape(m0 // b, b, m1 // b, b).mean((1, 3)), size=max(1, int(round(abs(float(lat[1] - lat[0])) / (b * r)))))
+    lam = gla[:m0].reshape(-1, b).mean(1); lom = glo[:m1].reshape(-1, b).mean(1)
     P = np.stack(np.meshgrid(la, lo, indexing='ij'), -1)
     zr = RGI((lar, lor), Zr, bounds_error=False, fill_value=0)(P); zm = RGI((lam, lom), Zm, bounds_error=False, fill_value=0)(P)
     land = zr > 1
