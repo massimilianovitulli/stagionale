@@ -33,7 +33,12 @@ def get(u, timeout=300, tries=3):
         except Exception as e: log('riprovo', u[-60:], str(e)[:80]); time.sleep(10 * (k + 1))
     return None
 NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/'
-def gj(n): return json.loads(get(NE + n))
+def gj(n):   # Natural Earth from GitHub: a busy minute is waited out rather than losing the whole run
+    for k in range(5):
+        raw = get(NE + n)
+        if raw: return json.loads(raw)
+        log('Natural Earth non letto, riprovo', n); time.sleep(30 * (k + 1))
+    raise RuntimeError('Natural Earth non disponibile: ' + n)
 MODEL = os.environ.get('MODEL', 'd2')   # d2 = ICON-D2 (2.2 km, 48 h): Germany, Austria, Switzerland, Benelux; eu = ICON-EU (6.5 km, 72 h): western Europe
 if MODEL == 'ukv':   # Met Office UKV, 2 km, 54 h runs at 00/06/12/18 on AWS open data (British Crown copyright, CC BY-SA 4.0)
     CC = ('GBR', 'IRL', 'IMN')
