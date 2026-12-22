@@ -1,0 +1,12 @@
+name: Rilievo mondiale (una tantum)
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install netCDF4 numpy
+      - run: python3 -u tools/dem_world.py
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release upload static-data /tmp/dem_world.npz --clobber -R ${GITHUB_REPOSITORY}
