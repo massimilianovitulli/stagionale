@@ -3217,6 +3217,9 @@ function worldSynCard(area) {
 }
 function synPage() {
   const st = synState();
+  if (String(st.a).startsWith('g:')) { const [, m, z] = st.a.split(':');   // a regional 10-day rain map chosen from the area menu
+    if (SYN.idx.mvw === undefined) { synIndex('mvw').then(() => { if (page === 'mappe' && store.get('mapMode', 'deep') === 'sin') render(); }); }
+    return `<div class="card"><div class="ctl">${synZones([['it', 'Italia'], ['med', 'Mediterraneo'], ['eu', 'Europa'], ['na', 'Nord America']], st.a)}</div></div>` + hrCard(m, z, [z]); }
   if (String(st.a).startsWith('w:') && SYN.idx.mvw !== undefined) { if (SYN.idx.mvw && (SYN.idx.mvw.areas || {})[st.a.slice(2)]) return worldSynCard(st.a.slice(2)); st.a = 'eu'; }
   if (SYN.idx.mv === undefined || SYN.idx.gfs === undefined || SYN.idx.mvw === undefined) { Promise.all([synIndex('mv'), synIndex('gfs'), synIndex('mvw')]).then(() => { if (page === 'mappe' && store.get('mapMode', 'deep') === 'sin') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
   // two sources: the MV Standard consensus (82 members, smooth by nature) or the single GFS 0.25° run (sharper, but one run only)
@@ -3292,8 +3295,17 @@ function plainDeep(per, v, when) {
 function synZones(A, cur) {
   const want = ({ it: ['it', 'med', 'eu'], na: ['na'], ca: ['na'] })[myReg()] || ['eu', 'med'], prim = A.filter(([k]) => want.includes(k)), oth = A.filter(([k]) => !want.includes(k));
   const W = Object.entries((SYN.idx.mvw && SYN.idx.mvw.areas) || {}).map(([k, x]) => ['w:' + k, '🌍 ' + x.lab]);   // the sub-continental areas of the rest of the world
-  return ddSel('syna', [...prim, ...oth.map(([k, n]) => [k, '🌍 ' + n]), ...W], cur, 'Area');
+  const G = G10LIST.map(([m, z, n]) => ['g:' + m + ':' + z, '🌧 ' + n]);   // the regional 10-day rain maps, open to everyone
+  return ddSel('syna', [...prim, ...oth.map(([k, n]) => [k, '🌍 ' + n]), ...W, ...G], cur, 'Area');
 }
+// regional 10-day maps (tools/mvdeep_eu.py, REGION=g10…): model branch, zone, name
+const G10LIST = [['g10m', 'messico', 'Messico'], ['g10m', 'messicocentro', 'Città del Messico e Messico centrale'], ['g10m', 'yucatan', 'Yucatán, Cancún e Riviera Maya'], ['g10m', 'centroamerica', 'America centrale'], ['g10m', 'caraibi', 'Caraibi (Cuba, Hispaniola, Porto Rico, Antille)'],
+  ['g10sa', 'sudamerica', 'America del Sud'], ['g10sa', 'brasile', 'Brasile'], ['g10sa', 'brasilesud', 'Brasile sud-orientale (San Paolo, Rio de Janeiro)'], ['g10sa', 'argentina', 'Argentina, Uruguay e Paraguay'], ['g10sa', 'cile', 'Cile e Ande meridionali'], ['g10sa', 'andinord', 'Colombia, Venezuela, Ecuador e Perù'],
+  ['g10af', 'nordafrica', 'Algeria, Tunisia e Libia'], ['g10', 'egitto', 'Egitto'], ['g10af', 'africaovest', 'Africa occidentale (Senegal, Mali, Ghana, Nigeria)'], ['g10af', 'africacentro', 'Africa centrale (Camerun, Congo, RD Congo, Angola)'], ['g10af', 'africaest', 'Africa orientale (Etiopia, Kenya, Tanzania, Uganda)'], ['g10af', 'africasud', 'Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)'], ['g10', 'madagascar', 'Madagascar, Mauritius e Riunione'],
+  ['g10me', 'mediooriente', 'Medio Oriente e penisola arabica'], ['g10me', 'levante', 'Israele, Palestina, Libano, Giordania e Siria'], ['g10me', 'golfo', 'Golfo Persico (Emirati, Qatar, Bahrein, Kuwait, Oman)'], ['g10me', 'iran', 'Iran e Iraq'], ['g10me', 'caucaso', 'Caucaso (Georgia, Armenia, Azerbaigian)'], ['g10me', 'pakistan', 'Pakistan e Afghanistan'],
+  ['g10as', 'asiacentrale', 'Asia centrale (Kazakistan, Uzbekistan, Kirghizistan, Tagikistan, Turkmenistan)'], ['g10', 'india', 'India'], ['g10', 'srilanka', 'Sri Lanka'], ['g10as', 'cina', 'Cina'], ['g10as', 'cinaest', 'Cina orientale (Pechino, Shanghai, Canton, Hong Kong)'], ['g10as', 'mongolia', 'Mongolia'], ['g10as', 'taiwan', 'Taiwan'], ['g10as', 'filippine', 'Filippine'],
+  ['g10', 'indocina', 'Thailandia, Laos, Cambogia e Vietnam'], ['g10', 'thailandia', 'Thailandia'], ['g10', 'vietnam', 'Vietnam, Laos e Cambogia'], ['g10', 'malesia', 'Malesia, Singapore e Brunei'], ['g10', 'indonesia', 'Indonesia'],
+  ['g10oc', 'australia', 'Australia'], ['g10oc', 'australiasud', 'Australia sud-orientale (Sydney, Melbourne, Adelaide, Tasmania)'], ['g10oc', 'australianord', 'Australia settentrionale e Queensland (Brisbane, Cairns, Darwin)'], ['g10oc', 'perth', 'Australia occidentale (Perth)'], ['g10oc', 'nuovazelanda', 'Nuova Zelanda']];
 // the world area around the city, for people outside Europe and North America (who start there instead of Europe)
 const synWorldHome = () => { const W = SYN.idx.mvw && SYN.idx.mvw.areas, g = getPlace(); if (!W || ['it', 'es', 'pt', 'fr', 'eu', 'af', 'na', 'ca'].includes(myReg())) return null;
   const L = Object.entries(W).filter(([, x]) => !x.polar && g.lat >= x.b[2] && g.lat <= x.b[3] && (((g.lon - x.b[0]) % 360 + 360) % 360) <= x.b[1] - x.b[0]).sort((p, q) => (p[1].b[1] - p[1].b[0]) * (p[1].b[3] - p[1].b[2]) - (q[1].b[1] - q[1].b[0]) * (q[1].b[3] - q[1].b[2]));
@@ -5367,7 +5379,7 @@ const PAGES = {
       meteo: Object.entries(MAPKS()).map(([k, n]) => ['mk:' + k, n]) };
     const ucur = grp === 'now' ? 'adk:' + ADS.k : grp === 'deep' ? (m === 'deep' ? 'i2v:' + (['pioggia', 'neve', 'prob'].includes(sv.v) ? sv.v : 'pioggia') : 'mode:' + m) : grp === 'sin' ? 'synt:' + (sv.t || 'prec') : 'mk:' + ms.k;
     const bar = `<div class="card ubar"><div class="seg useg">${UQ.map(([k, n]) => `<button class="${k === grp ? 'on' : ''}" data-uq="${k}">${n}</button>`).join('')}</div>${grp === 'deep' ? h3Ctl() : ddSel('uc', UC[grp], ucur, 'Mappa')}</div>`;
-    const body = m === 'now' ? (setTimeout(fillAds, 0), adesso().replace(/^<button class="chip" data-back[^>]*>[^<]*<\/button>/, '')) : m === 'rischi' ? riskPage().replace(back(), '') : m === 'prem' ? premPage() : m === 'sin' ? g10Card() + synPage() : m === 'deep' ? hr3Page() : mapPage();
+    const body = m === 'now' ? (setTimeout(fillAds, 0), adesso().replace(/^<button class="chip" data-back[^>]*>[^<]*<\/button>/, '')) : m === 'rischi' ? riskPage().replace(back(), '') : m === 'prem' ? premPage() : m === 'sin' ? (String(synState().a).startsWith('g:') ? '' : g10Card()) + synPage() : m === 'deep' ? hr3Page() : mapPage();
     return bar + body;
   },
   altro() {
