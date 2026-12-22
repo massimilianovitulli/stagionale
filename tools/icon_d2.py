@@ -42,7 +42,7 @@ if MODEL == 'ukv':   # Met Office UKV, 2 km, 54 h runs at 00/06/12/18 on AWS ope
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 6, 0.02, (-11.0, 2.5, 49.5, 60.0), 'UKV', ''
 elif MODEL == 'hrdps':   # ECCC HRDPS continental, 2.5 km, 48 h runs at 00/06/12/18 on the MSC Datamart (Open Government Licence – Canada)
     CC = ('CAN', 'USA')
-    AREAS = {'canadaovest': ('Canada occidentale (BC e Alberta)', (-134.0, -109.5, 48.2, 60.0)), 'vancouver': ('Vancouver, Whistler e isola di Vancouver', (-128.6, -120.6, 48.2, 51.4)),
+    AREAS = {'canada': ('Canada (tutto il paese a sud del 60° parallelo)', (-134.5, -52.0, 41.5, 60.0)), 'canadaovest': ('Canada occidentale (BC e Alberta)', (-134.0, -109.5, 48.2, 60.0)), 'vancouver': ('Vancouver, Whistler e isola di Vancouver', (-128.6, -120.6, 48.2, 51.4)),
              'rocciose': ('Montagne Rocciose (Banff, Jasper, Calgary)', (-121.5, -112.5, 49.0, 54.0)), 'prateria': ('Praterie (Alberta, Saskatchewan, Manitoba)', (-120.0, -88.5, 48.8, 60.0)),
              'ontario': ('Ontario e Grandi Laghi', (-95.5, -74.0, 41.6, 52.0)), 'toronto': ('Toronto, Ottawa e Montréal', (-81.5, -72.5, 42.7, 46.8)),
              'quebec': ('Québec', (-80.0, -63.5, 44.8, 53.0)), 'atlantico': ('Province atlantiche', (-68.5, -52.5, 43.2, 52.0))}
