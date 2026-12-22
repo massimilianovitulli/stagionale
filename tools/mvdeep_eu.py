@@ -134,8 +134,13 @@ def ukv_member(UK, now):
 def meps_member(now):
     """MET Norway MEPS 2.5 km (Nordic countries and the Baltics, ~66 h; CC BY 4.0), latest deterministic run through OPeNDAP"""
     import netCDF4
-    try: ds = netCDF4.Dataset('https://thredds.met.no/thredds/dodsC/mepslatest/meps_det_2_5km_latest.nc')
-    except Exception as e: log('MEPS non raggiungibile', str(e)[:100]); return []
+    import re
+    cat = (get('https://thredds.met.no/thredds/catalog/mepslatest/catalog.xml', timeout=60) or b'').decode('utf8', 'ignore')
+    N = sorted(set(re.findall(r'name="(meps_det_2_5km_\d{8}T\d{2}Z\.nc)"', cat))) or sorted(set(re.findall(r'name="(meps_lagged_6_h_latest_2_5km_\d{8}T\d{2}Z\.nc)"', cat)))
+    N = [n for n in N if int(n[-6:-4]) % 6 == 0] or N   # main runs: the longest forecasts
+    if not N: log('MEPS: catalogo vuoto'); return []
+    try: ds = netCDF4.Dataset('https://thredds.met.no/thredds/dodsC/mepslatest/' + N[-1])
+    except Exception as e: log('MEPS non raggiungibile', N[-1], str(e)[:100]); return []
     try:
         tv = ds.variables['time']; T = netCDF4.num2date(tv[:], tv.units, only_use_cftime_datetimes=False)
         r = dt.datetime(T[0].year, T[0].month, T[0].day, T[0].hour)
@@ -150,7 +155,7 @@ def meps_member(now):
             if h % 6 or h > HOURS + 6: continue
             for nm, D in (('precipitation_amount_acc', rain), ('snowfall_amount_acc', snow)):
                 if nm not in ds.variables: continue
-                v = np.asarray(ds.variables[nm][k, 0], np.float32).ravel()[ix]; v[far] = np.nan; D[h] = v
+                V = ds.variables[nm]; v = np.asarray(V[(k,) + (0,) * (V.ndim - 3)], np.float32).ravel()[ix]; v[far] = np.nan; D[h] = v   # height 0, control member
         if 0 not in rain or 6 not in rain: return []
         if len(snow) < len(rain): snow = None
         log('membro MEPS', r, 'fino a', max(rain), 'h'); return [dict(name='MEPS', run=r, w=0.4, rain=rain, snow=snow)]

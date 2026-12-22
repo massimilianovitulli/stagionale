@@ -4,6 +4,6 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          curl -s -m 60 "https://thredds.met.no/thredds/catalog/mepslatest/catalog.xml" | grep -o 'name="[^"]*latest[^"]*"' | head -20
-          curl -s -m 60 "https://thredds.met.no/thredds/catalog/mepslatest/catalog.xml" | grep -o 'name="meps_det[^"]*"' | tail -8
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy scipy netCDF4
+      - run: python3 -u tools/probe.py
