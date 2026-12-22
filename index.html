@@ -5420,11 +5420,11 @@ const PAGES = {
     const pl = getPlace(), H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
     const row = (go, ic, t, sub) => `<button data-go="${go}"><span class="li">${ic}</span><span class="lt"><b>${t}</b><small>${sub}</small></span><span class="la">›</span></button>`;
     return `<div class="card hero mini" id="hHero" data-go="citta"><div class="row" style="justify-content:space-between;position:relative;z-index:1;gap:8px"><div style="flex:1;min-width:0"><b class="hname">${pl.name}</b><div class="note hdate">${dayName(new Date().toISOString().slice(0, 10), true)}</div></div><div id="hToday" style="position:relative;z-index:1"><p class="note">…</p></div><span style="font-size:20px">›</span></div><div id="h3d" style="position:relative;z-index:1"></div><div id="hFavs" style="position:relative;z-index:1"></div></div>
-    <div id="hOff"></div><div id="hAlert"></div>${quickAsk()}<div id="hHot"></div>
+    <div id="hOff"></div><div id="hAlert"></div>${soonLine()}${quickAsk()}<div id="hHot"></div>
     <div id="hShort"></div>
     ${globeCard()}
     ${profCard()}
-    ${surveyCard()}${soonLine()}
+    ${surveyCard()}
     <div class="hlist"><div id="hRep"></div>${row('mv', '♛', 'MV Model', 'il nostro modello stagionale, settimana per settimana')}</div>
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
   },
