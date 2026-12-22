@@ -2925,6 +2925,10 @@ const SOON = [['fondatori', '🏅 Premium Fondatori', 'I primi 1.000 abbonati a 
   ['viaggio', '🧭 Meteo in viaggio', 'Scegli partenza, arrivo, ora e mezzo (auto, moto, bici, treno, aereo con turbolenza): ti diciamo che tempo trovi lungo la strada. Da 0,99 € a viaggio.'],
   ['copilota', '🔔 Copilota meteo', 'Avvisi durante il viaggio, mentre guidi con Waze o Google Maps.'],
   ['allinclusive', '⭐ All inclusive', 'Premium, i due pacchetti stagionali e viaggi senza limiti, a 19,99 € l’anno.']];
+function soonLine() {   // one quiet line on the home, never an ad: opens the full list in a sheet
+  if (LANG !== 'it' || store.get('soonHide', 0)) return '';
+  return `<div class="card" id="soonLine" style="padding:10px 14px"><div class="row" style="justify-content:space-between;gap:8px"><button class="chip" data-soonall="1" style="flex:1;text-align:left">♛ In arrivo: Fondatori, pacchetti, meteo in viaggio ›</button><button class="chip" data-soonhide="1" aria-label="Nascondi">✕</button></div></div>`;
+}
 function soonCard() {
   return `<div class="card" id="soonCard"><h2>🚀 In arrivo</h2><p class="sub">Tocca quello che ti interessa: ci aiuti a decidere cosa fare prima.</p><div class="chips">${SOON.map(([k, t]) => `<button class="chip" data-soon="${k}">${t}</button>`).join('')}</div></div>`;
 }
@@ -5420,7 +5424,7 @@ const PAGES = {
     <div id="hShort"></div>
     ${globeCard()}
     ${profCard()}
-    ${surveyCard()}
+    ${surveyCard()}${soonLine()}
     <div class="hlist"><div id="hRep"></div>${row('mv', '♛', 'MV Model', 'il nostro modello stagionale, settimana per settimana')}</div>
     <div class="disc">Oggi e i prossimi 14 giorni sono previsioni del tempo; i rischi e le tendenze sono proiezioni stagionali (probabilità, non certezze).</div>`;
   },
@@ -6760,6 +6764,8 @@ document.addEventListener('click', e => {
   const uf = T.closest('[data-unfav]'); if (uf) { const f = favs(); f.splice(+uf.dataset.unfav, 1); store.set('favs', f); store.set('cmp', [0, 1]); render(); return; }
   const inf = T.closest('[data-info]'); if (inf) { const t = decodeURIComponent(inf.dataset.info); openSheet(`<h3>${t}</h3><p>${infoFor(t)}</p>`); return; }
   const msh = T.closest('[data-mapshare]'); if (msh) { shareMap(msh.dataset.mapshare, msh); return; }
+  if (T.closest('[data-soonall]')) { openSheet(soonCard().replace('class="card" id="soonCard"', 'id="soonCard"').replace('class="chips"', 'class="chips" style="flex-wrap:wrap;overflow:visible"')); return; }
+  if (T.closest('[data-soonhide]')) { store.set('soonHide', 1); const c = $('#soonLine'); if (c) c.remove(); return; }
   if (T.closest('[data-qhide]')) { store.set('qHide', 1); const c = $('#qCard'); if (c) c.remove(); return; }
   if (T.closest('[data-qgo]')) { store.set('qHide', 1); }
   const sn = T.closest('[data-soon]'); if (sn) { soonSheet(sn.dataset.soon); return; }
