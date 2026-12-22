@@ -1,0 +1,29 @@
+name: MV Deep Europa (Spagna-Portogallo, Francia-Benelux, Regno Unito-Irlanda, Balcani)
+on:
+  schedule:
+    - cron: '25 5,11,17,23 * * *'   # ICON-EU, ECMWF, GFS and UKV of the last 00/06/12/18 runs
+  workflow_dispatch:
+    inputs:
+      force: { description: 'ridisegna anche se i membri sono gli stessi (1 = sì)', default: '' }
+permissions:
+  contents: write
+concurrency: mvdeepeu
+jobs:
+  mvdeepeu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4 pyproj
+      - run: git clone -q --depth 1 -b mvdeepeu "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/mvdeepeu || mkdir -p /tmp/mvdeepeu
+      - run: rm -rf /tmp/mvdeepeu/.git && FORCE='${{ inputs.force }}' python -u tools/mvdeep_eu.py /tmp/mvdeepeu
+      - name: Pubblica sul ramo mvdeepeu (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/mvdeepeu/index.json || exit 0
+          cd /tmp/mvdeepeu && git init -q -b mvdeepeu
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "MV Deep Europa $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mvdeepeu

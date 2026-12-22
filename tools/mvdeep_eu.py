@@ -1,0 +1,193 @@
+"""MV Deep Europa: high-resolution multi-model consensus for the next 3 days over Spain and Portugal, France and Benelux,
+the United Kingdom and Ireland, and the Balkans (one map each). Same method as MV Deep Italy (tools/mvdeep.py):
+  - precipitation = probability-matched weighted mean: placed where the weighted mean puts it, with the intensities of the members;
+  - fresh snow = the same on the snowfall of the members that give it (1 mm of water = 1 cm of snow);
+  - probability of at least 20 mm (days) / 50 mm (72 h) = weighted share of the members above the threshold.
+Members (open data): DWD ICON-EU 6.5 km, last two runs (the older one is a time-lagged member; "Datenbasis: Deutscher Wetterdienst",
+CC BY 4.0), ECMWF IFS 0.25° (CC BY 4.0), NOAA GFS 0.25° (rain only, public domain) and, over the UK and Ireland, the Met Office UKV 2 km
+(first 48 h, British Crown copyright, CC BY-SA 4.0). Each area and period uses the members that cover it.
+Writes OUT/{var}_{area}_{period}.png + OUT/index.json; published on the branch 'mvdeepeu'.
+Usage: python tools/mvdeep_eu.py OUTDIR"""
+import os, sys, json, time, datetime as dt, urllib.request, importlib.util
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/mvdeepeu'
+def log(*a): print('[mvdeep-eu]', *a, flush=True)
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
+AREAS = {'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)), 'franciabenelux': ('Francia e Benelux', (-5.2, 7.4, 41.3, 53.6)),
+         'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4))}
+LAT = np.round(np.arange(35.5, 59.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(-11.0, 30.5 + 1e-9, 0.05), 3)   # common grid
+HOURS = 72
+
+def load_icon(model):
+    """tools/icon_d2.py as a module for one model (it reads MODEL at import)"""
+    os.environ['MODEL'] = model; argv = sys.argv[:]; sys.argv = [sys.argv[0], OUT]
+    spec = importlib.util.spec_from_file_location('icon_' + model, os.path.join(HERE, 'icon_d2.py')); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    sys.argv = argv; return m
+def get(u, rng=None, tries=3, timeout=120):
+    for k in range(tries):
+        try:
+            h = dict(UA); h.update({'Range': f'bytes={rng[0]}-{rng[1]}'} if rng else {})
+            with urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=timeout) as r: return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404: return None
+            time.sleep(3 * (k + 1))
+        except Exception: time.sleep(3 * (k + 1))
+    return None
+def regrid(lat, lon, A):
+    """a regular lat/lon field onto the common grid (bilinear); NaN outside its domain"""
+    from scipy.interpolate import RegularGridInterpolator
+    lat = np.asarray(lat); lon = ((np.asarray(lon) + 180) % 360) - 180
+    if lat[0] > lat[-1]: lat, A = lat[::-1], A[::-1]
+    o = np.argsort(lon); lon, A = lon[o], A[:, o]
+    f = RegularGridInterpolator((lat, lon), A, bounds_error=False, fill_value=np.nan)
+    LA, LO = np.meshgrid(LAT, LON, indexing='ij'); return f(np.stack([LA.ravel(), LO.ravel()], -1)).reshape(LA.shape).astype(np.float32)
+def grib_ll(raw):
+    """one GRIB message on a regular lat/lon grid -> (lat, lon, values)"""
+    import eccodes
+    open('/tmp/mde.grib2', 'wb').write(raw)
+    with open('/tmp/mde.grib2', 'rb') as fh:
+        g = eccodes.codes_grib_new_from_file(fh)
+        try:
+            k = lambda n: eccodes.codes_get(g, n); ni, nj = k('Ni'), k('Nj')
+            lat = np.linspace(k('latitudeOfFirstGridPointInDegrees'), k('latitudeOfLastGridPointInDegrees'), nj)
+            lon = np.linspace(k('longitudeOfFirstGridPointInDegrees'), k('longitudeOfLastGridPointInDegrees'), ni)
+            v = eccodes.codes_get_values(g).reshape(nj, ni).astype(np.float32); v[v > 1e19] = np.nan
+        finally: eccodes.codes_release(g)
+    # keep only our part of the globe before interpolating (much faster)
+    lo_ = ((lon + 180) % 360) - 180; sel = (lo_ >= LON[0] - 1) & (lo_ <= LON[-1] + 1); la_ = (lat >= LAT[0] - 1) & (lat <= LAT[-1] + 1)
+    return lat[la_], lo_[sel], v[np.ix_(la_, sel)]
+
+# ---------------- members: {name, run, w, rain: {h: field}, snow: {h: field} | None} on the common grid
+def icon_eu_members(IE, now):
+    out = []
+    cand = [(now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0) for h in range(3, 40, 3)]
+    cand = [c.replace(hour=c.hour // 6 * 6) for c in cand]; seen = []
+    for r in cand:
+        if r in seen: continue
+        seen.append(r)
+        if IE.get(IE.url(r, 'tot_prec', HOURS + 6), timeout=60, tries=1) is None: continue
+        IE.RUN = r; rain, snow = {}, {}
+        steps = sorted({h for h in range(0, HOURS + 7, 6)})
+        ok = True
+        for s in steps:
+            if s == 0: rain[0] = snow[0] = None; continue
+            f = IE.field(r, 'tot_prec', s)
+            if f is None: ok = False; break
+            rain[s] = regrid(f[0], f[1], f[2])
+            sn = [IE.field(r, v, s) for v in ('snow_gsp', 'snow_con')]; sn = [x for x in sn if x is not None]
+            snow[s] = regrid(sn[0][0], sn[0][1], sum(x[2] for x in sn)) if sn else None
+        if not ok: continue
+        z = np.zeros_like(rain[6]); rain[0] = z; snow[0] = z
+        if any(v is None for v in snow.values()): snow = None
+        out.append(dict(name='ICON-EU', run=r, w=0.3 if not out else 0.15, rain=rain, snow=snow)); log('membro ICON-EU', r)
+        if len(out) == 2: break
+    return out
+EC = ['https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://data.ecmwf.int/forecasts']
+def ifs_member(now):
+    for h in range(6, 48, 6):
+        r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 12 * 12)
+        for base in EC:
+            u = lambda s, ext: f'{base}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d%H}0000-{s}h-oper-fc.{ext}'
+            if get(u(HOURS + 12, 'index'), tries=1, timeout=30) is None: continue
+            rain, snow = {0: None}, {0: None}
+            try:
+                for s in range(6, HOURS + 13, 6):
+                    L = [json.loads(l) for l in get(u(s, 'index')).decode().strip().split('\n')]
+                    for p_, D in (('tp', rain), ('sf', snow)):
+                        x = next((x for x in L if x.get('param') == p_), None)
+                        if x is None: continue
+                        D[s] = regrid(*grib_ll(get(u(s, 'grib2'), (x['_offset'], x['_offset'] + x['_length'] - 1)))) * 1000.0   # m of water -> mm
+                z = np.zeros_like(rain[6]); rain[0] = z; snow[0] = z
+                if len(snow) < len(rain): snow = None
+                log('membro ECMWF IFS', r, base); return [dict(name='ECMWF IFS', run=r, w=0.3, rain=rain, snow=snow)]
+            except Exception as e: log('ECMWF', r, str(e)[:100])
+    return []
+def gfs_member(now):
+    B = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/'
+    for h in range(4, 30, 6):
+        r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 6 * 6)
+        u = lambda s: f'{B}gfs.{r:%Y%m%d}/{r:%H}/atmos/gfs.t{r:%H}z.pgrb2.0p25.f{s:03d}'
+        if get(u(HOURS + 6) + '.idx', tries=1, timeout=30) is None: continue
+        rain = {}
+        try:
+            for s in range(6, HOURS + 7, 6):
+                L = get(u(s) + '.idx').decode().splitlines(); tags = [f':APCP:surface:0-{s} hour acc'] + ([f':APCP:surface:0-{s // 24} day acc'] if s % 24 == 0 else [])
+                k = next(i for i, l in enumerate(L) if any(t in l for t in tags)); a = int(L[k].split(':')[1]); b = int(L[k + 1].split(':')[1]) - 1
+                rain[s] = regrid(*grib_ll(get(u(s), (a, b))))
+            rain[0] = np.zeros_like(rain[6]); log('membro GFS', r); return [dict(name='GFS', run=r, w=0.15, rain=rain, snow=None)]
+        except Exception as e: log('GFS', r, str(e)[:100])
+    return []
+def ukv_member(UK, now):
+    for h in (4, 10, 16, 22):
+        r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 6 * 6)
+        if UK.get(UK.ukv_url(r, 'precipitation', 48), timeout=60, tries=1) is None: continue
+        A = UK.ukv_acc(r, list(range(6, 49, 6)))
+        if not A: continue
+        rain = {s: regrid(UK.LAT, UK.LON, A['pioggia'][s]) for s in A['pioggia']}; snow = {s: regrid(UK.LAT, UK.LON, A['neve'][s]) for s in A['neve']}
+        z = np.zeros_like(rain[6]); rain[0] = z; snow[0] = z
+        log('membro UKV', r); return [dict(name='UKV', run=r, w=0.4, rain=rain, snow=snow)]
+    return []
+
+def pm_mean(Fs, W):
+    """probability-matched mean: ranks of the weighted mean, values from the pooled members"""
+    W = np.array(W) / np.sum(W); mean = np.tensordot(W, np.stack([np.nan_to_num(f) for f in Fs]), 1)
+    pool = np.sort(np.concatenate([np.nan_to_num(f).ravel() for f in Fs]))[::-1]; n = len(Fs); G = mean.size
+    pick = pool[(np.arange(G) * n + n // 2).clip(0, pool.size - 1)]
+    out = np.empty(G, np.float32); out[np.argsort(-mean.ravel(), kind='stable')] = pick; return out.reshape(mean.shape)
+def period_field(m, kind, t0, t1, sl):
+    D = m[kind]
+    if D is None: return None
+    a, b = int((t0 - m['run']).total_seconds() // 3600), int((t1 - m['run']).total_seconds() // 3600)
+    if a < 0 or a not in D or b not in D: return None
+    F = np.maximum(D[b][sl] - D[a][sl], 0)
+    return F if np.isfinite(F).mean() > 0.97 else None   # the member must cover the whole area
+
+def main():
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    IE = load_icon('eu'); UK = load_icon('ukv')
+    M = icon_eu_members(IE, now)
+    if not M: log('nessuna corsa ICON-EU completa'); return
+    for f in (lambda: ifs_member(now), lambda: gfs_member(now), lambda: ukv_member(UK, now)):
+        try: M += f()
+        except Exception as e: log('membro non letto', repr(e)[:150])
+    ref = M[0]['run']; old = {}
+    try: old = json.load(open(os.path.join(OUT, 'index.json')))
+    except Exception: pass
+    sig = ' · '.join(f"{m['name']} {m['run']:%d/%m %HZ}" for m in M)
+    if old.get('sig') == sig and not os.environ.get('FORCE'): log('niente di nuovo', sig); return
+    NS = IE.NS; IE.AREAS.clear(); IE.AREAS.update(AREAS)
+    rings, geo = IE.geography(); NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST={'coast': geo['coast'], 'border': geo['border']},
+                                        GEO_CREDIT='MV Deep Europa · ' + ', '.join(sorted({m['name'] for m in M})) + ' · DWD, ECMWF, NOAA, Met Office (open data)')
+    VARS = NS['VARS']; VARS['prob'] = ('Probabilità di almeno 20 mm (50 mm sulle 72 h)', '%', [10, 20, 30, 40, 50, 60, 70, 80, 90, 1e9],
+                                       ['#e2eef9', '#b9d6f2', '#86b8e8', '#4f93d8', '#2f6cc0', '#6d4bb3', '#9c3aa6', '#c4317f', '#e2425a'])
+    os.makedirs(OUT, exist_ok=True); per = []
+    SL = {}
+    for ar, (_, (lo0, lo1, la0, la1)) in AREAS.items():
+        i0, i1 = np.searchsorted(LAT, la0 - 0.3), np.searchsorted(LAT, la1 + 0.3); j0, j1 = np.searchsorted(LON, lo0 - 0.3), np.searchsorted(LON, lo1 + 0.3)
+        SL[ar] = (slice(i0, i1), slice(j0, j1))
+    for a, b in IE.periods(ref, HOURS):
+        t0, t1 = ref + dt.timedelta(hours=a), ref + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx, used = {}, {}
+        for ar, sl in SL.items():
+            lat, lon = LAT[sl[0]], LON[sl[1]]
+            for var, kind in (('pioggia', 'rain'), ('neve', 'snow')):
+                Fs, W, N = [], [], []
+                for m in M:
+                    F = period_field(m, kind, t0, t1, sl)
+                    if F is not None: Fs.append(F); W.append(m['w']); N.append(m['name'] + ' ' + m['run'].strftime('%d/%m %HZ'))
+                if not Fs: continue
+                C = pm_mean(Fs, W); mx.setdefault(var, {})[ar] = round(float(np.nanmax(C)), 1); used.setdefault(var, {})[ar] = N
+                ttl = f'MV Deep · {VARS[var][0]} ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
+                NS['draw'](lat, lon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl, relief=False)
+                if var == 'pioggia' and len(Fs) >= 2:
+                    th = 50 if (a, b) == (0, HOURS) else 20; Wn = np.array(W) / np.sum(W)
+                    P = np.tensordot(Wn, np.stack([(np.nan_to_num(f) >= th).astype(np.float32) for f in Fs]), 1) * 100
+                    mx.setdefault('prob', {})[ar] = int(round(float(P.max())))
+                    ttl = f'MV Deep · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
+                    NS['draw'](lat, lon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl, relief=False)
+        per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS), 'members': used}); log('periodo', key, mx)
+    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep Europa', 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
+               'bb': {k: v[1] for k, v in AREAS.items()}, 'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('pioggia', 'neve', 'prob')}, 'credit': NS['GEO_CREDIT']},
+              open(os.path.join(OUT, 'index.json'), 'w'))
+    log('fatto', len(per), 'periodi ·', sig)
+if __name__ == '__main__': main()
