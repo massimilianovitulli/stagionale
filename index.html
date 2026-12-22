@@ -131,7 +131,7 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .zbtn{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 .zbtn button{width:32px;height:32px;border-radius:8px;border:0;background:rgba(255,255,255,.92);font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:pointer}
 .maptip{position:absolute;left:8px;right:8px;bottom:8px;display:none;background:rgba(255,255,255,.97);border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:13px}
-.mshare{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1b2f4e;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.mshare:disabled{opacity:.5}.glzb .mshare{position:static;width:34px;height:34px;background:rgba(10,22,38,.6);color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+.mfull{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1b2f4e;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer;font-size:19px;line-height:1;padding:0;z-index:2}.mfx{display:none}.mapfull{position:fixed!important;inset:0!important;z-index:10000;background:#0b1320!important;margin:0!important;border-radius:0!important;display:flex!important;align-items:center;justify-content:center;aspect-ratio:auto!important;width:100vw!important;height:100vh!important;max-width:none!important}.mapfull>img{width:100vw!important;height:100vh!important;object-fit:contain;max-width:none}.mapfull>canvas{width:100vw!important}.mapfull .mfull,.mapfull .mshare{display:none!important}.mapfull .mfx{display:flex;position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:10002;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#13202f;font-size:22px;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);cursor:pointer}.mshare{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1b2f4e;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.mshare:disabled{opacity:.5}.glzb .mshare{position:static;width:34px;height:34px;background:rgba(10,22,38,.6);color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:none}
 .maptip .x0{border:0;background:none;font-size:16px;cursor:pointer}
 .tipv{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}.tipv b{font-size:20px}
 .tipab{display:flex;gap:14px;font-size:12.5px;font-weight:600}
@@ -3410,8 +3410,14 @@ const GEO3 = [
   ['ak', '🇺🇸 Alaska', [['hrrrak', null]]],
   ['jk', '🇯🇵 🇰🇷 Giappone e Corea del Sud', [['deepjk', null]]],
   ['ar', '🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay e Cile', [['smn', null]]]];
-const CONT3 = [['Europa', ['it', 'dach', 'benelux', 'fr', 'ib', 'uk', 'ce', 'bal', 'gr', 'sc', 'fb', 'ua', 'ru', 'is']], ['Africa', ['ma']], ['Nord America', ['ca', 'us', 'ak']], ['America del Sud', ['ar']], ['Asia', ['jk']]];
+const CONT3 = [['Europa', ['it', 'dach', 'benelux', 'fr', 'ib', 'uk', 'ce', 'bal', 'gr', 'sc', 'fb', 'ua', 'ru', 'is']], ['Africa', ['ma']], ['Nord America', ['ca', 'us', 'ak']], ['America centrale e del Sud', ['ar']], ['Asia', ['jk']]];
 const MOD3 = { smn: 'WRF (SMN Argentina)', deep: 'MV Deep', deepeu: 'MV Deep', deepafr: 'MV Deep', deepjk: 'MV Deep', d2: 'ICON-D2', eu: 'ICON-EU', ukv: 'UKV (Met Office)', hrdps: 'HRDPS', hrrr: 'HRRR', hrrrak: 'HRRR Alaska' };
+// everywhere else in the world: the regional maps of the global models (0.1°, ECMWF · GFS · GEM), days 1–3 first
+const G10C = { g10m: 'America centrale e del Sud', g10sa: 'America centrale e del Sud', g10af: 'Africa', g10me: 'Medio Oriente e Asia occidentale', g10as: 'Asia', g10oc: 'Oceania' };
+['g10', 'g10m', 'g10sa', 'g10af', 'g10me', 'g10as', 'g10oc'].forEach(m => { MOD3[m] = 'MV · ECMWF · GFS · GEM (0,1°)'; });
+G10LIST.forEach(([m, z, n]) => { const k = 'g:' + m + ':' + z, c = G10C[m] || (['egitto', 'madagascar'].includes(z) ? 'Africa' : 'Asia');
+  if (m === 'g10sa' && z !== 'sudamerica' && z !== 'brasile' && z !== 'brasilesud' && z !== 'andinord') return;   // Argentina, Chile and the south have the WRF of the Argentine service
+  GEO3.push([k, '🌍 ' + n, [[m, [z]]]]); let g = CONT3.find(x => x[0] === c); if (!g) { g = [c, []]; CONT3.push(g); } g[1].push(k); });
 function geo3Home() {   // the area of the place, from the country and (for the United States) the position
   const cc = myCc(), g = getPlace();
   if (['IT', 'SM', 'VA', 'MT'].includes(cc)) return 'it';
@@ -3420,7 +3426,9 @@ function geo3Home() {   // the area of the place, from the country and (for the 
   if (['BE', 'NL', 'LU'].includes(cc)) return 'benelux';
   if (['PL', 'CZ', 'SK', 'HU'].includes(cc)) return 'ce';
   const f = GEO3.find(([, , M]) => M.some(([m, zs]) => (dz && m === dz[0] && (!zs || zs.includes(dz[1]))) || (H && m === H[0] && (!zs || zs.includes(H[1])))));
-  return f ? f[0] : 'it';
+  if (f) return f[0];
+  const z = G10[cc]; if (z) { const [m, zz] = z.includes(':') ? z.split(':') : ['g10', z], k = 'g:' + m + ':' + zz; if (GEO3.some(x => x[0] === k)) return k; }
+  return 'it';
 }
 function h3Pick() {
   const S = store.get('h3', {}), gk = S.cc === myCc() && GEO3.some(g => g[0] === S.g) ? S.g : geo3Home(), G = GEO3.find(g => g[0] === gk);
@@ -6230,6 +6238,13 @@ function decorate(root) {
 }
 // ---------- full-screen chart ----------
 let FSZ = 2;
+// a map on the whole screen of the phone, with ✕ to come back (the back button too)
+function mapFull(box, on) {
+  if (!box) return; box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : '';
+  if (on) history.pushState({ mf: 1 }, ''); else if (history.state && history.state.mf) history.back();
+  setTimeout(() => { window.dispatchEvent(new Event('resize')); try { if (box.querySelector('#adsCv')) adsDraw(); } catch (e) {} }, 60);
+}
+window.addEventListener('popstate', () => { const b = document.querySelector('.mapfull'); if (b) { b.classList.remove('mapfull'); document.body.style.overflow = ''; setTimeout(() => window.dispatchEvent(new Event('resize')), 60); } });
 function openFull(card) {
   const ch = card.querySelector('.chart') || card.querySelector('svg'); if (!ch) return;
   const title = card.querySelector('h2').firstChild.textContent.trim(), sub = (card.querySelector('.sub') || {}).textContent || '';
@@ -6285,9 +6300,11 @@ function addShareBtns() {   // a share button on every map of the page that has 
     box.insertAdjacentHTML('beforeend', '<button class="ib" data-share="1" aria-label="Condividi il grafico">⤴</button>');
   });
   document.querySelectorAll('#main .zbox, #main .mapbox, #main div[style*="position:relative"]').forEach(b => {
+    if (!b.closest('.mshare-no') && b.querySelector(':scope > img, :scope > canvas') && !b.querySelector('.mfull') && !b.querySelector(':scope > canvas#favCv')) b.insertAdjacentHTML('beforeend', '<button class="mfull" data-mfull="1" aria-label="Ingrandisci a tutto schermo" title="Tutto schermo">⤢</button><button class="mfx" data-mfx="1" aria-label="Chiudi il tutto schermo">✕</button>');
     if (b.querySelector('.mshare') || b.closest('.mshare-no') || !(b.querySelector(':scope > img, :scope > canvas'))) return;
     if (b.querySelector(':scope > canvas#favCv')) return;
     b.insertAdjacentHTML('beforeend', mshareBtn('box'));
+    if (!b.querySelector('.mfull')) b.insertAdjacentHTML('beforeend', '<button class="mfull" data-mfull="1" aria-label="Ingrandisci a tutto schermo" title="Tutto schermo">⤢</button><button class="mfx" data-mfx="1" aria-label="Chiudi il tutto schermo">✕</button>');
   });
 }
 function mapShareInfo(kind) {
@@ -6705,6 +6722,8 @@ document.addEventListener('click', e => {
   const inf = T.closest('[data-info]'); if (inf) { const t = decodeURIComponent(inf.dataset.info); openSheet(`<h3>${t}</h3><p>${infoFor(t)}</p>`); return; }
   const msh = T.closest('[data-mapshare]'); if (msh) { shareMap(msh.dataset.mapshare, msh); return; }
   const sh = T.closest('[data-share]'); if (sh) { shareCard(sh.closest('.card')); return; }
+  const mfb = T.closest('[data-mfull]'); if (mfb) { mapFull(mfb.parentElement, true); return; }
+  if (T.closest('[data-mfx]')) { mapFull(document.querySelector('.mapfull'), false); return; }
   const fsb = T.closest('[data-fs]'); if (fsb) { openFull(fsb.closest('.card')); return; }
   if (T.closest('[data-fsx]')) { history.back(); return; }
   const fz = T.closest('[data-fsz]'); if (fz) { FSZ = Math.max(1, Math.min(5, FSZ * +fz.dataset.fsz)); fsSize(); return; }
