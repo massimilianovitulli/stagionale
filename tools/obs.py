@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 MID = dt.datetime.now(ZoneInfo('Europe/Rome')).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(dt.timezone.utc)   # local midnight: start of today's rain
 def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
     if T is None or not (-62 < T < 50): return
-    if not ((33 < lat < 72 and -26 < lon < 46) or (6 < lat < 84 and -170 < lon < -52) or (20 < lat < 46.5 and 122 < lon < 154.5)): return
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180): return   # the whole world: each region goes to its own file at the end
     m = mins(t)
     if m > maxm: return
     name = re.sub(r'[<>`]', '', str(name).replace('&', '+').replace('"', '’').replace("'", '’'))   # names come from third parties (also amateur networks): never markup
@@ -45,7 +45,7 @@ def metar():
     if not raw or len(raw) < 1000:
         log('METAR cache vuota o mancante, uso l\'API')
         j = None
-        for bb in ('34,-25,72,45', '6,-140,72,-52'):
+        for bb in ('34,-25,72,45', '6,-140,72,-52', '-60,-180,34,180', '34,45,72,180'):
             b = get('https://aviationweather.gov/api/data/metar?bbox=' + bb + '&format=json&hours=2')
             if b: j = (j or []) + json.loads(b)
         n = 0
@@ -60,7 +60,7 @@ def metar():
     for r in csv.DictReader(txt[i0:]):
         try:
             lat, lon = float(r['latitude']), float(r['longitude'])
-            if not ((34 < lat < 72 and -25 < lon < 45) or (6 < lat < 72 and -140 < lon < -52)) or not r['temp_c']: continue
+            if not r['temp_c']: continue   # airports of the whole world (NOAA Aviation Weather Center, public domain)
             t = dt.datetime.fromisoformat(r['observation_time'].replace('Z', '+00:00'))
             kt = lambda k: float(r[k]) * 1.852 if r.get(k) not in (None, '') else None
             sid = r['station_id']; nm = names.get(sid) or sid
@@ -724,8 +724,8 @@ for s in sorted(S, key=lambda s: (s[7] == 'm', s[8])):
     if k in seen: continue
     seen.add(k); out.append(s)
 # North America and East Asia in files of their own: Europe does not download 7000 American stations
-REG_OF = lambda s: 'na' if s[2] < -50 and s[1] > 15 else 'as' if s[2] > 100 else ''
-for rg, keep in (('', lambda k: k not in 'xqj'), ('na', lambda k: k in 'xqm'), ('as', lambda k: k in 'jm')):
+REG_OF = lambda s: ('na' if s[2] < -50 and s[1] > 15 else 'am' if s[2] < -30 else 'oc' if (s[2] > 100 and s[1] <= -10) or s[2] < -150 else 'as' if s[2] > 60 else '')
+for rg, keep in (('', lambda k: k not in 'xqj'), ('na', lambda k: k in 'xqm'), ('am', lambda k: k in 'm'), ('as', lambda k: k in 'jm'), ('oc', lambda k: k in 'm')):
     json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': {k: v for k, v in LOG.items() if keep(k)}, 's': [s for s in out if REG_OF(s) == rg]},
               open(OUT if not rg else os.path.join(os.path.dirname(os.path.abspath(OUT)), f'obs_{rg}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritte', len(out), 'stazioni', LOG, 'con pioggia di oggi', sum(1 for x in out if x[9] is not None))

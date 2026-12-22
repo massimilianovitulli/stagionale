@@ -4776,7 +4776,7 @@ function stopCol(S, v) { if (v <= S[0][0]) return hexRgb(S[0][1]); for (let i = 
 const RAIN_STOPS = [[0, '#eef3f6'], [1, '#c9e4f6'], [5, '#86c0ec'], [10, '#4a90dc'], [20, '#2e5cc4'], [40, '#6a3cb6'], [70, '#b4309a'], [100, '#e2565a']];
 const adsCol = v => ADS.k === 't' ? rtCol(v) : ADS.k === 'p' ? stopCol(RAIN_STOPS, v) : stopCol(GUST_STOPS, v);
 async function adsObs() {
-  const g = getPlace(), want = [...(['na', 'ca', 'us', 'hawaii'].includes(ADS.r) || (g.lon < -50 && g.lat > 15) ? ['na'] : []), ...(g.lon > 100 ? ['as'] : [])];   // North America and East Asia in files of their own
+  const g = getPlace(), want = [...(['na', 'ca', 'us', 'hawaii'].includes(ADS.r) || (g.lon < -50 && g.lat > 15) ? ['na'] : []), ...(g.lon < -30 && !(g.lon < -50 && g.lat > 15) ? ['am'] : []), ...((g.lon > 100 && g.lat <= -10) || g.lon < -150 ? ['oc'] : g.lon > 60 ? ['as'] : [])];   // North America, Latin America, Asia and Oceania in files of their own
   if (ADS.obs && Date.now() - ADS.obs.at < 6e5 && want.every(k => (ADS.obs.rg || []).includes(k))) return ADS.obs;
   const t = Math.floor(Date.now() / 3e5), get = u => fetch(u + '?t=' + t, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
   const [o, ...X] = await Promise.all([get(OBS_URL), ...want.map(k => get(LIVE_URL + 'obs_' + k + '.json'))]);
