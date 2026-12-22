@@ -1,4 +1,5 @@
 import urllib.request, eccodes, collections
+eccodes.codes_grib_multi_support_on()
 u='http://database.rish.kyoto-u.ac.jp/arch/jmadata/data/gpv/original/2026/12/22/Z__C_RJTD_20261222000000_MSM_GPV_Rjp_Lsurf_FH00-15_grib2.bin'
 open('/tmp/m.bin','wb').write(urllib.request.urlopen(u, timeout=600).read())
 C=collections.Counter(); ex={}
