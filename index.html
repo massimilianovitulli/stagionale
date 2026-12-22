@@ -4002,9 +4002,10 @@ const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(
 // ---- official warnings of the national weather services outside Italy (tools/allerte.py -> live/alerts.json), shown unaltered
 let OFFA = null, OFFA_T = 0;
 const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA;
-  const pls = [getPlace(), ...favs().slice(0, 3)], na = pls.some(p => p.lon < -50 && p.lat > 15), eu = pls.some(p => !(p.lon < -50 && p.lat > 15)), t = Math.floor(Date.now() / 3e5);   // North America (Canada, USA) in its own file
+  const pls = [getPlace(), ...favs().slice(0, 3)], nam = p => p.lon < -50 && p.lat > 15, t = Math.floor(Date.now() / 3e5);   // Canada and the USA in files of their own
+  const eu = pls.some(p => !nam(p)), ca = pls.some(p => nam(p) && p.lat > 41.5 && p.lon > -142), us = pls.some(p => nam(p) && (p.lat < 49.5 || p.lon < -129));
   const one = f => fetch(LIVE_URL + f + '?t=' + t).then(r => r.ok ? r.json() : { alerts: [] }).catch(() => ({ alerts: [] }));
-  const L = await Promise.all([eu ? one('alerts.json') : null, na ? one('alerts_na.json') : null]);
+  const L = await Promise.all([eu ? one('alerts.json') : null, ca ? one('alerts_ca.json') : null, us ? one('alerts_us.json') : null]);
   OFFA = { alerts: L.flatMap(x => (x && x.alerts) || []) }; OFFA_T = Date.now(); return OFFA; };
 const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), safeUrl = u => /^https:\/\//.test(u || '') ? escH(u) : '#';
 const inRing = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
@@ -4376,10 +4377,16 @@ async function fillMnt() {
 // ================= avalanche danger: EAWS bulletins of every European warning service (tools/valanghe.py) =================
 const AVA = { d: null, t: 0, g: null }, AVA_COL = ['', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#9b1b1b'], AVA_LV = ['', '1 · Debole', '2 · Moderato', '3 · Marcato', '4 · Forte', '5 · Molto forte'];
 const AVA_PB = { new_snow: '❄ Neve fresca', wind_slab: '💨 Neve ventata', persistent_weak_layers: '🧱 Strati deboli persistenti', wet_snow: '💧 Neve bagnata', gliding_snow: '🛷 Valanghe di slittamento', cornices: '🏔 Cornici', favourable_situation: '🙂 Situazione favorevole', no_distinct_avalanche_problem: '🙂 Nessun problema evidente' };
-async function avaLoad() {
-  if (!AVA.g) AVA.g = await fetch('data/geo/valanghe_regioni.json').then(r => r.ok ? r.json() : null).then(G => G && Object.entries(G).map(([id, P]) => { let a = 180, b = 90, c = -180, d = -90; P.forEach(R => R.forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); })); return [id, P, [a, b, c, d]]; })).catch(() => null);
+// the region outlines come in one file per country (data/geo/ava/CC.json), listed with their boxes in data/geo/ava/index.json:
+// only the countries around the points asked for are downloaded
+async function avaLoad(pts) {
+  pts = pts || [getPlace(), ...favs().slice(0, 3)];
+  if (!AVA.ix) AVA.ix = await fetch('data/geo/ava/index.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!AVA.ix) return null; AVA.got = AVA.got || {}; AVA.g = AVA.g || [];
+  const need = Object.entries(AVA.ix).filter(([cc, b]) => !AVA.got[cc] && pts.some(p => p.lon >= b[0] - 0.3 && p.lon <= b[2] + 0.3 && p.lat >= b[1] - 0.3 && p.lat <= b[3] + 0.3)).map(([cc]) => cc);
+  await Promise.all(need.map(cc => { AVA.got[cc] = 1; return fetch(`data/geo/ava/${cc}.json`).then(r => r.ok ? r.json() : null).then(G => { if (G) Object.entries(G).forEach(([id, P]) => { let a = 180, b = 90, c = -180, d = -90; P.forEach(R => R.forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); })); AVA.g.push([id, P, [a, b, c, d]]); }); }).catch(() => { AVA.got[cc] = 0; }); }));
   if (!AVA.d || Date.now() - AVA.t > 15 * 6e4) { AVA.d = await fetch(LIVE_URL + 'valanghe.json?t=' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).catch(() => null); AVA.t = Date.now(); }
-  return AVA.d && AVA.g ? AVA : null; }
+  return AVA.d ? AVA : null; }
 function avaAt(lat, lon) {   // the bulletin of the micro-region the point falls in, or of the nearest one within ~15 km
   if (!AVA.d || !AVA.g) return null; let best = null, bd = 0.15;
   for (const [id, P, b] of AVA.g) { if (lon < b[0] - bd || lon > b[2] + bd || lat < b[1] - bd || lat > b[3] + bd) continue;
@@ -4407,7 +4414,7 @@ async function fillMntDet(r) {
   const el = $('#mDet'); if (!el || !r) return; const imp = MNT.tab === 'impianti', hs = imp ? [r[3], r[4]] : [r[3]];
   const place = { name: r[0], lat: r[1], lon: r[2], elev: imp ? r[4] : r[3] };
   let fc = []; try { fc = await Promise.all(hs.map(h => mntFc(r[1], r[2], h))); } catch (e) {}
-  const S = await pointSeries(r[1], r[2]); await avaLoad(); if (!el.isConnected) return;
+  const S = await pointSeries(r[1], r[2]); await avaLoad([{ lat: r[1], lon: r[2] }]); if (!el.isConnected) return;
   let h = avaHtml(avaAt(r[1], r[2]), imp ? r[4] : r[3]);
   if (fc.length) { const d0 = fc[fc.length - 1].daily, n = Math.min(7, d0.time.length), hz = fc[0].hourly, fl = d0.time.slice(0, n).map((t, i) => { const v = hz.freezing_level_height.slice(i * 24, i * 24 + 24).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length / 50) * 50 : null; });
     const sd = fc.map(f => { const v = f.hourly.snow_depth; const i = Math.min(v.length - 1, new Date().getHours()); return v[i] != null ? Math.round(v[i] * 100) : null; });

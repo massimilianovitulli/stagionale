@@ -142,4 +142,31 @@ if not any(k.startswith('CA-') for k in G_) or os.environ.get('GEO') == '1':
             if P and f.get('id'): G_['CA-' + str(f['id'])[:16]] = P; n_ += 1
         json.dump(G_, open(GEO, 'w'), separators=(',', ':')); log('regioni Canada', n_, os.path.getsize(GEO) // 1024, 'kB')
     except Exception as e: log('regioni Canada non lette', repr(e)[:120])
+# ---- one file per country for the app (data/geo/ava/CC.json + index.json with the boxes): nobody downloads the whole world
+def split_geo():
+    import re as _re
+    G = json.load(open(GEO)); by = {}
+    def simp(r, eps=0.012):   # Douglas-Peucker at ~1 km: plenty for "which micro-region am I in", a fraction of the points
+        if len(r) < 8: return r
+        keep = [False] * len(r); keep[0] = keep[-1] = True; st = [(0, len(r) - 1)]
+        while st:
+            i, j = st.pop(); (x1, y1), (x2, y2) = r[i], r[j]; dx, dy = x2 - x1, y2 - y1; L = (dx * dx + dy * dy) ** 0.5 or 1e-12; dm, km = 0, None
+            for k in range(i + 1, j):
+                d = abs(dy * (r[k][0] - x1) - dx * (r[k][1] - y1)) / L if (dx or dy) else ((r[k][0] - x1) ** 2 + (r[k][1] - y1) ** 2) ** 0.5
+                if d > dm: dm, km = d, k
+            if km is not None and dm > eps: keep[km] = True; st += [(i, km), (km, j)]
+        out = [q for q, k in zip(r, keep) if k]; return out if len(out) >= 4 else r
+    for k, P in G.items():
+        cc = _re.match(r'[A-Z]+', k).group(0)[:2]; by.setdefault(cc, {})[k] = [simp(r) for r in P]
+    D = os.path.join(ROOT, 'data', 'geo', 'ava'); os.makedirs(D, exist_ok=True); ix = {}
+    for cc, part in sorted(by.items()):
+        xs = [q[0] for P in part.values() for r in P for q in r]; ys = [q[1] for P in part.values() for r in P for q in r]
+        ix[cc] = [round(min(xs), 2), round(min(ys), 2), round(max(xs), 2), round(max(ys), 2)]
+        txt = json.dumps(part, separators=(',', ':')); fn = os.path.join(D, cc + '.json')
+        if not os.path.exists(fn) or open(fn).read() != txt: open(fn, 'w').write(txt)
+    txt = json.dumps(ix, separators=(',', ':')); fn = os.path.join(D, 'index.json')
+    if not os.path.exists(fn) or open(fn).read() != txt: open(fn, 'w').write(txt)
+    log('regioni divise per paese', len(ix))
+try: split_geo()
+except Exception as e: log('regioni non divise', repr(e)[:120])
 

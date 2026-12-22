@@ -319,8 +319,8 @@ for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi, canada, usa)
 try: A += meteoalarm(LIVE)
 except Exception as e: log('meteoalarm fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
-# Europe and North America in separate files: the app loads the second one only for places over there
-for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US')), ('alerts_na.json', lambda a: a['cc'] in ('CA', 'US'))):
+# Europe, Canada and the USA in separate files: the app loads the North American ones only for places over there
+for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US')), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US')):
     B_ = [x for x in A if sel(x)]
     json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(B_), 'alerts': B_}, open(os.path.join(LIVE, fn_), 'w'), ensure_ascii=False, separators=(',', ':'))
     log('scritte', len(B_), 'allerte in', fn_, os.path.getsize(os.path.join(LIVE, fn_)) // 1024, 'kB')
