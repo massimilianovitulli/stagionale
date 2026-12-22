@@ -61,7 +61,8 @@ def run():
         U.append(round(-sp * math.sin(a), 1)); V.append(round(-sp * math.cos(a), 1)); Z.append(round(h['geopotential_height_10hPa'][k] or 0))
     out = {'lats': lats, 'lons': lons, 'u': U, 'v': V, 'z10': Z, 'time': res[0]['hourly']['time'][12], 'credits': 'Getto a 250 hPa e vortice a 10 hPa: GFS (NOAA) via Open-Meteo · terre: Natural Earth · anomalie: GFS rispetto a ERA5 1991–2020'}
     prev = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    if dt.date.today().weekday() in (0, 1, 3, 5) and prev.get('tw'): out.update({k: prev[k] for k in ('tw', 'tweek')}); log('anomalie mondo: tengo le ultime (giorno di aggiornamento principale, risparmio chiamate)')
+    if dt.date.today().weekday() != 6 and prev.get('tw'):   # the MV model now runs every day: world anomalies refreshed on Sundays
+      out.update({k: prev[k] for k in ('tw', 'tweek')}); log('anomalie mondo: tengo le ultime (giorno di aggiornamento principale, risparmio chiamate)')
     else:
       try: out.update(world_anom())
       except Exception as e: log('anomalie mondo non calcolate:', e)

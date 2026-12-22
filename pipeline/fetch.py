@@ -20,7 +20,10 @@ def get(url, tries=4, timeout=120):
 def cached(name, fn):
     p = os.path.join(RAW, name)
     if os.path.exists(p): return json.load(open(p))
-    d = fn(); json.dump(d, open(p, 'w')); return d
+    t0 = TOTAL[0] if 'TOTAL' in globals() else 0
+    d = fn(); json.dump(d, open(p, 'w'))
+    if 'TOTAL' in globals(): print(f'[budget] {name}: {TOTAL[0] - t0:.0f} chiamate', flush=True)
+    return d
 _BUDGET = []   # (time, weight) of recent requests: free limits are 600 calls/minute, 5000/hour, 10000/day
 TOTAL = [0.0]
 def _pace(w, per_min=420, per_hour=4600):
@@ -47,9 +50,23 @@ def om_points(base, pts, params, batch=150, pause=1, weight=1.0):
     return out
 SEAS = 'https://seasonal-api.open-meteo.com/v1/seasonal'
 ENS = 'https://ensemble-api.open-meteo.com/v1/ensemble'
-def anomalies(pts):
+def anomalies(pts, part=None):
     v = 'temperature_2m_anomaly,precipitation_anomaly,pressure_msl_anomaly'
+    if part: return om_points(SEAS, pts, {part: v}, weight=1.0)
     return dict(weekly=om_points(SEAS, pts, {'weekly': v}, weight=1.0), monthly=om_points(SEAS, pts, {'monthly': v}, weight=1.0))
+# ---- kept between daily runs (actions/cache on pipeline/keep): what changes only with the monthly SEAS5 run
+KEEP = os.path.join(HERE, 'keep'); os.makedirs(KEEP, exist_ok=True)
+def seas5_month(today):   # the SEAS5 run in use: it starts on the 1st and is published around the 5th; from the 7th the new one is surely out
+    import datetime as dt_
+    return (today - dt_.timedelta(days=6)).strftime('%Y-%m')
+def kept(name, valid, fn):
+    """a download reused while valid(meta) is true; meta = what the stored copy covers"""
+    p = os.path.join(KEEP, name + '.json')
+    try:
+        c = json.load(open(p))
+        if valid(c['meta']): print(f'[keep] {name}: riuso la copia {c["meta"]}', flush=True); return c['data']
+    except Exception: pass
+    meta, data = fn(); json.dump({'meta': meta, 'data': data}, open(p, 'w')); print(f'[keep] {name}: nuova copia {meta}', flush=True); return data
 def extra(pts):
     """SEAS5 monthly soil moisture (7–28 cm) and cloud cover, EC46 weekly cloud cover: one light call per point (coarse subset of the grid).
     Optional: never stops the run."""

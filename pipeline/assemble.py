@@ -26,7 +26,7 @@ def make(today, D0, NDAY, iv, labels, SC, stats, pstats, POINTS, slead, cpc, pre
     def series(fn):  # per scenario daily curve from per-interval values
         return {s: r2(daily([fn(i, scen(i, s)) for i in range(N)])) for s in SCN}
     wd = today.weekday()   # 0 = Monday, 3 = Thursday
-    nxt = today + dt.timedelta(days={0: 1, 1: 2, 2: 1, 3: 2, 4: 1, 5: 2, 6: 1}[wd])   # runs every 42 h: Mon, Tue (late), Thu, Sat
+    nxt = today + dt.timedelta(days=1)   # runs every day (the SEAS5 part is downloaded once a month and kept)
     D = {'updated': today.isoformat(), 'next': nxt.isoformat(), 'run': 'weekly' if wd == 0 else 'midweek', 'd0': D0.isoformat(), 'ndays': NDAY,
          'periods': labels, 'kinds': [k for a, b, k in iv], 'edges': edges, 'probs': {s: r2(prob[s], 3) for s in SCN},
          'pDaily': {s: r2(pD[s], 3) for s in SCN}, 'hasC': any(prob['C'][i] > 0 for i in range(N)), 'pairs': [['A', 'B'], ['C', 'D']],

@@ -1,11 +1,8 @@
-name: Aggiornamento ogni 42 ore
+name: Aggiornamento quotidiano del MV Model
 on:
   schedule:
-    # ogni 42 ore (ora italiana invernale = UTC+1)
-    - cron: '23 5 * * 1'     # lunedì 06:23: aggiornamento completo
-    - cron: '23 23 * * 2'    # mercoledì 00:23 (martedì 23:23 UTC)
-    - cron: '23 17 * * 4'    # giovedì 18:23
-    - cron: '23 11 * * 6'    # sabato 12:23
+    # ogni giorno alle 06:23 ora italiana invernale (05:23 UTC); il lunedì è l'aggiornamento completo
+    - cron: '23 5 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -27,6 +24,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install numpy scipy pillow
+      - name: Copie tenute tra un giorno e l'altro (SEAS5, una volta al mese)
+        uses: actions/cache@v4
+        with:
+          path: pipeline/keep
+          key: mv-keep-${{ github.run_id }}
+          restore-keys: mv-keep-
       - name: Scarica i dati e calcola
         run: python pipeline/build.py 2>&1 | tee pipeline/last_run.log; test ${PIPESTATUS[0]} -eq 0
         shell: bash

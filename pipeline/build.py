@@ -45,7 +45,10 @@ def main():
     today = dt.date.fromisoformat(os.environ.get('RUN_DATE', dt.date.today().isoformat()))
     log('data di riferimento', today)
     # ---------- download ----------
-    an = F.cached(f'anom_{today}.json', lambda: F.anomalies(DENSE))
+    # weekly anomalies (EC46) change every day; monthly ones (SEAS5) only with the monthly run: kept between the daily runs
+    s5m = F.seas5_month(today)
+    an = {'weekly': F.cached(f'anomw_{today}.json', lambda: F.anomalies(DENSE, 'weekly')),
+          'monthly': F.kept('anom_monthly', lambda m: m.get('run') == s5m and m.get('n') == len(DENSE), lambda: ({'run': s5m, 'n': len(DENSE)}, F.anomalies(DENSE, 'monthly')))}
     # light extra fields (soil moisture, cloud cover) on a coarse subset: Italy every 0.5°, Europe every 1.5°
     XPTS = [p for p in DENSE if (6 <= p[0] <= 19 and 36 <= p[1] <= 47.5 and abs(p[0] * 2 - round(p[0] * 2)) < 1e-6 and abs(p[1] * 2 - round(p[1] * 2)) < 1e-6)
             or (not (6 <= p[0] <= 19 and 36 <= p[1] <= 47.5) and abs(p[0] / 1.5 - round(p[0] / 1.5)) < 1e-6 and abs(p[1] / 1.5 - round(p[1] / 1.5)) < 1e-6)]
@@ -77,7 +80,10 @@ def main():
     for k in range(3): iv.append((s + dt.timedelta(days=14 * k), s + dt.timedelta(days=14 * k + 13), 'f'))
     D0 = iv[0][0]; NDAY = (iv[-1][1] - D0).days + 1
     s5a = min(a for a, b, k in iv if k == 'f' or (a - today).days >= 33)
-    ms5 = F.cached(f'seas5_{today}.json', lambda: F.members_seas5(CLUS, s5a, iv[-1][1]))
+    # SEAS5 members: one download covers the next ~3 weeks of daily runs (same monthly run, window with 21 days to spare)
+    s5b = iv[-1][1] + dt.timedelta(days=21)
+    ms5 = F.kept('seas5_members', lambda m: m.get('run') == s5m and m.get('n') == len(CLUS) and m.get('a', '9') <= s5a.isoformat() and m.get('b', '0') >= iv[-1][1].isoformat(),
+                 lambda: ({'run': s5m, 'n': len(CLUS), 'a': s5a.isoformat(), 'b': s5b.isoformat()}, F.members_seas5(CLUS, s5a, s5b)))
     labels = [lab(a, b) for a, b, _ in iv]
     log('intervalli', labels)
     # ---------- ensemble-mean anomalies at dense points per interval ----------
