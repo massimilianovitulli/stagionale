@@ -369,7 +369,7 @@ def h3(IE, NS, M):
             for n, A in out.items():
                 if A is None: continue
                 ttl = f'ICON-EU · {VARS[n][0]}{" in " + str(hrs) + " ore" if n in ("pioggia3", "neve3") and hrs == 6 else ""} · corsa {run:%d/%m %H}Z · +{s} h · valida {when:%d/%m %H}:00 UTC'
-                ct = ('z', list(range(480, 600, 4)), 8) if n == 't850' and isinstance(A, dict) else None
+                ct = ('z', list(range(480, 600, 4)), 4, 1.3) if n == 't850' and isinstance(A, dict) else None
                 try: NS['draw'](lat, lon, A, n, ar, os.path.join(OUT, f'h3_{n}_{ar}_{key}.png'), ttl, contour=ct, relief=n in ('t2m', 't2a'))
                 except Exception as e: log('h3 non disegnata', n, ar, s, repr(e)[:120])
         have.append({'k': key, 't': when.strftime('%Y-%m-%dT%H:00Z'), 'h': hrs}); done += 1; log('h3 passo', s)

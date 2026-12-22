@@ -111,10 +111,10 @@ def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=Non
         sh[..., 3] = np.where(zz > 30, np.clip(np.abs(d) * (0.9 if d.mean() < 0 else 0.8), 0, 0.42), 0); sh[d > 0, :3] = 1.0
         ax.imshow(sh, origin='lower', extent=(D_['lon'][b0], D_['lon'][b1 - 1], D_['lat'][a0], D_['lat'][a1 - 1]), interpolation='bilinear', aspect='auto', zorder=2.4)
     if contour is not None:     # thin isolines with their value (e.g. freezing level every 100 m)
-        cn, levs, step_lab = contour; C_ = np.ma.masked_invalid(Z[cn])
-        cs = ax.contour(lo, la, C_, levels=levs, colors='#3a2a1a', linewidths=0.32, alpha=.8, zorder=2.6)
+        cn, levs, step_lab = contour[:3]; lw = contour[3] if len(contour) > 3 else 0.32; C_ = np.ma.masked_invalid(Z[cn])
+        cs = ax.contour(lo, la, C_, levels=levs, colors='#1a1a1a' if lw > 0.5 else '#3a2a1a', linewidths=lw, alpha=.9 if lw > 0.5 else .8, zorder=2.6)
         lab = [l for l in cs.levels if l % step_lab == 0]
-        if lab: ax.clabel(cs, levels=lab, fmt=lambda v: f'{int(v)}', fontsize=6.2, inline=True, inline_spacing=2, colors='#2a1d10')
+        if lab: ax.clabel(cs, levels=lab, fmt=lambda v: f'{int(v)}', fontsize=8 if lw > 0.5 else 6.2, inline=True, inline_spacing=2, colors='#2a1d10')
     for l in COAST['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#1a1a1a', lw=1.0, zorder=3)
     for l in COAST['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#555', lw=0.8, zorder=3)
     for l in GEO['reg']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#2b2b2b', lw=0.55, alpha=.75, zorder=3)
