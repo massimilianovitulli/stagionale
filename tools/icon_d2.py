@@ -202,19 +202,23 @@ def smn_step(run, step):
         pp, t2 = rd('PP'), rd('T2'); pp[_SMI[1]] = np.nan; t2[_SMI[1]] = np.nan
     finally: n.close(); os.remove(p)
     _SMC[step] = (pp, t2); return _SMC[step]
+_SMA = {}
+def smn_acc(run, step):
+    """rain and snow accumulated from the start of the run: PP of the 01H files is the rain of that hour; snow = the hourly rain
+    where the 2 m temperature is at or below 1 °C (WRF SMN has no snowfall field)"""
+    if step in _SMA: return _SMA[step]
+    k0 = max([k for k in _SMA if k < step], default=0); r, sn = (_SMA[k0] if k0 else (None, None))
+    for h in range(k0 + 1, step + 1):
+        cur = smn_step(run, h)
+        if cur is None: return None
+        pp = np.nan_to_num(cur[0]); r = pp if r is None else r + pp; inc = pp * (np.nan_to_num(cur[1], nan=9) <= 1.0); sn = inc if sn is None else sn + inc
+        _SMA[h] = (r.copy(), sn.copy()); _SMC.pop(h, None)
+    return _SMA[step]
 def smn_field(run, var, step):
-    """rain from the accumulated PP; snow: the rain of each 3 hours where the 2 m temperature is at or below 1 °C (WRF SMN has no snowfall field)"""
-    if var == 'tot_prec':
-        r = smn_step(run, step); return None if r is None else (LAT, LON, r[0])
-    if var == 'snow_gsp':
-        acc = None; prev = smn_step(run, 0)
-        for h in range(3, step + 1, 3):
-            cur = smn_step(run, h)
-            if cur is None or prev is None: return None
-            inc = np.maximum(np.nan_to_num(cur[0]) - np.nan_to_num(prev[0]), 0) * (np.nan_to_num(cur[1], nan=9) <= 1.0)
-            acc = inc if acc is None else acc + inc; prev = cur
-        return (LAT, LON, acc if acc is not None else np.zeros((len(LAT), len(LON)), np.float32))
-    return None
+    if var not in ('tot_prec', 'snow_gsp'): return None
+    a = smn_acc(run, step)
+    if a is None: return None
+    return LAT, LON, a[0] if var == 'tot_prec' else a[1]
 HRR = 'https://noaa-hrrr-bdp-pds.s3.amazonaws.com/'
 def hrrr_url(run, step): return f'{HRR}hrrr.{run:%Y%m%d}/alaska/hrrr.t{run:%H}z.wrfsfcf{step:02d}.ak.grib2' if MODEL == 'hrrrak' else f'{HRR}hrrr.{run:%Y%m%d}/conus/hrrr.t{run:%H}z.wrfsfcf{step:02d}.grib2'
 _RRI = None
