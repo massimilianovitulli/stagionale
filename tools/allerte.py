@@ -199,7 +199,8 @@ def fmi():
 MA_C = {'italy': ('IT', 'ITA'), 'netherlands': ('NL', 'NLD'), 'belgium': ('BE', 'BEL'), 'france': ('FR', 'FRA'), 'hungary': ('HU', 'HUN'), 'bulgaria': ('BG', 'BGR'),
         'croatia': ('HR', 'HRV'), 'poland': ('PL', 'POL'), 'lithuania': ('LT', 'LTU'), 'latvia': ('LV', 'LVA'), 'estonia': ('EE', 'EST'), 'slovenia': ('SI', 'SVN'),
         'czechia': ('CZ', 'CZE'), 'slovakia': ('SK', 'SVK'), 'luxembourg': ('LU', 'LUX'), 'romania': ('RO', 'ROU'), 'greece': ('GR', 'GRC'), 'cyprus': ('CY', 'CYP'),
-        'malta': ('MT', 'MLT'), 'denmark': ('DK', 'DNK'), 'switzerland': ('CH', 'CHE'), 'united-kingdom': ('GB', 'GBR'), 'spain': ('ES', 'ESP')}
+        'malta': ('MT', 'MLT'), 'denmark': ('DK', 'DNK'), 'switzerland': ('CH', 'CHE'), 'united-kingdom': ('GB', 'GBR'), 'spain': ('ES', 'ESP'),
+        'serbia': ('RS', 'SRB'), 'bosnia-herzegovina': ('BA', 'BIH'), 'montenegro': ('ME', 'MNE'), 'moldova': ('MD', 'MDA'), 'iceland': ('IS', 'ISL'), 'ukraine': ('UA', 'UKR'), 'israel': ('IL', 'ISR')}
 EMMA = {}
 def emma():
     if not EMMA:
