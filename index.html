@@ -335,6 +335,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "↳ 🇮🇹 Italia": "↳ 🇮🇹 Italy", "🌎 America del Sud": "🌎 South America", "🌍 Africa": "🌍 Africa", "🕌 Medio Oriente e Asia occidentale": "🕌 Middle East and Western Asia", "🌏 Asia": "🌏 Asia", "🦘 Oceania": "🦘 Oceania", "🇺🇸 Nord America": "🇺🇸 North America", "🌴 America centrale e Caraibi": "🌴 Central America and the Caribbean",
  "Canada (tutto il paese a sud del 60° parallelo)": "Canada (whole country south of 60°N)", "Ucraina, Bielorussia e Moldavia": "Ukraine, Belarus and Moldova", "Russia europea (Mosca, San Pietroburgo)": "European Russia (Moscow, St Petersburg)", "Malesia, Singapore e Brunei": "Malaysia, Singapore and Brunei", "Indonesia": "Indonesia", "Messico": "Mexico", "Città del Messico e Messico centrale": "Mexico City and central Mexico", "Yucatán, Cancún e Riviera Maya": "Yucatán, Cancún and Riviera Maya", "America centrale": "Central America", "Caraibi (Cuba, Hispaniola, Porto Rico, Antille)": "Caribbean (Cuba, Hispaniola, Puerto Rico, Antilles)", "Cina": "China", "Cina orientale (Pechino, Shanghai, Canton, Hong Kong)": "Eastern China (Beijing, Shanghai, Guangzhou, Hong Kong)", "Mongolia": "Mongolia", "Taiwan": "Taiwan", "Filippine": "Philippines", "Asia centrale (Kazakistan, Uzbekistan, Kirghizistan, Tagikistan, Turkmenistan)": "Central Asia (Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan, Turkmenistan)", "Australia": "Australia", "Australia sud-orientale (Sydney, Melbourne, Adelaide, Tasmania)": "South-eastern Australia (Sydney, Melbourne, Adelaide, Tasmania)", "Australia settentrionale e Queensland (Brisbane, Cairns, Darwin)": "Northern Australia and Queensland (Brisbane, Cairns, Darwin)", "Australia occidentale (Perth)": "Western Australia (Perth)", "Nuova Zelanda": "New Zealand", "America del Sud": "South America", "Brasile": "Brazil", "Brasile sud-orientale (San Paolo, Rio de Janeiro)": "South-eastern Brazil (São Paulo, Rio de Janeiro)", "Argentina, Uruguay e Paraguay": "Argentina, Uruguay and Paraguay", "Cile e Ande meridionali": "Chile and the southern Andes", "Colombia, Venezuela, Ecuador e Perù": "Colombia, Venezuela, Ecuador and Peru", "Algeria, Tunisia e Libia": "Algeria, Tunisia and Libya", "Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "West Africa (Senegal, Mali, Ghana, Nigeria)", "Africa centrale (Camerun, Congo, RD Congo, Angola)": "Central Africa (Cameroon, Congo, DR Congo, Angola)", "Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "East Africa (Ethiopia, Kenya, Tanzania, Uganda)", "Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "Southern Africa (South Africa, Namibia, Botswana, Zimbabwe, Mozambique)", "Medio Oriente e penisola arabica": "Middle East and the Arabian Peninsula", "Israele, Palestina, Libano, Giordania e Siria": "Israel, Palestine, Lebanon, Jordan and Syria", "Golfo Persico (Emirati, Qatar, Bahrein, Kuwait, Oman)": "Persian Gulf (UAE, Qatar, Bahrain, Kuwait, Oman)", "Iran e Iraq": "Iran and Iraq", "Caucaso (Georgia, Armenia, Azerbaigian)": "Caucasus (Georgia, Armenia, Azerbaijan)", "Pakistan e Afghanistan": "Pakistan and Afghanistan",
  "🇺🇦 🇧🇾 Ucraina, Bielorussia e Moldavia": "🇺🇦 🇧🇾 Ukraine, Belarus and Moldova", "🇷🇺 Russia europea": "🇷🇺 European Russia",
  "🇳🇴 🇸🇪 🇩🇰 🇫🇮 Scandinavia e Finlandia": "🇳🇴 🇸🇪 🇩🇰 🇫🇮 Scandinavia and Finland",
@@ -4764,12 +4765,16 @@ let EUR_REG = null; fetch('grid/europa_region.json').then(r => r.ok ? r.json() :
 const EUR_CC = ['FR', 'MC', 'ES', 'PT', 'AD', 'BE', 'NL', 'LU', 'DK', 'NO', 'SE', 'FI', 'IS', 'EE', 'LV', 'LT', 'PL', 'CZ', 'SK', 'HU', 'SI', 'HR', 'BA', 'RS', 'ME', 'MK', 'AL', 'XK', 'RO', 'BG', 'MD', 'GR', 'CY', 'MT'];
 const radReg = () => RAD.r || (myCc() === 'US' && HI_REG && getPlace().lon < -150 && getPlace().lat < 25 ? 'hawaii' : ['CA', 'US'].includes(myCc()) ? 'na' : ['DE', 'AT', 'CH', 'LI'].includes(myCc()) ? 'dach' : ['GB', 'IE', 'IM', 'JE', 'GG'].includes(myCc()) ? 'ukie' : EUR_CC.includes(myCc()) && EUR_REG ? 'europa' : 'it'), radURL = () => LIVE_URL + (radReg() === 'it' ? '' : radReg() + '/');
 // zones of "Adesso": the user's own area (and its neighbour) in view, the others inside "Mondo"
-const ADS_Z = { it: '🇮🇹 Italia', eu: '🇪🇺 Europa', na: '🇺🇸 Nord America', ca: '🌴 America centrale e Caraibi' };
-function adsZones() {
-  const prim = ({ it: ['it', 'eu'], na: ['na'], ca: ['ca', 'na'] })[myReg()] || ['eu'], oth = Object.keys(ADS_Z).filter(k => !prim.includes(k));
-  return ddSel('adr', [...prim.map(k => [k, ADS_Z[k]]), ...oth.map(k => [k, '🌍 ' + ADS_Z[k].replace(/^\S+\s/, '')])], ADS.r, 'Zona');
+const ADS_Z = { eu: '🇪🇺 Europa', it: '↳ 🇮🇹 Italia', na: '🇺🇸 Nord America', ca: '🌴 America centrale e Caraibi', sa: '🌎 America del Sud', af: '🌍 Africa', me: '🕌 Medio Oriente e Asia occidentale', as: '🌏 Asia', oc: '🦘 Oceania' };
+const ADS_NEW = ['sa', 'af', 'me', 'as', 'oc'].filter(k => k);   // continents added later: base maps in grid/<k>_region.json
+ADS_NEW.forEach(k => fetch(`grid/${k}_region.json`).then(r => r.ok ? r.json() : null).then(j => { if (j) { ADS_NEW[k] = j; if (GM && GM.regions) GM.regions[k] = j; } }).catch(() => {}));
+function adsZones() {   // one fixed order: Europe with Italy under it, then the other continents
+  return ddSel('adr', Object.entries(ADS_Z).filter(([k]) => !ADS_NEW.includes(k) || ADS_NEW[k] || (GM && GM.regions && GM.regions[k])), ADS.r, 'Zona');
 }
-const ADS = { r: ({ it: 'it', na: 'na', ca: 'ca' })[myReg()] || 'eu', k: 't', st: true, obs: null, mod: {}, sel: null };
+const adsHome = () => { const g = getPlace(), R = myReg(); if (R === 'it') return 'it'; if (R === 'na' || R === 'ca') return R;
+  if (g.lon < -30) return g.lat < 12 ? 'sa' : g.lat < 24 ? 'ca' : 'na'; if (g.lat > 36 && g.lon < 45) return 'eu';
+  if (g.lon > 110 && g.lat < -9) return 'oc'; if (g.lon > 60) return 'as'; if (g.lon > 24 && g.lat > 12) return 'me'; return g.lat < 36 && g.lon > -20 && g.lon < 55 ? 'af' : 'eu'; };
+const ADS = { r: 'eu', k: 't', st: true, obs: null, mod: {}, sel: null }; setTimeout(() => { try { ADS.r = adsHome(); } catch (e) {} }, 0);
 const LIVE_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/', OBS_URL = LIVE_URL + 'obs.json';
 const GUST_STOPS = [[0, '#eef6fb'], [20, '#bde3f0'], [40, '#7cc0e0'], [60, '#f6c344'], [80, '#f08c2e'], [100, '#d7301f'], [130, '#7a0177']];
 function stopCol(S, v) { if (v <= S[0][0]) return hexRgb(S[0][1]); for (let i = 1; i < S.length; i++) if (v <= S[i][0]) { const f = (v - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), a = hexRgb(S[i - 1][1]), b = hexRgb(S[i][1]); return a.map((x, k) => Math.round(x + (b[k] - x) * f)); } return hexRgb(S[S.length - 1][1]); }
@@ -4787,7 +4792,7 @@ async function adsModel(r, fresh) {
   const key = 'adsMod5_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
   // an older copy (up to 6 hours) is drawn at once while the new one loads in the background: the page never waits on the model
   if (c && !fresh && Date.now() - c.at < 216e5) { if (!ADS.busy) { ADS.busy = 1; adsModel(r, 1).then(m => { ADS.busy = 0; if (m && m.time && $('#adsCv') && ADS.r === r) fillAds(); }).catch(() => { ADS.busy = 0; }); } return ADS.mod[r] = c; }
-  const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' || r === 'ca' ? 0.5 : 2, [lat1, lat2, lon1, lon2] = { it: [36, 47.5, 6, 19], eu: [32, 72, -26, 46], na: [26, 72, -140, -52], ca: [7, 32.5, -118, -59] }[r];
+  const b = GM.regions[r], stat = await grid('static', r, 'x'), st = r === 'it' || r === 'ca' ? 0.5 : 2, [lat1, lat2, lon1, lon2] = { it: [36, 47.5, 6, 19], eu: [32, 72, -26, 46], na: [26, 72, -140, -52], ca: [7, 32.5, -118, -59], sa: [-56, 13, -82, -34], af: [-36, 38, -18, 52], me: [12, 46, 24.5, 78.5], as: [-5, 55, 60, 140], oc: [-49, -9, 110, 180] }[r];
   const land = (la, lo, rad) => { for (let a = -rad; a <= rad; a += rad / 2) for (let o = -rad; o <= rad; o += rad / 2) { const c = cellOf(r, la + a, lo + o); if (c >= 0 && stat.d[c] > 127) return true; } return false; };
   const pts = [], ny = Math.round((lat2 - lat1) / st) + 1, nx = Math.round((lon2 - lon1) / st) + 1;
   for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const la = lat1 + i * st, lo = lon1 + j * st; if (land(la, lo, st * 0.7)) pts.push([i, j, la, lo]); }
@@ -4877,6 +4882,7 @@ async function fillAds() {
   if (ADS.k === 'r') { const w = $('#adsWait'); if (w) w.remove(); }
   if (ADS.k === 'r') { if (ADS.r !== 'it') { ADS.r = 'it'; document.querySelectorAll('[data-adr]').forEach(e => e.classList.toggle('on', e.dataset.adr === 'it')); const zs = document.querySelector('select[data-dd=adr]'); if (zs) zs.value = 'it'; } return fillRadar(); }
   const cv = $('#adsCv'); if (!cv) return; const r = ADS.r, b = GM.regions[r];
+  if (!b) { if (ADS_NEW.includes(r) && !ADS_NEW[r]) { setTimeout(fillAds, 700); return; } ADS.r = 'eu'; return fillAds(); }   // a continent whose base map is still loading (or not built yet)
   ['#adsStL', '#adsCred', '[data-adr="eu"]', '[data-adr="na"]', '[data-adr="ca"]'].forEach(q => { const e = $(q); if (e) e.style.display = ''; });
   const [[base, lines], stat, obs, m] = await Promise.all([mapImgs(r), grid('static', r, 'x'), adsObs(), adsModel(r)]); if (!cv.isConnected) return;
   const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c + 1] * 16 : 0; };
@@ -4977,7 +4983,7 @@ function setCountry(cc, at) { store.set('myCc', cc); setReg(ccReg(cc)); if (at =
 function setReg(r) {   // a new place: the maps open again on its defaults
   store.set('myReg', r); const st = store.get('syn1', null); if (st) { delete st.a; store.set('syn1', st); }
   const pm = store.get('prem1', null); if (pm) { delete pm.sec; delete pm.ty; delete pm.m; store.set('prem1', pm); }
-  ADS.r = ({ it: 'it', na: 'na', ca: 'ca' })[r] || 'eu';
+  try { ADS.r = adsHome(); } catch (e) { ADS.r = ({ it: 'it', na: 'na', ca: 'ca' })[r] || 'eu'; }
 }
 let ONB_K = 0;
 function onboarding() {
@@ -6784,7 +6790,7 @@ Promise.all([
   fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/mv.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
 ]).then(([d, , gm, cfg, prev, mvd]) => {
-  D = d; GM = gm; if (GM && GM.regions && !GM.regions.na) GM.regions.na = NA_REG; if (GM && GM.regions && !GM.regions.ca) GM.regions.ca = CA_REG; if (GM && GM.regions && !GM.regions.dach) GM.regions.dach = DACH_REG; if (GM && GM.regions && !GM.regions.ukie) GM.regions.ukie = UKIE_REG; if (GM && GM.regions && HI_REG && !GM.regions.hawaii) GM.regions.hawaii = HI_REG; if (GM && GM.regions && EUR_REG && !GM.regions.europa) GM.regions.europa = EUR_REG; CFG = Object.assign(CFG, cfg); { const rb = document.getElementById('repBtn'); if (rb) rb.style.display = SUPA() ? '' : 'none'; } PREV = prev; MVD = mvd;
+  D = d; GM = gm; if (GM && GM.regions) ADS_NEW.forEach(k => { if (ADS_NEW[k] && !GM.regions[k]) GM.regions[k] = ADS_NEW[k]; }); if (GM && GM.regions && !GM.regions.na) GM.regions.na = NA_REG; if (GM && GM.regions && !GM.regions.ca) GM.regions.ca = CA_REG; if (GM && GM.regions && !GM.regions.dach) GM.regions.dach = DACH_REG; if (GM && GM.regions && !GM.regions.ukie) GM.regions.ukie = UKIE_REG; if (GM && GM.regions && HI_REG && !GM.regions.hawaii) GM.regions.hawaii = HI_REG; if (GM && GM.regions && EUR_REG && !GM.regions.europa) GM.regions.europa = EUR_REG; CFG = Object.assign(CFG, cfg); { const rb = document.getElementById('repBtn'); if (rb) rb.style.display = SUPA() ? '' : 'none'; } PREV = prev; MVD = mvd;
   if (GM && GM.enc && GM.scales) { GM.enc.m = GM.enc.t; GM.scales.f = { lev: [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8], col: ['#eef0f3', '#dde2e7', '#c9d0d8', '#b4bdc8', '#9ba7b5', '#8291a1', '#6b7b8d', '#556476', '#3a4757'], label: 'Nebbia: ore al giorno in media nel periodo (nebbia o forte inversione termica)', land: true };
     GM.scales.m = Object.assign({}, GM.scales.t, { label: 'Temperatura a 2 m: scostamento della media giornaliera (tra massima e minima) dalla media 1991–2020 (°C) · bianco = entro ±0,25 °C' }); }   // virtual layer: mean of max and min
   $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
