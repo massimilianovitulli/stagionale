@@ -1,0 +1,14 @@
+name: Aree MeteoAlarm (una tantum)
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install shapely
+      - run: python3 -u tools/emma_geo.py
+      - run: |
+          git config user.name "foreclime-bot"; git config user.email "bot@foreclime.com"
+          git add data/geo/emma.json; git commit -m "Aree MeteoAlarm (EMMA_ID)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

@@ -588,13 +588,13 @@ def dhmz():   # Croatia, DHMZ (hourly)
         except Exception: w = None
         add(f('GradIme'), la, lo, None, T, None, w, 'z', t); n += 1
     LOG['z'] = n; log('DHMZ', n)
-def imgw():   # Poland, IMGW synoptic stations (hourly); coordinates from the WMO list of the DWD
+def imgw():   # Poland, IMGW synoptic stations (hourly); coordinates from the NOAA ISD station history (WMO index -> lat, lon, height)
     S = json.loads(get('https://danepubliczne.imgw.pl/api/data/synop') or b'[]')
     co = {}
-    for ln in (get('https://opendata.dwd.de/climate_environment/CDC/help/stations_list_CLIMAT_data.txt') or b'').decode('latin-1').splitlines()[1:]:
-        p_ = ln.split(';')
-        if len(p_) > 4:
-            try: co[p_[0].strip()] = (float(p_[2]), float(p_[3]), float(p_[4]))
+    for ln in (get('https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv', 120) or b'').decode('latin-1').splitlines()[1:]:
+        p_ = [x.strip('"') for x in ln.split('","')]
+        if len(p_) > 10 and p_[0].startswith('12') and p_[6] and p_[7]:
+            try: co[p_[0][:5]] = (float(p_[6]), float(p_[7]), float(p_[9] or 0))
             except Exception: pass
     n = 0
     for s in S:
@@ -603,7 +603,35 @@ def imgw():   # Poland, IMGW synoptic stations (hourly); coordinates from the WM
         t = dt.datetime.strptime(f"{s['data_pomiaru']} {int(s['godzina_pomiaru']):02d}", '%Y-%m-%d %H').replace(tzinfo=dt.timezone.utc)
         w = s.get('predkosc_wiatru'); w = float(w) * 3.6 if w not in (None, '') else None
         add(s['stacja'], c[0], c[1], c[2], float(s['temperatura']), None, w, 'y', t); n += 1
-    LOG['y'] = n; log('IMGW', n)
+    LOG['y'] = n; log('IMGW', n, 'su', len(S))
+
+# Ireland, Met Éireann observations (CC BY 4.0): one request per synoptic station; an unknown name falls back to Dublin Airport, so the name is checked
+IE_ST = {'dublin-airport': (53.428, -6.241, 71), 'athenry': (53.289, -8.786, 40), 'ballyhaise': (54.051, -7.310, 78), 'belmullet': (54.228, -10.007, 9),
+         'dunsany': (53.516, -6.660, 83), 'finner': (54.494, -8.243, 33), 'gurteen': (53.052, -8.009, 75), 'johnstown-castle': (52.298, -6.497, 62),
+         'mace-head': (53.326, -9.901, 21), 'malin-head': (55.372, -7.339, 20), 'moore-park': (52.164, -8.264, 46), 'mullingar': (53.537, -7.362, 101),
+         'oak-park': (52.861, -6.915, 62), 'phoenix-park': (53.364, -6.350, 48), 'roches-point': (51.793, -8.244, 40), 'sherkin-island': (51.476, -9.428, 21),
+         'valentia': (51.938, -10.241, 24), 'claremorris': (53.711, -8.993, 68), 'casement': (53.306, -6.439, 91),
+         'cork': (51.847, -8.486, 155), 'shannon': (52.690, -8.918, 15), 'knock': (53.906, -8.818, 201)}
+def metie():
+    from concurrent.futures import ThreadPoolExecutor
+    from zoneinfo import ZoneInfo
+    def one(k):
+        try: return k, json.loads(get(f'https://prodapi.metweb.ie/observations/{k}/today', 30, 2) or b'[]')
+        except Exception: return k, []
+    with ThreadPoolExecutor(8) as ex: R = list(ex.map(one, IE_ST))
+    n = 0
+    for k, L in R:
+        L = [r for r in L if str(r.get('temperature', '')).strip().lstrip('-').isdigit()]
+        if not L: continue
+        r = max(L, key=lambda r: r.get('reportTime', ''))
+        nm = str(r.get('name', ''))
+        if k != 'dublin-airport' and NORM_IE(nm) != NORM_IE(k): continue
+        try: t = dt.datetime.strptime(f"{r['date']} {r['reportTime']}", '%d-%m-%Y %H:%M').replace(tzinfo=ZoneInfo('Europe/Dublin')).astimezone(dt.timezone.utc)
+        except Exception: continue
+        num = lambda v: float(v) if str(v).strip().lstrip('-').replace('.', '', 1).isdigit() else None
+        c = IE_ST[k]; add(nm, c[0], c[1], c[2], float(r['temperature']), num(r.get('windGust')), num(r.get('windSpeed')), 'i', t); n += 1
+    LOG['i'] = n; log('Met Éireann', n)
+NORM_IE = lambda x: re.sub(r"[^a-z]", '', x.lower().replace('airport', ''))
 
 # all sources at the same time: a slow regional server (timeouts and retries) must not hold up the others
 def eccc():   # Canada, Environment and Climate Change Canada: SWOB real-time observations (MSC GeoMet, Open Government Licence – Canada)
@@ -639,7 +667,7 @@ def run(f):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 import threading
-TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
+TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (metie, metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
 for t in TH: t.start()
 END = time.time() + 14 * 60
 for t in TH: t.join(max(1, END - time.time()))
