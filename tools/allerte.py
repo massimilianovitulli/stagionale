@@ -35,7 +35,7 @@ def simp(ring, step=0.01):
 
 # ---------- CAP (DWD, Met Éireann): one <alert> per file
 NS = {'c': 'urn:oasis:names:tc:emergency:cap:1.2'}
-def cap(xml, src, cc, url=None, lang_pref=('de', 'en'), sevmap=None):
+def cap(xml, src, cc, url=None, lang_pref=('de', 'en'), sevmap=None, geo=None):
     try: root = ET.fromstring(xml)
     except Exception: return []
     if root.findtext('c:status', '', NS) not in ('Actual', '') or root.findtext('c:msgType', '', NS) == 'Cancel': return []
@@ -57,6 +57,8 @@ def cap(xml, src, cc, url=None, lang_pref=('de', 'en'), sevmap=None):
             pts = [tuple(map(float, q.split(',')))[::-1] for q in (pg.text or '').split() if ',' in q]   # CAP: "lat,lon" pairs
             r = simp(pts)
             if r: poly.append(r)
+        if geo and not a.findall('c:polygon', NS):   # areas given only as codes (BoM AMOC): outlines from a file of ours
+            for gc in a.findall('c:geocode', NS): poly += geo(gc.findtext('c:valueName', '', NS), gc.findtext('c:value', '', NS))
     if not poly: return []
     return [{'src': src, 'cc': cc, 'lvl': sev, 'ev': info.findtext('c:event', '', NS), 'head': info.findtext('c:headline', '', NS),
              'desc': (info.findtext('c:description', '', NS) or '')[:600], 'from': iso(info.findtext('c:onset', '', NS) or info.findtext('c:effective', '', NS)), 'to': to,
@@ -334,12 +336,20 @@ CAPW = [('ar-smn-es', 'AR', 'Servicio Meteorológico Nacional (Argentina)', 'htt
         ('tz-tma-en', 'TZ', 'Tanzania Meteorological Authority', 'https://cap-sources.s3.amazonaws.com/tz-tma-en/rss.xml', ('en', 'sw')),
         ('br-inmet-pt', 'BR', 'INMET (Brasil)', 'https://apiprevmet3.inmet.gov.br/avisos/rss', ('pt',)),
         ('cl-meteo-es', 'CL', 'Dirección Meteorológica de Chile', 'https://archivos.meteochile.gob.cl/portaldmc/rss/rss.php', ('es',)),
+        ('au-bom-en', 'AU', 'Bureau of Meteorology (Australia)', 'https://severeweather.wmo.int/v2/cap-alerts/au-bom-en/rss.xml', ('en',)),
         ('nz-nms-en', 'NZ', 'MetService (New Zealand)', 'https://alerts.metservice.com/cap/rss', ('en',)),
         ('kr-kma-weather-en', 'KR', 'Korea Meteorological Administration', 'https://www.weather.go.kr/w/rss/cap/warning.do', ('en', 'ko')),
         ('id-bmkg-en', 'ID', 'BMKG (Indonesia)', 'https://www.bmkg.go.id/alerts/nowcast/en', ('en', 'id')),
         ('hk-hko-xx', 'HK', 'Hong Kong Observatory', 'https://alerts.weather.gov.hk/V1/cap_atom.xml', ('en', 'zh')),
         ('ph-pagasa-en', 'PH', 'PAGASA (Philippines)', 'https://publicalert.pagasa.dost.gov.ph/feeds/', ('en',)),
         ('co-ungrd-es', 'CO', 'UNGRD (Colombia)', 'https://www.gestiondelriesgo.gov.co/rss/AtomAlert.aspx', ('es',))]
+BOM = {}
+def bom_geo(name, code):   # BoM warning areas: land districts only (marine areas are not shown)
+    if name != 'AMOC-AreaCode' or re.search(r'_(MW|CW|OW|HW|LW|MZ)', code or ''): return []
+    if not BOM:
+        try: BOM.update(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'geo', 'bom_areas.json'))))
+        except Exception as e: log('aree BoM mancanti', e); BOM['_'] = []
+    return BOM.get(code, [])
 def capworld(live):
     os.makedirs(live, exist_ok=True); cache = os.path.join(live, 'alerts_wcache.json')
     try:
@@ -353,16 +363,16 @@ def capworld(live):
         raw = get(url, 40)
         if not raw: log('CAP', sid, 'non letto'); return []
         links = []
-        for it in re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', raw, re.S)[:40]:
+        for it in re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', raw, re.S)[:150 if cc == 'AU' else 40]:   # the BoM feed is long: its newest messages
             m = re.search(rb'<link[^>]*href="([^"]+)"', it) or re.search(rb'<link>\s*([^<\s]+)\s*</link>', it)
             if m:
                 u = m.group(1).decode().replace('&amp;', '&')
                 if 'weathersa.co.za' in u: u = u.replace('http://', 'https://')   # SAWS links are http, the server answers only https
                 if u not in links: links.append(u)
-        for u in links:
-            if time.time() > t_end: break
-            x = get(u, 30)
-            if x: out += cap(x, name, cc, url if url.startswith('https') else None, lang, {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3})
+        def one(u): return get(u, 30) if time.time() < t_end else None
+        with ThreadPoolExecutor(6) as ex2: X = list(ex2.map(one, links))
+        for x in X:
+            if x: out += cap(x, name, cc, url if url.startswith('https') else None, lang, {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3}, bom_geo if cc == 'AU' else None)
         log('CAP', sid, len(links), 'messaggi', len(out), 'allerte'); return out
     with ThreadPoolExecutor(8) as ex: R = [a for L in ex.map(feed, CAPW) for a in L]
     seen, U = set(), []
