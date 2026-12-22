@@ -1,0 +1,8 @@
+name: Prova sorgenti (una tantum)
+on: { workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://dd.weather.gc.ca/today/model_gem_global/ https://dd.weather.gc.ca/today/model_gem_global/15km/ https://dd.weather.gc.ca/today/model_gem_global/15km/grib2/lat_lon/00/072/ https://dd.weather.gc.ca/today/model_gdps/ https://dd.weather.gc.ca/today/model_gdps/15km/00/072/; do echo "== $u"; curl -4 -s -m 60 "$u" | grep -o 'href="[^"?/][^"]*"' | grep -i "apcp\|weasn\|snow\|/\"\|PRATE" | head -12; done
