@@ -475,7 +475,13 @@
   "Fairbanks e interno": "Fairbanks und Landesinneres",
   "Alaska sud-orientale (Juneau)": "Südost-Alaska (Juneau)",
   "Hawaii: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Hawaii: NOAA-MRMS-Radarkomposit, alle 10 Minuten (gemeinfrei).",
-  "🌺 Hawaii": "🌺 Hawaii"
+  "🌺 Hawaii": "🌺 Hawaii",
+  "Consenso di più modelli ad alta risoluzione: ogni modello pesa in base alla sua affidabilità, la pioggia sta dove la mette la media e ha l'intensità dei singoli modelli. Probabilità: quota dei modelli con almeno 20 mm in un giorno (50 mm sulle 72 ore).": "Konsens mehrerer hochauflösender Modelle: jedes Modell zählt nach seiner Zuverlässigkeit, der Regen liegt dort, wo das Mittel ihn hinlegt, mit der Intensität der einzelnen Modelle. Wahrscheinlichkeit: Anteil der Modelle mit mindestens 20 mm an einem Tag (50 mm in 72 Stunden).",
+  "consenso": "Konsens",
+  "🎲 Probabilità": "🎲 Wahrscheinlichkeit",
+  "Modelli": "Modelle",
+  "Francia e Benelux": "Frankreich und Benelux",
+  "Balcani": "Balkan"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -956,7 +962,13 @@
   "Fairbanks e interno": "Fairbanks e interior",
   "Alaska sud-orientale (Juneau)": "Sudeste do Alasca (Juneau)",
   "Hawaii: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Havai: composto radar NOAA MRMS, a cada 10 minutos (domínio público).",
-  "🌺 Hawaii": "🌺 Havai"
+  "🌺 Hawaii": "🌺 Havai",
+  "Consenso di più modelli ad alta risoluzione: ogni modello pesa in base alla sua affidabilità, la pioggia sta dove la mette la media e ha l'intensità dei singoli modelli. Probabilità: quota dei modelli con almeno 20 mm in un giorno (50 mm sulle 72 ore).": "Consenso de vários modelos de alta resolução: cada modelo pesa conforme a sua fiabilidade, a chuva fica onde a média a coloca, com a intensidade dos modelos. Probabilidade: proporção dos modelos com pelo menos 20 mm num dia (50 mm em 72 horas).",
+  "consenso": "consenso",
+  "🎲 Probabilità": "🎲 Probabilidade",
+  "Modelli": "Modelos",
+  "Francia e Benelux": "França e Benelux",
+  "Balcani": "Balcãs"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1259,7 +1271,13 @@
   "Fairbanks e interno": "Fairbanks et l’intérieur",
   "Alaska sud-orientale (Juneau)": "Sud-est de l’Alaska (Juneau)",
   "Hawaii: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Hawaï : composite radar NOAA MRMS, toutes les 10 minutes (domaine public).",
-  "🌺 Hawaii": "🌺 Hawaï"
+  "🌺 Hawaii": "🌺 Hawaï",
+  "Consenso di più modelli ad alta risoluzione: ogni modello pesa in base alla sua affidabilità, la pioggia sta dove la mette la media e ha l'intensità dei singoli modelli. Probabilità: quota dei modelli con almeno 20 mm in un giorno (50 mm sulle 72 ore).": "Consensus de plusieurs modèles à haute résolution : chaque modèle pèse selon sa fiabilité, la pluie est placée là où la moyenne la met, avec l’intensité des modèles. Probabilité : part des modèles avec au moins 20 mm en un jour (50 mm sur 72 heures).",
+  "consenso": "consensus",
+  "🎲 Probabilità": "🎲 Probabilité",
+  "Modelli": "Modèles",
+  "Francia e Benelux": "France et Benelux",
+  "Balcani": "Balkans"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1558,7 +1576,13 @@
   "Fairbanks e interno": "Fairbanks y el interior",
   "Alaska sud-orientale (Juneau)": "Sureste de Alaska (Juneau)",
   "Hawaii: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Hawái: compuesto radar NOAA MRMS, cada 10 minutos (dominio público).",
-  "🌺 Hawaii": "🌺 Hawái"
+  "🌺 Hawaii": "🌺 Hawái",
+  "Consenso di più modelli ad alta risoluzione: ogni modello pesa in base alla sua affidabilità, la pioggia sta dove la mette la media e ha l'intensità dei singoli modelli. Probabilità: quota dei modelli con almeno 20 mm in un giorno (50 mm sulle 72 ore).": "Consenso de varios modelos de alta resolución: cada modelo pesa según su fiabilidad, la lluvia está donde la pone la media y con la intensidad de los modelos. Probabilidad: proporción de modelos con al menos 20 mm en un día (50 mm en 72 horas).",
+  "consenso": "consenso",
+  "🎲 Probabilità": "🎲 Probabilidad",
+  "Modelli": "Modelos",
+  "Francia e Benelux": "Francia y Benelux",
+  "Balcani": "Balcanes"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
