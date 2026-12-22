@@ -1,15 +1,15 @@
-[build] data di riferimento 2026-12-21
+[build] data di riferimento 2026-12-22
 [fetch] seasonal-api.open-meteo.com ['weekly'] punti=797 lotti=6
-  [get] 169 kB in 0.7s
   [get] 169 kB in 0.7s
   [get] 169 kB in 0.8s
   [get] 169 kB in 0.7s
   [get] 169 kB in 0.7s
+  [get] 169 kB in 0.7s
   [get] 53 kB in 0.6s
 [fetch] seasonal-api.open-meteo.com ['monthly'] punti=797 lotti=6
+  [get] 83 kB in 0.7s
   [get] 83 kB in 0.6s
-  [get] 84 kB in 0.6s
-  [get] 83 kB in 0.6s
+  [get] 83 kB in 0.7s
   [get] 83 kB in 0.6s
   [get] 84 kB in 0.6s
   [get] 26 kB in 0.5s
@@ -17,149 +17,111 @@
   [get] 173 kB in 0.7s
   [get] 9 kB in 0.4s
 [build] punti per suolo e nuvole: 158
-[fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=36 lotti=3
-  [get] 393 kB in 0.8s
-  [get] 384 kB in 0.8s
-  [get] 222 kB in 0.8s
+[fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=36 lotti=4
+  [get] 367 kB in 0.8s
+  [get] 355 kB in 0.8s
+  [get] 358 kB in 0.8s
+  [get] 361 kB in 0.8s
   [get] 811 kB in 0.7s
   [get] 809 kB in 0.6s
-  [get] 2702 kB in 1.2s
-  [get] 2716 kB in 1.4s
-  [get] 22 kB in 0.3s
-  [get] 811 kB in 0.8s
-  [get] 2705 kB in 1.2s
+  [get] 2701 kB in 1.1s
+  [get] 2716 kB in 1.2s
+  [get] 22 kB in 0.4s
+  [get] 811 kB in 0.7s
+  [get] 2704 kB in 1.3s
   [get] 69 kB in 0.3s
   [get] 13 kB in 0.2s
-  [get] 145 kB in 0.6s
+  [get] 145 kB in 0.5s
   [get] 442 kB in 0.5s
   [get] 13 kB in 0.3s
   [get] 55 kB in 0.1s
 [fetch] api.open-meteo.com ['hourly', 'forecast_days'] punti=12 lotti=1
-  [get] 134 kB in 0.2s
+  [get] 134 kB in 0.1s
 [fetch] api.open-meteo.com ['hourly', 'forecast_days'] punti=144 lotti=2
-  [get] 1695 kB in 0.5s
-  [get] 241 kB in 0.2s
-  [get] HTTP 403 dopo 1s: Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on this ERDDAP's request blacklist.
-Did you often submit more than one request at a time?
-Did you often submit iden
-IOD upwell.pfeg.noaa.gov non disponibile: HTTP 403 Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on thi
-  [get] HTTP 403 dopo 1s: Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on this ERDDAP's request blacklist.
-Did you often submit more than one request at a time?
-Did you often submit iden
-IOD upwell.pfeg.noaa.gov non disponibile: HTTP 403 Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on thi
-  [get] HTTP 403 dopo 1s: Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on this ERDDAP's request blacklist.
-Did you often submit more than one request at a time?
-Did you often submit iden
-IOD coastwatch.pfeg.noaa.gov non disponibile: HTTP 403 Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on thi
-  [get] HTTP 403 dopo 1s: Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on this ERDDAP's request blacklist.
-Did you often submit more than one request at a time?
-Did you often submit iden
-IOD coastwatch.pfeg.noaa.gov non disponibile: HTTP 403 Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on thi
-  [get] 191 kB in 0.6s
+  [get] 1695 kB in 1.7s
+  [get] 239 kB in 0.3s
+  [get] 210 kB in 1.4s
+  [get] 210 kB in 1.0s
+  [get] 210 kB in 0.7s
+  [get] 210 kB in 0.8s
+  [get] 191 kB in 0.5s
 IOD erddap.aoml.noaa.gov fermo al 2024-11-27
 [fetch] api.open-meteo.com ['hourly', 'forecast_days'] punti=261 lotti=2
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 1563 kB in 0.2s
-  [get] 1156 kB in 0.2s
+  [get] 1558 kB in 0.5s
+  [get] 1153 kB in 3.3s
 [fetch] blocchi gfs 16 giorni
 [fetch] api.open-meteo.com ['hourly', 'forecast_days'] punti=261 lotti=2
-  [get] 1467 kB in 0.2s
-  [get] 1085 kB in 0.4s
+  [get] 1462 kB in 0.2s
+  [get] 1082 kB in 0.2s
 [fetch] blocchi ecmwf 15 giorni
-  [get] HTTP 403 dopo 1s: Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on this ERDDAP's request blacklist.
-Did you often submit more than one request at a time?
-Did you often submit iden
-[sea] OISST upwell.pfeg.noaa.gov non disponibile: HTTP 403 Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on thi
-  [get] HTTP 403 dopo 1s: Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on this ERDDAP's request blacklist.
-Did you often submit more than one request at a time?
-Did you often submit iden
-[sea] OISST coastwatch.pfeg.noaa.gov non disponibile: HTTP 403 Error {
-    code=403;
-    message="Forbidden: Access Forbidden -- Your IP address is on thi
-  [get] 463 kB in 0.4s
-[sea] OISST erddap.aoml.noaa.gov fermo al 2024-11-27
-[build] anomalia del mare non disponibile: nessun server OISST raggiungibile
-[fetch] seasonal-api.open-meteo.com ['daily', 'start_date'] punti=36 lotti=4
-  [get] 363 kB in 0.8s
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4304 chiamate nell'ultima ora)
-  [get] 348 kB in 0.9s
-  [get] 357 kB in 0.8s
-  [get] 214 kB in 0.7s
+  [get] 510 kB in 1.1s
+[sea] OISST da upwell.pfeg.noaa.gov
+[sea] OISST 2026-12-20 6333 punti
+[build] anomalia del mare {'date': '2026-12-20', 'med': 1.33, 'atl': 0.87}
+[fetch] seasonal-api.open-meteo.com ['daily', 'start_date'] punti=36 lotti=6
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4419 chiamate nell'ultima ora)
+  [get] 364 kB in 0.8s
+  [get] 356 kB in 0.8s
+  [get] 353 kB in 0.8s
+  [pace] limite orario: attendo (4447 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [get] 359 kB in 0.8s
+  [get] 358 kB in 0.8s
+  [get] 51 kB in 0.6s
 [build] intervalli ['21–27 dic', '28 dic–3 gen', '4–10 gen', '11–17 gen', '18–24 gen', '25–31 gen', '1–14 feb', '15–28 feb', '1–14 mar']
-[build] 21–27 dic membri 51 scenari {'A': 0.57, 'B': 0.43, 'C': 0.65, 'D': 0.35} silhouette [0.232, 0.39]
-[build] 28 dic–3 gen membri 51 scenari {'A': 0.55, 'B': 0.45, 'C': 0.43, 'D': 0.57} silhouette [0.237, 0.272]
-[build] 4–10 gen membri 51 scenari {'A': 0.57, 'B': 0.43, 'C': 0.57, 'D': 0.43} silhouette [0.258, 0.292]
-[build] 11–17 gen membri 51 scenari {'A': 0.57, 'B': 0.43, 'C': 0.59, 'D': 0.41} silhouette [0.28, 0.246]
-[build] 18–24 gen membri 51 scenari {'A': 0.47, 'B': 0.53, 'C': 0.53, 'D': 0.47} silhouette [0.264, 0.27]
-[build] 25–31 gen membri 51 scenari {'A': 0.51, 'B': 0.49, 'C': 0.49, 'D': 0.51} silhouette [0.239, 0.248]
-[build] 1–14 feb membri 51 scenari {'A': 0.65, 'B': 0.35, 'C': 0.47, 'D': 0.53} silhouette [0.327, 0.264]
+[build] 21–27 dic membri 51 scenari {'A': 0.63, 'B': 0.37, 'C': 0.47, 'D': 0.53} silhouette [0.248, 0.342]
+[build] 28 dic–3 gen membri 51 scenari {'A': 0.47, 'B': 0.53, 'C': 0.45, 'D': 0.55} silhouette [0.233, 0.311]
+[build] 4–10 gen membri 51 scenari {'A': 0.53, 'B': 0.47, 'C': 0.53, 'D': 0.47} silhouette [0.266, 0.308]
+[build] 11–17 gen membri 51 scenari {'A': 0.53, 'B': 0.47, 'C': 0.55, 'D': 0.45} silhouette [0.247, 0.297]
+[build] 18–24 gen membri 51 scenari {'A': 0.75, 'B': 0.25, 'C': 0.33, 'D': 0.67} silhouette [0.297, 0.289]
+[build] 25–31 gen membri 51 scenari {'A': 0.61, 'B': 0.39, 'C': 0.57, 'D': 0.43} silhouette [0.255, 0.319]
+[build] 1–14 feb membri 51 scenari {'A': 0.65, 'B': 0.35, 'C': 0.49, 'D': 0.51} silhouette [0.322, 0.281]
 [build] 15–28 feb membri 51 scenari {'A': 0.63, 'B': 0.37, 'C': 0.31, 'D': 0.69} silhouette [0.269, 0.319]
 [build] 1–14 mar membri 51 scenari {'A': 0.49, 'B': 0.51, 'C': 0.61, 'D': 0.39} silhouette [0.291, 0.332]
 [build] intervallo 0 21–27 dic fatto
@@ -171,56 +133,22 @@ Did you often submit iden
 [build] intervallo 6 1–14 feb fatto
 [build] intervallo 7 15–28 feb fatto
 [build] intervallo 8 1–14 mar fatto
-[build] indici dai campi di pressione: {'NAO': [2.3, 1.05, -0.16], 'AO': [1.51, 1.2, -0.22], 'EA': [-0.07, -0.23, 0.8], 'SCAND': [-0.76, -2.39, -1.27], 'EAWR': [-1.19, -0.36, -1.03]}
+[build] indici dai campi di pressione: {'NAO': [2.79, 1.36, 0.18], 'AO': [1.9, 0.85, -0.1], 'EA': [0.21, 0.17, 0.84], 'SCAND': [-0.87, -2.54, -1.01], 'EAWR': [-1.39, -1.16, -1.01]}
 [fetch] api.open-meteo.com ['models', 'hourly'] punti=61 lotti=1
-  [get] 9579 kB in 1.2s
-[nam] oggi NAM 10 hPa 0.58 · 100 hPa 0.04 · 1000 hPa 0.01
+  [get] 9565 kB in 2.9s
+/home/runner/work/stagionale/stagionale/pipeline/nam.py:19: RuntimeWarning: invalid value encountered in divide
+  pch = np.nansum(Z * w[:, None], 0) / np.sum(w[:, None] * np.isfinite(Z), 0)
+[nam] oggi NAM 10 hPa 0.54 · 100 hPa -0.12 · 1000 hPa -0.14
 MJO non leggibile dati fermi al 2026-06-24
 Niño settimanale: 16DEC2026     28.8 6.0     30.1 4.9     30.2 3.6     29.9 1.4
 vortice GFS: giorni 16
 [build] fatto: 9 intervalli
+[fetch] api.open-meteo.com ['models', 'hourly'] punti=36 lotti=1
+  [get] 365 kB in 0.1s
 [mv] punti della griglia 110
-[mv] normali ERA5 2011–2020 per 15 punti ( 15 mancanti )
-[fetch] archive-api.open-meteo.com ['start_date', 'end_date'] punti=15 lotti=15
-  [get] 63 kB in 0.9s
-  [get] 63 kB in 0.7s
-  [get] 63 kB in 0.9s
-  [get] 63 kB in 0.9s
-  [get] 63 kB in 0.7s
-  [get] 62 kB in 0.7s
-  [get] 63 kB in 0.7s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 63 kB in 0.6s
-  [get] 64 kB in 0.6s
-  [get] 63 kB in 0.6s
-  [get] 63 kB in 0.6s
-  [get] 63 kB in 0.6s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 63 kB in 0.8s
-  [get] 63 kB in 0.7s
-  [get] 63 kB in 0.7s
-[fetch] archive-api.open-meteo.com ['start_date', 'end_date'] punti=15 lotti=15
-  [get] 64 kB in 0.7s
-  [get] 64 kB in 0.6s
-  [get] 64 kB in 0.6s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 64 kB in 0.6s
-  [get] 64 kB in 1.0s
-  [get] 65 kB in 0.6s
-  [get] 65 kB in 0.6s
-  [get] 64 kB in 0.6s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 64 kB in 0.6s
-  [get] 65 kB in 0.6s
-  [get] 65 kB in 0.6s
-  [get] 64 kB in 0.6s
-  [get] 64 kB in 0.6s
-  [get] 64 kB in 0.6s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 64 kB in 0.6s
 [mv] normali disponibili per 110 punti su 110
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=110 lotti=5
-  [get] 354 kB in 0.8s
+  [get] 354 kB in 0.9s
   [get] 358 kB in 0.8s
   [get] 364 kB in 0.8s
   [get] 353 kB in 0.8s
@@ -229,49 +157,57 @@ vortice GFS: giorni 16
   return dict(zip(tt, np.nanmean(arr, 0)))
 [mv] GEFS ok (ncep_gefs05)
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=110 lotti=1
-  [get] 440 kB in 0.8s
+  [get] 439 kB in 0.9s
 [mv] UKMO ok (ukmo_global_ensemble_20km)
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=85 lotti=3
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
+  [pace] limite orario: attendo (4297 chiamate nell'ultima ora)
   [get] HTTP 400 dopo 0s: {"error":true,"reason":"Forecast days is invalid. Allowed range 0 to 36. Given 39."}
 [mv] GEM gem_global_ensemble non disponibile: HTTP 400 {"error":true,"reason":"Forecast days is invalid. Allowed range 0 to 36. Given 39."} :: https://ensemble-api.open-meteo.com/v1/ensemble?models=gem_glob
 [fetch] ensemble-api.open-meteo.com ['models', 'daily'] punti=85 lotti=3
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
-  [pace] limite orario: attendo (4383 chiamate nell'ultima ora)
   [get] HTTP 400 dopo 0s: {"reason":"Forecast days is invalid. Allowed range 0 to 36. Given 39.","error":true}
 [mv] GEM gem_global non disponibile: HTTP 400 {"reason":"Forecast days is invalid. Allowed range 0 to 36. Given 39.","error":true} :: https://ensemble-api.open-meteo.com/v1/ensemble?models=gem_glob
 /home/runner/work/stagionale/stagionale/pipeline/mv.py:191: RuntimeWarning: Mean of empty slice
@@ -280,17 +216,17 @@ vortice GFS: giorni 16
 [mv] Copernicus C3S: C3S-UKMO, C3S-MF, C3S-DWD, C3S-CMCC · inizializzazione 2026-12-01
 [mv] storico ERA5 per gli analoghi: 8 punti
 [fetch] archive-api.open-meteo.com ['start_date', 'end_date'] punti=8 lotti=8
-  [get] 185 kB in 0.8s
-  [get] 185 kB in 0.8s
-  [get] 186 kB in 1.0s
-  [get] 187 kB in 1.8s
-  [get] errore URLError dopo 120s: <urlopen error _ssl.c:994: The handshake operation timed out>
-  [get] 188 kB in 1.0s
-  [get] 187 kB in 1.1s
-  [get] 181 kB in 0.8s
-  [get] 182 kB in 0.7s
+  [get] 183 kB in 18.5s
+  [get] 188 kB in 22.4s
+  [get] 188 kB in 19.5s
+  [get] 188 kB in 17.1s
+  [get] 186 kB in 1.5s
+  [get] 186 kB in 1.5s
+  [get] 188 kB in 1.1s
+  [get] 188 kB in 1.3s
 [mv] spaghetti: probabilità SSW 0.08 · analoghi 10
-[mv] MV Model scritto: 110 punti, 8 modelli, Italia T [0.98, 0.89, 1.8, 2.22, 2.49, 2.73] verifiche 0 in attesa 45
+[mv] spaghetti 850 hPa: 18 punti · pioggia: 18 punti
+[mv] MV Model scritto: 110 punti, 8 modelli, Italia T [1.12, 1.0, 1.82, 2.32, 2.71, 2.84] verifiche 0 in attesa 54
 [layers] umidità del suolo: 9 periodi
 [layers] nuvolosità: 9 periodi
-[build] budget API usato in questa esecuzione: 9680 chiamate equivalenti
+[build] budget API usato in questa esecuzione: 10084 chiamate equivalenti
