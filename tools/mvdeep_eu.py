@@ -91,7 +91,7 @@ def ifs_member(now):
         r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 12 * 12)
         for base in EC:
             u = lambda s, ext: f'{base}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d%H}0000-{s}h-oper-fc.{ext}'
-            if get(u(HOURS + 12, 'index'), tries=1, timeout=30) is None: continue
+            if get(u(HOURS + 12, 'index'), tries=3, timeout=60) is None: log('ECMWF', r, base, 'non ancora completo'); continue
             rain, snow = {0: None}, {0: None}
             try:
                 for s in range(6, HOURS + 13, 6):
