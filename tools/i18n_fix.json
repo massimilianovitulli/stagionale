@@ -513,7 +513,17 @@
   "Medio Oriente": "Naher Osten",
   "India, Pakistan, Bangladesh, Sri Lanka, Nepal e Tibet": "Indien, Pakistan, Bangladesch, Sri Lanka, Nepal und Tibet",
   "Asia orientale (Cina, Mongolia, Giappone, Coree)": "Ostasien (China, Mongolei, Japan, Korea)",
-  "Sud-est asiatico": "Südostasien"
+  "Sud-est asiatico": "Südostasien",
+  "Asia centrale e Siberia": "Zentralasien und Sibirien",
+  "Sud America": "Südamerika",
+  "America centrale e Caraibi": "Mittelamerika und Karibik",
+  "Australia e Nuova Zelanda": "Australien und Neuseeland",
+  "Pacifico settentrionale e Hawaii": "Nordpazifik und Hawaii",
+  "Pacifico meridionale e isole (Fiji, Samoa, Tahiti)": "Südpazifik und Inseln (Fidschi, Samoa, Tahiti)",
+  "Oceano Atlantico": "Atlantischer Ozean",
+  "Oceano Indiano": "Indischer Ozean",
+  "Antartide e oceani australi (Polo Sud)": "Antarktis und Südpolarmeer (Südpol)",
+  "Nord America": "Nordamerika"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1031,7 +1041,16 @@
   "Africa centrale, occidentale e meridionale": "África central, ocidental e austral",
   "India, Pakistan, Bangladesh, Sri Lanka, Nepal e Tibet": "Índia, Paquistão, Bangladesh, Sri Lanka, Nepal e Tibete",
   "Asia orientale (Cina, Mongolia, Giappone, Coree)": "Ásia oriental (China, Mongólia, Japão, Coreias)",
-  "Sud-est asiatico": "Sudeste asiático"
+  "Sud-est asiatico": "Sudeste asiático",
+  "Asia centrale e Siberia": "Ásia central e Sibéria",
+  "Sud America": "América do Sul",
+  "Australia e Nuova Zelanda": "Austrália e Nova Zelândia",
+  "Pacifico settentrionale e Hawaii": "Pacífico Norte e Havai",
+  "Pacifico meridionale e isole (Fiji, Samoa, Tahiti)": "Pacífico Sul e ilhas (Fiji, Samoa, Taiti)",
+  "Oceano Atlantico": "Oceano Atlântico",
+  "Oceano Indiano": "Oceano Índico",
+  "Antartide e oceani australi (Polo Sud)": "Antártida e oceanos austrais (Polo Sul)",
+  "Nord America": "América do Norte"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1372,7 +1391,17 @@
   "Medio Oriente": "Moyen-Orient",
   "India, Pakistan, Bangladesh, Sri Lanka, Nepal e Tibet": "Inde, Pakistan, Bangladesh, Sri Lanka, Népal et Tibet",
   "Asia orientale (Cina, Mongolia, Giappone, Coree)": "Asie orientale (Chine, Mongolie, Japon, Corées)",
-  "Sud-est asiatico": "Asie du Sud-Est"
+  "Sud-est asiatico": "Asie du Sud-Est",
+  "Asia centrale e Siberia": "Asie centrale et Sibérie",
+  "Sud America": "Amérique du Sud",
+  "America centrale e Caraibi": "Amérique centrale et Caraïbes",
+  "Australia e Nuova Zelanda": "Australie et Nouvelle-Zélande",
+  "Pacifico settentrionale e Hawaii": "Pacifique Nord et Hawaï",
+  "Pacifico meridionale e isole (Fiji, Samoa, Tahiti)": "Pacifique Sud et îles (Fidji, Samoa, Tahiti)",
+  "Oceano Atlantico": "Océan Atlantique",
+  "Oceano Indiano": "Océan Indien",
+  "Antartide e oceani australi (Polo Sud)": "Antarctique et océans australs (pôle Sud)",
+  "Nord America": "Amérique du Nord"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1709,7 +1738,17 @@
   "Medio Oriente": "Oriente Medio",
   "India, Pakistan, Bangladesh, Sri Lanka, Nepal e Tibet": "India, Pakistán, Bangladés, Sri Lanka, Nepal y Tíbet",
   "Asia orientale (Cina, Mongolia, Giappone, Coree)": "Asia oriental (China, Mongolia, Japón, Coreas)",
-  "Sud-est asiatico": "Sudeste asiático"
+  "Sud-est asiatico": "Sudeste asiático",
+  "Asia centrale e Siberia": "Asia central y Siberia",
+  "Sud America": "Sudamérica",
+  "America centrale e Caraibi": "Centroamérica y el Caribe",
+  "Australia e Nuova Zelanda": "Australia y Nueva Zelanda",
+  "Pacifico settentrionale e Hawaii": "Pacífico Norte y Hawái",
+  "Pacifico meridionale e isole (Fiji, Samoa, Tahiti)": "Pacífico Sur e islas (Fiyi, Samoa, Tahití)",
+  "Oceano Atlantico": "Océano Atlántico",
+  "Oceano Indiano": "Océano Índico",
+  "Antartide e oceani australi (Polo Sud)": "Antártida y océanos australes (Polo Sur)",
+  "Nord America": "Norteamérica"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
