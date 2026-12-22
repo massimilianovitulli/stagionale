@@ -2950,8 +2950,9 @@ async function soonSend(k) {
   const m = ($('#soonMail').value || '').trim(), ok = $('#soonOk').checked, msg = $('#soonMsg');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) { msg.textContent = trText('Scrivi un’email valida.'); return; }
   if (!ok) { msg.textContent = trText('Serve il consenso per ricontattarti.'); return; }
+  const bt = $('#soonSend'); if (bt.disabled) return; bt.disabled = true;   // one tap = one booking, even on a double tap
   try { await supaPost('contacts', { kind: k === 'fondatori' ? 'fondatori' : 'avvisami', feature: k, email: m, consent: true, lang: LANG }); msg.textContent = trText(k === 'fondatori' ? 'Prenotazione registrata. Grazie!' : 'Fatto: ti avvisiamo noi. Grazie!'); setTimeout(closeSheet, 1600); }
-  catch (e) { console.warn('soonSend', e); msg.textContent = trText('Invio non riuscito. Riprova tra poco.'); }
+  catch (e) { console.warn('soonSend', e); bt.disabled = false; msg.textContent = trText('Invio non riuscito. Riprova tra poco.'); }
 }
 function premPage() {
   const h = soonCard() + premPage0(), sec = (premSec(PM.st || premState()) || [])[0];
