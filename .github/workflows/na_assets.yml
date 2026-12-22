@@ -2,7 +2,7 @@ name: Mappa base Nord America per Adesso (una tantum)
 on:
   workflow_dispatch:
     inputs:
-      reg: { description: 'na = Nord America, ca = America centrale e Caraibi, dach = Germania, Austria, Svizzera', default: 'na' }
+      reg: { description: 'na, ca, dach, ukie, europa, hawaii, sa = America del Sud, af = Africa, me = Medio Oriente, as = Asia, oc = Oceania', default: 'na' }
 permissions:
   contents: write
 jobs:

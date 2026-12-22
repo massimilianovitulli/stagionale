@@ -18,6 +18,11 @@ elif REG == 'dach': LON0, LAT0, DLON, DLAT, NX, NY = 5.5, 55.2, 0.05, 0.05, 240,
 elif REG == 'hawaii': LON0, LAT0, DLON, DLAT, NX, NY = -160.8, 22.6, 0.1, 0.1, 60, 39   # Hawaiian islands (radar view, NOAA MRMS)
 elif REG == 'europa': LON0, LAT0, DLON, DLAT, NX, NY = -12.0, 71.5, 0.1, 0.1, 480, 370   # the whole of Europe (OPERA radar view)
 elif REG == 'ukie': LON0, LAT0, DLON, DLAT, NX, NY = -11.0, 61.0, 0.05, 0.05, 270, 232   # United Kingdom and Ireland (radar view)
+elif REG == 'sa': LON0, LAT0, DLON, DLAT, NX, NY = -82.0, 13.5, 0.2, 0.2, 245, 350   # South America
+elif REG == 'af': LON0, LAT0, DLON, DLAT, NX, NY = -18.5, 38.0, 0.2, 0.2, 355, 370   # Africa
+elif REG == 'me': LON0, LAT0, DLON, DLAT, NX, NY = 24.5, 46.0, 0.15, 0.15, 360, 230   # Middle East, Caucasus, Iran and Pakistan
+elif REG == 'as': LON0, LAT0, DLON, DLAT, NX, NY = 60.0, 55.0, 0.2, 0.2, 400, 300   # South, East and South-East Asia
+elif REG == 'oc': LON0, LAT0, DLON, DLAT, NX, NY = 110.0, -9.0, 0.2, 0.2, 350, 200   # Australia and New Zealand
 else: LON0, LAT0, DLON, DLAT, NX, NY = -140.0, 72.0, 0.2, 0.15, 440, 320        # Canada up to 72°N, south to 24°N
 LON1, LAT1 = LON0 + NX * DLON, LAT0 - NY * DLAT
 W = 1300; H = int(round(W / ((LON1 - LON0) * np.cos(np.radians((LAT0 + LAT1) / 2)) / (LAT0 - LAT1))))
@@ -81,7 +86,7 @@ def lines(feats):
             out.append(p)
     return out
 coast = lines(land['features']); lk = lines(lakes['features'])      # coast = outline of the 1:10m land (the 1:50m coastline has gaps around Hudson Bay)
-A1 = ('MEX',) if REG == 'ca' else () if REG == 'hawaii' else ('DEU', 'AUT', 'CHE') if REG == 'dach' else ('GBR', 'IRL') if REG == 'ukie' else () if REG == 'europa' else ('USA', 'CAN', 'MEX')
+A1 = {'sa': ('BRA', 'ARG'), 'af': ('ZAF', 'NGA'), 'me': ('IRN', 'SAU', 'TUR'), 'as': ('CHN', 'IND'), 'oc': ('AUS',)}.get(REG) or (('MEX',) if REG == 'ca' else () if REG == 'hawaii' else ('DEU', 'AUT', 'CHE') if REG == 'dach' else ('GBR', 'IRL') if REG == 'ukie' else () if REG == 'europa' else ('USA', 'CAN', 'MEX'))
 RES = '10m' if REG in ('dach', 'ukie') else '50m'
 b0 = lines(gj(f'ne_{RES}_admin_0_boundary_lines_land.geojson')['features'])
 b1 = lines([f for f in gj(f'ne_{RES}_admin_1_states_provinces_lines.geojson')['features'] if f['properties'].get('adm0_a3') in A1 or f['properties'].get('ADM0_A3') in A1])
