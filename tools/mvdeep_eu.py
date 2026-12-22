@@ -1,11 +1,11 @@
 """MV Deep Europa: high-resolution multi-model consensus for the next 3 days over Spain and Portugal, France and Benelux,
-the United Kingdom and Ireland, and the Balkans (one map each). Same method as MV Deep Italy (tools/mvdeep.py):
+the United Kingdom and Ireland, the Balkans, Scandinavia, Finland and the Baltic states, and Iceland (one map each). Same method as MV Deep Italy (tools/mvdeep.py):
   - precipitation = probability-matched weighted mean: placed where the weighted mean puts it, with the intensities of the members;
   - fresh snow = the same on the snowfall of the members that give it (1 mm of water = 1 cm of snow);
   - probability of at least 20 mm (days) / 50 mm (72 h) = weighted share of the members above the threshold.
 Members (open data): DWD ICON-EU 6.5 km, last two runs (the older one is a time-lagged member; "Datenbasis: Deutscher Wetterdienst",
 CC BY 4.0), ECMWF IFS 0.25° (CC BY 4.0), NOAA GFS 0.25° (rain only, public domain) and, over the UK and Ireland, the Met Office UKV 2 km
-(first 48 h, British Crown copyright, CC BY-SA 4.0). Each area and period uses the members that cover it.
+(first 48 h, British Crown copyright, CC BY-SA 4.0) and, over the Nordic and Baltic countries, MET Norway MEPS 2.5 km (~66 h, CC BY 4.0). Each area and period uses the members that cover it.
 Writes OUT/{var}_{area}_{period}.png + OUT/index.json; published on the branch 'mvdeepeu'.
 Usage: python tools/mvdeep_eu.py OUTDIR"""
 import os, sys, json, time, datetime as dt, urllib.request, importlib.util
@@ -15,8 +15,10 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/mvdeepeu'
 def log(*a): print('[mvdeep-eu]', *a, flush=True)
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 AREAS = {'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)), 'franciabenelux': ('Francia e Benelux', (-5.2, 7.4, 41.3, 53.6)),
-         'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4))}
-LAT = np.round(np.arange(35.5, 59.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(-11.0, 30.5 + 1e-9, 0.05), 3)   # common grid
+         'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4)),
+         'scandinavia': ('Scandinavia (Norvegia, Svezia, Danimarca)', (4.0, 25.0, 54.4, 71.3)), 'finlandiabaltici': ('Finlandia e Paesi baltici', (19.5, 31.8, 53.8, 70.2)),
+         'islanda': ('Islanda', (-24.8, -12.8, 63.0, 67.0))}
+LAT = np.round(np.arange(35.5, 71.6 + 1e-9, 0.05), 3); LON = np.round(np.arange(-25.2, 32.2 + 1e-9, 0.05), 3)   # common grid
 HOURS = 72
 
 def load_icon(model):
@@ -129,8 +131,35 @@ def ukv_member(UK, now):
         log('membro UKV', r); return [dict(name='UKV', run=r, w=0.4, rain=rain, snow=snow)]
     return []
 
+def meps_member(now):
+    """MET Norway MEPS 2.5 km (Nordic countries and the Baltics, ~66 h; CC BY 4.0), latest deterministic run through OPeNDAP"""
+    import netCDF4
+    try: ds = netCDF4.Dataset('https://thredds.met.no/thredds/dodsC/mepslatest/meps_det_2_5km_latest.nc')
+    except Exception as e: log('MEPS non raggiungibile', str(e)[:100]); return []
+    try:
+        tv = ds.variables['time']; T = netCDF4.num2date(tv[:], tv.units, only_use_cftime_datetimes=False)
+        r = dt.datetime(T[0].year, T[0].month, T[0].day, T[0].hour)
+        la, lo = np.asarray(ds.variables['latitude'][:]), np.asarray(ds.variables['longitude'][:])
+        from scipy.spatial import cKDTree
+        xyz = lambda a_, o: np.c_[np.cos(np.radians(a_)) * np.cos(np.radians(o)), np.cos(np.radians(a_)) * np.sin(np.radians(o)), np.sin(np.radians(a_))]
+        GLA, GLO = np.meshgrid(LAT, LON, indexing='ij'); d_, ix = cKDTree(xyz(la.ravel(), lo.ravel())).query(xyz(GLA.ravel(), GLO.ravel()))
+        far = (d_ > 0.0006).reshape(GLA.shape); ix = ix.reshape(GLA.shape)
+        rain, snow = {}, {}
+        hrs = [int(round((datetime_(t) - r).total_seconds() / 3600)) for t in T]
+        for k, h in enumerate(hrs):
+            if h % 6 or h > HOURS + 6: continue
+            for nm, D in (('precipitation_amount_acc', rain), ('snowfall_amount_acc', snow)):
+                if nm not in ds.variables: continue
+                v = np.asarray(ds.variables[nm][k, 0], np.float32).ravel()[ix]; v[far] = np.nan; D[h] = v
+        if 0 not in rain or 6 not in rain: return []
+        if len(snow) < len(rain): snow = None
+        log('membro MEPS', r, 'fino a', max(rain), 'h'); return [dict(name='MEPS', run=r, w=0.4, rain=rain, snow=snow)]
+    except Exception as e: log('MEPS non letto', repr(e)[:150]); return []
+    finally: ds.close()
+def datetime_(t): return dt.datetime(t.year, t.month, t.day, t.hour, t.minute)
 def pm_mean(Fs, W):
     """probability-matched mean: ranks of the weighted mean, values from the pooled members"""
+    S = np.stack(Fs); fill = np.nanmean(S, 0); S = np.where(np.isfinite(S), S, fill[None]); Fs = list(np.nan_to_num(S))   # a member short of the area edge: the others there
     W = np.array(W) / np.sum(W); mean = np.tensordot(W, np.stack([np.nan_to_num(f) for f in Fs]), 1)
     pool = np.sort(np.concatenate([np.nan_to_num(f).ravel() for f in Fs]))[::-1]; n = len(Fs); G = mean.size
     pick = pool[(np.arange(G) * n + n // 2).clip(0, pool.size - 1)]
@@ -141,14 +170,14 @@ def period_field(m, kind, t0, t1, sl):
     a, b = int((t0 - m['run']).total_seconds() // 3600), int((t1 - m['run']).total_seconds() // 3600)
     if a < 0 or a not in D or b not in D: return None
     F = np.maximum(D[b][sl] - D[a][sl], 0)
-    return F if np.isfinite(F).mean() > 0.97 else None   # the member must cover the whole area
+    return F if np.isfinite(F).mean() > 0.8 else None   # the member must cover (almost) the whole area: holes are filled by the others
 
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     IE = load_icon('eu'); UK = load_icon('ukv')
     M = icon_eu_members(IE, now)
     if not M: log('nessuna corsa ICON-EU completa'); return
-    for f in (lambda: ifs_member(now), lambda: gfs_member(now), lambda: ukv_member(UK, now)):
+    for f in (lambda: ifs_member(now), lambda: gfs_member(now), lambda: ukv_member(UK, now), lambda: meps_member(now)):
         try: M += f()
         except Exception as e: log('membro non letto', repr(e)[:150])
     ref = M[0]['run']; old = {}
@@ -158,7 +187,7 @@ def main():
     if old.get('sig') == sig and not os.environ.get('FORCE'): log('niente di nuovo', sig); return
     NS = IE.NS; IE.AREAS.clear(); IE.AREAS.update(AREAS)
     rings, geo = IE.geography(); NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST={'coast': geo['coast'], 'border': geo['border']},
-                                        GEO_CREDIT='MV Deep Europa · ' + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('UKV', 'Met Office')) if any(m['name'] == n for m in M)) + ' (open data)')
+                                        GEO_CREDIT='MV Deep Europa · ' + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
     VARS = NS['VARS']; VARS['prob'] = ('Probabilità di almeno 20 mm (50 mm sulle 72 h)', '%', [10, 20, 30, 40, 50, 60, 70, 80, 90, 1e9],
                                        ['#e2eef9', '#b9d6f2', '#86b8e8', '#4f93d8', '#2f6cc0', '#6d4bb3', '#9c3aa6', '#c4317f', '#e2425a'])
     os.makedirs(OUT, exist_ok=True); per = []

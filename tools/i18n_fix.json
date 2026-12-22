@@ -481,7 +481,9 @@
   "🎲 Probabilità": "🎲 Wahrscheinlichkeit",
   "Modelli": "Modelle",
   "Francia e Benelux": "Frankreich und Benelux",
-  "Balcani": "Balkan"
+  "Balcani": "Balkan",
+  "Scandinavia (Norvegia, Svezia, Danimarca)": "Skandinavien (Norwegen, Schweden, Dänemark)",
+  "Finlandia e Paesi baltici": "Finnland und Baltikum"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -968,7 +970,9 @@
   "🎲 Probabilità": "🎲 Probabilidade",
   "Modelli": "Modelos",
   "Francia e Benelux": "França e Benelux",
-  "Balcani": "Balcãs"
+  "Balcani": "Balcãs",
+  "Scandinavia (Norvegia, Svezia, Danimarca)": "Escandinávia (Noruega, Suécia, Dinamarca)",
+  "Finlandia e Paesi baltici": "Finlândia e países bálticos"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1277,7 +1281,9 @@
   "🎲 Probabilità": "🎲 Probabilité",
   "Modelli": "Modèles",
   "Francia e Benelux": "France et Benelux",
-  "Balcani": "Balkans"
+  "Balcani": "Balkans",
+  "Scandinavia (Norvegia, Svezia, Danimarca)": "Scandinavie (Norvège, Suède, Danemark)",
+  "Finlandia e Paesi baltici": "Finlande et pays baltes"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1582,7 +1588,9 @@
   "🎲 Probabilità": "🎲 Probabilidad",
   "Modelli": "Modelos",
   "Francia e Benelux": "Francia y Benelux",
-  "Balcani": "Balcanes"
+  "Balcani": "Balcanes",
+  "Scandinavia (Norvegia, Svezia, Danimarca)": "Escandinavia (Noruega, Suecia, Dinamarca)",
+  "Finlandia e Paesi baltici": "Finlandia y países bálticos"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
