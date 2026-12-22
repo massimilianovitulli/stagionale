@@ -5022,7 +5022,7 @@ async function fillAds() {
   let off = null;
   if (m.time) { off = document.createElement('canvas'); off.width = b.nx; off.height = b.ny; const ox = off.getContext('2d'), id = ox.createImageData(b.nx, b.ny);
     for (let i = 0; i < b.ny; i++) for (let j = 0; j < b.nx; j++) { const n = i * b.nx + j; if (stat.d[n * 4] < 128) continue; const la = b.lat0 - (i + 0.5) * b.dlat, lo = b.lon0 + (j + 0.5) * b.dlon, v = ADS.val(la, lo, stat.d[n * 4 + 1] * 16); if (v == null || (ADS.k === 'p' && v < 0.2)) continue; const c = adsCol(v); id.data.set([c[0], c[1], c[2], 215], n * 4); }
-    ox.putImageData(id, 0, 0); }
+    coastFill(id.data, b.nx, b.ny, n => stat.d[n * 4] < 128); ox.putImageData(id, 0, 0); try { off = await landCompose(off, base, r, b); } catch (e) {} }
   const kv = s => ADS.k === 't' ? s[4] : ADS.k === 'p' ? s[9] : s[5];
   const S = (obs.s || []).filter(s => kv(s) != null).map(s => { const [X, Y] = lonlatToPx(b, s[2], s[1]); return { s, X, Y, v: kv(s) }; }).filter(o => o.X > 0 && o.Y > 0 && o.X < b.w && o.Y < b.h);
   if (!ADS.v || ADS.v.r !== r) ADS.v = { r, z: 1, x: 0, y: 0 };
@@ -6036,7 +6036,29 @@ async function buildField(st) {
     const h = colorOf(sc, v), rgb = cache[h] || (cache[h] = hex2rgb(h));
     im.data[c] = rgb[0]; im.data[c + 1] = rgb[1]; im.data[c + 2] = rgb[2]; im.data[c + 3] = a;
   }
-  x.putImageData(im, 0, 0); return cv;
+  if (sc.land && st.k !== 's') coastFill(im.data, b.nx, b.ny, n => stat.d[n * 4] <= 127);
+  x.putImageData(im, 0, 0); cv._land = !!sc.land; return cv;
+}
+// ---- coasts: land-only fields come on a grid of a few km, so near the coast they stopped short of the coastline or spilled into the sea.
+// The field is first stretched one or two cells into the sea, then cut with the land of the base map, at the same resolution as the coastlines.
+function coastFill(d, nx, ny, sea, passes = 2) {
+  for (let p = 0; p < passes; p++) { const src = d.slice(); for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const n = i * nx + j; if (!sea(n) || src[n * 4 + 3]) continue;
+    for (const [di, dj] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= ny || b >= nx) continue; const m = (a * nx + b) * 4; if (src[m + 3]) { d[n * 4] = src[m]; d[n * 4 + 1] = src[m + 1]; d[n * 4 + 2] = src[m + 2]; d[n * 4 + 3] = src[m + 3]; break; } } } }
+}
+const LMASK = {};
+function landMask(r, base, b) {   // land polygons (Natural Earth 1:10 m around the Mediterranean, 1:50 m elsewhere) drawn on the base-map pixels
+  return LMASK[r] || (LMASK[r] = Promise.all([land10(), fetch('data/geo/land50.json').then(x => x.ok ? x.json() : []).catch(() => [])]).then(([l10, l50]) => {
+    const w = base.naturalWidth || base.width, h = base.naturalHeight || base.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), k = w / b.w;
+    const lo0 = b.lon0, lo1 = b.lon0 + b.nx * b.dlon, la1 = b.lat0, la0 = b.lat0 - b.ny * b.dlat, inMed = lo0 >= -18 && lo1 <= 21.5 && la0 >= 27 && la1 <= 48.5;
+    const ring = R => { x.beginPath(); R.forEach((p, i) => { const [X, Y] = lonlatToPx(b, p[0], p[1]); i ? x.lineTo(X * k, Y * k) : x.moveTo(X * k, Y * k); }); x.closePath(); x.fill(); };
+    x.fillStyle = '#000';
+    if (inMed && l10) l10.forEach(ring);
+    else { (l50 || []).forEach(R => { if (R.some(p => p[0] > lo0 - 2 && p[0] < lo1 + 2 && p[1] > la0 - 2 && p[1] < la1 + 2)) ring(R); }); if (l10) { x.save(); const [ax, ay] = lonlatToPx(b, -18, 48.5), [bx, by] = lonlatToPx(b, 21.5, 27); x.beginPath(); x.rect(ax * k, ay * k, (bx - ax) * k, (by - ay) * k); x.clip(); x.clearRect(ax * k, ay * k, (bx - ax) * k, (by - ay) * k); l10.forEach(ring); x.restore(); } }
+    return c; }));
+}
+async function landCompose(field, base, r, b) {   // the field drawn at the base-map resolution and cut along the real coastline
+  const m = await landMask(r, base, b), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; const x = c.getContext('2d');
+  x.imageSmoothingEnabled = true; x.drawImage(field, 0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0); return c;
 }
 async function mapImgs(r) { if (!MV.imgs[r]) MV.imgs[r] = Promise.all([loadImg(`grid/base_${r}.jpg`), loadImg(`grid/lines_${r}.png`)]); return MV.imgs[r]; }
 function mapGeom(cv, r) { const b = GM.regions[r]; const cw = cv.clientWidth, s0 = cw / b.w; return { b, cw, ch: b.h * s0, s0 }; }
@@ -6058,12 +6080,12 @@ async function plainLR() {
 }
 async function drawMap() {
   const cv = $('#mapCv'); if (!cv) return; const st = MV.st, [base, lines] = await mapImgs(st.r);
-  if (!MV.field) MV.field = await buildField(st);
+  if (!MV.field) { MV.field = await buildField(st); if (MV.field._land) try { MV.field._lc = await landCompose(MV.field, base, st.r, GM.regions[st.r]); } catch (e) {} }
   const { b, cw, ch, s0 } = mapGeom(cv, st.r), dpr = window.devicePixelRatio || 1, V = MV.view;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr;
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
   x.save(); x.translate(V.ox, V.oy); x.scale(s0 * V.z, s0 * V.z);
-  x.drawImage(base, 0, 0, b.w, b.h); x.imageSmoothingEnabled = true; x.globalAlpha = 0.8; x.drawImage(MV.field, 0, 0, b.w, b.h); x.globalAlpha = 1; x.drawImage(lines, 0, 0, b.w, b.h);
+  x.drawImage(base, 0, 0, b.w, b.h); x.imageSmoothingEnabled = true; x.globalAlpha = 0.8; x.drawImage(MV.field._lc || MV.field, 0, 0, b.w, b.h); x.globalAlpha = 1; x.drawImage(lines, 0, 0, b.w, b.h);
   x.restore();
   const P = (lon, lat) => { const [px, py] = lonlatToPx(b, lon, lat); return [px * s0 * V.z + V.ox, py * s0 * V.z + V.oy]; };
   x.font = '600 11px system-ui,sans-serif'; const used = [];
