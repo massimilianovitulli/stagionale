@@ -17,7 +17,7 @@ UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 REGION = os.environ.get('REGION', 'eu')   # eu = Europe, africa = Morocco and Egypt, asia = Indochina
 AREAS = {'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)), 'franciabenelux': ('Francia e Benelux', (-5.2, 7.4, 41.3, 53.6)),
          'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4)),
-         'scandinavia': ('Scandinavia (Norvegia, Svezia, Danimarca)', (4.0, 25.0, 54.4, 71.3)), 'finlandiabaltici': ('Finlandia e Paesi baltici', (19.5, 31.8, 53.8, 70.2)),
+         'scandinavia': ('Scandinavia e Finlandia', (4.0, 32.0, 54.4, 71.3)), 'finlandiabaltici': ('Finlandia e Paesi baltici', (19.5, 31.8, 53.8, 70.2)),
          'islanda': ('Islanda', (-24.8, -12.8, 63.0, 67.0)), 'egeoturchia': ('Egeo, Turchia e Cipro', (19.5, 45.0, 34.3, 42.4))}
 LAT = np.round(np.arange(33.5, 71.6 + 1e-9, 0.05), 3); LON = np.round(np.arange(-25.2, 45.4 + 1e-9, 0.05), 3)   # common grid
 TZH, CCX, BR = 0, None, 'mvdeepeu'   # local offset of the days (h), extra countries for the map, branch
@@ -33,12 +33,18 @@ elif REGION == 'jk':     # Japan and South Korea: JMA MSM 5 km (78 h runs at 00/
 elif REGION == 'g10':    # no open high-resolution model: 10 days of the global models (ECMWF, GFS, GEM), in the "10 days" section
     AREAS = {'egitto': ('Egitto', (24.5, 37.0, 21.8, 32.0)), 'india': ('India', (67.5, 97.5, 6.5, 36.0)), 'srilanka': ('Sri Lanka', (79.3, 82.2, 5.7, 10.0)),
              'madagascar': ('Madagascar, Mauritius e Riunione', (42.5, 58.5, -26.5, -11.5)), 'indocina': ('Thailandia, Laos, Cambogia e Vietnam', (97.0, 110.0, 5.5, 23.6)),
-             'thailandia': ('Thailandia', (97.2, 106.0, 5.5, 20.6)), 'vietnam': ('Vietnam, Laos e Cambogia', (101.5, 110.0, 8.3, 23.5))}
-    LAT = np.round(np.arange(-27.5, 37.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(23.5, 111.0 + 1e-9, 0.1), 3); TZH = 0
-    CCX = ('EGY', 'LBY', 'SDN', 'ISR', 'PSE', 'JOR', 'SAU', 'IND', 'LKA', 'PAK', 'NPL', 'BGD', 'BTN', 'CHN', 'MMR', 'MDG', 'MUS', 'COM', 'MOZ', 'FRA', 'THA', 'LAO', 'KHM', 'VNM', 'MYS'); BR = 'mvg10'
+             'thailandia': ('Thailandia', (97.2, 106.0, 5.5, 20.6)), 'vietnam': ('Vietnam, Laos e Cambogia', (101.5, 110.0, 8.3, 23.5)),
+             'malesia': ('Malesia, Singapore e Brunei', (99.5, 119.5, 0.5, 7.6)), 'indonesia': ('Indonesia', (94.5, 141.5, -11.2, 6.2))}
+    LAT = np.round(np.arange(-27.5, 37.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(23.5, 142.0 + 1e-9, 0.1), 3); TZH = 0
+    CCX = ('EGY', 'LBY', 'SDN', 'ISR', 'PSE', 'JOR', 'SAU', 'IND', 'LKA', 'PAK', 'NPL', 'BGD', 'BTN', 'CHN', 'MMR', 'MDG', 'MUS', 'COM', 'MOZ', 'FRA', 'THA', 'LAO', 'KHM', 'VNM', 'MYS', 'SGP', 'BRN', 'IDN', 'TLS', 'PNG', 'PHL'); BR = 'mvg10'
+elif REGION == 'g10m':   # Mexico and Central America: as g10, 10 days of the global models
+    AREAS = {'messico': ('Messico', (-118.5, -86.5, 14.3, 32.8)), 'messicocentro': ('Città del Messico e Messico centrale', (-105.5, -95.5, 17.0, 22.8)),
+             'yucatan': ('Yucatán, Cancún e Riviera Maya', (-92.5, -86.4, 17.6, 22.0)), 'centroamerica': ('America centrale', (-92.5, -77.0, 7.0, 18.5))}
+    LAT = np.round(np.arange(6.5, 33.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(-119.0, -76.5 + 1e-9, 0.1), 3); TZH = -6
+    CCX = ('MEX', 'USA', 'GTM', 'BLZ', 'SLV', 'HND', 'NIC', 'CRI', 'PAN', 'CUB', 'COL'); BR = 'mvg10m'
 HOURS = 72
-if os.environ.get('REGION') == 'g10': HOURS = 240
-LB = 'MV 10 giorni' if os.environ.get('REGION') == 'g10' else 'MV Deep'
+if os.environ.get('REGION', '').startswith('g10'): HOURS = 240
+LB = 'MV 10 giorni' if os.environ.get('REGION', '').startswith('g10') else 'MV Deep'
 
 def load_icon(model):
     """tools/icon_d2.py as a module for one model (it reads MODEL at import)"""
@@ -284,7 +290,7 @@ def main():
     NS = IE.NS; IE.AREAS.clear(); IE.AREAS.update(AREAS)
     if CCX: IE.CC = CCX; IE.BBOX = (float(LON[0]), float(LON[-1]), float(LAT[0]), float(LAT[-1]))
     rings, geo = IE.geography(); NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST={'coast': geo['coast'], 'border': geo['border']},
-                                        GEO_CREDIT=('MV · modelli globali · ' if REGION == 'g10' else 'MV Deep · ') + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('GEM', 'ECCC'), ('JMA MSM', 'JMA'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
+                                        GEO_CREDIT=('MV · modelli globali · ' if REGION.startswith('g10') else 'MV Deep · ') + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('GEM', 'ECCC'), ('JMA MSM', 'JMA'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
     VARS = NS['VARS']; VARS['prob'] = ('Probabilità di almeno 20 mm (50 mm sulle 72 h)', '%', [10, 20, 30, 40, 50, 60, 70, 80, 90, 1e9],
                                        ['#e2eef9', '#b9d6f2', '#86b8e8', '#4f93d8', '#2f6cc0', '#6d4bb3', '#9c3aa6', '#c4317f', '#e2425a'])
     os.makedirs(OUT, exist_ok=True); per = []
@@ -312,7 +318,7 @@ def main():
                     ttl = f'{LB} · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                     NS['draw'](lat, lon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS), 'members': used}); log('periodo', key, mx)
-    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV 10 giorni' if REGION == 'g10' else 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
+    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV 10 giorni' if REGION.startswith('g10') else 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
                'bb': {k: v[1] for k, v in AREAS.items()}, 'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('pioggia', 'neve', 'prob')}, 'credit': NS['GEO_CREDIT']},
               open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi ·', sig)
