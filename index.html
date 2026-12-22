@@ -6199,6 +6199,27 @@ async function shareCard(card) {
 // ================= share a map as a 1080x1350 picture =================
 const SHARE_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
 const mshareBtn = (k, st) => `<button class="mshare" data-mapshare="${k}" aria-label="Condividi la mappa" title="Condividi la mappa"${st ? ` style="${st}"` : ''}>${SHARE_ICO}</button>`;
+// any other map on screen (images of the model maps, live canvases): the picture is rebuilt from what the box shows
+async function boxShareInfo(btn) {
+  const box = btn.parentElement, card = box.closest('.card') || document.body, cvs = box.querySelector('canvas'), imgs = [...box.querySelectorAll('img')].filter(i => i.naturalWidth);
+  let cv = null;
+  if (cvs && cvs.width && !imgs.length) cv = cvs;
+  else if (imgs.length) {
+    const L = await Promise.all(imgs.map(i => new Promise(ok => { const q = new Image(); q.crossOrigin = 'anonymous'; q.onload = () => ok(q); q.onerror = () => ok(null); q.src = i.src; })));
+    const b = L.find(Boolean); if (!b) return null; cv = document.createElement('canvas'); cv.width = b.naturalWidth; cv.height = b.naturalHeight; const x = cv.getContext('2d'); L.forEach(q => q && x.drawImage(q, 0, 0, cv.width, cv.height));
+  }
+  if (!cv) return null;
+  const h = card.querySelector('h2'), sel = [...card.querySelectorAll('select.dd')].map(e => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean), when = card.querySelector('.pmt b');
+  const top = [...document.querySelectorAll('.ubar select.dd')].map(e => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean);
+  return { cv, leg: domLegend(card), title: (h ? h.textContent.replace(/\s*i$/, '').trim() : '') || top[0] || 'Mappa', sub: [...top, ...sel, when ? when.textContent : ''].filter(Boolean).slice(0, 5).join(' · ') };
+}
+function addShareBtns() {   // a share button on every map of the page that has none yet
+  document.querySelectorAll('#main .zbox, #main .mapbox, #main div[style*="position:relative"]').forEach(b => {
+    if (b.querySelector('.mshare') || b.closest('.mshare-no') || !(b.querySelector(':scope > img, :scope > canvas'))) return;
+    if (b.querySelector(':scope > canvas#favCv')) return;
+    b.insertAdjacentHTML('beforeend', mshareBtn('box'));
+  });
+}
 function mapShareInfo(kind) {
   if (kind === 'globe') { const L = GL.layers, sw = [];
     if (L.j) sw.push(['rgb(255,240,120)', 'getto oltre 200 km/h'], ['rgb(255,255,255)', 'getto oltre 140 km/h']); if (L.v) sw.push(['rgb(125,45,175)', 'vortice polare (30 km)']);
@@ -6259,7 +6280,8 @@ function cvLegend(x, blocks, X, Y, w, F, draw) {
   return y - Y;
 }
 async function shareMap(kind, btn) {
-  const I = mapShareInfo(kind); if (!I || !I.cv || !I.cv.width) return; if (btn) btn.disabled = true;
+  if (btn) btn.disabled = true; const I = kind === 'box' ? await boxShareInfo(btn).catch(() => null) : mapShareInfo(kind); if (btn) btn.disabled = false;
+  if (!I || !I.cv || !I.cv.width) { if (navigator.share) navigator.share({ title: CFG.name, url: location.href }).catch(() => {}); return; } if (btn) btn.disabled = true;
   try {
     const W = 1080, H = 1350, M = 56, cw = W - 2 * M, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     const F = (w, s) => `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`, leg = I.leg || domLegend(I.cv.closest('.card') || document.body);
@@ -6498,7 +6520,7 @@ function render() {
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').classList.toggle('wide', page === 'citta' || page === 'mv'); $('#main').classList.toggle('mappe', page === 'mappe');
   $('#main').innerHTML = PAGES[page]();
-  navHtml(); decorate($('#main')); applyTheme();
+  navHtml(); decorate($('#main')); applyTheme(); addShareBtns(); setTimeout(addShareBtns, 1500);
   if (page === 'mappe') { const mm0 = store.get('mapMode', 'deep'); if (mm0 === 'prem') drawPrem(); else if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') setupBeach(); else setupSea(); } else if (mm0 !== 'sin' && mm0 !== 'deep') setupMap(); }
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }
   if (page === 'home') { fillHome(); fillHot($('#hHot'), null); }
