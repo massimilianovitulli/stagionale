@@ -381,7 +381,7 @@ def aufire():
             a = re.sub(rb'<(/?)\w+:', rb'<\1', a)   # namespace prefixes off: plain CAP 1.2
             a = re.sub(rb'^<alert[^>]*>', b'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">', a)
             for x in cap(a, name, 'AU', None, ('en',), {'minor': 1, 'moderate': 2, 'severe': 3, 'extreme': 3}):
-                if FIRE_RX.search(x['ev'] + ' ' + (x['head'] or '')): x['ev'] = '🔥 ' + x['ev']; out.append(x); n += 1
+                if FIRE_RX.search(x['ev'] + ' ' + (x['head'] or '')): out.append(x); n += 1   # the app shows 🔥 for fire events
         log('incendi', name, n)
     return out
 def capworld(live):
