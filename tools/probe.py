@@ -3,7 +3,13 @@ sys.path.insert(0, 'tools'); sys.argv = ['x', '/tmp/o']
 import mvdeep_eu as M
 import json
 r = dt.datetime(2026, 12, 21, 12)
-base = M.EC[0]; u = lambda s, ext: f'{base}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d%H}0000-{s}h-oper-fc.{ext}'
+import urllib.request
+for b in M.EC:
+    for s_ in (6, 84):
+        uu=f'{b}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d%H}0000-{s_}h-oper-fc.index'
+        try: print('OK', uu, len(urllib.request.urlopen(uu, timeout=30).read()))
+        except Exception as e: print('ERR', uu, e)
+base = M.EC[1]; u = lambda s, ext: f'{base}/{r:%Y%m%d}/{r:%H}z/ifs/0p25/oper/{r:%Y%m%d%H}0000-{s}h-oper-fc.{ext}'
 L = [json.loads(l) for l in M.get(u(6, 'index')).decode().strip().split('\n')]
 print([ (x.get('param'), x.get('levtype'), x.get('_length')) for x in L if x.get('param') in ('tp','sf')])
 x = next(x for x in L if x.get('param') == 'tp')
