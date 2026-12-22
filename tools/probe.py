@@ -1,15 +1,22 @@
-import json, urllib.request
-def g(u, h=None):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(u, headers=h or {'User-Agent': 'Foreclime/1.0'}), timeout=90) as r: return r.read()
-    except Exception as e: print('ERR', u[:100], e); return None
-for u in ('https://feeds.meteoalarm.org/api/v1/geocodes', 'https://feeds.meteoalarm.org/geocodes.json'):
-    x = g(u); print('GC', u, (x or b'')[:200])
-isd = g('https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv')
-for l in isd.decode('latin-1').splitlines()[1:]:
-    p = [x.strip('"') for x in l.split('","')]
-    if len(p) > 10 and p[3] == 'EI' and p[10] >= '20251201' and p[6]: print('ISDIE', p[0], p[2], p[6], p[7], p[9])
-for st in ('athenry','ballyhaise','belmullet','cork-airport','dublin-airport','dunsany','finner','gurteen','johnstown-castle','knock-airport','mace-head','malin-head','markree','moore-park','mullingar','newport','oak-park','phoenix-park','roches-point','shannon-airport','sherkin-island','valentia','claremorris','casement','casement-aerodrome','mount-dillon','carlow','clones','birr','kilkenny','rosslare','fermoy','ballinamore'):
-    x = g(f'https://prodapi.metweb.ie/observations/{st}/today')
-    try: j = json.loads(x); print('IE', st, len(j), j[-1].get('name'), j[-1].get('temperature'), j[-1].get('reportTime'), j[-1].get('date'))
-    except Exception as e: print('IE', st, 'no', (x or b'')[:60])
+import subprocess, zipfile, glob, json, os, sys
+sys.path.insert(0, 'tools')
+subprocess.run(['pip', 'download', '--no-deps', '-d', '/tmp/ma', 'meteoalarm'], check=False)
+for f in glob.glob('/tmp/ma/*'):
+    print('PKG', f)
+    if f.endswith('.whl'):
+        z = zipfile.ZipFile(f)
+        for i in z.infolist(): print('FILE', i.filename, i.file_size)
+        for i in z.infolist():
+            if 'LICENSE' in i.filename.upper() or i.filename.endswith('METADATA'): print('LIC', z.read(i)[:600])
+            if i.filename.endswith(('.json', '.geojson')) and i.file_size > 100000:
+                d = json.loads(z.read(i)); fs = d.get('features', d if isinstance(d, list) else [])
+                print('GEO', i.filename, type(d).__name__, len(fs), json.dumps(fs[0])[:300] if fs else list(d)[:5])
+                ids = [str(f_.get('properties', {})) for f_ in fs]
+                for pre in ('PL', 'ES', 'DK'): print('CNT', pre, sum(1 for x in ids if f"'{pre}" in x or f'"{pre}' in x))
+import allerte
+allerte.MA_C = {k: v for k, v in allerte.MA_C.items() if k in ('poland',)}
+import json as J, re
+raw = allerte.get('https://feeds.meteoalarm.org/api/v1/warnings/feeds-poland', 120)
+W = J.loads(raw)['warnings']; A = allerte.admin1('POL'); print('A1 keys', list(A)[:20])
+for w in W[:3]:
+    for inf in w['alert']['info']: print('PLINFO', inf.get('language'), inf.get('expires'), [a.get('areaDesc') for a in inf.get('area', [])][:2], [p for p in inf.get('parameter', [])][:2])
