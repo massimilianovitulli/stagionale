@@ -335,6 +335,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Alpi: Svizzera, Austria e Baviera": "Alps: Switzerland, Austria and Bavaria",
  "Fulmini visti dal satellite MTG di EUMETSAT:": "Lightning seen by the EUMETSAT MTG satellite:", "ultimi 5 minuti": "last 5 minutes", "5–15 minuti": "5–15 minutes", "15–30 minuti": "15–30 minutes", "Nella previsione, dove si stanno spostando i temporali.": "In the forecast, where the storms are heading.",
  "☁ Nubi basse": "☁ Low clouds", "☁ Nubi medie": "☁ Mid-level clouds", "☁ Nubi alte": "☁ High clouds",
  "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay e Cile": "🇦🇷 🇺🇾 🇵🇾 🇨🇱 Argentina, Uruguay, Paraguay and Chile", "Argentina, Cile, Uruguay e Paraguay": "Argentina, Chile, Uruguay and Paraguay", "Buenos Aires, La Plata e Pampa": "Buenos Aires, La Plata and the Pampas", "Córdoba e Santa Fe": "Córdoba and Santa Fe", "Mendoza, San Juan e Cordigliera": "Mendoza, San Juan and the Andes", "Nord-ovest (Salta, Jujuy, Tucumán)": "North-west (Salta, Jujuy, Tucumán)", "Nord-est (Misiones, Corrientes, Chaco)": "North-east (Misiones, Corrientes, Chaco)", "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonia (Bariloche, El Calafate, Ushuaia)", "Cile centrale (Santiago, Valparaíso)": "Central Chile (Santiago, Valparaíso)", "Uruguay": "Uruguay", "Paraguay": "Paraguay",
@@ -3341,7 +3342,7 @@ const HIRES = { AR: ['smn', 'argentina'], UY: ['smn', 'uruguay'], PY: ['smn', 'p
 const hiresOf = () => { const g = getPlace(); if (myCc() === 'US' && g.lon < -129 && g.lat > 51) return ['hrrrak', 'alaska']; if (myCc() === 'US' && g.lon < -150 && g.lat < 25) return null; /* Hawaii: no high-resolution maps yet */ return HIRES[myCc()] || null; };
 function d2Page() { const H = hiresOf(); return H ? hrCard(H[0], H[1]) : ''; }
 // MV Deep Europa (tools/mvdeep_eu.py): multi-model consensus over Spain-Portugal, France-Benelux, UK-Ireland and the Balkans
-const DEEPEU = { ES: 'iberica', PT: 'iberica', AD: 'iberica', GI: 'iberica', FR: 'franciabenelux', MC: 'franciabenelux', BE: 'franciabenelux', NL: 'franciabenelux', LU: 'franciabenelux',
+const DEEPEU = { AT: 'alpi', CH: 'alpi', LI: 'alpi', ES: 'iberica', PT: 'iberica', AD: 'iberica', GI: 'iberica', FR: 'franciabenelux', MC: 'franciabenelux', BE: 'franciabenelux', NL: 'franciabenelux', LU: 'franciabenelux',
   GB: 'regnounito', IE: 'regnounito', IM: 'regnounito', JE: 'regnounito', GG: 'regnounito', SI: 'balcani', HR: 'balcani', BA: 'balcani', RS: 'balcani', ME: 'balcani', MK: 'balcani', AL: 'balcani', XK: 'balcani', RO: 'balcani', BG: 'balcani', MD: 'balcani',
   NO: 'scandinavia', SE: 'scandinavia', DK: 'scandinavia', FO: 'scandinavia', FI: 'finlandiabaltici', AX: 'finlandiabaltici', EE: 'finlandiabaltici', LV: 'finlandiabaltici', LT: 'finlandiabaltici', IS: 'islanda', GR: 'egeoturchia', TR: 'egeoturchia', CY: 'egeoturchia',
   UA: 'ucraina', BY: 'ucraina', RU: 'russiaovest', MA: 'deepafr:marocco', JP: 'deepjk:giappone', KR: 'deepjk:corea' };
@@ -3391,7 +3392,7 @@ function hrCard(m, z0, zs) {
 // "3 days" maps: first the geographic area, then the model that covers it (MV Deep first), then zone and parameter inside the model card
 const GEO3 = [
   ['it', '🇮🇹 Italia', [['deep', null]]],
-  ['dach', '🇩🇪 🇦🇹 🇨🇭 Germania, Austria e Svizzera', [['d2', ['dach', 'germanianord', 'germaniasud', 'austria', 'svizzera']]]],
+  ['dach', '🇩🇪 🇦🇹 🇨🇭 Germania, Austria e Svizzera', [['deepeu', ['alpi']], ['d2', ['dach', 'germanianord', 'germaniasud', 'austria', 'svizzera']]]],
   ['benelux', '🇧🇪 🇳🇱 🇱🇺 Belgio, Paesi Bassi e Lussemburgo', [['deepeu', ['franciabenelux']], ['d2', ['benelux']]]],
   ['fr', '🇫🇷 Francia', [['deepeu', ['franciabenelux']], ['eu', ['francia']]]],
   ['ib', '🇪🇸 🇵🇹 Spagna e Portogallo', [['deepeu', ['iberica']], ['eu', ['iberica']]]],

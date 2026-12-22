@@ -5,7 +5,7 @@ the United Kingdom and Ireland, the Balkans, Scandinavia, Finland and the Baltic
   - probability of at least 20 mm (days) / 50 mm (72 h) = weighted share of the members above the threshold.
 Members (open data): DWD ICON-EU 6.5 km, last two runs (the older one is a time-lagged member; "Datenbasis: Deutscher Wetterdienst",
 CC BY 4.0), ECMWF IFS 0.25° (CC BY 4.0), NOAA GFS 0.25° (rain only, public domain) and, over the UK and Ireland, the Met Office UKV 2 km
-(first 48 h, British Crown copyright, CC BY-SA 4.0) and, over the Nordic and Baltic countries, MET Norway MEPS 2.5 km (~66 h, CC BY 4.0). Each area and period uses the members that cover it.
+(first 48 h, British Crown copyright, CC BY-SA 4.0) and, over the Nordic and Baltic countries, MET Norway MEPS 2.5 km (~66 h, CC BY 4.0) and, over the Alps, GeoSphere Austria AROME 1 km (~60 h, CC BY 4.0). Each area and period uses the members that cover it.
 Writes OUT/{var}_{area}_{period}.png + OUT/index.json; published on the branch 'mvdeepeu'.
 Usage: python tools/mvdeep_eu.py OUTDIR"""
 import os, sys, json, time, datetime as dt, urllib.request, importlib.util
@@ -19,7 +19,8 @@ AREAS = {'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)), 'franciabe
          'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4)),
          'scandinavia': ('Scandinavia e Finlandia', (4.0, 32.0, 54.4, 71.3)), 'finlandiabaltici': ('Finlandia e Paesi baltici', (19.5, 31.8, 53.8, 70.2)),
          'islanda': ('Islanda', (-24.8, -12.8, 63.0, 67.0)), 'egeoturchia': ('Egeo, Turchia e Cipro', (19.5, 45.0, 34.3, 42.4)),
-         'ucraina': ('Ucraina, Bielorussia e Moldavia', (21.8, 40.5, 44.2, 56.4)), 'russiaovest': ('Russia europea (Mosca, San Pietroburgo)', (27.0, 45.3, 50.0, 61.5))}
+         'ucraina': ('Ucraina, Bielorussia e Moldavia', (21.8, 40.5, 44.2, 56.4)), 'russiaovest': ('Russia europea (Mosca, San Pietroburgo)', (27.0, 45.3, 50.0, 61.5)),
+         'alpi': ('Alpi: Svizzera, Austria e Baviera', (5.8, 17.2, 45.7, 49.0))}
 LAT = np.round(np.arange(33.5, 71.6 + 1e-9, 0.05), 3); LON = np.round(np.arange(-25.2, 45.4 + 1e-9, 0.05), 3)   # common grid
 TZH, CCX, BR = 0, None, 'mvdeepeu'   # local offset of the days (h), extra countries for the map, branch
 if REGION == 'africa':   # Morocco: ICON-EU reaches it (down to ~29.5°N)
@@ -279,6 +280,28 @@ def meps_member(now):
         log('membro MEPS', r, 'fino a', max(rain), 'h'); return [dict(name='MEPS', run=r, w=0.4, rain=rain, snow=snow)]
     except Exception as e: log('MEPS non letto', repr(e)[:150]); return []
     finally: ds.close()
+def geosphere_member(now):
+    """GeoSphere Austria AROME 1 km (Alps, ~60 h; hourly amounts summed into totals), latest run through the Dataset API"""
+    B = 'https://dataset.api.hub.geosphere.at/v1/grid/forecast/nwp-v2-1h-1km'
+    meta = get(B + '/metadata', timeout=60)
+    if not meta: log('GeoSphere: metadati non letti'); return []
+    m = json.loads(meta); r = dt.datetime.fromisoformat(m['last_forecast_reftime']).replace(tzinfo=None)
+    hmax = min(int(m.get('forecast_length', 61)) - 1, HOURS)
+    q = f"?parameters=tp&parameters=sf&start={r:%Y-%m-%dT%H:%M}&end={r + dt.timedelta(hours=hmax):%Y-%m-%dT%H:%M}&bbox=45.3,5.3,49.4,17.6&output_format=netcdf"
+    raw = get(B + q, timeout=240)
+    if not raw: log('GeoSphere: dati non letti'); return []
+    import netCDF4
+    open('/tmp/geosphere.nc', 'wb').write(raw); ds = netCDF4.Dataset('/tmp/geosphere.nc')
+    try:
+        la, lo = np.asarray(ds.variables['lat'][:]), np.asarray(ds.variables['lon'][:])
+        hrs = [int(x) for x in np.asarray(ds.variables['time'][:])]
+        tp = np.nan_to_num(np.asarray(ds.variables['tp'][:], np.float32)); sf = np.nan_to_num(np.asarray(ds.variables['sf'][:], np.float32))
+        tp[0] = 0; sf[0] = 0; TP, SF = np.cumsum(tp, 0), np.cumsum(sf, 0)
+        rain = {h: regrid(la, lo, TP[k]) for k, h in enumerate(hrs) if h % 6 == 0}
+        snow = {h: regrid(la, lo, SF[k]) for k, h in enumerate(hrs) if h % 6 == 0}
+    finally: ds.close()
+    if 0 not in rain or 6 not in rain: return []
+    log('membro AROME GeoSphere', r, 'fino a', max(rain), 'h'); return [dict(name='AROME', run=r, w=0.5, rain=rain, snow=snow)]
 def datetime_(t): return dt.datetime(t.year, t.month, t.day, t.hour, t.minute)
 def pm_mean(Fs, W):
     """probability-matched mean: ranks of the weighted mean, values from the pooled members"""
@@ -383,7 +406,7 @@ def main():
     M = icon_eu_members(IE, now) if REGION in ('eu', 'africa') else []
     if REGION == 'eu' and not M: log('nessuna corsa ICON-EU completa'); return
     UK = load_icon('ukv') if REGION == 'eu' else None
-    extra = [lambda: ukv_member(UK, now), lambda: meps_member(now)] if REGION == 'eu' else []
+    extra = [lambda: ukv_member(UK, now), lambda: meps_member(now), lambda: geosphere_member(now)] if REGION == 'eu' else []
     if REGION == 'jk': extra = [lambda: msm_member(now)]
     for f in [lambda: ifs_member(now), lambda: gfs_member(now), lambda: gem_member(now)] + extra:
         try: M += f()
@@ -398,7 +421,7 @@ def main():
     if REGION == 'eu': IE.CC = tuple(IE.CC) + ('RUS', 'GEO', 'ARM', 'AZE')
     if CCX: IE.CC = CCX; IE.BBOX = (float(LON[0]), float(LON[-1]), float(LAT[0]), float(LAT[-1]))
     rings, geo = IE.geography(); NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST={'coast': geo['coast'], 'border': geo['border']},
-                                        GEO_CREDIT=('MV · modelli globali · ' if REGION.startswith('g10') else 'MV Deep · ') + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('GEM', 'ECCC'), ('JMA MSM', 'JMA'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
+                                        GEO_CREDIT=('MV · modelli globali · ' if REGION.startswith('g10') else 'MV Deep · ') + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('GEM', 'ECCC'), ('JMA MSM', 'JMA'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway'), ('AROME', 'GeoSphere Austria')) if any(m['name'] == n for m in M)) + ' (open data)')
     VARS = NS['VARS']; VARS['prob'] = ('Probabilità di almeno 20 mm (50 mm sulle 72 h)', '%', [10, 20, 30, 40, 50, 60, 70, 80, 90, 1e9],
                                        ['#e2eef9', '#b9d6f2', '#86b8e8', '#4f93d8', '#2f6cc0', '#6d4bb3', '#9c3aa6', '#c4317f', '#e2425a'])
     os.makedirs(OUT, exist_ok=True); per = []
