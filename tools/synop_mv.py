@@ -20,6 +20,7 @@ STEPS = [int(x) for x in os.environ['MV_STEPS'].split(',')] if os.environ.get('M
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 
 LATP = np.arange(30, 90.001, 1.0); LONP = np.arange(-180, 180, 1.0)   # North Pole chart: 1° from 30°N to the pole, all longitudes
+LATG = np.arange(-88, 88.001, 2.0); LONG = np.arange(-180, 180, 2.0)   # whole globe at 2°: the hemispheric indices that choose the scenarios
 def crop(vals, la0, lo0, dla, dlo, ni, nj, LAT=LAT, LON=LON):
     """bilinear interpolation of a regular global lat/lon field (any scanning, 0..360 or -180..180 origin) onto the common grid"""
     A = vals.reshape(nj, ni)
@@ -42,7 +43,7 @@ def grib_fields(path):
                 meta = {'short': k('shortName'), 'num': k('perturbationNumber') if eccodes.codes_is_defined(g, 'perturbationNumber') else 0,
                         'step': k('endStep'), 'lev': k('level'), 'tol': k('typeOfLevel')}
                 v = eccodes.codes_get_values(g); v = np.where(v == k('missingValue'), np.nan, v) if eccodes.codes_is_defined(g, 'missingValue') else v
-                yield meta, (crop(v, la0, lo0, dla, dlo, ni, nj), crop(v, la0, lo0, dla, dlo, ni, nj, LATP, LONP))   # (main grid, polar grid)
+                yield meta, (crop(v, la0, lo0, dla, dlo, ni, nj), crop(v, la0, lo0, dla, dlo, ni, nj, LATP, LONP), crop(v, la0, lo0, dla, dlo, ni, nj, LATG, LONG))   # (main grid, polar grid, globe)
             finally: eccodes.codes_release(g)
 
 # ---------------- NOAA GEFS from AWS (byte ranges of the needed fields only)
@@ -89,10 +90,10 @@ def gefs_step(cyc, f, prev):
         oo = R.get(m)
         if not oo or 'msl' not in oo or 't850' not in oo: continue
         both = []
-        for g in (0, 1):
-            o = {k: (v[g] if isinstance(v, tuple) else v) for k, v in oo.items()}; pk = m if g == 0 else m + '_p'
+        for g in (0, 1, 2):
+            o = {k: (v[g] if isinstance(v, tuple) else v) for k, v in oo.items()}; pk = m if g == 0 else m + ('_p' if g == 1 else '_g')
             both.append(gefs_one(o, pk, f, prev))
-        both[0]['P'] = both[1]; out.append(both[0])
+        both[0]['P'] = both[1]; both[0]['G'] = both[2]; out.append(both[0])
     return out
 def gefs_one(o, m, f, prev):
     if True:
@@ -107,7 +108,7 @@ def gefs_one(o, m, f, prev):
         pt = np.where((pt == 1) & (rain < 0.5) & (o['t850'] - 273.15 < -2), 2, pt)          # no flag at all: decide from 850 hPa
         z5 = o['z500'] / 10 if o.get('z500') is not None else np.full_like(o['msl'], np.nan)      # dam
         t2 = o['t2m'] - 273.15 if o.get('t2m') is not None else np.full_like(o['msl'], np.nan)
-        return dict(sys='gefs', id='GEFS ' + m.replace('_p', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5, t2=t2)
+        return dict(sys='gefs', id='GEFS ' + m.replace('_p', '').replace('_g', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5, t2=t2)
 
 # ---------------- ECMWF ENS open data
 def ens_ptype(t8, t2):
@@ -144,13 +145,13 @@ def ens_step(cyc, f, prev, kind='ifs'):
     for n, oo in sorted(R.items()):
         if not all(k in oo for k in ('msl', '2t', 'tp', 't')): continue
         both = []
-        for g in (0, 1):
+        for g in (0, 1, 2):
             o = {k: v[g] for k, v in oo.items()}; pk = (kind, n, g)
             tp = o['tp'] * (1000 if kind == 'ifs' else 1); pr = np.maximum(tp - prev.get(pk, 0), 0) / 6; prev[pk] = tp     # ENS: metres; AIFS: already mm (kg m-2), both from the start of the run
             t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
             z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)   # geopotential height in dam (AIFS gives geopotential)
             both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5, t2=t2))
-        both[0]['P'] = both[1]; out.append(both[0])
+        both[0]['P'] = both[1]; both[0]['G'] = both[2]; out.append(both[0])
     return out
 
 # ---------------- consensus
@@ -304,7 +305,9 @@ def save_members(M, f):
     st = lambda k, dt_: np.stack([np.nan_to_num(m[k][sl]) for m in M]).astype(dt_)
     z5 = np.stack([m.get('z500', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
     t2 = np.stack([m.get('t2', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
-    np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), ids=np.array(ids), msl=st('msl', np.float16), t850=st('t850', np.float16), pr=st('pr', np.float16), pt=st('pt', np.int8), z500=z5, t2=t2)
+    G = lambda k: np.stack([m['G'][k] if 'G' in m else np.full((len(LATG), len(LONG)), np.nan, np.float32) for m in M]).astype(np.float16)   # globe at 2°, for the indices
+    np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), ids=np.array(ids), msl=st('msl', np.float16), t850=st('t850', np.float16), pr=st('pr', np.float16), pt=st('pt', np.int8), z500=z5, t2=t2,
+             gmsl=G('msl'), gz5=G('z500'), gpr=G('pr'))
 def kmedoids(D, k, w, it=50, init=None):
     n = len(D); med = [int(x) for x in init] if init is not None else [int(np.argmin((D * w).sum(1)))]
     while len(med) < k: med.append(int(np.argmax(np.min(D[:, med], 1) * w)))      # farthest-first start
@@ -316,6 +319,45 @@ def kmedoids(D, k, w, it=50, init=None):
         if new == med: break
         med = new
     return med, np.argmin(D[:, med], 1)
+HEMI = os.environ.get('MV_HEMI', 'nh')    # which hemisphere's indices choose the scenarios: nh, sh or all (tropics included)
+HNAME = {'NAO': ('NAO positiva (correnti atlantiche forti)', 'NAO negativa (blocco sull\'Atlantico)', 'hPa'),
+         'AO': ('AO positiva (vortice polare compatto)', 'AO negativa (aria polare verso le medie latitudini)', 'hPa'),
+         'PNA': ('PNA positiva (dorsale sul Nord America occidentale)', 'PNA negativa (saccatura sul Nord America occidentale)', 'dam'),
+         'ALEU': ('depressione delle Aleutine debole', 'depressione delle Aleutine profonda', 'hPa'),
+         'SIB': ('anticiclone siberiano forte', 'anticiclone siberiano debole', 'hPa'),
+         'SAM': ('SAM positiva (venti occidentali australi forti)', 'SAM negativa (venti occidentali australi deboli)', 'hPa'),
+         'ITCZ': ('ITCZ più a nord', 'ITCZ più a sud', '°'),
+         'MJOc': ('MJO con piogge sull\'Oceano Indiano e sull\'Africa', 'MJO con piogge sul Pacifico', ''), 'MJOs': ('MJO con piogge sul Continente marittimo', 'MJO con piogge sulle Americhe', '')}
+def hemi_indices(files, ids, cyc, nh=True, sh=False):
+    """indices per member, mean over the run (steps >= 72 h weigh twice): returns (names, matrix members x indices) or None"""
+    LA, LO = np.meshgrid(LATG, LONG, indexing='ij'); cw = np.cos(np.radians(LA))
+    box = lambda A, a0, a1, o0, o1: np.nanmean(np.where((LA >= a0) & (LA <= a1) & (((LO - o0) % 360) <= ((o1 - o0) % 360)), A, np.nan).reshape(A.shape[0], -1), 1)
+    zm = lambda A, a0, a1: np.nansum((A * cw * ((LA >= a0) & (LA <= a1))).reshape(A.shape[0], -1), 1) / np.sum(cw * ((LA >= a0) & (LA <= a1)))
+    pt = lambda A, la, lo: A[:, int(np.argmin(np.abs(LATG - la))), int(np.argmin(np.abs(LONG - lo)))]
+    acc, wsum = None, 0.0
+    for fn in files:
+        z = np.load(fn)
+        if 'gmsl' not in z.files: return None
+        pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
+        P, Z, R_ = (z[k][ix].astype(np.float32) for k in ('gmsl', 'gz5', 'gpr'))
+        if np.isnan(P).mean() > 0.2: return None
+        I = {}
+        if nh:
+            I['NAO'] = box(P, 36, 40, -28, -20) - box(P, 62, 66, -24, -16)
+            I['AO'] = zm(P, 35, 45) - zm(P, 60, 76)
+            I['PNA'] = 0.25 * (pt(Z, 20, -160) - pt(Z, 44, -166) + pt(Z, 54, -116) - pt(Z, 30, -84))
+            I['ALEU'] = box(P, 45, 60, 170, -150); I['SIB'] = box(P, 40, 64, 80, 120)
+        if sh: I['SAM'] = zm(P, -44, -36) - zm(P, -68, -60)
+        if HEMI == 'all':
+            tr = (LA >= -20) & (LA <= 20); w_ = np.where(tr, np.nan_to_num(R_), 0) * cw; I['ITCZ'] = (w_ * LA).reshape(len(ix), -1).sum(1) / np.maximum(w_.reshape(len(ix), -1).sum(1), 1e-6)
+            band = np.nanmean(np.where((LA >= -15) & (LA <= 15), np.nan_to_num(R_), np.nan), 1); ang = np.radians(LONG)
+            I['MJOc'] = (band * np.cos(ang - np.radians(70))).mean(1); I['MJOs'] = (band * np.sin(ang - np.radians(70))).mean(1)
+        f = int(os.path.basename(fn)[1:4]); w = 2.0 if f >= 72 else 1.0
+        V = np.stack([I[k] for k in I], 1); acc = V * w if acc is None else acc + V * w; wsum += w
+    if acc is None: return None
+    V = acc / wsum; names = list(I)
+    good = np.isfinite(V).all(0)
+    return [n for n, g in zip(names, good) if g], np.nan_to_num(V[:, good])
 def scenarios(cyc, steps):
     files = [os.path.join(SCEN, f'f{f:03d}.npz') for f in steps if os.path.exists(os.path.join(SCEN, f'f{f:03d}.npz'))]
     if len(files) < SC_MIN: log('scenari: troppi pochi passi'); return []
@@ -345,34 +387,29 @@ def scenarios(cyc, steps):
         for t in range(25):
             med, lab = kmedoids(Dk, k, wk, init=list(rng.choice(len(ok), k, replace=False)) if t else None); res.append((float((Dk[np.arange(len(ok)), np.array(med)[lab]] * wk).sum()), med, lab))
         c, med, lab = min(res, key=lambda r: r[0]); return med, lab, c
-    # Which large-scale pattern do the members disagree on? The first EOF of their mean pressure over days 4-10 is compared with four
-    # teleconnection dipoles (pressure boxes A minus B): NAO, East Atlantic, Scandinavian, East Atlantic / West Russia. The best match decides the axis;
-    # the members (outliers left out) are split in thirds along that index: the MV scenario is the most representative member of the middle third,
-    # the alternatives those of the upper and lower thirds (representative members, not the extreme ones).
-    if not nea or len(ok) < 12:
+    # Which large-scale pattern do the members disagree on? Not a local quantity (the pressure over Italy) but hemispheric "strategic" indices,
+    # the same for every area of the hemisphere, from the whole globe at 2° over days 1-10 (days 4-10 count twice, where the members part ways):
+    #   NAO (Azores minus Iceland), AO (pressure 35-45°N minus 60-75°N: strong or weak polar vortex), PNA (four 500 hPa centres), depth of the
+    #   Aleutian low, strength of the Siberian high, SAM (40°S minus 65°S), latitude of the ITCZ (rain centroid 20°S-20°N), MJO (where the
+    #   tropical rain is gathered: wave-1 of the 15°S-15°N rain, two components).
+    # The members (outliers left out) are scored on the leading pattern of these standardized indices; split in thirds along it, the MV scenario is
+    # the most representative member of the middle third, the alternatives those of the upper and lower thirds.
+    if len(ok) < 12:
         m1 = ok[best(1)[0][0]]; log('scenari: solo lo scenario principale'); return [dict(id=ids[m1])]
-    MM /= nea; la_, lo_ = LAT[sl[0]], LON[sl[1]]
-    bx = lambda a0, a1, o0, o1: (slice(np.searchsorted(la_, a0), np.searchsorted(la_, a1, 'right')), slice(np.searchsorted(lo_, o0), np.searchsorted(lo_, o1, 'right')))
-    IDX = {'NAO': ([(35, 42, -30, -15)], [(60, 68, -30, -15)], 'NAO positiva', 'NAO negativa', 'tra Azzorre e Islanda'),
-           'EA': ([(35, 45, -25, 0)], [(50, 62, -35, -5)], 'EA positivo', 'EA negativo', 'tra Spagna e Isole Britanniche'),
-           'SCAND': ([(58, 70, 5, 30)], [(45, 60, -25, -5), (45, 60, 30, 45)], 'blocco scandinavo (SCAND positivo)', 'SCAND negativo', 'tra Scandinavia e fianchi'),
-           'EAWR': ([(45, 58, -5, 15)], [(45, 60, 35, 45)], 'EA/WR positivo (correnti da nord-est)', 'EA/WR negativo', 'tra Europa occidentale e Russia occidentale')}
-    val = {k: np.mean([MM[:, b[0], b[1]].mean((1, 2)) for b in [bx(*q) for q in A]], 0) - np.mean([MM[:, b[0], b[1]].mean((1, 2)) for b in [bx(*q) for q in B]], 0) for k, (A, B, *_) in IDX.items()}
-    cwf = np.cos(np.radians(la_))[:, None]; Ao = MM[ok] - np.average(MM[ok], 0, wk); U_, S_, Vt = np.linalg.svd((Ao * np.sqrt(cwf)).reshape(len(ok), -1), full_matrices=False)
-    E1 = Vt[0].reshape(MM.shape[1:]) / np.sqrt(cwf); score = {}
-    for k, (A, B, *_) in IDX.items():
-        mask = np.zeros(MM.shape[1:], np.float32)
-        for q in A: b = bx(*q); mask[b] += 1.0 / len(A)
-        for q in B: b = bx(*q); mask[b] -= 1.0 / len(B)
-        score[k] = float((E1 * mask * cwf).sum() / np.sqrt((E1 ** 2 * cwf).sum() * (mask ** 2 * cwf).sum()))
-    key = max(score, key=lambda k: abs(score[k]) * (1 + 0.15 * (k == 'EA')))   # a small preference for the EA, the dipole that matters most for Italy
-    v = val[key][ok]; order = np.argsort(v); thirds = [order[:len(ok) // 3], order[len(ok) // 3: 2 * len(ok) // 3], order[2 * len(ok) // 3:]]
+    H = hemi_indices(files, ids, cyc, nh=HEMI != 'sh', sh=HEMI != 'nh')
+    if H is None:
+        m1 = ok[best(1)[0][0]]; log('scenari: indici emisferici non disponibili'); return [dict(id=ids[m1])]
+    names, V = H; Vk = V[ok]; mu = np.average(Vk, 0, wk); sd = np.sqrt(np.average((Vk - mu) ** 2, 0, wk)); Zs = (Vk - mu) / np.where(sd > 1e-9, sd, 1)
+    U_, S_, Vt = np.linalg.svd(Zs * np.sqrt(wk)[:, None], full_matrices=False); load = Vt[0]; pc = Zs @ load
+    j = int(np.argmax(np.abs(load))); key = names[j]
+    if load[j] < 0: pc, load = -pc, -load        # the dominant index grows with the score
+    order = np.argsort(pc); thirds = [order[:len(ok) // 3], order[len(ok) // 3: 2 * len(ok) // 3], order[2 * len(ok) // 3:]]
     def medoid(sub): sub = np.array(sub); return int(ok[sub[np.argmin((Dk[np.ix_(sub, sub)] * wk[sub]).sum(1))]])
-    lo_m, mid_m, hi_m = medoid(thirds[0]), medoid(thirds[1]), medoid(thirds[2]); ref = val[key][mid_m]; _, _, pn, nn, where = IDX[key]
-    sg = lambda d: f'{d:+.0f}'.replace('-', '−')
-    out = [dict(id=ids[mid_m], idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn} · {sg(val[key][hi_m] - ref)} hPa {where}'),
-           dict(id=ids[lo_m], name=f'Alternativa {nn} · {sg(val[key][lo_m] - ref)} hPa {where}')]
-    log('scenari: somiglianza EOF1 con gli indici', {k: round(v_, 2) for k, v_ in score.items()}, '→', key, '· varianza EOF1', round(float(S_[0] ** 2 / (S_ ** 2).sum()), 2))
+    lo_m, mid_m, hi_m = medoid(thirds[0]), medoid(thirds[1]), medoid(thirds[2]); pn, nn, unit = HNAME[key]
+    vj = lambda m_: float(V[m_, j]); sg = lambda d: (f'{d:+.0f}' if abs(d) >= 1 else f'{d:+.1f}').replace('-', '−').replace('.', ',')
+    out = [dict(id=ids[mid_m], idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn}' + (f' · {sg(vj(hi_m) - vj(mid_m))} {unit}' if unit else '')),
+           dict(id=ids[lo_m], name=f'Alternativa {nn}' + (f' · {sg(vj(lo_m) - vj(mid_m))} {unit}' if unit else ''))]
+    log('scenari: pesi del primo modo sugli indici', {n_: round(float(l_), 2) for n_, l_ in zip(names, load)}, '→', key, '· varianza', round(float(S_[0] ** 2 / (S_ ** 2).sum()), 2))
     log('scenari:', [o['id'] for o in out]); return out
 def draw_scenarios(cyc, steps, SC):
     if not SC: return []
