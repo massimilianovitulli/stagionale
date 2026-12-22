@@ -338,6 +338,11 @@ T_LEV = list(range(-30, 41, 2)); T_COL = ['#3b0a5c', '#4b1a85', '#3d2fb0', '#2e4
 A_LEV = [-30, -10, -8, -6, -5, -4, -3, -2, -1, -0.5, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12]
 A_COL = ['#08306b', '#0d4a94', '#1764ab', '#2b7bba', '#4a98c9', '#6aaed6', '#94c4df', '#bcd8ec', '#dbe9f6', '#f5f5f5', '#fde0d2', '#fcc1a6', '#fc9d7d', '#f87a5a', '#ef4f3b', '#d92b2a', '#bb151c', '#96101a', '#6d0d14', '#4a0a0e']
 C_LEV = [10, 25, 50, 75, 90, 101]; C_COL = ['#e9edf2', '#cfd6df', '#adb7c4', '#8a95a5', '#6b7586']
+START = time.time()
+_DRAW = None
+def _draw_task(a):
+    try: _DRAW(*a[0], **a[1]); return None
+    except Exception as e: return repr(e)[:120]
 def h3(IE, NS, M):
     """returns the 'h3' block of index.json, or None"""
     run = max((m['run'] for m in M if m['name'] == 'ICON-EU'), default=None)
@@ -363,9 +368,13 @@ def h3(IE, NS, M):
         A = (1 - w) * arr[m] + w * arr[m2]; P = np.stack([LA.clip(la_[0], la_[-1]), LO.clip(lo_[0], lo_[-1])], -1)
         return RGI((la_, lo_), A, bounds_error=False, fill_value=None)(P)
     hs = IE.field(run, 'hsurf', 0)
+    global _DRAW; _DRAW = NS['draw']
+    import multiprocessing; pool = multiprocessing.get_context('fork').Pool(os.cpu_count() or 2)
+    budget = float(os.environ.get('H3_MIN', '95')) * 60
     done, have = 0, []
     prev = {}
     for s in H3_STEPS:
+        if time.time() - START > budget: log('h3: tempo finito, mi fermo a', s - 3, 'h'); break
         when = run + dt.timedelta(hours=s); key = f'{s:03d}'; F = {}
         for v in ('t@85000', 'fi@50000', 't_2m', 'clcl', 'clcm', 'clch', 'tot_prec', 'snow_gsp', 'snow_con'):
             f = IE.field(run, v, s)
@@ -387,16 +396,17 @@ def h3(IE, NS, M):
         for k_, n in (('r', 'pioggia3'), ('s', 'neve3')):
             if acc[k_] is not None:
                 p0 = prev.get(k_); out[n] = np.maximum(acc[k_] - (p0 if p0 is not None else 0), 0) * (1 if k_ == 'r' else 1.0); prev[k_] = acc[k_]
-        hrs = 3 if s <= 48 else 6
+        hrs = 3 if s <= 48 else 6; tasks = []
         for ar in AREAS:
             for n, A in out.items():
                 if A is None: continue
                 ttl = f'ICON-EU · {VARS[n][0]}{" in " + str(hrs) + " ore" if n in ("pioggia3", "neve3") and hrs == 6 else ""} · corsa {run:%d/%m %H}Z · +{s} h · valida {when:%d/%m %H}:00 UTC'
                 ct = ('z', list(range(480, 600, 4)), 4, 1.3) if n == 't850' and isinstance(A, dict) else None
-                try: NS['draw'](lat, lon, A, n, ar, os.path.join(OUT, f'h3_{n}_{ar}_{key}.png'), ttl, contour=ct, relief=n in ('t2m', 't2a'))
-                except Exception as e: log('h3 non disegnata', n, ar, s, repr(e)[:120])
+                tasks.append(((lat, lon, A, n, ar, os.path.join(OUT, f'h3_{n}_{ar}_{key}.png'), ttl), {'contour': ct, 'relief': n in ('t2m', 't2a')}))
+        for e in pool.map(_draw_task, tasks):
+            if e: log('h3 non disegnata', s, e)
         have.append({'k': key, 't': when.strftime('%Y-%m-%dT%H:00Z'), 'h': hrs}); done += 1; log('h3 passo', s)
-    IE.url = orig
+    pool.close(); pool.join(); IE.url = orig
     if not have: return None
     return {'run': run.strftime('%Y-%m-%dT%HZ'), 'steps': have, 'vars': ['t850', 't2m', 't2a', 't8a', 'pioggia3', 'neve3', 'nubib', 'nubim', 'nubia'],
             'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('t850', 't2m', 't2a', 't8a', 'pioggia3', 'neve3', 'nubib')}}
