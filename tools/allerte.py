@@ -57,6 +57,13 @@ def cap(xml, src, cc, url=None, lang_pref=('de', 'en'), sevmap=None, geo=None):
             pts = [tuple(map(float, q.split(',')))[::-1] for q in (pg.text or '').split() if ',' in q]   # CAP: "lat,lon" pairs
             r = simp(pts)
             if r: poly.append(r)
+        for ci in a.findall('c:circle', NS):   # "lat,lon radius_km": a 24-sided ring, at least 2 km across (fire incidents are often a point)
+            try:
+                c_, r_ = (ci.text or '').split(); la_, lo_ = map(float, c_.split(',')); rk = max(2.0, float(r_))
+                import math
+                ring = [[round(lo_ + rk / (111.3 * math.cos(math.radians(la_))) * math.cos(2 * math.pi * k / 24), 4), round(la_ + rk / 111.3 * math.sin(2 * math.pi * k / 24), 4)] for k in range(25)]
+                poly.append(ring)
+            except Exception: pass
         if geo and not a.findall('c:polygon', NS):   # areas given only as codes (BoM AMOC): outlines from a file of ours
             for gc in a.findall('c:geocode', NS): poly += geo(gc.findtext('c:valueName', '', NS), gc.findtext('c:value', '', NS))
     if not poly: return []
@@ -358,6 +365,25 @@ def cap_sources():   # the hand-checked list above, then every other national fe
             if f['cc'] not in have: S.append((f['id'], f['cc'], f['name'], f['url'], tuple(f['lang']))); have.add(f['cc'])
     except Exception as e: log('elenco CAP mancante', e)
     return S
+# Australian states: bushfire and grass-fire warnings of the fire services (CAP-AU inside EDXL), point incidents drawn as small circles
+AUFIRE = [('ACT Emergency Services Agency', 'https://data.esa.act.gov.au/feeds/esa-cap-incidents.xml'), ('NSW Rural Fire Service', 'https://www.rfs.nsw.gov.au/feeds/majorIncidentsCAP.xml'),
+          ('Queensland Fire Department', 'https://publiccontent-gis-psba-qld-gov-au.s3.amazonaws.com/content/Feeds/BushfireCurrentIncidents/bushfireAlert_capau.xml'),
+          ('SA Country Fire Service', 'https://data.eso.sa.gov.au/prod/cfs/criimson/cfs_cap_incidents.xml'), ('Tasmania Fire Service', 'https://alert.tas.gov.au/data/cap-au.xml'),
+          ('WA Department of Fire and Emergency Services', 'https://api.emergency.wa.gov.au/v1/capau')]
+FIRE_RX = re.compile(r'fire|burn|smoke', re.I)
+def aufire():
+    out = []
+    for name, url in AUFIRE:
+        raw = get(url, 40)
+        if not raw or b'<html' in raw[:200].lower(): log('incendi', name, 'non letto'); continue
+        n = 0
+        for a in re.findall(rb'<(?:\w+:)?alert[ >].*?</(?:\w+:)?alert>', raw, re.S):
+            a = re.sub(rb'<(/?)\w+:', rb'<\1', a)   # namespace prefixes off: plain CAP 1.2
+            a = re.sub(rb'^<alert[^>]*>', b'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">', a)
+            for x in cap(a, name, 'AU', None, ('en',), {'minor': 1, 'moderate': 2, 'severe': 3, 'extreme': 3}):
+                if FIRE_RX.search(x['ev'] + ' ' + (x['head'] or '')): x['ev'] = '🔥 ' + x['ev']; out.append(x); n += 1
+        log('incendi', name, n)
+    return out
 def capworld(live):
     """every feed: list of its messages; each message read once and kept (cache by address), dropped when it leaves the feed"""
     os.makedirs(live, exist_ok=True); cache = os.path.join(live, 'alerts_wcache.json')
@@ -406,6 +432,8 @@ def capworld(live):
             a = dict(a, poly=thin(a['poly']))
             k = (a['cc'], a['ev'], a['area'], a['to'])
             if k not in seen: seen.add(k); U.append(a)
+    try: U += aufire()   # fire services change by the minute: read every refresh, no message cache
+    except Exception as e: log('incendi australiani falliti', repr(e)[:120])
     json.dump({'at': time.time(), 'alerts': U, 'msg': MSG}, open(cache, 'w'))
     return U
 

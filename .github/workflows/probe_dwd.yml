@@ -5,4 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u tools/probe.py
+      - run: pip install -q shapely
+      - run: timeout 400 python3 -u tools/allerte.py /tmp/x 2>&1 | grep -a "incendi\|scritte"
+      - run: python3 -c "import json; d=json.load(open('/tmp/x/alerts_woc.json')); [print('F', a['lvl'], a['ev'][:30], a['head'][:70], len(a['poly'][0])) for a in d['alerts'] if a['ev'].startswith('🔥')][:30]"
