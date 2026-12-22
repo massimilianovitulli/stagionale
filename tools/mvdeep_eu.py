@@ -51,7 +51,7 @@ def grib_ll(raw):
         try:
             k = lambda n: eccodes.codes_get(g, n); ni, nj = k('Ni'), k('Nj')
             lat = np.linspace(k('latitudeOfFirstGridPointInDegrees'), k('latitudeOfLastGridPointInDegrees'), nj)
-            lon = np.linspace(k('longitudeOfFirstGridPointInDegrees'), k('longitudeOfLastGridPointInDegrees'), ni)
+            lon = k('longitudeOfFirstGridPointInDegrees') + np.arange(ni) * k('iDirectionIncrementInDegrees')   # ECMWF starts at 180°: the 'last' longitude wraps
             v = eccodes.codes_get_values(g).reshape(nj, ni).astype(np.float32); v[v > 1e19] = np.nan
         finally: eccodes.codes_release(g)
     # keep only our part of the globe before interpolating (much faster)
