@@ -342,7 +342,7 @@ CAPW = [('ar-smn-es', 'AR', 'Servicio Meteorológico Nacional (Argentina)', 'htt
         ('ph-pagasa-en', 'PH', 'PAGASA (Philippines)', 'https://publicalert.pagasa.dost.gov.ph/feeds/', ('en',)),
         ('co-ungrd-es', 'CO', 'UNGRD (Colombia)', 'https://www.gestiondelriesgo.gov.co/rss/AtomAlert.aspx', ('es',))]
 def capworld(live):
-    cache = os.path.join(live, 'alerts_wcache.json')
+    os.makedirs(live, exist_ok=True); cache = os.path.join(live, 'alerts_wcache.json')
     try:
         c = json.load(open(cache))
         if time.time() - c['at'] < 30 * 60: log('CAP mondo dalla copia di', round((time.time() - c['at']) / 60), 'min fa'); return c['alerts']
@@ -356,7 +356,10 @@ def capworld(live):
         links = []
         for it in re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', raw, re.S)[:40]:
             m = re.search(rb'<link[^>]*href="([^"]+)"', it) or re.search(rb'<link>\s*([^<\s]+)\s*</link>', it)
-            if m: links.append(m.group(1).decode().replace('&amp;', '&'))
+            if m:
+                u = m.group(1).decode().replace('&amp;', '&')
+                if 'weathersa.co.za' in u: u = u.replace('http://', 'https://')   # SAWS links are http, the server answers only https
+                if u not in links: links.append(u)
         for u in links:
             if time.time() > t_end: break
             x = get(u, 30)

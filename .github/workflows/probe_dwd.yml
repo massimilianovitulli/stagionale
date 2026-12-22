@@ -5,6 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q shapely
-      - run: timeout 400 python3 -u tools/allerte.py /tmp/x 2>&1 | grep -a "CAP\|scritte\|fallita"
-      - run: python3 -c "import json; d=json.load(open('/tmp/x/alerts_w.json')); [print('ALW', a['cc'], a['lvl'], a['ev'][:40], a['area'][:60], len(a['poly'])) for a in d['alerts'][:40]]"
+      - run: python3 -u tools/probe.py
