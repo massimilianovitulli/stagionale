@@ -25,7 +25,7 @@ jobs:
           - { region: g10af, branch: mvg10af }
           - { region: g10me, branch: mvg10me }
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 170
     concurrency: mvdeep-${{ matrix.region }}-${{ inputs.region || 'all' }}
     steps:
       - uses: actions/checkout@v4

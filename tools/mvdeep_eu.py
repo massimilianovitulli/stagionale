@@ -306,6 +306,77 @@ def periods_local(run, hours):
         m += dt.timedelta(days=1)
     c = sorted(cut); P = [(a, b) for a, b in zip(c, c[1:]) if b - a >= 6]
     return P + [(0, hours)]
+# ---- every 3 hours from the latest ICON-EU run (6.5 km): 850 hPa temperature with 500 hPa heights, 2 m temperature, the two anomalies,
+# low, mid and high clouds, rain and snow in 3 hours. Europe and Morocco only (the ICON-EU domain).
+H3_STEPS = list(range(3, 49, 3)) + list(range(54, 73, 6))
+T_LEV = list(range(-30, 41, 2)); T_COL = ['#3b0a5c', '#4b1a85', '#3d2fb0', '#2e4fd0', '#2f74e0', '#3a97e8', '#56b6ec', '#7fd0ee', '#a8e3ec', '#cfeee6', '#e6f5d0',
+      '#d5ecaa', '#bfe08a', '#a6d36d', '#8fc556', '#f3e98a', '#f7d86a', '#f9c350', '#f9ab3c', '#f78f2f', '#f2722a', '#e85628', '#d93d27', '#c42726', '#a91a2a', '#8d1230',
+      '#730d36', '#5c0a3b', '#460a3e', '#33093d', '#26083a', '#1d0837', '#160733', '#10062e', '#0b0529']
+A_LEV = [-30, -10, -8, -6, -5, -4, -3, -2, -1, -0.5, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12]
+A_COL = ['#08306b', '#0d4a94', '#1764ab', '#2b7bba', '#4a98c9', '#6aaed6', '#94c4df', '#bcd8ec', '#dbe9f6', '#f5f5f5', '#fde0d2', '#fcc1a6', '#fc9d7d', '#f87a5a', '#ef4f3b', '#d92b2a', '#bb151c', '#96101a', '#6d0d14', '#4a0a0e']
+C_LEV = [10, 25, 50, 75, 90, 101]; C_COL = ['#e9edf2', '#cfd6df', '#adb7c4', '#8a95a5', '#6b7586']
+def h3(IE, NS, M):
+    """returns the 'h3' block of index.json, or None"""
+    run = max((m['run'] for m in M if m['name'] == 'ICON-EU'), default=None)
+    if run is None: return None
+    B = IE.B; orig = IE.url
+    def url(r, var, step):   # pressure levels live under lvt1/100/lv1/<Pa>
+        if '@' in var: v, pa = var.split('@'); return f'{B}{v.upper()}/lvt1/100/lv1/{pa}/r/{r:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2'
+        return orig(r, var, step)
+    IE.url = url
+    VARS = NS['VARS']
+    VARS.update({'t850': ('Temperatura a 850 hPa (°C) e geopotenziale a 500 hPa (dam)', '°C', T_LEV[:-1] + [1e9], T_COL[:len(T_LEV) - 1]),
+                 't2m': ('Temperatura a 2 m (°C)', '°C', [-40] + T_LEV[1:-1] + [1e9], T_COL[:len(T_LEV) - 1]),
+                 't8a': ('Anomalia della temperatura a 850 hPa (°C)', '°C', A_LEV + [1e9], A_COL), 't2a': ('Anomalia della temperatura a 2 m (°C)', '°C', A_LEV + [1e9], A_COL),
+                 'nubib': ('Nubi basse (%)', '%', C_LEV, C_COL), 'nubim': ('Nubi medie (%)', '%', C_LEV, C_COL), 'nubia': ('Nubi alte (%)', '%', C_LEV, C_COL),
+                 'pioggia3': ('Precipitazione in 3 ore (mm)', 'mm', VARS['pioggia'][2], VARS['pioggia'][3]), 'neve3': ('Neve fresca in 3 ore (cm)', 'cm', VARS['neve'][2], VARS['neve'][3])})
+    # climate (ERA5): 850 hPa and 2 m temperature by month, the 2 m one brought to the model relief (6.5 °C per km)
+    st = os.path.join(os.path.dirname(HERE), 'pipeline', 'static'); from scipy.interpolate import RegularGridInterpolator as RGI
+    hc = np.load(os.path.join(st, 'hind_clim.npz')); V_ = list(hc['vars']); c8 = hc['c'][V_.index('t850')]; hla, hlo = hc['lat'], hc['lon']
+    t5 = np.load(os.path.join(st, 't2m_clim05.npz')); t5la = t5['lat'][::-1]; t5lo = np.where(t5['lon'] > 180, t5['lon'] - 360, t5['lon']); oi = np.argsort(t5lo); t5lo = t5lo[oi]
+    t5t = t5['t'][:, ::-1, :][:, :, oi].astype(np.float32); z5 = t5['z'][::-1, :][:, oi].astype(np.float32); z5 = z5 / 9.80665 if z5.max() > 9000 else z5
+    def clim(arr, la_, lo_, when, LA, LO):
+        m = when.month - 1; f = (when.day - 15) / 30.0; m2 = (m + (1 if f >= 0 else -1)) % 12; w = abs(f)
+        A = (1 - w) * arr[m] + w * arr[m2]; P = np.stack([LA.clip(la_[0], la_[-1]), LO.clip(lo_[0], lo_[-1])], -1)
+        return RGI((la_, lo_), A, bounds_error=False, fill_value=None)(P)
+    hs = IE.field(run, 'hsurf', 0)
+    done, have = 0, []
+    prev = {}
+    for s in H3_STEPS:
+        when = run + dt.timedelta(hours=s); key = f'{s:03d}'; F = {}
+        for v in ('t@85000', 'fi@50000', 't_2m', 'clcl', 'clcm', 'clch', 'tot_prec', 'snow_gsp', 'snow_con'):
+            f = IE.field(run, v, s)
+            if f is not None: F[v] = f
+        if 't@85000' not in F: log('h3: manca il passo', s); continue
+        lat, lon = F['t@85000'][0], F['t@85000'][1]; LA, LO = np.meshgrid(lat, lon, indexing='ij')
+        sh = lambda a: np.asarray(a, np.float32).reshape(len(lat), len(lon))
+        T8 = sh(F['t@85000'][2]) - 273.15; Z5 = sh(F['fi@50000'][2]) / 98.0665 if 'fi@50000' in F else None
+        T2 = sh(F['t_2m'][2]) - 273.15 if 't_2m' in F else None
+        out = {'t850': ({'t': T8, 'z': Z5} if Z5 is not None else T8), 't2m': T2}
+        out['t8a'] = T8 - clim(c8, hla, hlo, when, LA, LO)
+        if T2 is not None:
+            C2 = clim(t5t, t5la, t5lo, when, LA, LO)
+            if hs is not None: C2 = C2 - 0.0065 * (sh(hs[2]) - clim(np.repeat(z5[None], 12, 0), t5la, t5lo, when, LA, LO))
+            out['t2a'] = T2 - C2
+        for v, n in (('clcl', 'nubib'), ('clcm', 'nubim'), ('clch', 'nubia')):
+            if v in F: out[n] = sh(F[v][2])
+        acc = {'r': sh(F['tot_prec'][2]) if 'tot_prec' in F else None, 's': (sh(F['snow_gsp'][2]) + (sh(F['snow_con'][2]) if 'snow_con' in F else 0)) if 'snow_gsp' in F else None}
+        for k_, n in (('r', 'pioggia3'), ('s', 'neve3')):
+            if acc[k_] is not None:
+                p0 = prev.get(k_); out[n] = np.maximum(acc[k_] - (p0 if p0 is not None else 0), 0) * (1 if k_ == 'r' else 1.0); prev[k_] = acc[k_]
+        hrs = 3 if s <= 48 else 6
+        for ar in AREAS:
+            for n, A in out.items():
+                if A is None: continue
+                ttl = f'ICON-EU · {VARS[n][0]}{" in " + str(hrs) + " ore" if n in ("pioggia3", "neve3") and hrs == 6 else ""} · corsa {run:%d/%m %H}Z · +{s} h · valida {when:%d/%m %H}:00 UTC'
+                ct = ('z', list(range(480, 600, 4)), 8) if n == 't850' and isinstance(A, dict) else None
+                try: NS['draw'](lat, lon, A, n, ar, os.path.join(OUT, f'h3_{n}_{ar}_{key}.png'), ttl, contour=ct, relief=n in ('t2m', 't2a'))
+                except Exception as e: log('h3 non disegnata', n, ar, s, repr(e)[:120])
+        have.append({'k': key, 't': when.strftime('%Y-%m-%dT%H:00Z'), 'h': hrs}); done += 1; log('h3 passo', s)
+    IE.url = orig
+    if not have: return None
+    return {'run': run.strftime('%Y-%m-%dT%HZ'), 'steps': have, 'vars': ['t850', 't2m', 't2a', 't8a', 'pioggia3', 'neve3', 'nubib', 'nubim', 'nubia'],
+            'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('t850', 't2m', 't2a', 't8a', 'pioggia3', 'neve3', 'nubib')}}
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     os.environ['ICON_EU_BBOX'] = '-25.0,45.5,29.5,71.5'; IE = load_icon('eu')
@@ -355,7 +426,11 @@ def main():
                     ttl = f'{LB} · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                     NS['draw'](lat, lon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS), 'members': used}); log('periodo', key, mx)
-    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV 10 giorni' if REGION.startswith('g10') else 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
+    H3 = None
+    if REGION in ('eu', 'africa') and os.environ.get('H3', '1') == '1':
+        try: H3 = h3(IE, NS, M)
+        except Exception as e: log('h3 non fatta', repr(e)[:200])
+    json.dump({'h3': H3, 'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV 10 giorni' if REGION.startswith('g10') else 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
                'bb': {k: v[1] for k, v in AREAS.items()}, 'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('pioggia', 'neve', 'prob')}, 'credit': NS['GEO_CREDIT']},
               open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi ·', sig)
