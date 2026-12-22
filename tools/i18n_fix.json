@@ -622,7 +622,10 @@
   "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonien (Bariloche, El Calafate, Ushuaia)",
   "Cile centrale (Santiago, Valparaíso)": "Zentralchile (Santiago, Valparaíso)",
   "Uruguay": "Uruguay",
-  "Paraguay": "Paraguay"
+  "Paraguay": "Paraguay",
+  "☁ Nubi basse": "☁ Tiefe Wolken",
+  "☁ Nubi medie": "☁ Mittelhohe Wolken",
+  "☁ Nubi alte": "☁ Hohe Wolken"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1248,7 +1251,10 @@
   "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagónia (Bariloche, El Calafate, Ushuaia)",
   "Cile centrale (Santiago, Valparaíso)": "Chile central (Santiago, Valparaíso)",
   "Uruguay": "Uruguai",
-  "Paraguay": "Paraguai"
+  "Paraguay": "Paraguai",
+  "☁ Nubi basse": "☁ Nuvens baixas",
+  "☁ Nubi medie": "☁ Nuvens médias",
+  "☁ Nubi alte": "☁ Nuvens altas"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1699,7 +1705,10 @@
   "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonie (Bariloche, El Calafate, Ushuaïa)",
   "Cile centrale (Santiago, Valparaíso)": "Chili central (Santiago, Valparaíso)",
   "Uruguay": "Uruguay",
-  "Paraguay": "Paraguay"
+  "Paraguay": "Paraguay",
+  "☁ Nubi basse": "☁ Nuages bas",
+  "☁ Nubi medie": "☁ Nuages moyens",
+  "☁ Nubi alte": "☁ Nuages hauts"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2146,7 +2155,10 @@
   "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonia (Bariloche, El Calafate, Ushuaia)",
   "Cile centrale (Santiago, Valparaíso)": "Chile central (Santiago, Valparaíso)",
   "Uruguay": "Uruguay",
-  "Paraguay": "Paraguay"
+  "Paraguay": "Paraguay",
+  "☁ Nubi basse": "☁ Nubes bajas",
+  "☁ Nubi medie": "☁ Nubes medias",
+  "☁ Nubi alte": "☁ Nubes altas"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
