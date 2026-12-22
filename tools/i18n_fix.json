@@ -601,7 +601,17 @@
   "Asia": "Asien",
   "Oceania": "Ozeanien",
   "Europa": "Europa",
-  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ Blitze, vom EUMETSAT-Satelliten MTG in den 5 Minuten des Bildes gesehen; in der Vorhersage, wohin die Gewitter ziehen."
+  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ Blitze, vom EUMETSAT-Satelliten MTG in den 5 Minuten des Bildes gesehen; in der Vorhersage, wohin die Gewitter ziehen.",
+  "🌡 Temperatura a 2 m": "🌡 Temperatur in 2 m",
+  "🌡 Anomalia della temperatura a 2 m": "🌡 Temperaturanomalie in 2 m",
+  "🌡 Anomalia della temperatura a 850 hPa": "🌡 Temperaturanomalie in 850 hPa",
+  "🌧 Pioggia in 3 ore": "🌧 Regen in 3 Stunden",
+  "Ogni 3 ore": "Alle 3 Stunden",
+  "Colori: temperatura a circa 1.500 m; linee: altezza della superficie di 500 hPa in decametri (ogni 4 dam).": "Farben: Temperatur in etwa 1.500 m; Linien: Höhe der 500-hPa-Fläche in Dekametern (alle 4 dam).",
+  "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Abweichung vom Mittel 1991–2020 (ERA5) für dieselbe Jahreszeit: rot wärmer, blau kälter.",
+  "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Bedeckung der Schicht: von hell (wenige Wolken) bis dunkel (bedeckt).",
+  "Dalle 48 ore in poi i passi sono di 6 ore.": "Ab 48 Stunden sind die Schritte 6 Stunden lang.",
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modell ICON-EU des Deutschen Wetterdienstes DWD (6,5 km)."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1206,7 +1216,17 @@
   "Asia": "Ásia",
   "Oceania": "Oceânia",
   "Europa": "Europa",
-  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ relâmpagos vistos pelo satélite MTG da EUMETSAT nos 5 minutos da imagem; na previsão, para onde se deslocam as trovoadas."
+  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ relâmpagos vistos pelo satélite MTG da EUMETSAT nos 5 minutos da imagem; na previsão, para onde se deslocam as trovoadas.",
+  "🌡 Temperatura a 2 m": "🌡 Temperatura a 2 m",
+  "🌡 Anomalia della temperatura a 2 m": "🌡 Anomalia da temperatura a 2 m",
+  "🌡 Anomalia della temperatura a 850 hPa": "🌡 Anomalia da temperatura a 850 hPa",
+  "🌧 Pioggia in 3 ore": "🌧 Chuva em 3 horas",
+  "Ogni 3 ore": "A cada 3 horas",
+  "Colori: temperatura a circa 1.500 m; linee: altezza della superficie di 500 hPa in decametri (ogni 4 dam).": "Cores: temperatura a cerca de 1.500 m; linhas: altura da superfície de 500 hPa em decâmetros (a cada 4 dam).",
+  "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Diferença em relação à média 1991–2020 (ERA5) da mesma época do ano: vermelho mais quente, azul mais frio.",
+  "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Cobertura da camada: do claro (poucas nuvens) ao escuro (encoberto).",
+  "Dalle 48 ore in poi i passi sono di 6 ore.": "A partir das 48 horas os passos são de 6 horas.",
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modelo ICON-EU do serviço meteorológico alemão DWD (6,5 km)."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1636,7 +1656,17 @@
   "Asia": "Asie",
   "Oceania": "Océanie",
   "Europa": "Europe",
-  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ éclairs vus par le satellite MTG d'EUMETSAT pendant les 5 minutes de l'image ; dans la prévision, là où se dirigent les orages."
+  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ éclairs vus par le satellite MTG d'EUMETSAT pendant les 5 minutes de l'image ; dans la prévision, là où se dirigent les orages.",
+  "🌡 Temperatura a 2 m": "🌡 Température à 2 m",
+  "🌡 Anomalia della temperatura a 2 m": "🌡 Anomalie de température à 2 m",
+  "🌡 Anomalia della temperatura a 850 hPa": "🌡 Anomalie de température à 850 hPa",
+  "🌧 Pioggia in 3 ore": "🌧 Pluie en 3 heures",
+  "Ogni 3 ore": "Toutes les 3 heures",
+  "Colori: temperatura a circa 1.500 m; linee: altezza della superficie di 500 hPa in decametri (ogni 4 dam).": "Couleurs : température vers 1 500 m ; lignes : altitude de la surface 500 hPa en décamètres (tous les 4 dam).",
+  "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Écart à la moyenne 1991–2020 (ERA5) de la même période de l'année : rouge plus chaud, bleu plus froid.",
+  "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Couverture de la couche : du clair (peu de nuages) au foncé (couvert).",
+  "Dalle 48 ore in poi i passi sono di 6 ore.": "À partir de 48 heures, les pas sont de 6 heures.",
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modèle ICON-EU du service météo allemand DWD (6,5 km)."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2062,7 +2092,17 @@
   "Asia": "Asia",
   "Oceania": "Oceanía",
   "Europa": "Europa",
-  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ rayos vistos por el satélite MTG de EUMETSAT en los 5 minutos de la imagen; en la previsión, hacia dónde se mueven las tormentas."
+  "⚡ fulmini visti dal satellite MTG di EUMETSAT nei 5 minuti dell'immagine; nella previsione, dove si stanno spostando i temporali.": "⚡ rayos vistos por el satélite MTG de EUMETSAT en los 5 minutos de la imagen; en la previsión, hacia dónde se mueven las tormentas.",
+  "🌡 Temperatura a 2 m": "🌡 Temperatura a 2 m",
+  "🌡 Anomalia della temperatura a 2 m": "🌡 Anomalía de temperatura a 2 m",
+  "🌡 Anomalia della temperatura a 850 hPa": "🌡 Anomalía de temperatura a 850 hPa",
+  "🌧 Pioggia in 3 ore": "🌧 Lluvia en 3 horas",
+  "Ogni 3 ore": "Cada 3 horas",
+  "Colori: temperatura a circa 1.500 m; linee: altezza della superficie di 500 hPa in decametri (ogni 4 dam).": "Colores: temperatura a unos 1.500 m; líneas: altura de la superficie de 500 hPa en decámetros (cada 4 dam).",
+  "Differenza dalla media 1991–2020 (ERA5) dello stesso periodo dell'anno: rosso più caldo, blu più freddo.": "Diferencia con la media 1991–2020 (ERA5) de la misma época del año: rojo más cálido, azul más frío.",
+  "Copertura dello strato: dal chiaro (poche nubi) allo scuro (coperto).": "Cobertura de la capa: de claro (pocas nubes) a oscuro (cubierto).",
+  "Dalle 48 ore in poi i passi sono di 6 ore.": "A partir de 48 horas los pasos son de 6 horas.",
+  "Modello ICON-EU del servizio meteo tedesco DWD (6,5 km).": "Modelo ICON-EU del servicio meteorológico alemán DWD (6,5 km)."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
