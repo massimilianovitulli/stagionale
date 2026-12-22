@@ -1,0 +1,9 @@
+name: Prova sorgenti (una tantum)
+on: { workflow_dispatch: {} }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -m 60 "https://thredds.met.no/thredds/catalog/mepslatest/catalog.xml" | grep -o 'name="[^"]*latest[^"]*"' | head -20
+          curl -s -m 60 "https://thredds.met.no/thredds/catalog/mepslatest/catalog.xml" | grep -o 'name="meps_det[^"]*"' | tail -8
