@@ -322,15 +322,66 @@ def usa():   # US National Weather Service (api.weather.gov, public domain): are
                     'area': (p.get('areaDesc') or '')[:200], 'poly': poly, 'url': 'https://alerts.weather.gov/'})
     log('NWS USA', len(out), 'allerte'); return out
 
+# ---------- rest of the world: official CAP feeds of the national services (feed list as in the WMO Register of Alerting
+# Authorities / Alert Hub; the services publish them for redistribution). Alerts with a polygon only; refreshed every 30 minutes.
+CAPW = [('ar-smn-es', 'AR', 'Servicio Meteorológico Nacional (Argentina)', 'https://ssl.smn.gob.ar/CAP/AR.php', ('es',)),
+        ('za-saws-en', 'ZA', 'South African Weather Service', 'https://caps.weathersa.co.za/Home/RssFeed', ('en',)),
+        ('ke-kmd-en', 'KE', 'Kenya Meteorological Department', 'https://meteo.go.ke/api/cap/rss.xml', ('en',)),
+        ('ng-nimet-en', 'NG', 'Nigerian Meteorological Agency', 'https://cap-sources.s3.amazonaws.com/ng-nimet-en/rss.xml', ('en',)),
+        ('ir-irimo-fa', 'IR', 'Iran Meteorological Organization', 'https://cap-sources.s3.amazonaws.com/ir-irimo-fa/rss.xml', ('en', 'fa')),
+        ('iq-imos-en', 'IQ', 'Iraqi Meteorological Organization and Seismology', 'https://cap-sources.s3.amazonaws.com/iq-imos-en/rss.xml', ('en', 'ar')),
+        ('sa-ncm-en', 'SA', 'National Center for Meteorology (Saudi Arabia)', 'https://ncm.gov.sa/en/cap-alerts', ('en', 'ar')),
+        ('tz-tma-en', 'TZ', 'Tanzania Meteorological Authority', 'https://cap-sources.s3.amazonaws.com/tz-tma-en/rss.xml', ('en', 'sw')),
+        ('br-inmet-pt', 'BR', 'INMET (Brasil)', 'https://apiprevmet3.inmet.gov.br/avisos/rss', ('pt',)),
+        ('cl-meteo-es', 'CL', 'Dirección Meteorológica de Chile', 'https://archivos.meteochile.gob.cl/portaldmc/rss/rss.php', ('es',)),
+        ('au-bom-en', 'AU', 'Bureau of Meteorology (Australia)', 'https://severeweather.wmo.int/v2/cap-alerts/au-bom-en/rss.xml', ('en',)),
+        ('nz-nms-en', 'NZ', 'MetService (New Zealand)', 'https://alerts.metservice.com/cap/rss', ('en',)),
+        ('kr-kma-weather-en', 'KR', 'Korea Meteorological Administration', 'https://www.weather.go.kr/w/rss/cap/warning.do', ('en', 'ko')),
+        ('id-bmkg-en', 'ID', 'BMKG (Indonesia)', 'https://www.bmkg.go.id/alerts/nowcast/en', ('en', 'id')),
+        ('hk-hko-xx', 'HK', 'Hong Kong Observatory', 'https://alerts.weather.gov.hk/V1/cap_atom.xml', ('en', 'zh')),
+        ('ph-pagasa-en', 'PH', 'PAGASA (Philippines)', 'https://publicalert.pagasa.dost.gov.ph/feeds/', ('en',)),
+        ('co-ungrd-es', 'CO', 'UNGRD (Colombia)', 'https://www.gestiondelriesgo.gov.co/rss/AtomAlert.aspx', ('es',))]
+def capworld(live):
+    cache = os.path.join(live, 'alerts_wcache.json')
+    try:
+        c = json.load(open(cache))
+        if time.time() - c['at'] < 30 * 60: log('CAP mondo dalla copia di', round((time.time() - c['at']) / 60), 'min fa'); return c['alerts']
+    except Exception: pass
+    from concurrent.futures import ThreadPoolExecutor
+    t_end = time.time() + 150   # the radar round must not wait: what is not read in time comes at the next refresh
+    def feed(f):
+        sid, cc, name, url, lang = f; out = []
+        raw = get(url, 40)
+        if not raw: log('CAP', sid, 'non letto'); return []
+        links = []
+        for it in re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', raw, re.S)[:40]:
+            m = re.search(rb'<link[^>]*href="([^"]+)"', it) or re.search(rb'<link>\s*([^<\s]+)\s*</link>', it)
+            if m: links.append(m.group(1).decode().replace('&amp;', '&'))
+        for u in links:
+            if time.time() > t_end: break
+            x = get(u, 30)
+            if x: out += cap(x, name, cc, url if url.startswith('https') else None, lang, {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3})
+        log('CAP', sid, len(links), 'messaggi', len(out), 'allerte'); return out
+    with ThreadPoolExecutor(8) as ex: R = [a for L in ex.map(feed, CAPW) for a in L]
+    seen, U = set(), []
+    for a in R:
+        k = (a['cc'], a['ev'], a['area'], a['to'])
+        if k not in seen: seen.add(k); U.append(a)
+    json.dump({'at': time.time(), 'alerts': U}, open(cache, 'w'))
+    return U
+
 A = []
 for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi, canada, usa):
     try: A += f()
     except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
 try: A += meteoalarm(LIVE)
 except Exception as e: log('meteoalarm fallita', repr(e)[:200])
+try: A += capworld(LIVE)
+except Exception as e: log('CAP mondo fallita', repr(e)[:200])
 os.makedirs(LIVE, exist_ok=True)
 # Europe, Canada and the USA in separate files: the app loads the North American ones only for places over there
-for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US')), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US')):
+WCC = {f[1] for f in CAPW}   # the rest of the world in its own file too
+for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US') and a['cc'] not in WCC), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US'), ('alerts_w.json', lambda a: a['cc'] in WCC)):
     B_ = [x for x in A if sel(x)]
     json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(B_), 'alerts': B_}, open(os.path.join(LIVE, fn_), 'w'), ensure_ascii=False, separators=(',', ':'))
     log('scritte', len(B_), 'allerte in', fn_, os.path.getsize(os.path.join(LIVE, fn_)) // 1024, 'kB')
