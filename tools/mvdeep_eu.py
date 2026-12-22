@@ -14,11 +14,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/mvdeepeu'
 def log(*a): print('[mvdeep-eu]', *a, flush=True)
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
+REGION = os.environ.get('REGION', 'eu')   # eu = Europe, africa = Morocco and Egypt, asia = Indochina
 AREAS = {'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)), 'franciabenelux': ('Francia e Benelux', (-5.2, 7.4, 41.3, 53.6)),
          'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4)),
          'scandinavia': ('Scandinavia (Norvegia, Svezia, Danimarca)', (4.0, 25.0, 54.4, 71.3)), 'finlandiabaltici': ('Finlandia e Paesi baltici', (19.5, 31.8, 53.8, 70.2)),
-         'islanda': ('Islanda', (-24.8, -12.8, 63.0, 67.0))}
-LAT = np.round(np.arange(35.5, 71.6 + 1e-9, 0.05), 3); LON = np.round(np.arange(-25.2, 32.2 + 1e-9, 0.05), 3)   # common grid
+         'islanda': ('Islanda', (-24.8, -12.8, 63.0, 67.0)), 'egeoturchia': ('Egeo, Turchia e Cipro', (19.5, 45.0, 34.3, 42.4))}
+LAT = np.round(np.arange(33.5, 71.6 + 1e-9, 0.05), 3); LON = np.round(np.arange(-25.2, 45.4 + 1e-9, 0.05), 3)   # common grid
+TZH, CCX, BR = 0, None, 'mvdeepeu'   # local offset of the days (h), extra countries for the map, branch
+if REGION == 'africa':
+    AREAS = {'marocco': ('Marocco', (-13.3, -0.9, 29.0, 36.0)), 'egitto': ('Egitto', (24.5, 37.0, 21.8, 32.0))}
+    LAT = np.round(np.arange(20.5, 37.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(-14.0, 38.0 + 1e-9, 0.05), 3); TZH = 0   # day boundaries on 6-hourly steps: UTC is closest
+    CCX = ('MAR', 'ESH', 'DZA', 'ESP', 'PRT', 'EGY', 'LBY', 'SDN', 'ISR', 'PSE', 'JOR', 'SAU', 'CYP', 'TUR', 'SYR', 'LBN'); BR = 'mvdeepafr'
+elif REGION == 'asia':
+    AREAS = {'indocina': ('Thailandia, Laos, Cambogia e Vietnam', (97.0, 110.0, 5.5, 23.6)), 'thailandia': ('Thailandia', (97.2, 106.0, 5.5, 20.6)),
+             'vietnam': ('Vietnam, Laos e Cambogia', (101.5, 110.0, 8.3, 23.5))}
+    LAT = np.round(np.arange(4.5, 24.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(96.0, 111.0 + 1e-9, 0.05), 3); TZH = 6   # UTC+7, on 6-hourly steps: days from 18 UTC
+    CCX = ('THA', 'LAO', 'KHM', 'VNM', 'MMR', 'MYS', 'CHN', 'IDN'); BR = 'mvdeepasia'
 HOURS = 72
 
 def load_icon(model):
@@ -120,6 +131,31 @@ def gfs_member(now):
             rain[0] = np.zeros_like(rain[6]); log('membro GFS', r); return [dict(name='GFS', run=r, w=0.15, rain=rain, snow=None)]
         except Exception as e: log('GFS', r, str(e)[:100])
     return []
+def gem_member(now):
+    """ECCC GDPS (GEM global, 15 km, 0.15° lat/lon, Open Government Licence – Canada): total precipitation and snowfall from the start"""
+    import subprocess
+    B = 'https://dd.weather.gc.ca/today/model_gdps/15km/'
+    def cg(u):
+        r = subprocess.run(['curl', '-4', '-s', '-f', '-m', '240', '-A', UA['User-Agent'], u], capture_output=True); return r.stdout if r.returncode == 0 else None
+    for h in (5, 17):
+        r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 12 * 12)
+        u = lambda v, s: f'{B}{r:%H}/{s:03d}/{r:%Y%m%dT%H}Z_MSC_GDPS_{v}_Sfc_LatLon0.15_PT{s:03d}H.grib2'
+        raw = cg(u('Precip-Accum', HOURS + 6))
+        if raw is None: log('GEM', r, 'non pronto'); continue
+        rain, snow = {}, {}
+        try:
+            for s in range(6, HOURS + 7, 6):
+                rain[s] = regrid(*grib_ll(cg(u('Precip-Accum', s))))
+                sn = cg(u('Snow-Accum', s)); snow[s] = regrid(*grib_ll(sn)) if sn else None
+            if any(v is None for v in snow.values()): snow = None
+            else:
+                mx = max(float(np.nanmax(v)) for v in snow.values()); f_ = 1000.0 if mx < 5 else 1.0   # metres or mm of water
+                snow = {k: v * f_ for k, v in snow.items()}; log('GEM neve: massimo', round(mx, 3), '× ', f_)
+            z = np.zeros_like(rain[6]); rain[0] = z
+            if snow: snow[0] = z
+            log('membro GEM', r, 'pioggia max', round(float(np.nanmax(rain[HOURS])), 1)); return [dict(name='GEM', run=r, w=0.2, rain=rain, snow=snow)]
+        except Exception as e: log('GEM', r, repr(e)[:120])
+    return []
 def ukv_member(UK, now):
     for h in (4, 10, 16, 22):
         r = (now - dt.timedelta(hours=h)).replace(minute=0, second=0, microsecond=0); r = r.replace(hour=r.hour // 6 * 6)
@@ -177,22 +213,34 @@ def period_field(m, kind, t0, t1, sl):
     F = np.maximum(D[b][sl] - D[a][sl], 0)
     return F if np.isfinite(F).mean() > 0.8 else None   # the member must cover (almost) the whole area: holes are filled by the others
 
+def periods_local(run, hours):
+    """local days of the region (UTC + TZH) inside the window, the first partial, the last if >= 6 h, then the whole window"""
+    P, t, end = [], run, run + dt.timedelta(hours=hours)
+    while t < end:
+        loc = t + dt.timedelta(hours=TZH); nxt = min(end, (loc + dt.timedelta(days=1)).replace(hour=0) - dt.timedelta(hours=TZH))
+        if (nxt - t).total_seconds() >= 6 * 3600: P.append((int((t - run).total_seconds() // 3600), int((nxt - run).total_seconds() // 3600)))
+        t = nxt
+    return P + [(0, hours)]
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
-    IE = load_icon('eu'); UK = load_icon('ukv')
-    M = icon_eu_members(IE, now)
-    if not M: log('nessuna corsa ICON-EU completa'); return
-    for f in (lambda: ifs_member(now), lambda: gfs_member(now), lambda: ukv_member(UK, now), lambda: meps_member(now)):
+    os.environ['ICON_EU_BBOX'] = '-25.0,45.5,29.5,71.5'; IE = load_icon('eu')
+    M = icon_eu_members(IE, now) if REGION in ('eu', 'africa') else []
+    if REGION == 'eu' and not M: log('nessuna corsa ICON-EU completa'); return
+    UK = load_icon('ukv') if REGION == 'eu' else None
+    extra = [lambda: ukv_member(UK, now), lambda: meps_member(now)] if REGION == 'eu' else []
+    for f in [lambda: ifs_member(now), lambda: gfs_member(now), lambda: gem_member(now)] + extra:
         try: M += f()
         except Exception as e: log('membro non letto', repr(e)[:150])
-    ref = M[0]['run']; old = {}
+    if len(M) < 2: log('troppo pochi membri', [m['name'] for m in M]); return
+    ref = max(m['run'] for m in M); old = {}
     try: old = json.load(open(os.path.join(OUT, 'index.json')))
     except Exception: pass
     sig = ' · '.join(f"{m['name']} {m['run']:%d/%m %HZ}" for m in M)
     if old.get('sig') == sig and not os.environ.get('FORCE'): log('niente di nuovo', sig); return
     NS = IE.NS; IE.AREAS.clear(); IE.AREAS.update(AREAS)
+    if CCX: IE.CC = CCX; IE.BBOX = (float(LON[0]), float(LON[-1]), float(LAT[0]), float(LAT[-1]))
     rings, geo = IE.geography(); NS.update(AREAS=AREAS, GEO=geo, LAND=rings, COAST={'coast': geo['coast'], 'border': geo['border']},
-                                        GEO_CREDIT='MV Deep Europa · ' + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
+                                        GEO_CREDIT='MV Deep · ' + ', '.join(sorted({m['name'] for m in M})) + ' · ' + ', '.join(o for n, o in (('ICON-EU', 'DWD'), ('ECMWF IFS', 'ECMWF'), ('GFS', 'NOAA'), ('GEM', 'ECCC'), ('UKV', 'Met Office'), ('MEPS', 'MET Norway')) if any(m['name'] == n for m in M)) + ' (open data)')
     VARS = NS['VARS']; VARS['prob'] = ('Probabilità di almeno 20 mm (50 mm sulle 72 h)', '%', [10, 20, 30, 40, 50, 60, 70, 80, 90, 1e9],
                                        ['#e2eef9', '#b9d6f2', '#86b8e8', '#4f93d8', '#2f6cc0', '#6d4bb3', '#9c3aa6', '#c4317f', '#e2425a'])
     os.makedirs(OUT, exist_ok=True); per = []
@@ -200,7 +248,7 @@ def main():
     for ar, (_, (lo0, lo1, la0, la1)) in AREAS.items():
         i0, i1 = np.searchsorted(LAT, la0 - 0.3), np.searchsorted(LAT, la1 + 0.3); j0, j1 = np.searchsorted(LON, lo0 - 0.3), np.searchsorted(LON, lo1 + 0.3)
         SL[ar] = (slice(i0, i1), slice(j0, j1))
-    for a, b in IE.periods(ref, HOURS):
+    for a, b in periods_local(ref, HOURS):
         t0, t1 = ref + dt.timedelta(hours=a), ref + dt.timedelta(hours=b); key = f'{a:02d}_{b:02d}'; mx, used = {}, {}
         for ar, sl in SL.items():
             lat, lon = LAT[sl[0]], LON[sl[1]]
@@ -220,7 +268,7 @@ def main():
                     ttl = f'MV Deep · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                     NS['draw'](lat, lon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS), 'members': used}); log('periodo', key, mx)
-    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep Europa', 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
+    json.dump({'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
                'bb': {k: v[1] for k, v in AREAS.items()}, 'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('pioggia', 'neve', 'prob')}, 'credit': NS['GEO_CREDIT']},
               open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi ·', sig)

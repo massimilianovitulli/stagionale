@@ -69,6 +69,7 @@ elif MODEL == 'eu':
              'grecia': ('Grecia, Cipro e Turchia occidentale', (19.2, 35.0, 34.4, 42.2)), 'baltici': ('Paesi baltici', (20.5, 28.6, 53.6, 60.0)),
              'islanda': ('Islanda', (-24.6, -13.2, 63.2, 66.7)), 'marocco': ('Marocco', (-13.4, -0.9, 29.6, 36.0))}
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 72, 6, 0.05, (-25.0, 36.0, 29.5, 71.5), 'ICON-EU', 'icon-eu'
+    if os.environ.get('ICON_EU_BBOX'): BBOX = tuple(float(x) for x in os.environ['ICON_EU_BBOX'].split(','))   # MV Deep Europa reaches Turkey
 else:
     CC = ('DEU', 'AUT', 'CHE', 'LIE', 'BEL', 'NLD', 'LUX')
     HOURS, RUN_STEP, GRID_STEP, BBOX, LABEL, PATH = 48, 3, 0.02, (2.3, 17.7, 45.3, 55.5), 'ICON-D2', 'icon-d2'

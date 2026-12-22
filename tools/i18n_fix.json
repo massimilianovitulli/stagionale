@@ -483,7 +483,12 @@
   "Francia e Benelux": "Frankreich und Benelux",
   "Balcani": "Balkan",
   "Scandinavia (Norvegia, Svezia, Danimarca)": "Skandinavien (Norwegen, Schweden, Dänemark)",
-  "Finlandia e Paesi baltici": "Finnland und Baltikum"
+  "Finlandia e Paesi baltici": "Finnland und Baltikum",
+  "Egeo, Turchia e Cipro": "Ägäis, Türkei und Zypern",
+  "Egitto": "Ägypten",
+  "Thailandia, Laos, Cambogia e Vietnam": "Thailand, Laos, Kambodscha und Vietnam",
+  "Thailandia": "Thailand",
+  "Vietnam, Laos e Cambogia": "Vietnam, Laos und Kambodscha"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -972,7 +977,12 @@
   "Francia e Benelux": "França e Benelux",
   "Balcani": "Balcãs",
   "Scandinavia (Norvegia, Svezia, Danimarca)": "Escandinávia (Noruega, Suécia, Dinamarca)",
-  "Finlandia e Paesi baltici": "Finlândia e países bálticos"
+  "Finlandia e Paesi baltici": "Finlândia e países bálticos",
+  "Egeo, Turchia e Cipro": "Egeu, Turquia e Chipre",
+  "Egitto": "Egito",
+  "Thailandia, Laos, Cambogia e Vietnam": "Tailândia, Laos, Camboja e Vietname",
+  "Thailandia": "Tailândia",
+  "Vietnam, Laos e Cambogia": "Vietname, Laos e Camboja"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -1283,7 +1293,12 @@
   "Francia e Benelux": "France et Benelux",
   "Balcani": "Balkans",
   "Scandinavia (Norvegia, Svezia, Danimarca)": "Scandinavie (Norvège, Suède, Danemark)",
-  "Finlandia e Paesi baltici": "Finlande et pays baltes"
+  "Finlandia e Paesi baltici": "Finlande et pays baltes",
+  "Egeo, Turchia e Cipro": "Égée, Turquie et Chypre",
+  "Egitto": "Égypte",
+  "Thailandia, Laos, Cambogia e Vietnam": "Thaïlande, Laos, Cambodge et Vietnam",
+  "Thailandia": "Thaïlande",
+  "Vietnam, Laos e Cambogia": "Vietnam, Laos et Cambodge"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -1590,7 +1605,12 @@
   "Francia e Benelux": "Francia y Benelux",
   "Balcani": "Balcanes",
   "Scandinavia (Norvegia, Svezia, Danimarca)": "Escandinavia (Noruega, Suecia, Dinamarca)",
-  "Finlandia e Paesi baltici": "Finlandia y países bálticos"
+  "Finlandia e Paesi baltici": "Finlandia y países bálticos",
+  "Egeo, Turchia e Cipro": "Egeo, Turquía y Chipre",
+  "Egitto": "Egipto",
+  "Thailandia, Laos, Cambogia e Vietnam": "Tailandia, Laos, Camboya y Vietnam",
+  "Thailandia": "Tailandia",
+  "Vietnam, Laos e Cambogia": "Vietnam, Laos y Camboya"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",

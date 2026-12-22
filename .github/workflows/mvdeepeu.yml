@@ -1,29 +1,43 @@
-name: MV Deep Europa (Spagna-Portogallo, Francia-Benelux, Regno Unito-Irlanda, Balcani)
+name: MV Deep fuori dall'Italia (Europa, Marocco ed Egitto, Indocina)
 on:
   schedule:
-    - cron: '25 5,11,17,23 * * *'   # ICON-EU, ECMWF, GFS and UKV of the last 00/06/12/18 runs
+    - cron: '25 5,11,17,23 * * *'   # ICON-EU, ECMWF, GFS, GEM, UKV and MEPS of the last 00/06/12/18 runs
   workflow_dispatch:
     inputs:
       force: { description: 'ridisegna anche se i membri sono gli stessi (1 = sì)', default: '' }
+      region: { description: 'solo una regione (eu, africa, asia); vuoto = tutte', default: '' }
 permissions:
   contents: write
-concurrency: mvdeepeu
 jobs:
-  mvdeepeu:
+  mvdeep:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { region: eu, branch: mvdeepeu }
+          - { region: africa, branch: mvdeepafr }
+          - { region: asia, branch: mvdeepasia }
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 100
+    concurrency: mvdeep-${{ matrix.region }}
     steps:
       - uses: actions/checkout@v4
+        if: ${{ inputs.region == '' || inputs.region == matrix.region }}
       - uses: actions/setup-python@v5
+        if: ${{ inputs.region == '' || inputs.region == matrix.region }}
         with: { python-version: '3.12' }
-      - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4 pyproj
-      - run: git clone -q --depth 1 -b mvdeepeu "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/mvdeepeu || mkdir -p /tmp/mvdeepeu
-      - run: rm -rf /tmp/mvdeepeu/.git && FORCE='${{ inputs.force }}' python -u tools/mvdeep_eu.py /tmp/mvdeepeu
-      - name: Pubblica sul ramo mvdeepeu (solo l'ultima corsa, senza storia)
+      - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4 pyproj
+      - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        run: git clone -q --depth 1 -b ${{ matrix.branch }} "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/out || mkdir -p /tmp/out
+      - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        run: rm -rf /tmp/out/.git && REGION=${{ matrix.region }} FORCE='${{ inputs.force }}' python -u tools/mvdeep_eu.py /tmp/out
+      - name: Pubblica sul ramo della regione (solo l'ultima corsa, senza storia)
+        if: ${{ inputs.region == '' || inputs.region == matrix.region }}
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          test -f /tmp/mvdeepeu/index.json || exit 0
-          cd /tmp/mvdeepeu && git init -q -b mvdeepeu
+          test -f /tmp/out/index.json || exit 0
+          cd /tmp/out && git init -q -b ${{ matrix.branch }}
           git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add -A && git commit -qm "MV Deep Europa $(date -u +%Y-%m-%d_%H)"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mvdeepeu
+          git add -A && git commit -qm "MV Deep ${{ matrix.region }} $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ${{ matrix.branch }}
