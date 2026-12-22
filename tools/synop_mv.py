@@ -17,9 +17,9 @@ OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else
 LAT = np.arange(18, 72.001, 0.25); LON = np.arange(-135, 45.001, 0.25)    # common grid at the ECMWF resolution (Italy is cut from Europe); GEFS 0.5° is interpolated onto it
 DOM = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}
 WORLD = os.environ.get('MV_WORLD') == '1'     # the world areas (Africa, Middle East, Asia...): own run, 0.5° grid, own branch
-WAREAS = ['afr', 'mad', 'mo', 'ind', 'eas', 'sea']
+WAREAS = ['afr', 'mad', 'mo', 'ind', 'eas', 'sea', 'cas', 'sam', 'cam', 'aus', 'pacn', 'pacs', 'atl', 'ioc', 'ant']
 if WORLD:
-    LAT = np.arange(-40, 60.001, 0.5); LON = np.arange(-22, 152.001, 0.5)
+    LAT = np.arange(-90, 80.001, 0.5); LON = np.arange(-180, 179.501, 0.5)
     DOM = {a: AREAS[a]['b'] for a in WAREAS}
 STEPS = [int(x) for x in os.environ['MV_STEPS'].split(',')] if os.environ.get('MV_STEPS') else list(range(6, 241, 6))
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
@@ -208,8 +208,13 @@ def consensus(M, sl, f, LAT=LAT):
     return out, dict(n=n, ex=int(n - len(idx)), spread=round(allspread, 1), agr=int(round(100 * np.exp(-allspread / 5))), sys=sysn)
 
 def sl_of(b):
-    lo0, lo1, la0, la1 = b
-    return (slice(np.searchsorted(LAT, la0), np.searchsorted(LAT, la1, 'right')), slice(np.searchsorted(LON, lo0), np.searchsorted(LON, lo1, 'right')))
+    lo0, lo1, la0, la1 = b; rows = slice(np.searchsorted(LAT, la0), np.searchsorted(LAT, la1, 'right'))
+    if lo1 > 180:   # across the date line: the eastern columns, then the western ones (drawn as lon + 360)
+        return (rows, np.r_[np.where(LON >= lo0)[0], np.where(LON <= lo1 - 360)[0]])
+    return (rows, slice(np.searchsorted(LON, lo0), np.searchsorted(LON, lo1, 'right')))
+def lon_of(sl):
+    lo = LON[sl[1]]
+    return np.where(np.r_[False, np.diff(lo) < 0].cumsum() > 0, lo + 360, lo) if not isinstance(sl[1], slice) else lo
 # ---- families keep their identity from one step to the next and get a name from what makes them different
 PLACES = {'eu': [('sulla Spagna', -4, 40), ('sul Portogallo', -8.5, 39.5), ('sulla Francia', 2.5, 46.5), ('sulle Isole Britanniche', -3, 54), ('sul Mare del Nord', 3, 56),
                  ('sulla Scandinavia', 15, 63), ('sulla Germania', 10, 51), ('sulla Polonia', 19, 52), ('sulla Russia', 38, 56), ('sui Balcani', 20, 43.5), ('sulla Grecia', 22, 39),
@@ -280,10 +285,14 @@ def render(M, f, cyc, frames):
         sl = sl_of(b); fams, st = consensus(M, sl, f); fams = track(dom, fams, sl)
         st['fam'] = [[round(x['w'] * 100), x['name']] for x in fams] if len(fams) > 1 else None; info[dom] = st
         for j, F in enumerate(fams):
-            D = dict(lat=LAT[sl[0]], lon=LON[sl[1]], **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
+            D = dict(lat=LAT[sl[0]], lon=lon_of(sl), **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
             sfx = '' if j == 0 else 'b'
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
             title = f'MV Standard · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            if WORLD and AREAS[dom].get('polar'):   # South Pole: polar chart, pressure + precipitation and 850 hPa temperature
+                cr = 'MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)'
+                draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud ·'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}.png'), credit=cr, south=True)
+                draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud · temperatura a 850 hPa ·'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}_t.png'), credit=cr, mode='t850', south=True); continue
             for a in ([dom] if WORLD else ['eu', 'it', 'med', 'naf'] if dom == 'eu' else ['na']):
                 kw = dict(smooth=1.2 if a == 'it' else 1.0 if WORLD else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)')
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
@@ -317,11 +326,7 @@ SCEN = os.path.join('/tmp', 'mv_scen'); SC_SUB = 4; SC_MIN = 10
 def save_members(M, f):
     os.makedirs(SCEN, exist_ok=True); ids = [m.get('id', '?') for m in M]
     if WORLD:
-        D_ = {'ids': np.array(ids)}
-        for a in WAREAS:
-            sl = sl_of(DOM[a])
-            for k, dt_ in (('msl', np.float16), ('t850', np.float16), ('pr', np.float16), ('pt', np.int8), ('z500', np.float16)):
-                D_[f'{k}_{a}'] = np.stack([np.nan_to_num(m[k][sl]) if k != 'z500' else m.get('z500', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(dt_)
+        D_ = {'ids': np.array(ids)}   # the whole world for every member would fill the disk: only the globe at 2°, the chosen members are fetched again
         for k, k2 in (('gmsl', 'msl'), ('gz5', 'z500'), ('gpr', 'pr')):
             D_[k] = np.stack([m['G'][k2] if 'G' in m else np.full((len(LATG), len(LONG)), np.nan, np.float32) for m in M]).astype(np.float16)
         np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), **D_); return
@@ -552,21 +557,48 @@ def scenarios_world(cyc, steps):
         out[g] = [dict(id=ids[mid_m], name='Scenario MV', idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn}'), dict(id=ids[lo_m], name=f'Alternativa {nn}')]
         log('scenari', g, '→', key, {n_: round(float(l_), 2) for n_, l_ in zip(names, load)}, [o['id'] for o in out[g]])
     return out
+def member_fields(cyc, f, mid, prev):
+    """one member at one step, fetched again (main grid only): GEFS gecNN/gepNN, ECMWF ENS n, AIFS n"""
+    sys_, num = mid.split()
+    if sys_ == 'GEFS':
+        o = gefs_member(cyc, num, f); oo = {k: (v[0] if isinstance(v, tuple) else v) for k, v in o.items()}
+        return gefs_one(oo, num, f, prev) if 'msl' in oo and 't850' in oo else None
+    kind = 'ifs' if sys_ == 'ENS' else 'aifs'; base = ENS_BASE[0] if kind == 'ifs' else 'https://data.ecmwf.int/forecasts'
+    L = [json.loads(l) for l in get(ens_url(base, cyc, f, 'index', kind)).decode().strip().split('\n')]
+    L = [x for x in L if x.get('type') == 'pf' and str(x.get('number')) == num and (x.get('levtype'), x.get('param'), x.get('levelist', '')) in WANT]
+    url = ens_url(base, cyc, f, 'grib2', kind); o = {}
+    for x in L:
+        g = get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)); tmp = f"/tmp/ensm_{f}_{num}_{x['param']}.grb"; open(tmp, 'wb').write(g)
+        o[x['param']] = next(grib_fields(tmp))[1][0]; os.remove(tmp)
+    if not all(k in o for k in ('msl', '2t', 'tp', 't')): return None
+    tp = o['tp'] * (1000 if kind == 'ifs' else 1); pr = np.maximum(tp - prev.get('tp', 0), 0) / 6; prev['tp'] = tp
+    t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
+    z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)
+    return dict(msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5)
 def draw_scenarios_world(cyc, steps, SCW):
-    res = {}
+    """second pass: the chosen members are downloaded again step by step and drawn for every area of their group"""
+    want = sorted({S['id'] for SC in SCW.values() for S in SC}); prev = {m: {} for m in want}
+    if not want: return {}
+    log('scenari: seconda passata per', want)
     for f in steps:
-        fn = os.path.join(SCEN, f'f{f:03d}.npz')
-        if not os.path.exists(fn): continue
-        z = np.load(fn); idl = z['ids'].tolist(); valid = cyc + dt.timedelta(hours=f)
+        valid = cyc + dt.timedelta(hours=f); got = {}
+        with cf.ThreadPoolExecutor(min(9, len(want))) as ex:
+            fut = {ex.submit(member_fields, cyc, f, m, prev[m]): m for m in want}
+            for fu in cf.as_completed(fut):
+                try: got[fut[fu]] = fu.result()
+                except Exception as e: log('scenario: membro non scaricato', fut[fu], f, str(e)[:80])
         for g, SC in SCW.items():
             for j, S in enumerate(SC):
-                if S['id'] not in idl: continue
-                i = idl.index(S['id'])
+                Mf = got.get(S['id'])
+                if Mf is None: continue
                 for a in [a for a in WAREAS if AREAS[a].get('g') == g]:
-                    sl = sl_of(DOM[a]); pt = z[f'pt_{a}'][i]
-                    D = dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=z[f'msl_{a}'][i].astype(np.float32), t850=z[f't850_{a}'][i].astype(np.float32), prate=z[f'pr_{a}'][i].astype(np.float32),
-                             z500=z[f'z500_{a}'][i].astype(np.float32), crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
+                    sl = sl_of(DOM[a]); pt = Mf['pt'][sl]
+                    D = dict(lat=LAT[sl[0]], lon=lon_of(sl), msl=Mf['msl'][sl], t850=Mf['t850'][sl], prate=Mf['pr'][sl], z500=Mf['z500'][sl],
+                             crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
                     title = f'MV Standard · {S["name"]} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'; cr = f'MV Standard · scenario scelto tra i membri GEFS, ECMWF ENS e AIFS (membro {S["id"]})'
+                    if AREAS[a].get('polar'):
+                        draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), credit=cr, south=True)
+                        draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), credit=cr, mode='t850', south=True); continue
                     draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0, credit=cr)
                     draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0, credit=cr)
                     if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0, credit=cr)
@@ -619,7 +651,7 @@ def main():
         try: scen = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames]))
         except Exception as e: log('scenari non fatti', repr(e)[:200])
         json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True,
-                   'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b']} for a in WAREAS}}, open(os.path.join(OUT, 'index.json'), 'w'))
+                   'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b'], 'polar': bool(AREAS[a].get('polar'))} for a in WAREAS}}, open(os.path.join(OUT, 'index.json'), 'w'))
         log('fatto (mondo)', len(frames), 'passi'); return
     try: scen = draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
     except Exception as e: log('scenari non fatti', repr(e)[:200])

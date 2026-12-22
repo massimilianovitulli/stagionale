@@ -15,8 +15,10 @@ spec = importlib.util.spec_from_file_location('syn_areas', os.path.join(HERE, 's
 src = open(os.path.join(HERE, 'synop.py')).read(); ns = {}
 exec(src[src.index('AREAS = {'):src.index('DL = {')], ns); AREAS = ns['AREAS']
 G = json.load(open(os.path.join(HERE, 'synop_geo.json')))
+from shapely.affinity import translate
 def clip(L, b):
     bb = box(b[0] - 1, b[2] - 1, b[1] + 1, b[3] + 1); out = []
+    if b[1] > 180: L = L + [translate(g, 360) for g in L]   # across the date line: western lines shifted by 360°
     for g in L:
         g = g.intersection(bb)
         if g.is_empty: continue
@@ -26,6 +28,6 @@ def clip(L, b):
             if len(c) >= 2: out.append(c)
     return out
 for a, A in AREAS.items():
-    if a in ('eu', 'it', 'na', 'med', 'naf'): continue
+    if a in ('eu', 'it', 'na', 'med', 'naf') or A.get('polar'): continue
     G[a] = {'coast': clip(coast, A['b']), 'border': clip(border, A['b'])}; print(a, len(G[a]['coast']), len(G[a]['border']))
 json.dump(G, open(os.path.join(HERE, 'synop_geo.json'), 'w'), separators=(',', ':')); print('scritto', os.path.getsize(os.path.join(HERE, 'synop_geo.json')) // 1024, 'kB')

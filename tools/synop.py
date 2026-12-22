@@ -14,7 +14,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); GEO = json.load(open(os.path.
 LAND = {k: json.load(open(os.path.join(HERE, '..', 'data', 'geo', f))) for k, f in (('50', 'land50.json'), ('10', 'land10_med.json'))}
 def land_rings(b, src):
     R = LAND[src]; R = R if isinstance(R, list) else R.get('rings', R)
-    return [r for r in R if any(b[0] - 2 <= q[0] <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
+    out = [r for r in R if any(b[0] - 2 <= q[0] <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
+    if b[1] > 180:   # areas across the date line: longitudes beyond 180° are the western ones shifted by 360°
+        out += [[[q[0] + 360, q[1]] for q in r] for r in R if any(b[0] - 2 <= q[0] + 360 <= b[1] + 2 and b[2] - 2 <= q[1] <= b[3] + 2 for q in r[::3])]
+    return out
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 AREAS = {'eu': dict(b=(-35, 45, 25, 72), w=1000, iso=4, lab='Europa'), 'it': dict(b=(4, 21, 35, 48.5), w=1000, iso=2, lab='Italia'), 'med': dict(b=(-9, 37, 29.5, 51.5), w=1000, iso=4, lab='Mediterraneo'), 'naf': dict(b=(-18, 12, 25, 40.5), w=1000, iso=2, lab='Nord Africa e Marocco'), 'na': dict(b=(-135, -50, 18, 65), w=1000, iso=4, lab='Nord America')}
 # world areas (tools/synop_mv.py with MV_WORLD=1, 0.5° grid); 'g' = hemisphere group whose indices choose the scenarios
@@ -24,7 +27,16 @@ AREAS.update({
     'mo': dict(b=(24, 64, 10, 42), w=1000, iso=4, lab='Medio Oriente', g='nh'),
     'ind': dict(b=(60, 100, 2, 38), w=1000, iso=4, lab='India, Pakistan, Bangladesh, Sri Lanka, Nepal e Tibet', g='trop'),
     'eas': dict(b=(95, 150, 18, 55), w=1000, iso=4, lab='Asia orientale (Cina, Mongolia, Giappone, Coree)', g='nh'),
-    'sea': dict(b=(90, 132, -12, 26), w=1000, iso=4, lab='Sud-est asiatico', g='trop')})
+    'sea': dict(b=(90, 132, -12, 26), w=1000, iso=4, lab='Sud-est asiatico', g='trop'),
+    'cas': dict(b=(45, 140, 38, 75), w=1000, iso=4, lab='Asia centrale e Siberia', g='nh'),
+    'sam': dict(b=(-84, -32, -56, 14), w=1000, iso=4, lab='Sud America', g='sh'),
+    'cam': dict(b=(-118, -58, 5, 33), w=1000, iso=4, lab='America centrale e Caraibi', g='trop'),
+    'aus': dict(b=(108, 180, -48, -8), w=1000, iso=4, lab='Australia e Nuova Zelanda', g='sh'),
+    'pacn': dict(b=(130, 245, 8, 62), w=1000, iso=4, lab='Pacifico settentrionale e Hawaii', g='nh'),
+    'pacs': dict(b=(150, 235, -45, 2), w=1000, iso=4, lab='Pacifico meridionale e isole (Fiji, Samoa, Tahiti)', g='sh'),
+    'atl': dict(b=(-82, 15, -50, 66), w=1000, iso=4, lab='Oceano Atlantico', g='nh'),
+    'ioc': dict(b=(25, 120, -45, 28), w=1000, iso=4, lab='Oceano Indiano', g='trop'),
+    'ant': dict(b=(-180, 180, -90, -30), w=1000, iso=4, lab='Antartide e oceani australi (Polo Sud)', g='sh', polar=True)})
 DL = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}          # download boxes (Italy is cut from Europe)
 STEPS = list(range(6, 241, 6))
 def log(*a): print('[synop]', *a, flush=True)
@@ -296,21 +308,34 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     from PIL import Image
     Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
 
-def draw_polar(D, title, fn, credit=None, mode='prec', W=1000):
+def draw_polar(D, title, fn, credit=None, mode='prec', W=1000, south=False):
     """North Pole chart in polar stereographic projection (30°N to the pole, Europe at the bottom): pressure, 850 hPa temperature,
     precipitation (green rain, blue snow) or filled 850 hPa temperature."""
+    if south:   # South Pole: the same chart on the mirrored latitudes, with the vertical axis turned over (seen from above the South Pole)
+        D = {k: (v[::-1] if isinstance(v, np.ndarray) and v.ndim == 2 else v) for k, v in D.items()}; D['lat'] = -np.asarray(D['lat'])[::-1]
     keep = D['lat'] <= 89.5                                                # the pole row is a single point: left out
     lat, lon = D['lat'][keep], np.append(D['lon'], D['lon'][0] + 360)          # close the circle
     cyc = lambda a: np.concatenate([a[keep], a[keep][:, :1]], 1)
     LO, LA = np.meshgrid(np.radians(lon), lat); R = np.tan(np.radians(90 - LA) / 2); X, Y = R * np.sin(LO), -R * np.cos(LO)
     rmax = np.tan(np.radians(60) / 2)
     pj = lambda lo_, la_: (np.tan(np.radians(90 - np.asarray(la_)) / 2) * np.sin(np.radians(lo_)), -np.tan(np.radians(90 - np.asarray(la_)) / 2) * np.cos(np.radians(lo_)))
-    fig = plt.figure(figsize=(W / 100, W / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(-rmax, rmax); ax.set_ylim(-rmax, rmax); ax.set_aspect(1); ax.axis('off')
+    fig = plt.figure(figsize=(W / 100, W / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(-rmax, rmax); ax.set_ylim(*((rmax, -rmax) if south else (-rmax, rmax))); ax.set_aspect(1); ax.axis('off')
     clip = plt.Circle((0, 0), rmax, transform=ax.transData)
     ax.add_patch(plt.Circle((0, 0), rmax, color='#dde8ef', zorder=0))
     # land: a 0.5° mask built in lon/lat (polygons crossing the date line would fill the wrong side once projected), then drawn projected
-    global _PMASK
-    if '_PMASK' not in globals():
+    global _PMASK, _PMASKS
+    if south:
+        if '_PMASKS' not in globals():
+            from matplotlib.path import Path
+            mla = np.arange(25, 89.76, 0.5); mlo = np.arange(-180, 180.01, 0.5); MO, MA = np.meshgrid(mlo, mla); pts = np.c_[MO.ravel(), MA.ravel()]; m = np.zeros(len(pts), bool)
+            for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land50.json'))):
+                a = np.array(r, float)
+                if a[:, 1].min() > -25: continue
+                a[:, 1] = -a[:, 1]; m |= Path(a).contains_points(pts)
+            m |= MA.ravel() >= 78.5   # the Antarctic ice shelves around the pole
+            _PMASKS = (mla, mlo, m.reshape(MA.shape).astype(float))
+        PM = _PMASKS
+    elif '_PMASK' not in globals():
         from matplotlib.path import Path
         mla = np.arange(25, 89.76, 0.5); mlo = np.arange(-180, 180.01, 0.5); MO, MA = np.meshgrid(mlo, mla); pts = np.c_[MO.ravel(), MA.ravel()]; m = np.zeros(len(pts), bool)
         for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land50.json'))):
@@ -318,7 +343,7 @@ def draw_polar(D, title, fn, credit=None, mode='prec', W=1000):
             if a[:, 1].max() < 25: continue
             m |= Path(a).contains_points(pts)
         _PMASK = (mla, mlo, m.reshape(MA.shape).astype(float))
-    mla, mlo, mk = _PMASK; MO, MA = np.meshgrid(np.radians(mlo), mla); RR = np.tan(np.radians(90 - MA) / 2)
+    mla, mlo, mk = PM if south else _PMASK; MO, MA = np.meshgrid(np.radians(mlo), mla); RR = np.tan(np.radians(90 - MA) / 2)
     q1 = ax.contourf(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5, 2], colors=['#f4f2ec'], zorder=1); q2 = ax.contour(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5], colors=['#55606e'], linewidths=0.6, zorder=3)
     for q in (q1, q2):
         try: q.set_clip_path(clip)
@@ -351,10 +376,10 @@ def draw_polar(D, title, fn, credit=None, mode='prec', W=1000):
         if e[2] >= 33 and len(kept) < 14 and all(gc(e, k) > 18 for k in kept): kept.append(e)
     for kind, x_, y_, v in kept:
         px, py = pj(x_, y_); c = '#c62828' if kind == 'L' else '#1f5fbf'
-        ax.text(px, py, kind, color=c, fontsize=15, fontweight='bold', ha='center', va='center', zorder=6); ax.text(px, py - 0.035, f'{v:.0f}', color=c, fontsize=7.5, fontweight='bold', ha='center', va='top', zorder=6)
+        ax.text(px, py, kind, color=c, fontsize=15, fontweight='bold', ha='center', va='center', zorder=6); ax.text(px, py + (0.035 if south else -0.035), f'{v:.0f}', color=c, fontsize=7.5, fontweight='bold', ha='center', va='top', zorder=6)
     ax.add_patch(plt.Circle((0, 0), rmax, fill=False, ec='#55606e', lw=0.8, zorder=7))
-    ax.text(-rmax * 0.98, rmax * 0.98, title, fontsize=7.5, ha='left', va='top', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
-    if credit: ax.text(rmax * 0.98, -rmax * 0.98, credit, fontsize=7, ha='right', va='bottom', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
+    ax.text(0.01, 0.99, title, transform=ax.transAxes, fontsize=7.5, ha='left', va='top', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
+    if credit: ax.text(0.99, 0.01, credit, transform=ax.transAxes, fontsize=7, ha='right', va='bottom', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
     fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
     from PIL import Image
     Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
