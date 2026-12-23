@@ -10,7 +10,9 @@ import matplotlib.patheffects
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/synop'; TEST = '--test' in sys.argv
-HERE = os.path.dirname(os.path.abspath(__file__)); GEO = json.load(open(os.path.join(HERE, 'synop_geo.json')))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import mapstyle as MS
+GEO = json.load(open(os.path.join(HERE, 'synop_geo.json')))
 LAND = {k: json.load(open(os.path.join(HERE, '..', 'data', 'geo', f))) for k, f in (('50', 'land50.json'), ('10', 'land10_med.json'))}
 def land_rings(b, src):
     R = LAND[src]; R = R if isinstance(R, list) else R.get('rings', R)
@@ -48,10 +50,10 @@ def stops(S):
 def steps(S):   # discrete bands, no gradients: value -> colour of the highest threshold it passes
     v = np.array([q[0] for q in S], float); c = np.array([q[1] + (240,) for q in S], float) / 255
     return lambda x: c[np.clip(np.searchsorted(v, x, 'right') - 1, 0, len(v) - 1)]
-RAIN = steps([(0.1, (160, 225, 150)), (0.5, (80, 190, 80)), (1, (20, 140, 50)), (2, (250, 220, 40)), (4, (250, 150, 20)), (7, (230, 50, 30)), (12, (160, 0, 60))])
-SNOW = steps([(0.1, (190, 235, 255)), (0.3, (120, 200, 255)), (0.7, (60, 140, 240)), (1.5, (30, 80, 220)), (3, (110, 50, 210)), (6, (170, 30, 190))])
-MIX = steps([(0.1, (235, 170, 225)), (1, (200, 90, 200)), (3, (140, 30, 150))])
-FZR = steps([(0.1, (255, 140, 170)), (1, (230, 30, 90)), (3, (150, 0, 50))])
+RAIN_S = [(0.1, (160, 225, 150)), (0.5, (80, 190, 80)), (1, (20, 140, 50)), (2, (250, 220, 40)), (4, (250, 150, 20)), (7, (230, 50, 30)), (12, (160, 0, 60))]; RAIN = steps(RAIN_S)
+SNOW_S = [(0.1, (190, 235, 255)), (0.3, (120, 200, 255)), (0.7, (60, 140, 240)), (1.5, (30, 80, 220)), (3, (110, 50, 210)), (6, (170, 30, 190))]; SNOW = steps(SNOW_S)
+MIX_S = [(0.1, (235, 170, 225)), (1, (200, 90, 200)), (3, (140, 30, 150))]; MIX = steps(MIX_S)
+FZR_S = [(0.1, (255, 140, 170)), (1, (230, 30, 90)), (3, (150, 0, 50))]; FZR = steps(FZR_S)
 
 def nomads(cyc, f, box):
     lo0, lo1, la0, la1 = box
@@ -233,7 +235,45 @@ def t2_downscaled(lat, lon, T2, la0, la1, lo0, lo1, step):
     land = zr > 1
     return la, lo, np.where(land, T + 0.0065 * (zm - zr), T)
 Z5_CMAP = matplotlib.colors.LinearSegmentedColormap.from_list('z5a', ['#312e81', '#3b5bdb', '#74a7f0', '#c4dcf7', '#f1f1ee', '#f7d4b5', '#f0996a', '#d2462f', '#7f1d1d'], N=20)
+# ---- one look for every map (tools/mapstyle.py): title with the valid time in Italian local time, product in plain words, run and credits small,
+# A/B centres with one colour convention, a compact legend with units
+PRODUCT = {'prec': 'Pressione al suolo e precipitazioni', 't850': 'Temperatura a 850 hPa (circa 1500 m) e pressione al suolo',
+           'zt': 'Temperatura a 850 hPa (circa 1500 m) e geopotenziale a 500 hPa', 'z500': 'Geopotenziale a 500 hPa e anomalia rispetto al 1991-2020', 't2m': 'Temperatura a 2 m sul rilievo reale'}
+def head(valid, run, f, who='', acc=None, place=None):
+    """what a map is about, for its title: valid time and run (UTC datetimes), lead time in hours, who made it (model, members, scenario),
+    acc = hours over which the precipitation intensity is averaged, place = name of the area when the outline does not say it (the poles)"""
+    return dict(valid=valid, run=run, f=f, who=who, acc=acc, place=place)
+def boxes(ax, title, credit, mode):
+    if not isinstance(title, dict):   # a plain text title (tests, old callers)
+        if title: MS.title(ax, title)
+        if credit: MS.credit(ax, credit)
+        return
+    prod = PRODUCT[mode] + (f' (media delle {title["acc"]} ore precedenti)' if mode == 'prec' and title.get('acc') else '')
+    MS.title(ax, MS.when(title['valid']), (title['place'] + ' · ' if title.get('place') else '') + prod, title.get('who') or None)
+    MS.credit(ax, ' · '.join(x for x in (MS.stamp(title['run'], title['f']), 'ora italiana', credit) if x))
+def legend(ax, mode, title=None, zoom=False, polar=False):
+    acc = title.get('acc') if isinstance(title, dict) else None; pl = 'linee nere: pressione al suolo (hPa)'
+    if mode == 'prec':
+        rows = [('Pioggia', RAIN_S[:6] if polar else RAIN_S), ('Neve', SNOW_S)] + ([] if polar else [('Mista', MIX_S), ('Gelicidio', FZR_S)])
+        MS.legend_bands(ax, 'Precipitazione · mm/h' + (f', media su {acc} ore' if acc else ''), rows, notes=(pl, 'tratteggio blu: 0 °C a 850 hPa (circa 1500 m)'))
+    elif mode == 't850': MS.legend_bar(ax, 'Temperatura a 850 hPa · °C', T8_CMAP, matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both'), list(range(-32, 33, 8)), notes=(pl, 'tratteggio: isoterme, in blu 0 °C'))
+    elif mode == 'zt': MS.legend_bar(ax, 'Temperatura a 850 hPa · °C', ZT_CMAP, matplotlib.colors.BoundaryNorm(ZT_LEV, ZT_CMAP.N, extend='both'), list(range(-30, 31, 10)), notes=('linee nere: geopotenziale a 500 hPa (dam), spessa 552', 'tratteggio: 0 °C e −5 °C a 850 hPa'))
+    elif mode == 'z500': MS.legend_bar(ax, 'Anomalia del geopotenziale a 500 hPa · dam', Z5_CMAP, matplotlib.colors.BoundaryNorm(np.concatenate([[-400], np.arange(-36, 37, 4), [400]]), Z5_CMAP.N), list(range(-36, 37, 12)), notes=('linee nere: geopotenziale a 500 hPa (dam)', 'linee grigie: pressione al suolo (hPa)'))
+    elif mode == 't2m': MS.legend_bar(ax, 'Temperatura a 2 m · °C', T2_CMAP, matplotlib.colors.BoundaryNorm(T2_LEV, T2_CMAP.N, extend='both'), list(range(-24, 41, 8)), notes=(pl, 'tratteggio blu: 0 °C a 2 m'))
+def isobars(ax, lon, lat, P, iso, bold):
+    """isobars every 4 hPa with their value; on the zoomed areas (iso < 4) the in-between ones thin and unlabelled"""
+    if iso < 4: ax.contour(lon, lat, P, levels=[v for v in np.arange(940, 1061, iso) if v % 4], colors='#1d232b', linewidths=0.35, alpha=0.6, zorder=5)
+    cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, 4), colors='#1d232b', linewidths=0.95 if bold else 0.7, alpha=1 if bold else 0.85, zorder=5)
+    for t in ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True, inline_spacing=3): t.set_path_effects(MS.halo(1.8, .8))
+def finish(fig, fn):
+    """256-colour PNG: 216 colours chosen on the picture (median cut) plus the exact colours of the legend, which are only a few
+    pixels and would otherwise be merged into the colours of the map (legend and map must match)"""
+    fig.savefig(fn + '.tmp.png', dpi=100); keep = list(dict.fromkeys(getattr(fig, '_ms_pal', [])))[:40]; plt.close(fig)
+    from PIL import Image
+    I = Image.open(fn + '.tmp.png').convert('RGB'); pal = I.quantize(colors=256 - len(keep), method=Image.MEDIANCUT).getpalette()[:(256 - len(keep)) * 3] + [v for c in keep for v in c]
+    P = Image.new('P', (1, 1)); P.putpalette(pal + [0] * (768 - len(pal))); I.quantize(palette=P, dither=Image.Dither.NONE).save(fn); os.remove(fn + '.tmp.png')
 def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
+    """title: head(...) (valid time, run, lead, who) or a plain text"""
     A = AREAS[area]; lo0, lo1, la0, la1 = A['b']
     i0, i1 = np.searchsorted(D['lat'], la0), np.searchsorted(D['lat'], la1, 'right'); j0, j1 = np.searchsorted(D['lon'], lo0), np.searchsorted(D['lon'], lo1, 'right')
     S = {k: (v[i0:i1, j0:j1] if isinstance(v, np.ndarray) and v.ndim == 2 else v) for k, v in D.items()}; lat, lon = D['lat'][i0:i1], D['lon'][j0:j1]
@@ -246,35 +286,29 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         fig.savefig(fn, dpi=100, transparent=True); plt.close(fig)
         from PIL import Image
         Image.open(fn).quantize(colors=16, method=Image.FASTOCTREE).save(fn); return
-    ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dde8ef', zorder=0))
-    for r in land_rings(A['b'], '10' if area in ('it', 'naf') else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#f4f2ec', lw=0, zorder=1)
+    ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color=MS.SEA, zorder=0))
+    for r in land_rings(A['b'], '10' if area in ('it', 'naf') else '50'): a = np.array(r); ax.fill(a[:, 0], a[:, 1], color=MS.LAND, lw=0, zorder=1)
     if area == 'na':
-        for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'na_lakes.json')))['lakes']: a = np.array(r); ax.fill(a[:, 0], a[:, 1], color='#dde8ef', lw=0, zorder=1)
+        for r in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'na_lakes.json')))['lakes']: a = np.array(r); ax.fill(a[:, 0], a[:, 1], color=MS.SEA, lw=0, zorder=1)
     sm = lambda a, s: ndimage.gaussian_filter(a, s)
     k = smooth if smooth is not None else (1.2 if area == 'it' else 1.5 if area == 'naf' else 2.0)
+    G = GEO.get(area, GEO['eu']); zoom = A['iso'] < 4; dy = (la1 - la0) * 0.025
+    def frame():   # what every map has: coasts and borders, cities, title, credits, legend
+        ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
+        MS.lines(ax, G['coast'], G['border'], state=G.get('state', []), strong=True)
+        span = lo1 - lo0; MS.world_towns(ax, A['b'], (W * 100, H * 100), keep=7 if span > 60 else 5 if span > 28 else 3, limit=14 if span > 60 else 16, dateline=lo1 > 180, boxed=isinstance(title, dict))
+        boxes(ax, title, credit, mode); legend(ax, mode, title, zoom); finish(fig, fn)
     if mode == 'z500':     # 500 hPa: anomaly against ERA5 1991-2020 in colour, height every 6 dam, surface isobars thin; no 850 hPa lines
         Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k); ZA = sm(np.nan_to_num(S.get('z5a', np.zeros_like(Z5))), k)
         al = np.arange(-36, 37, 4); ax.contourf(lon, lat, ZA, levels=np.concatenate([[-400], al, [400]]), cmap=Z5_CMAP, norm=matplotlib.colors.BoundaryNorm(np.concatenate([[-400], al, [400]]), Z5_CMAP.N), alpha=0.85, zorder=2)
-        ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
-        G = GEO.get(area, GEO['eu'])
-        for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#55606e', lw=0.6, zorder=3)
-        for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
         cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 600, 6 if area != 'it' else 3), colors='#111827', linewidths=1.1, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True)
         P = sm(S['msl'], k); cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, A['iso']), colors='#475569', linewidths=0.45, alpha=0.7, zorder=4)
-        for kind, x, y, v in extrema(lat, lon, 1014 + ZA / 1.5, 33 if area != 'it' else 21):     # centres of the anomalies beyond ±12 dam
-            ax.text(x, y, 'B' if kind == 'L' else 'A', color='#1d4ed8' if kind == 'L' else '#b91c1c', fontsize=15, fontweight='bold', ha='center', va='center', zorder=6)
-        ax.text(lo0 + (lo1 - lo0) * 0.01, la1 - (la1 - la0) * 0.01, title, fontsize=8, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
-        if credit: ax.text(lo1 - (lo1 - lo0) * 0.01, la0 + (la1 - la0) * 0.012, credit, fontsize=7.5, ha='right', va='bottom', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
-        fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
-        from PIL import Image
-        Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png'); return
+        # centres of the anomalies beyond ±12 dam, with the anomaly in dam
+        MS.centres(ax, [(kd, x, y, (v - 1014) * 1.5) for kd, x, y, v in extrema(lat, lon, 1014 + ZA / 1.5, 33 if area != 'it' else 21)], fmt='{:+.0f}')
+        return frame()
     if mode == 'zt':       # the classic chart: 850 hPa temperature in colour, 500 hPa heights as lines, highs and lows of the upper air
         T = sm(np.nan_to_num(S['t850']), k); Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k)
         ax.contourf(lon, lat, T, levels=np.concatenate([[-80], ZT_LEV, [80]]), cmap=ZT_CMAP, norm=matplotlib.colors.BoundaryNorm(ZT_LEV, ZT_CMAP.N, extend='both'), extend='both', alpha=0.95, zorder=2)
-        ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
-        G = GEO.get(area, GEO['eu'])
-        for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#3b4350', lw=0.6, zorder=3)
-        for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#5b6270', lw=0.45, ls=(0, (3, 2)), zorder=3)
         tl = np.arange(-40, 41, 2 if area == 'it' else 4); tl = tl[tl != 0]
         cs = ax.contour(lon, lat, T, levels=tl, colors='#1f2937', linewidths=0.35, alpha=0.55, zorder=4); ax.clabel(cs, fmt='%d', fontsize=6.5, inline=True)
         for v, c, lw in ((0, '#0b2a6f', 1.5), (-5, '#3b1f8f', 1.0)):   # 0 °C and −5 °C at 850 hPa: snow to low levels with precipitation below about −5
@@ -282,16 +316,9 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         zs = 2 if area == 'it' else 4
         cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#0f1115', linewidths=1.15, zorder=5); ax.clabel(cs, fmt='%d', fontsize=8, inline=True)
         cs = ax.contour(lon, lat, Z5, levels=[552], colors='#0f1115', linewidths=2.2, zorder=5)   # 552 dam: the usual edge of cold air aloft in winter
-        zm = np.nanmean(Z5)
-        for kind, x, y, v in extrema(lat, lon, 1014 + (Z5 - zm) * 0.8, 33 if area != 'it' else 21):   # upper lows and highs well away from the mean height
-            v = (v - 1014) / 0.8 + zm
-            ax.text(x, y, 'B' if kind == 'L' else 'A', color='#0b3fb8' if kind == 'L' else '#b0151c', fontsize=16, fontweight='bold', ha='center', va='center', zorder=6, path_effects=[matplotlib.patheffects.withStroke(linewidth=2.5, foreground='white')])
-            ax.text(x, y - (la1 - la0) * 0.025, f'{v:.0f}', color='#111', fontsize=7, ha='center', va='top', zorder=6, path_effects=[matplotlib.patheffects.withStroke(linewidth=2, foreground='white')])
-        ax.text(lo0 + (lo1 - lo0) * 0.01, la1 - (la1 - la0) * 0.01, title, fontsize=8, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
-        if credit: ax.text(lo1 - (lo1 - lo0) * 0.01, la0 + (la1 - la0) * 0.012, credit, fontsize=7.5, ha='right', va='bottom', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
-        fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
-        from PIL import Image
-        Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=220, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png'); return
+        zm = np.nanmean(Z5)   # upper lows and highs well away from the mean height
+        MS.centres(ax, [(kd, x, y, (v - 1014) / 0.8 + zm) for kd, x, y, v in extrema(lat, lon, 1014 + (Z5 - zm) * 0.8, 33 if area != 'it' else 21)])
+        return frame()
     if mode == 't850':     # filled 850 hPa temperature, colour every 0.5 °C
         T = sm(np.nan_to_num(S['t850']), k); nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
         ax.contourf(lon, lat, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2)
@@ -302,28 +329,17 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         ax.contourf(lo2, la2, T2, levels=np.concatenate([[-80], T2_LEV, [80]]), cmap=T2_CMAP, norm=nm, extend='both', alpha=0.95, zorder=2)
         cs = ax.contour(lo2, la2, ndimage.gaussian_filter(T2, 1), levels=[0], colors='#1b4fa0', linewidths=1.2, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=7, inline=True)
     else: ax.imshow(ptype_rgba(S, 10 if area == 'it' else 5), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='antialiased', aspect='auto', zorder=2)
-    ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp)
-    G = GEO.get(area, GEO['eu'])
-    for l in G['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#55606e', lw=0.6, zorder=3)
-    for l in G['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#8b8f96', lw=0.45, ls=(0, (3, 2)), zorder=3)
-    for l in G.get('state', []): a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#a7abb2', lw=0.35, zorder=3)
-    T = sm(S['t850'], k); tl = np.arange(-40, 41, 4 if area != 'it' else 2) if mode != 't2m' else np.array([])
-    for lev, c, lw in (((tl[tl < 0], '#1d2a44', 0.5), (tl[tl > 0], '#3a1a12', 0.5)) if mode in ('t850', 't2m') else ((tl[tl < 0], '#2f6fc4', 0.8), (tl[tl > 0], '#d0472e', 0.8))):
-        if len(lev): cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
-    if mode != 't2m': cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=1.8, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=8, inline=True)
-    P = sm(S['msl'], k); pl = np.arange(940, 1061, A['iso'])
-    p1 = np.arange(940, 1061, 1); p1 = p1[(p1 % A['iso']) != 0]   # every hPa: the in-between ones thin and unlabelled
-    ax.contour(lon, lat, P, levels=p1, colors='#1d232b', linewidths=0.3, alpha=0.55, zorder=5)
-    cs = ax.contour(lon, lat, P, levels=pl, colors='#1d232b', linewidths=0.75 if mode == 'prec' else 0.6, alpha=1 if mode == 'prec' else 0.8, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
-    for kind, x, y, v in extrema(lat, lon, P, 33 if area != 'it' else 21):
-        c = '#c62828' if kind == 'L' else '#1f5fbf'
-        ax.text(x, y, kind, color=c, fontsize=16, fontweight='bold', ha='center', va='center', zorder=6)
-        ax.text(x, y - (la1 - la0) * 0.03, f'{v:.0f}', color=c, fontsize=8, fontweight='bold', ha='center', va='top', zorder=6)
-    ax.text(lo0 + (lo1 - lo0) * 0.01, la1 - (la1 - la0) * 0.01, title, fontsize=8, ha='left', va='top', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
-    if credit: ax.text(lo1 - (lo1 - lo0) * 0.01, la0 + (la1 - la0) * 0.012, credit, fontsize=7.5, ha='right', va='bottom', zorder=7, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
-    fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
-    from PIL import Image
-    Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
+    T = sm(S['t850'], k)
+    if mode == 't850':     # the isotherms give the values of the colours; on the precipitation map only the 0 °C line is left, so the rain and the isobars can be read
+        tl = np.arange(-40, 41, 4 if area != 'it' else 2)
+        for lev, c in ((tl[tl < 0], '#1d2a44'), (tl[tl > 0], '#3a1a12')):
+            cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=0.5, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
+    if mode != 't2m':
+        cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=1.8, linestyles='--', zorder=4)
+        for t in ax.clabel(cs, fmt='0 °C', fontsize=8, inline=True): t.set_fontweight('bold'); t.set_path_effects(MS.halo(2, .85))
+    P = sm(S['msl'], k); isobars(ax, lon, lat, P, A['iso'], mode == 'prec')
+    MS.centres(ax, extrema(lat, lon, P, 33 if area != 'it' else 21))
+    frame()
 
 def draw_polar(D, title, fn, credit=None, mode='prec', W=1000, south=False):
     """North Pole chart in polar stereographic projection (30°N to the pole, Europe at the bottom): pressure, 850 hPa temperature,
@@ -338,7 +354,7 @@ def draw_polar(D, title, fn, credit=None, mode='prec', W=1000, south=False):
     pj = lambda lo_, la_: (np.tan(np.radians(90 - np.asarray(la_)) / 2) * np.sin(np.radians(lo_)), -np.tan(np.radians(90 - np.asarray(la_)) / 2) * np.cos(np.radians(lo_)))
     fig = plt.figure(figsize=(W / 100, W / 100), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(-rmax, rmax); ax.set_ylim(*((rmax, -rmax) if south else (-rmax, rmax))); ax.set_aspect(1); ax.axis('off')
     clip = plt.Circle((0, 0), rmax, transform=ax.transData)
-    ax.add_patch(plt.Circle((0, 0), rmax, color='#dde8ef', zorder=0))
+    ax.add_patch(plt.Circle((0, 0), rmax, color=MS.SEA, zorder=0))
     # land: a 0.5° mask built in lon/lat (polygons crossing the date line would fill the wrong side once projected), then drawn projected
     global _PMASK, _PMASKS
     if south:
@@ -361,8 +377,10 @@ def draw_polar(D, title, fn, credit=None, mode='prec', W=1000, south=False):
             m |= Path(a).contains_points(pts)
         _PMASK = (mla, mlo, m.reshape(MA.shape).astype(float))
     mla, mlo, mk = PM if south else _PMASK; MO, MA = np.meshgrid(np.radians(mlo), mla); RR = np.tan(np.radians(90 - MA) / 2)
-    q1 = ax.contourf(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5, 2], colors=['#f4f2ec'], zorder=1); q2 = ax.contour(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5], colors=['#55606e'], linewidths=0.6, zorder=3)
-    for q in (q1, q2):
+    q1 = ax.contourf(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5, 2], colors=[MS.LAND], zorder=1)
+    q0 = ax.contour(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5], colors=['white'], linewidths=2.0 if mode == 't850' else 0, alpha=.45, zorder=3)
+    q2 = ax.contour(RR * np.sin(MO), -RR * np.cos(MO), mk, levels=[0.5], colors=[MS.COAST], linewidths=0.9, zorder=3)
+    for q in (q1, q0, q2):
         try: q.set_clip_path(clip)
         except Exception: pass
     sm = lambda a, s: ndimage.gaussian_filter(np.nan_to_num(a), (s, s), mode=('nearest', 'wrap'))
@@ -370,15 +388,16 @@ def draw_polar(D, title, fn, credit=None, mode='prec', W=1000, south=False):
     if mode == 't850':
         nm = matplotlib.colors.BoundaryNorm(T8_LEV, T8_CMAP.N, extend='both')
         arts.append(ax.contourf(X, Y, T, levels=np.concatenate([[-80], T8_LEV, [80]]), cmap=T8_CMAP, norm=nm, extend='both', alpha=0.92, zorder=2))
+        tl = np.arange(-40, 41, 4)   # the isotherms give the values of the colours; the precipitation chart keeps only the 0 °C line
+        for lev, c in ((tl[tl < 0], '#1d2a44'), (tl[tl > 0], '#3a1a12')):
+            cs = ax.contour(X, Y, T, levels=lev, colors=c, linewidths=0.6, linestyles='--', zorder=4); arts.append(cs)
     else:
         pr = cyc(sm(D['prate'], 0.7)); sn = cyc(np.nan_to_num(D['csnow']))
         lv = [0.1, 0.5, 1, 2, 4, 7, 99]
         arts.append(ax.contourf(X, Y, np.where(sn > 0.5, 0, pr), levels=lv, colors=['#a0e196', '#50be50', '#148c32', '#fadc28', '#fa9614', '#e6321e'], alpha=0.85, zorder=2))
         arts.append(ax.contourf(X, Y, np.where(sn > 0.5, pr, 0), levels=lv, colors=['#beebff', '#78c8ff', '#3c8cf0', '#1e50dc', '#6e32d2', '#aa1ebe'], alpha=0.85, zorder=2))
-    tl = np.arange(-40, 41, 4)
-    for lev, c in ((tl[tl < 0], '#2f6fc4' if mode != 't850' else '#1d2a44'), (tl[tl > 0], '#d0472e' if mode != 't850' else '#3a1a12')):
-        cs = ax.contour(X, Y, T, levels=lev, colors=c, linewidths=0.6, linestyles='--', zorder=4); arts.append(cs)
-    cs = ax.contour(X, Y, P, levels=np.arange(940, 1061, 4), colors='#1d232b', linewidths=0.7, zorder=5); ax.clabel(cs, fmt='%d', fontsize=6.5, inline=True); arts.append(cs)
+    cs = ax.contour(X, Y, T, levels=[0], colors='#1b4fa0', linewidths=1.5, linestyles='--', zorder=4); arts.append(cs)
+    cs = ax.contour(X, Y, P, levels=np.arange(940, 1061, 4), colors='#1d232b', linewidths=0.8, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7, inline=True); arts.append(cs)
     for a_ in arts:
         try: a_.set_clip_path(clip)
         except Exception:
@@ -391,15 +410,9 @@ def draw_polar(D, title, fn, credit=None, mode='prec', W=1000, south=False):
     gc = lambda a, b: np.degrees(np.arccos(np.clip(np.sin(np.radians(a[2])) * np.sin(np.radians(b[2])) + np.cos(np.radians(a[2])) * np.cos(np.radians(b[2])) * np.cos(np.radians(a[1] - b[1])), -1, 1)))
     for e in E_:                                   # one centre per 18° (about 2,000 km), at most 14
         if e[2] >= 33 and len(kept) < 14 and all(gc(e, k) > 18 for k in kept): kept.append(e)
-    for kind, x_, y_, v in kept:
-        px, py = pj(x_, y_); c = '#c62828' if kind == 'L' else '#1f5fbf'
-        ax.text(px, py, kind, color=c, fontsize=15, fontweight='bold', ha='center', va='center', zorder=6); ax.text(px, py + (0.035 if south else -0.035), f'{v:.0f}', color=c, fontsize=7.5, fontweight='bold', ha='center', va='top', zorder=6)
-    ax.add_patch(plt.Circle((0, 0), rmax, fill=False, ec='#55606e', lw=0.8, zorder=7))
-    ax.text(0.01, 0.99, title, transform=ax.transAxes, fontsize=7.5, ha='left', va='top', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.85, pad=2))
-    if credit: ax.text(0.99, 0.01, credit, transform=ax.transAxes, fontsize=7, ha='right', va='bottom', zorder=8, bbox=dict(fc='white', ec='none', alpha=0.8, pad=1.5))
-    fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
-    from PIL import Image
-    Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=200, method=Image.MEDIANCUT).save(fn); os.remove(fn + '.tmp.png')
+    MS.centres(ax, kept, xy=pj)
+    ax.add_patch(plt.Circle((0, 0), rmax, fill=False, ec=MS.COAST, lw=0.8, zorder=7))
+    boxes(ax, title, credit, mode); legend(ax, mode, title, polar=True); finish(fig, fn)
 
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -423,10 +436,10 @@ def main():
             g = nomads(cyc, f, box)
             if not g: ok = False; log('manca', dom, f); continue
             D = read(g); valid = cyc + dt.timedelta(hours=f)
-            title = f'GFS 0,25° · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            title = head(valid, cyc, f, 'GFS 0,25°'); cr = 'NOAA GFS'
             for a in (['eu', 'it', 'med'] if dom == 'eu' else ['na']):
-                draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}.png'))
-                draw(D, a, title.replace('GFS 0,25° ·', 'GFS 0,25° · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}_t.png'), mode='t850')
+                draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}.png'), credit=cr)
+                draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}_t.png'), mode='t850', credit=cr)
         if ok: frames.append([f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z')])
         time.sleep(1)
     json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'NOAA GFS 0,25°', 'frames': frames, 'areas': {k: v['lab'] for k, v in AREAS.items()}}, open(os.path.join(OUT, 'index.json'), 'w'))

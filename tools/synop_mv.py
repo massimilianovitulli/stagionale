@@ -7,11 +7,13 @@ For each valid time and area (Europe, North America):
      its type (rain, snow, mixed, freezing rain) is the one most members give at that point;
   5. agreement = pressure spread among the members kept, turned into a 0-100 score.
 Writes OUT/{eu,it,na}_FFF.png (+ ..._FFFb.png for the second family) and OUT/index.json; published on the branch 'synopmv'.
+The official MV member (the physical member closest to the red line of the spaghetti) is also drawn to the end of its own run, up to 16 days,
+every 3 hours to +144 h where the system has those steps: OUT/off_{eu,it,med}_FFF{,_zt,_t}.png and the key "off" of index.json (see official_long).
 Usage: python tools/synop_mv.py OUTDIR [--test]"""
 import os, sys, json, time, datetime as dt, urllib.request, concurrent.futures as cf
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from synop import draw, draw_polar, AREAS, log as _log
+from synop import draw, draw_polar, head, AREAS, log as _log
 def log(*a): print('[mv]', *a, flush=True)
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/synopmv'; TEST = '--test' in sys.argv
 LAT = np.arange(18, 72.001, 0.25); LON = np.arange(-135, 45.001, 0.25)    # common grid at the ECMWF resolution (Italy is cut from Europe); GEFS 0.5° is interpolated onto it
@@ -72,7 +74,7 @@ def gefs_member(cyc, m, f):
     except Exception as e: log('GEFS 0,25° manca', m, f, str(e)[:60])
     gefs_fields(GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f), GV if 'apcp' in o else GV_LO, m, o)
     return o
-def gefs_fields(url, fields, m, o):
+def gefs_fields(url, fields, m, o, get=get):
     L = get(url + '.idx').decode().strip().split('\n'); off = [int(l.split(':')[1]) for l in L]
     for key, pats in fields:
         for i, l in enumerate(L):
@@ -207,6 +209,9 @@ def consensus(M, sl, f, LAT=LAT):
     allspread = float(np.sqrt((np.average((Xf[idx] - np.average(Xf[idx], 0, W[idx])) ** 2, 0, W[idx]) * cw).sum()))
     return out, dict(n=n, ex=int(n - len(idx)), spread=round(allspread, 1), agr=int(round(100 * np.exp(-allspread / 5))), sys=sysn)
 
+CREDIT = 'dati aperti NOAA GEFS, ECMWF ENS, ECMWF AIFS'
+SYSNAME = {'GEFS': 'NOAA GEFS', 'ENS': 'ECMWF ENS', 'AIFS': 'ECMWF AIFS ENS'}
+def member_credit(mid): return f'membro {mid} · {SYSNAME.get(mid.split()[0], mid.split()[0])} (dati aperti)'
 def sl_of(b):
     lo0, lo1, la0, la1 = b; rows = slice(np.searchsorted(LAT, la0), np.searchsorted(LAT, la1, 'right'))
     if lo1 > 180:   # across the date line: the eastern columns, then the western ones (drawn as lon + 360)
@@ -288,22 +293,21 @@ def render(M, f, cyc, frames):
             D = dict(lat=LAT[sl[0]], lon=lon_of(sl), **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
             sfx = '' if j == 0 else 'b'
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
-            title = f'MV Standard · {F["n"]} membri{fam} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
+            title = head(valid, cyc, f, f'MV Standard · consenso di {F["n"]} membri{fam}', acc=6)   # precipitation: mean intensity over the 6 hours before the valid time
             if WORLD and AREAS[dom].get('polar'):   # South Pole: polar chart, pressure + precipitation and 850 hPa temperature
-                cr = 'MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)'
-                draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud ·'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}.png'), credit=cr, south=True)
-                draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud · temperatura a 850 hPa ·'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}_t.png'), credit=cr, mode='t850', south=True); continue
+                draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}.png'), credit=CREDIT, south=True)
+                draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}_t.png'), credit=CREDIT, mode='t850', south=True); continue
             for a in ([dom] if WORLD else ['eu', 'it', 'med', 'naf'] if dom == 'eu' else ['na']):
-                kw = dict(smooth=1.2 if a == 'it' else 1.0 if WORLD else 1.6, credit='MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)')
+                kw = dict(smooth=1.2 if a == 'it' else 1.0 if WORLD else 1.6, credit=CREDIT)
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}.png'), **kw)
-                draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
-                if np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_zt.png'), mode='zt', **kw)
+                draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
+                if np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.8: draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}_zt.png'), mode='zt', **kw)
                 draw(D, a, '', os.path.join(OUT, f'{a}_{f:03d}{sfx}_fr.png'), mode='fronts', **kw)
-                if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8 and (not WORLD or b[1] <= 180): draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)   # world: relief ETOPO 2022 (not across the date line)
+                if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8 and (not WORLD or b[1] <= 180): draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)   # world: relief ETOPO 2022 (not across the date line)
                 if dom == 'eu' and np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.9:
                     zc = zclim(valid, D['lat'], D['lon'])
                     if zc is not None: D['z5a'] = D['z500'] - zc
-                    draw(D, a, title.replace('MV Standard ·', 'MV Standard · 500 hPa e anomalia ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_z.png'), mode='z500', **kw)
+                    draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}{sfx}_z.png'), mode='z500', **kw)
     # North Pole: consensus on the 1° polar grid, the main family only
     if WORLD: frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items()}); return
     try:
@@ -311,9 +315,8 @@ def render(M, f, cyc, frames):
         if len(MP) >= 20:
             fams, st = consensus(MP, (slice(None), slice(None)), f, LATP); F = fams[0]; st['fam'] = None; info['np'] = st
             D = dict(lat=LATP, lon=LONP, **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
-            title = f'MV Standard · Polo Nord · {F["n"]} membri · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            cr = 'MV Standard · consenso NOAA GEFS + ECMWF ENS + ECMWF AIFS (dati aperti)'
-            draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}.png'), credit=cr); draw_polar(D, title.replace('Polo Nord ·', 'Polo Nord · temperatura a 850 hPa ·'), os.path.join(OUT, f'np_{f:03d}_t.png'), credit=cr, mode='t850')
+            title = head(valid, cyc, f, f'MV Standard · consenso di {F["n"]} membri', acc=6, place='Polo Nord')
+            draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}.png'), credit=CREDIT); draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}_t.png'), credit=CREDIT, mode='t850')
     except Exception as e: log('carta polare non fatta', f, repr(e)[:150])
     info['it'] = info['med'] = info['naf'] = info['eu']; frames.append([f, valid.strftime('%Y-%m-%dT%H:00Z'), info]); log(f'+{f}', {k: (v['agr'], v['ex'], v['fam']) for k, v in info.items() if k != 'it'})
 
@@ -487,7 +490,8 @@ def mv_official(cyc, files, ids):
             M /= len(fl); ref = np.array([T[j * n + k, di] for j, _, _ in P]); w = np.exp(-(lead - 1) / 5)
             acc += w * np.nanmean((M - ref[None, :]) ** 2, 1); wsum += w
         if not wsum: return None
-        b = int(np.argmin(acc)); log('membro ufficiale MV: il membro fisico più vicino è', ids[b], '· scarto medio', round(float(np.sqrt(acc[b] / wsum)), 2), '°C'); return b
+        b = int(np.argmin(acc)); gap = round(float(np.sqrt(acc[b] / wsum)), 2); OFF.update(id=ids[b], gap=gap)
+        log('membro ufficiale MV: il membro fisico più vicino è', ids[b], '· scarto medio', gap, '°C'); return b
     except Exception as e: log('membro ufficiale MV non abbinato', repr(e)[:120]); return None
 def draw_scenarios(cyc, steps, SC):
     if not SC: return []
@@ -525,18 +529,18 @@ def draw_scenarios(cyc, steps, SC):
         if not os.path.exists(fn): continue
         valid = cyc + dt.timedelta(hours=f)
         for j, S in enumerate(SC):
-            D = fields(fn, S['id']); title = f'MV Standard · {S["name"]} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            cr = f'MV Standard · ' + ('membro ufficiale MV' if j == 0 else 'scenario') + f': membro {S["id"]} (GEFS, ECMWF ENS, AIFS)'
+            D = fields(fn, S['id']); title = head(valid, cyc, f, f'MV Standard · {S["name"]}', acc=6)
+            cr = member_credit(S['id'])
             for a in ('eu', 'it', 'med', 'naf'):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
-                draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
-                if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0 if a == 'it' else 1.4, credit=cr)
+                draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
+                if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 draw(D, a, '', os.path.join(OUT, f'sc{j}_{a}_{f:03d}_fr.png'), mode='fronts', smooth=1.0 if a == 'it' else 1.4)
-                if np.isfinite(D['t2']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_2.png'), mode='t2m', smooth=1.0 if a == 'it' else 1.4, credit=cr)
+                if np.isfinite(D['t2']).mean() > 0.8: draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}_2.png'), mode='t2m', smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 if np.isfinite(D['z500']).mean() > 0.9:
                     zc = zclim(valid, la, lo)
                     if zc is not None: D['z5a'] = D['z500'] - zc
-                    draw(D, a, title.replace('MV Standard ·', 'MV Standard · 500 hPa e anomalia ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_z.png'), mode='z500', smooth=1.0 if a == 'it' else 1.4, credit=cr)
+                    draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}_z.png'), mode='z500', smooth=1.0 if a == 'it' else 1.4, credit=cr)
         log('scenari disegnati', f)
     return [dict(k=f'sc{j}', name=S['name'], days=S.get('days', [])) for j, S in enumerate(SC)]
 # ---------------- European weather regimes, day by day: share of the members (each system weighing the same) whose 500 hPa anomaly
@@ -644,16 +648,143 @@ def draw_scenarios_world(cyc, steps, SCW):
                     sl = sl_of(DOM[a]); pt = Mf['pt'][sl]
                     D = dict(lat=LAT[sl[0]], lon=lon_of(sl), msl=Mf['msl'][sl], t850=Mf['t850'][sl], prate=Mf['pr'][sl], z500=Mf['z500'][sl],
                              crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
-                    title = f'MV Standard · {S["name"]} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'; cr = f'MV Standard · scenario scelto tra i membri GEFS, ECMWF ENS e AIFS (membro {S["id"]})'
+                    title = head(valid, cyc, f, f'MV Standard · {S["name"]}', acc=6); cr = member_credit(S['id'])
                     if AREAS[a].get('polar'):
-                        draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), credit=cr, south=True)
-                        draw_polar(D, title.replace('MV Standard ·', 'MV Standard · Polo Sud · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), credit=cr, mode='t850', south=True); continue
+                        draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), credit=cr, south=True)
+                        draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), credit=cr, mode='t850', south=True); continue
                     draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0, credit=cr)
-                    draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0, credit=cr)
-                    if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0, credit=cr)
+                    draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0, credit=cr)
+                    if np.isfinite(D['z500']).mean() > 0.8: draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}_zt.png'), mode='zt', smooth=1.0, credit=cr)
                     draw(D, a, '', os.path.join(OUT, f'sc{j}_{a}_{f:03d}_fr.png'), mode='fronts', smooth=1.0)
         log('scenari disegnati', f)
     return {g: [dict(k=f'sc{j}', name=S['name']) for j, S in enumerate(SC)] for g, SC in SCW.items()}
+# ---------------- the official MV member to the end of its run (16 days for GEFS, 15 for ECMWF ENS and AIFS)
+# Only this one member is downloaded again, by byte ranges, on the steps the consensus does not have: every 6 h from +246 h to the end of
+# the run, and the in-between 3-hourly steps up to +144 h where the system gives them (GEFS and ECMWF ENS; AIFS has 6-hourly output only:
+# nothing is interpolated). Maps for Europe, Italy and the Mediterranean only (T850 + 500 hPa, pressure and precipitation, T850).
+# It runs after the main index is written, inside a time limit, and whatever goes wrong here leaves the main run as it is.
+OFF = {}                                                    # id and mean gap (°C) of the member, set by mv_official()
+OFF_MAX = float(os.environ.get('MV_OFF_MIN', '15')) * 60    # seconds allowed for this extra part: what is ready by then is published
+OFF_END = {'GEFS': 384, 'ENS': 360, 'AIFS': 360}; OFF_3H = {'GEFS': 144, 'ENS': 144, 'AIFS': 0}
+def off_steps(sys_):
+    """the steps one member really has in the open data: 3-hourly to +144 h (not AIFS), then 6-hourly to the end of the run"""
+    if os.environ.get('MV_OFF_STEPS'): return [int(x) for x in os.environ['MV_OFF_STEPS'].split(',')]      # a trial with a few steps
+    h3 = OFF_3H.get(sys_, 0); return list(range(3, h3 + 1, 3)) + list(range(h3 + 6, OFF_END.get(sys_, 240) + 1, 6))
+class Gone(Exception): pass                                 # the file is not there (404...): no point in asking again
+def get_soft(url, rng=None, until=None, tries=3):
+    """a patient download for the extra part: on 503/429/time-outs it waits 5, then 15 s (or what the server asks, up to 60 s), then tries the next mirror, and never past the time limit"""
+    import urllib.error, random
+    for k in range(tries):
+        wait = 5 * 3 ** k + random.uniform(0, 2)
+        try:
+            h = dict(UA); h.update({'Range': f'bytes={rng[0]}-{rng[1]}'} if rng else {})
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r: return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 401, 403, 404, 410, 416): raise Gone(f'HTTP {e.code}')
+            err = e
+            try: wait = max(wait, min(60.0, float(e.headers.get('Retry-After'))))
+            except Exception: pass
+        except Exception as e: err = e
+        if k == tries - 1 or (until and time.time() + wait > until): raise err
+        log('  riprovo tra', round(wait), 's:', str(err)[:60]); time.sleep(wait)
+def off_bases(kind):
+    """ECMWF mirrors to try, the one that worked last first (AIFS ENS: ECMWF's own server first, as in the main run)"""
+    B = [ENS_BASE[0]] + [b for b in ENS_BASES if b != ENS_BASE[0]] if kind == 'ifs' and ENS_BASE[0] else ENS_BASES[::-1] if kind == 'aifs' else list(ENS_BASES)
+    k = OFF.get('base_' + kind); return ([k] if k else []) + [b for b in B if b != k]
+def off_ens(cyc, kind, num, f, want, get):
+    """the fields `want` of one ECMWF member at one step: {param: field on the main grid}"""
+    last = None
+    for base in off_bases(kind):
+        try:
+            L = [json.loads(l) for l in get(ens_url(base, cyc, f, 'index', kind)).decode().strip().split('\n')]
+            L = [x for x in L if x.get('type') == 'pf' and str(x.get('number')) == num and (x.get('levtype'), x.get('param'), x.get('levelist', '')) in want]
+            url = ens_url(base, cyc, f, 'grib2', kind)
+            def one(x):
+                g = get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)); tmp = f"/tmp/off_{f}_{x['param']}.grb"; open(tmp, 'wb').write(g)
+                a = next(grib_fields(tmp))[1][0]; os.remove(tmp); return x['param'], a
+            with cf.ThreadPoolExecutor(3) as ex: o = dict(ex.map(one, L))      # three connections at a time: gentle on the server (the main run uses 32)
+            OFF['base_' + kind] = base; return o
+        except Exception as e: last = e
+    raise last or Gone('nessun server ECMWF')
+def off_fetch(cyc, mid, f, tpc, get):
+    """the official member at one step, as draw() wants it (Europe), plus 'acc' = hours of the precipitation interval.
+    GEFS: the accumulation of the file itself (3 h on the in-between steps, 6 h otherwise). ECMWF: total precipitation since the start of the
+    run minus the one of the step before (3 or 6 h earlier), both real model output. No precipitation interval -> None (frame skipped)."""
+    sys_, num = mid.split(); sl = sl_of(DOM['eu'])
+    if sys_ == 'GEFS':
+        o = {}; d, hh = cyc.strftime('%Y%m%d'), cyc.strftime('%H')
+        if f <= 240:   # precipitation at 0.25° exists up to +240 h only
+            try: gefs_fields(GEFS_URL_HI.format(d=d, h=hh, m=num, f=f), GV_HI, 'off', o, get)
+            except Exception as e: log('  GEFS 0,25° manca a', f, str(e)[:60])
+        gefs_fields(GEFS_URL.format(d=d, h=hh, m=num, f=f), GV if 'apcp' in o else GV_LO, 'off', o, get)
+        o = {k: (v[0] if isinstance(v, tuple) else v) for k, v in o.items()}
+        if 'msl' not in o or 't850' not in o or o.get('apcp') is None: return None
+        try: a, b = (int(x) for x in o.get('apcp_desc', '').split(' ')[0].split('-'))      # '240-246 hour acc fcst'
+        except Exception: return None
+        if b != f or b - a not in (3, 6): return None
+        M = gefs_one(dict(o, apcp=None), 'off', f, {}); pr = np.nan_to_num(o['apcp']) / (b - a); acc = b - a
+    else:
+        kind = 'ifs' if sys_ == 'ENS' else 'aifs'; o = off_ens(cyc, kind, num, f, WANT, get)
+        if not all(k in o for k in ('msl', '2t', 'tp', 't')): return None
+        h = 3 if f <= OFF_3H[sys_] else 6; sc = 1000 if kind == 'ifs' else 1; tpc[f] = o['tp'] * sc          # ENS: metres; AIFS: mm
+        if f - h not in tpc and f - h > 0:
+            p = off_ens(cyc, kind, num, f - h, {('sfc', 'tp', '')}, get)
+            if 'tp' not in p: return None
+            tpc[f - h] = p['tp'] * sc
+        pr = np.maximum(tpc[f] - tpc.get(f - h, 0), 0) / h; acc = h
+        t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
+        z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)
+        M = dict(msl=o['msl'] / 100, t850=t8, pt=ens_ptype(t8, t2), z500=z5)
+    pt = M['pt'][sl]
+    return dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=M['msl'][sl].astype(np.float32), t850=M['t850'][sl].astype(np.float32), z500=M['z500'][sl].astype(np.float32), prate=pr[sl].astype(np.float32),
+                crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0, acc=acc)
+OFF_AREAS = ('eu', 'it', 'med'); OFF_SFX = ('', '_zt', '_t')
+def off_draw(D, cyc, f, mid):
+    """the nine maps of one step (three areas, three products); True when all are there"""
+    acc = D.pop('acc'); title = head(cyc + dt.timedelta(hours=f), cyc, f, 'MV Standard · Membro ufficiale MV', acc=acc); cr = member_credit(mid)
+    if np.isfinite(D['z500']).mean() <= 0.8: return False
+    for a in OFF_AREAS:
+        k = dict(smooth=1.0 if a == 'it' else 1.4, credit=cr); fn = os.path.join(OUT, f'off_{a}_{f:03d}')
+        draw(D, a, title, fn + '.png', **k); draw(D, a, title, fn + '_zt.png', mode='zt', **k); draw(D, a, title, fn + '_t.png', mode='t850', **k)
+    return True
+def official_long(cyc, frames, fetch=off_fetch, workers=None):
+    """Returns {'member', 'gap', 'frames': [[f, valid, key, hours of precipitation], ...]} with every step that has its maps: key 'sc0' for the ones of
+    the main run (every 6 h to +240 h, 6-hour precipitation), 'off' for the new ones. None when there is no official member."""
+    mid = OFF.get('id')
+    if not mid: return None
+    t0 = time.time(); until = t0 + OFF_MAX; sys_ = mid.split()[0]
+    have = lambda k, f: all(os.path.exists(os.path.join(OUT, f'{k}_{a}_{f:03d}{x}.png')) for a in OFF_AREAS for x in OFF_SFX)
+    old = [fr[0] for fr in frames if have('sc0', fr[0])]; out = {'member': mid, 'gap': OFF.get('gap'), 'frames': [[f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z'), 'sc0', 6] for f in old]}
+    new = [f for f in off_steps(sys_) if f not in old]; new = [f for f in new if f > 240] + [f for f in new if f <= 240]      # the days beyond the tenth first, then the 3-hourly steps
+    if not new or OFF_MAX <= 0: return out
+    log('membro ufficiale', mid, '· passi in più:', len(new), '· tempo massimo', round(OFF_MAX / 60), 'min')
+    done, pend, tpc, miss = {}, [], {}, 0
+    import multiprocessing as mp
+    try: pool = cf.ProcessPoolExecutor(workers or min(3, os.cpu_count() or 1), mp_context=mp.get_context('fork'))
+    except Exception: pool = None
+    try:
+        for f in new:
+            if time.time() > until - 25: log('  tempo scaduto: mi fermo a', len(done) + len(pend), 'passi su', len(new)); break
+            if miss >= 4 and not done and not pend: log('  i primi 4 passi non sono arrivati: lascio stare'); break
+            try: D = fetch(cyc, mid, f, tpc, lambda u, r=None: get_soft(u, r, until))
+            except Exception as e: D = None; log('  passo', f, 'non scaricato:', repr(e)[:90])
+            if D is None: miss += 1; continue
+            if pool is not None:
+                try: pend.append((f, D['acc'], pool.submit(off_draw, D, cyc, f, mid))); continue
+                except Exception: pool = None
+            acc = D['acc']
+            try: done[f] = acc if off_draw(D, cyc, f, mid) else None
+            except Exception as e: log('  passo', f, 'non disegnato:', repr(e)[:90])
+        for f, acc, fu in pend:
+            try: done[f] = acc if fu.result(timeout=max(20, until + 60 - time.time())) else None
+            except Exception as e: log('  passo', f, 'non disegnato:', repr(e)[:90])
+    finally:
+        if pool is not None: pool.shutdown(wait=False, cancel_futures=True)
+    out['frames'] = sorted(out['frames'] + [[f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z'), 'off', acc] for f, acc in done.items() if acc and have('off', f)])
+    log('membro ufficiale', mid, '·', len(out['frames']), 'passi in tutto,', sum(1 for x in out['frames'] if x[2] == 'off'), 'nuovi, fino a +', out['frames'][-1][0] if out['frames'] else 0, 'h ·', round(time.time() - t0), 's')
+    return out
+def write_index(I):
+    tmp = os.path.join(OUT, 'index.json.tmp'); json.dump(I, open(tmp, 'w')); os.replace(tmp, os.path.join(OUT, 'index.json'))
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
@@ -672,7 +803,19 @@ def main():
             render(M, f, cyc, frames); save_members(M, f)
         global SC_MIN; SC_MIN = 2
         sc = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames])) if WORLD else draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
-        json.dump({'run': '2026-12-18T00Z', 'frames': frames, 'scen': sc, 'reg': None if WORLD else regimes(cyc, [fr[0] for fr in frames])}, open(os.path.join(OUT, 'index.json'), 'w')); return
+        I = {'run': '2026-12-18T00Z', 'frames': frames, 'scen': sc, 'reg': None if WORLD else regimes(cyc, [fr[0] for fr in frames])}; write_index(I)
+        if not WORLD:   # the long run of the official member on synthetic fields: +9 h fails, +252 h has no precipitation interval, the others are drawn
+            def fake(cyc_, mid, f, tpc, get_):
+                if f == 9: raise OSError('HTTP Error 503: Service Unavailable')
+                if f == 252: return None
+                sl = sl_of(DOM['eu']); lo, la = LO[sl], LA[sl]; x0 = 9 + f / 30; r = np.hypot((lo - x0) * 0.7, la - 44); t8 = 20 - 0.55 * (la - 25) - 6 * np.exp(-(np.hypot(lo - x0 + 7, la - 47) / 7) ** 2)
+                pr = np.clip(5 * np.exp(-(np.hypot(lo - x0 - 3, la - 44) / 3) ** 2) - .3, 0, None)
+                return dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=(1016 - 28 * np.exp(-(r / 6) ** 2)).astype(np.float32), t850=t8.astype(np.float32), z500=(575 - 0.9 * (la - 25) - 12 * np.exp(-(r / 9) ** 2)).astype(np.float32),
+                            prate=pr.astype(np.float32), crain=(t8 >= -1) * 1.0, csnow=(t8 < -1) * 1.0, cicep=np.zeros_like(pr), cfrzr=np.zeros_like(pr), acc=3 if f % 6 else 6)
+            os.environ.setdefault('MV_OFF_STEPS', '3,9,246,252,258'); OFF.update(id=OFF.get('id') or 'AIFS 12', gap=OFF.get('gap') or 2.38)
+            try: write_index(dict(I, off=official_long(cyc, frames, fetch=fake)))
+            except Exception as e: log('membro ufficiale: la parte lunga non è stata fatta', repr(e)[:200])
+        return
     now = dt.datetime.now(dt.timezone.utc); cyc = None
     for back in range(6, 49, 6):                      # newest 00/12 run whose +240 h ENS file is out (and GEFS with it)
         c = now - dt.timedelta(hours=back); c = c.replace(hour=c.hour // 12 * 12, minute=0, second=0, microsecond=0)
@@ -708,6 +851,10 @@ def main():
     reg = None
     try: reg = regimes(cyc, [fr[0] for fr in frames])
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
-    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}, open(os.path.join(OUT, 'index.json'), 'w'))
-    log('fatto', len(frames), 'passi')
+    I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
+    write_index(I); log('fatto', len(frames), 'passi')
+    try:   # the official member to the end of its run: an extra, the index above is already complete without it
+        off = official_long(cyc, frames) if scen and scen[0].get('name') == 'Membro ufficiale MV' else None
+        if off: write_index(dict(I, off=off))
+    except Exception as e: log('membro ufficiale: la parte lunga non è stata fatta', repr(e)[:200])
 if __name__ == '__main__': main()

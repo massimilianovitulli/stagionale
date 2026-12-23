@@ -29,6 +29,7 @@ main{max-width:720px;margin:0 auto;padding:12px 12px calc(84px + env(safe-area-i
 .card h2{font-size:15.5px;margin:0 0 2px}
 .card .sub{font-size:12.5px;color:var(--mute);margin:0 0 8px}
 .note{font-size:12px;color:var(--mute)}
+.mvoffb{height:4px;border-radius:2px;margin:3px 46px 0;opacity:.85}.mvoffd{position:relative;height:16px;margin:2px 46px 0;font-size:10.5px;color:var(--mute)}.mvoffd i{position:absolute;top:0;transform:translateX(-50%);font-style:normal;white-space:nowrap}.mvoffd i::before{content:'';position:absolute;left:50%;top:-3px;height:3px;border-left:1px solid var(--mute)}.mvoffd i{padding-top:1px}.mvoffw{color:#9a5b00;font-weight:600}.pmttl{font-size:13.5px;font-weight:700;margin:10px 0 -4px}.mvoffn .sq{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px}
 .disc{font-size:12.5px;background:#fff8e6;border-left:3px solid #e0a722;padding:8px 10px;border-radius:8px;margin:0 0 12px}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg text{font-family:inherit}
@@ -2278,18 +2279,29 @@ function mvAt(p) { // inverse-distance weighting of the 4 nearest grid points
 function mvBars(vals, lim, u, dec, inv) { return cityHist({ A: vals.slice(0, NP()) }, { n: Math.min(vals.length, NP()), single: true, lim, u, dec, invert: inv, pos: inv ? 'più piovoso' : 'più caldo', neg: inv ? 'più secco' : 'più freddo' }); }
 let SPAG = null;
 // the map of the official MV member: the physical member (GEFS, ECMWF ENS or AIFS) that follows the red line best, T850 + 500 hPa geopotential
+// off.frames (when the pipeline wrote them) = [lead h, valid time, file prefix, hours of precipitation]: every 3 h to +144 h where the system gives it, to the end of the run (15-16 days)
+function mvOffF(I) { const O = I && I.off && (I.off.frames || []).length ? I.off.frames : null; return O || ((I && I.frames) || []).map(([f, v]) => [f, v, 'sc0', 6]); }
+function mvOffSrc(I, fr, st) { return `${SYN_SRC.mv}${fr[2]}_${st.a}_${String(fr[0]).padStart(3, '0')}${st.t === 'zt' ? '_zt' : st.t === 't' ? '_t' : ''}.png?v=${encodeURIComponent(I.run)}`; }
+function mvOffWhen(fr) { const f = fr[0], d = Math.max(1, Math.ceil(f / 24)); return `<b>${new Date(fr[1]).toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · +${f} h · <span>giorno</span> ${d}${f > 240 ? ' · <span class="mvoffw">una strada possibile, non la previsione del giorno</span>' : f > 168 ? ' · <span class="mvoffw">tendenza</span>' : ''}`; }
 function mvOffCard() {
   const I = SYN.idx.mv; if (I === undefined) { synIndex('mv').then(() => { if (page === 'mv') { const c = $('#mvOff'); if (c) c.outerHTML = mvOffCard(); } }); return '<div id="mvOff"></div>'; }
   const S0 = I && (I.scen || [])[0]; if (!S0 || !(I.frames || []).length || !/ufficiale/.test(S0.name)) return '<div id="mvOff"></div>';
-  const st = Object.assign({ i: 1, a: 'eu', t: 'zt' }, store.get('mvOff', {})), F = I.frames, i = Math.min(st.i, F.length - 1), [f, v] = F[i];
-  const src = t => `${SYN_SRC.mv}sc0_${st.a}_${String(f).padStart(3, '0')}${t === 'zt' ? '_zt' : t === 't' ? '_t' : ''}.png?v=${encodeURIComponent(I.run)}`;
+  const st = Object.assign({ f: 12, a: 'eu', t: 'zt' }, store.get('mvOff', {})), F = mvOffF(I), n = F.length, i = F.reduce((b, x, k) => Math.abs(x[0] - st.f) < Math.abs(F[b][0] - st.f) ? k : b, 0), last = F[n - 1][0], O = I.off || {};
   const T = [['zt', '🌡 850 hPa + geopotenziale'], ['prec', '🌀 Pressione e pioggia'], ['t', '🌡 850 hPa']], A = [['eu', 'Europa'], ['it', 'Italia'], ['med', 'Mediterraneo']];
-  return `<div class="card" id="mvOff"><h2>🗺 La mappa del membro ufficiale MV</h2><p class="sub">La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore</p>
+  // day labels under the slider (the first frame of each local day) and a band that says how far the map can be trusted: forecast to day 7, trend to day 10, one possible path beyond
+  const pos = k => n > 1 ? k / (n - 1) * 100 : 0, dk = x => new Date(x[1]).toLocaleDateString('sv'), days = F.map((x, k) => k && dk(x) !== dk(F[k - 1]) ? k : -1).filter(k => k > 0), lab = days.reduce((L, k) => (!L.length || pos(k) - pos(L[L.length - 1]) >= 11.5 ? L.concat(k) : L), []);   // one label every 11.5% of the width at least: the 3-hourly days are wider than the 6-hourly ones
+  const cut = h => { const k = F.findIndex(x => x[0] > h); return k < 0 ? 100 : pos(Math.max(0, k - .5)); }, c7 = cut(168), c10 = cut(240);
+  const SYS = { GEFS: 'del modello americano GEFS', ENS: 'del modello europeo ECMWF ENS', AIFS: 'del modello europeo a intelligenza artificiale AIFS' }, mm = O.member ? O.member.split(' ') : null;
+  const who = mm ? `<p class="note" data-tf="1" style="margin:0 0 8px"><span>Membro seguito: n.</span> <b>${String(mm[1] || '').replace(/^ge[cp]/, '').replace(/[^\w]/g, '')}</b> <span>${SYS[mm[0]] || ''}</span>${O.gap != null ? ` · <span>scarto medio dalla linea rossa:</span> <b>${String(O.gap.toFixed(1)).replace('.', ',')} °C</b> <span>a circa 1500 m, nei primi 10 giorni (più è piccolo, più mappa e linea raccontano la stessa storia)</span>` : ''}</p>` : '';
+  return `<div class="card" id="mvOff"><h2>🗺 La mappa del membro ufficiale MV</h2><p class="sub">${last > 240 ? `<span>La linea rossa degli spaghetti su una mappa, fino alla fine della corsa di quel membro. Giorni:</span> ${Math.round(last / 24)}` : `La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore`}</p>${who}
     <div class="seg" style="margin-bottom:6px">${T.map(([k, n]) => `<button class="${k === st.t ? 'on' : ''}" data-mvoff="t:${k}">${n}</button>`).join('')}</div>
     <div class="seg" style="margin-bottom:8px">${A.map(([k, n]) => `<button class="${k === st.a ? 'on' : ''}" data-mvoff="a:${k}">${n}</button>`).join('')}</div>
-    <div class="pmt"><b>${new Date(v).toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · +${f} h</div>
-    <div class="row tbar" style="gap:8px;align-items:center;margin-bottom:8px"><input type="range" min="0" max="${F.length - 1}" value="${i}" data-mvoffr="1" style="flex:1"></div>
-    <div class="zbox" style="position:relative"><img src="${src(st.t)}" style="width:100%;display:block;border-radius:10px" alt="" onerror="this.closest('#mvOff').style.display='none'"></div></div>`; }
+    <div class="pmt">${mvOffWhen(F[i])}</div>
+    <div class="tbar" style="margin-bottom:8px"><input type="range" min="0" max="${n - 1}" value="${i}" data-mvoffr="1" style="width:100%;display:block" aria-label="Scorri i giorni">
+      <div class="mvoffb" style="background:linear-gradient(90deg,#2e9e5b 0 ${c7}%,#e0a21a ${c7}% ${c10}%,#9aa5b1 ${c10}% 100%)"></div>
+      <div class="mvoffd">${lab.map(k => `<i style="left:${pos(k)}%">${new Date(F[k][1]).toLocaleDateString(LOC, { weekday: 'narrow' })} ${new Date(F[k][1]).getDate()}</i>`).join('')}</div></div>
+    <div class="zbox" style="position:relative"><img src="${mvOffSrc(I, F[i], st)}" style="width:100%;display:block;border-radius:10px" alt="" onerror="if(this.src.includes('/sc0_'))this.closest('#mvOff').style.display='none'"></div>
+    ${last > 240 ? `<p class="note mvoffn" data-tf="1" style="margin:8px 0 0"><i class="sq" style="background:#2e9e5b"></i> <span>fino a 7 giorni: previsione</span> <i class="sq" style="background:#e0a21a"></i> <span>da 7 a 10 giorni: tendenza</span> <i class="sq" style="background:#9aa5b1"></i> <span>oltre 10 giorni: una strada possibile</span><br><span>Oltre il giorno 7-10 questa mappa non dice che tempo farà quel giorno: è un solo membro, cioè una delle strade che l'atmosfera può prendere. Serve a capire che tipo di tempo può arrivare (alta pressione, correnti fredde, perturbazioni atlantiche), non dove e quando pioverà.</span>${n > 60 ? ' <span>Nei primi 6 giorni c\'è una mappa ogni 3 ore, poi ogni 6 ore.</span>' : ' <span>Una mappa ogni 6 ore: questo modello non dà passi più fitti.</span>'}</p>` : ''}</div>`; }
 async function spagData() { if (!SPAG) SPAG = loadImg(MVD.spag.file + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SPAG; }
 const SPAGI = {};
 async function spagImg(f) { if (!SPAGI[f]) SPAGI[f] = loadImg(f + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }).catch(() => null); return SPAGI[f]; }
@@ -3179,7 +3191,7 @@ function premPage0() {
   const o0 = pmFirst(src); st.i = Math.max(o0, Math.min(st.i, src.times.length - 1));
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}${exb}${vwb}
     ${src.ex ? `<p class="note" style="margin:8px 0 0">${src.ex.src ? `Ricostruzione del <b>${new Date(src.ex.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</b> · fonte: <b>${src.ex.src}</b>.${st.m === 'ase' ? ' <span>Nuvole, precipitazioni e neve vengono dal modello di rianalisi; l\'aria fredda in quota è stimata dal suolo.</span>' : ''}${src.ex.sst_adriatico != null && st.m === 'ase' ? ` <span>Mare Adriatico</span> <b>${String(src.ex.sst_adriatico).replace('.', ',')} °C</b>.` : ''}` : `Esempio: caso reale del ${new Date(src.ex.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}, ricostruito con le previsioni di allora.`}</p>` : ''}
-    ${src.ex ? '' : `<div style="margin-top:10px">${plainBox(plainPrem(st.m, src))}</div>`}<div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%;touch-action:none"></canvas>${mshareBtn('prem')}${zoomBtns('pm')}<div id="pmTip" class="maptip"></div></div>
+    ${src.ex ? '' : `<div style="margin-top:10px">${plainBox(plainPrem(st.m, src))}</div>`}<div class="pmttl">${PMAPS[st.m][0]}</div><div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%;touch-action:none"></canvas>${mshareBtn('prem')}${zoomBtns('pm')}<div id="pmTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="pmPlay" aria-label="Animazione">${PM.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="pmLab">${pmLab(src.times[st.i])}</b><input type="range" min="${o0}" max="${src.times.length - 1}" value="${st.i}" id="pmRange" aria-label="Ora"><div class="plabels">${src.times.slice(o0).map((t, i) => `<span style="flex:1;white-space:nowrap">${i === 0 || t.slice(11, 13) === '00' ? frameLab(t.slice(0, 10), true) : ''}</span>`).join('')}</div></div></div>
     <div id="pmLeg" style="margin-top:8px"></div><p class="note">${PMAPS[st.m][1]}</p><div id="pmTbl"></div>
     <p class="note" style="font-size:10.5px">${PM.d ? PM.d.credits : ''} · griglia di ${PM.d && PM.d.step ? String(PM.d.step).replace('.', ',') : '0,3'}° (circa ${PM.d && PM.d.step ? Math.round(PM.d.step * 100) : 30} km).</p></div>`;
@@ -3780,6 +3792,7 @@ function ptypeField(x, M, R, S, Z, P) {
 const SNOW_S = [[0.2, [190, 235, 200, 150]], [1, [222, 245, 226, 200]], [3, [252, 252, 252, 235]], [6, [210, 213, 220, 240]], [10, [160, 165, 176, 245]], [18, [115, 120, 135, 250]]];
 const DUST_S = [[20, [250, 235, 180, 90]], [50, [240, 205, 120, 150]], [100, [225, 160, 75, 190]], [200, [195, 110, 50, 215]], [400, [150, 65, 40, 235]], [800, [100, 35, 30, 245]]];
 const legRamp = (S, labels) => `<div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${S.map((q, j) => `rgba(${q[1].slice(0, 3).join(',')},${(q[1][3] / 255).toFixed(2)}) ${j / (S.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></div><div class="gscale">${labels.map(t => `<span>${t}</span>`).join('')}</div>`;
+const LOWL = { it: 'B', es: 'B', pt: 'B', fr: 'D', de: 'T', pl: 'N' }[LANG] || 'L';   // the letter of a pressure low: B (bassa) in Italian, as on the synoptic maps
 async function drawPrem() {
   const cv = $('#pmCv'), src = premSrc(); if (!cv || !src) return; const st = PM.st, M = src.map, i = st.i, geo = await riskGeo(); if (!cv.isConnected) return;
   windFlow(cv, null);   // the streaks come back only if this map has wind
@@ -3920,11 +3933,11 @@ async function drawPrem() {
   } else if (st.m === 'medicane') {
     const MG = [[40, [246, 212, 74, 90]], [60, [240, 140, 46, 150]], [80, [215, 48, 31, 185]], [110, [122, 1, 119, 215]]];
     sharpField(x, M, M.g[i], v => ramp(MG, v), P); await foreignCoast(x, P, bx);
-    M.towns.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#3b4652'; x.fillText(n, X + 4, Y - 3); });
-    (M.lows[i] || []).forEach(([lo, la, p, g, tr]) => { const [X, Y] = P(lo, la); x.font = '800 15px system-ui'; x.fillStyle = '#c0262e'; x.textAlign = 'center'; x.fillText(tr >= 0.6 ? '🌀' : 'L', X, Y + 5); x.textAlign = 'start';
+    { const used = []; M.towns.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#13202f'; x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,255,255,.8)'; const L = labPos(x, n, X, Y - 2, used, 5, 10); if (L) { x.strokeText(n, L[0], L[1]); x.fillText(n, L[0], L[1]); } }); }   // names that do not cover each other, with a pale edge over the colours
+    (M.lows[i] || []).forEach(([lo, la, p, g, tr]) => { const [X, Y] = P(lo, la); x.font = '800 15px system-ui'; x.fillStyle = '#1d4ed8'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.9)'; if (tr < 0.6) x.strokeText(LOWL, X, Y + 5); x.fillText(tr >= 0.6 ? '🌀' : LOWL, X, Y + 5); x.textAlign = 'start';
       lab(X, Y + 20, `${p} hPa${tr >= 0.6 ? ' · possibile medicane' : tr >= 0.4 ? ' · ◌ tratti tropicali' : ''}`, tr >= 0.6 ? 'rgba(255,205,215,.96)' : null); });
-    if (!(M.lows[i] || []).length) lab(cw / 2, 24, 'Nessun minimo di bassa pressione marcato sul Mediterraneo');
-    leg = `<div style="max-width:320px"><small class="note">Raffiche (km/h)</small>${legRamp(MG, ['40', '60', '80', '110+'])}</div><p class="note" style="margin:4px 0 0">L = minimo di bassa pressione · 🌀 possibile medicane · ◌ ciclone con alcuni tratti tropicali · mare ${String(M.sst).replace('.', ',')} °C in media</p>`;
+    if (!(M.lows[i] || []).length) lab(cw / 2, 24, 'Nessun minimo di bassa pressione marcato');   // short enough to stay between the zoom and share buttons
+    leg = `<div style="max-width:320px"><small class="note">Raffiche (km/h)</small>${legRamp(MG, ['40', '60', '80', '110+'])}</div><p class="note" style="margin:4px 0 0"><b style="color:#1d4ed8">${LOWL}</b> = minimo di bassa pressione · 🌀 possibile medicane · ◌ ciclone con alcuni tratti tropicali · mare ${String(M.sst).replace('.', ',')} °C in media</p>`;
   } else if (st.m === 'sabbia') {
     sharpField(x, M, M.dust[i], v => ramp(DUST_S, v / 5), P);
     M.towns.forEach(([n, lo, la, D_]) => { if (lo > 62) return; const [X, Y] = P(lo, la), v = D_[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : v >= 1000 ? fmt(v / 1000, 1).replace('+', '') + 'k' : v}`, v >= 1000 ? 'rgba(250,215,150,.95)' : null); });
@@ -3940,6 +3953,7 @@ async function drawPrem() {
     leg = `<div class="legend">${['possibile', 'probabile', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}</div>`;
   }
   $('#pmLeg').innerHTML = clChips(M) + leg;
+  $('#pmLeg').querySelectorAll('.note').forEach(n => { if (n.tagName === 'SMALL' || n.textContent.length <= 220) { n.classList.add('keep'); n.dataset.tf = 1; } });   // the unit of the scale and the meaning of the symbols are the legend: in view also where the long notes are folded behind ⓘ
   const tb = $('#pmTbl'); if (tb) { if (st.m === 'ase' || st.m === 'nwsnow' || st.m === 'emsnow') { const any = M.towns.some(t => (t[3].sn || []).some(v => v > 0.05)), now = M.towns.filter(t => t[3].sn[i] > 0.05).length;
     const rows = M.towns.map(([n, lo, la, T]) => { const fl = T.fl[i]; return `<tr><td><b>${n}</b></td><td>${fl == null ? '—' : fl + ' m'}</td><td>${fl == null ? '—' : Math.max(0, fl - 450) + '–' + Math.max(0, fl - 150) + ' m'}</td><td>${T.sn[i] > 0.05 ? '<b>' + fmt(T.sn[i], 1).replace('+', '') + ' cm</b>' : '—'}</td></tr>`; }).join('');
     tb.innerHTML = `<details ${now ? 'open' : ''} class="ptbl"><summary>${any ? (now ? `Neve prevista in ${now} città in questa fascia oraria` : 'Tabella per città · nessuna neve in questa fascia oraria') : 'Tabella per città · nessuna neve prevista nei prossimi giorni'}</summary><table class="tbl" style="font-size:12px;margin-top:6px"><tr><th>Città</th><th>Zero termico</th><th>Quota neve</th><th>Neve in 3 h</th></tr>${rows}</table><p class="note" style="margin:4px 0 0">Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.</p></details>`; } else tb.innerHTML = ''; }
@@ -6603,7 +6617,7 @@ async function drawMap() {
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr;
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
   x.save(); x.translate(V.ox, V.oy); x.scale(s0 * V.z, s0 * V.z);
-  x.drawImage(base, 0, 0, b.w, b.h); x.imageSmoothingEnabled = true; x.globalAlpha = 0.8; x.drawImage(MV.field._lc || MV.field, 0, 0, b.w, b.h); x.globalAlpha = 1; x.drawImage(lines, 0, 0, b.w, b.h);
+  x.drawImage(base, 0, 0, b.w, b.h); x.imageSmoothingEnabled = true; x.globalAlpha = 0.8; x.drawImage(MV.field._lc || MV.field, 0, 0, b.w, b.h); x.globalAlpha = 1; x.shadowColor = 'rgba(255,255,255,.85)'; x.shadowBlur = 1.6 * dpr; x.drawImage(lines, 0, 0, b.w, b.h); x.drawImage(lines, 0, 0, b.w, b.h); x.shadowBlur = 0; x.shadowColor = 'transparent';   // drawn twice: darker lines over a pale casing
   x.restore();
   const P = (lon, lat) => { const [px, py] = lonlatToPx(b, lon, lat); return [px * s0 * V.z + V.ox, py * s0 * V.z + V.oy]; };
   x.font = '600 11px system-ui,sans-serif'; const used = [];
@@ -6616,7 +6630,7 @@ async function drawMap() {
 function star(x, cx, cy, r) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } x.closePath(); x.fill(); x.stroke(); }
 function clampView(cv) { const V = MV.view, { cw, ch } = mapGeom(cv, MV.st.r); V.z = Math.max(1, Math.min(10, V.z)); V.ox = Math.min(0, Math.max(cw - cw * V.z, V.ox)); V.oy = Math.min(0, Math.max(ch - ch * V.z, V.oy)); }
 function zoomAt(cv, f, mx, my) { const V = MV.view, z0 = V.z; V.z = Math.max(1, Math.min(10, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; clampView(cv); drawMap(); }
-function legendHtml(k) { const sc = scOf(k); return `<div class="lg">${sc.col.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${k === 'a' ? '<span>basso</span><span>medio</span><span>alto</span>' : sc.lev.filter((v, i) => i % Math.ceil(sc.lev.length / 7) === 0 || i === sc.lev.length - 1).map(v => `<span>${String(v).replace('.', ',').replace('-', '−')}</span>`).join('')}</div><p class="note">${sc.label}</p>`; }
+function legendHtml(k) { const sc = scOf(k); return `<div class="lg">${sc.col.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="lgl">${k === 'a' ? '<span>basso</span><span>medio</span><span>alto</span>' : sc.lev.filter((v, i) => i % Math.ceil(sc.lev.length / 7) === 0 || i === sc.lev.length - 1).map(v => `<span>${String(v).replace('.', ',').replace('-', '−')}</span>`).join('')}</div><p class="note keep" data-tf="1" style="margin:3px 0 0">${sc.label}</p>`; }
 function setupMap() {
   const cv = $('#mapCv'); if (!cv) return; const pts = new Map(); let start = null, pinch = null, moved = false;
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]); moved = false; start = { x: e.offsetX, y: e.offsetY, t: Date.now(), ox: MV.view.ox, oy: MV.view.oy };
@@ -7212,8 +7226,8 @@ document.addEventListener('change', async e => { const T = e.target;
   if (T.id === 'rtFile' && T.files && T.files[0]) { const g = gpxParse(await T.files[0].text()); if (g.pts.length < 2) { alert('Nel file non ho trovato una traccia GPX.'); return; } rtSave(g.name || T.files[0].name.replace(/\.gpx$/i, ''), g.pts, 'gpx'); RT.day = 0; render(); return; }
   if (T.id === 'rtStart' && T.value) { const [h, m] = T.value.split(':'); RT.start = +h + +m / 60; fillRoute(); return; }
 });
-document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-mvoffr]')) return; const o = store.get('mvOff', {}); o.i = +e.target.value; store.set('mvOff', o); const I = SYN.idx.mv, c = $('#mvOff'); if (!I || !c) return; const [f, v] = I.frames[o.i], im = c.querySelector('.zbox img'), b = c.querySelector('.pmt');
-  if (im) im.src = im.src.replace(/_\d{3}(?=(_zt|_t)?\.png)/, '_' + String(f).padStart(3, '0')); if (b) b.innerHTML = `<b>${new Date(v).toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · +${f} h`; });   // the image follows the finger, the card is not rebuilt
+document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-mvoffr]')) return; const I = SYN.idx.mv, c = $('#mvOff'); if (!I || !c) return; const F = mvOffF(I), fr = F[Math.min(+e.target.value, F.length - 1)], o = store.get('mvOff', {}); o.f = fr[0]; store.set('mvOff', o);
+  const st = Object.assign({ a: 'eu', t: 'zt' }, o), im = c.querySelector('.zbox img'), b = c.querySelector('.pmt'); if (im) im.src = mvOffSrc(I, fr, st); if (b) b.innerHTML = mvOffWhen(fr); });   // the image follows the finger, the card is not rebuilt
 document.addEventListener('change', e => { if (e.target.id === 'tvWhen') { const v = e.target.value; TV.now = v === 'now'; if (!TV.now) { TV.day = +v; const n = new Date(); TV.start = Math.ceil((n.getHours() + n.getMinutes() / 60) * 2) / 2 % 24; } tvShell(); return; }
   if (e.target.id !== 'tvStart') return; const [h, m] = e.target.value.split(':').map(Number); if (isFinite(h)) { TV.now = false; TV.start = h + (m || 0) / 60; fillTravel(); } });
 document.addEventListener('input', async e => { if (e.target.id !== 'rtQ') return; const q = e.target.value.trim().toLowerCase(), el = $('#rtSug'); if (!el) return;
