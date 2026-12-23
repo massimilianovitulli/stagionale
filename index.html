@@ -2663,8 +2663,8 @@ function windFlow(cv, pts, opt = {}) {
   F.field = { U, V, S, nx, ny, C }; F.cw = cw; F.ch = ch;
   const at = (px, py) => { const i = Math.round(px / C), j = Math.round(py / C); if (i < 0 || j < 0 || i >= nx || j >= ny) return null; const n = j * nx + i; return S[n] < 0 ? null : n; };
   const spawn = q => { for (let t = 0; t < 12; t++) { const px = Math.random() * cw, py = Math.random() * ch; if (at(px, py) != null) { q.x = px; q.y = py; q.age = 0; q.life = 40 + Math.random() * 70; return q; } } q.age = q.life = 0; return q; };
-  const N = Math.round(Math.min(1600, cw * ch / (opt.density || 300))); F.P = Array.from({ length: N }, () => spawn({})); F.P.forEach(q => { q.age = Math.random() * q.life; });
-  F.fade = opt.fade || 0.055; if (matchMedia('(prefers-reduced-motion: reduce)').matches) F.still = true;
+  const N = Math.round(Math.min(1000, cw * ch / ((opt.density || 300) * 1.6)));   // fewer streaks: the map below must stay readable F.P = Array.from({ length: N }, () => spawn({})); F.P.forEach(q => { q.age = Math.random() * q.life; });
+  F.fade = opt.fade || 0.085;   // shorter tails if (matchMedia('(prefers-reduced-motion: reduce)').matches) F.still = true;
   if (F.run) return; F.run = true;
   const col = opt.dark ? (sp => sp < 20 ? '#1d4f86' : sp < 35 ? '#0f7bbf' : sp < 50 ? '#c98a00' : sp < 70 ? '#d9480f' : '#b0127f') : sp => sp < 20 ? '#ffffff' : sp < 35 ? '#c8f4ff' : sp < 50 ? '#fff27a' : sp < 70 ? '#ff9a3c' : '#ff4fd8';   // own colours, readable over the map colours
   const step = () => {
@@ -2673,8 +2673,8 @@ function windFlow(cv, pts, opt = {}) {
     const { cw: W_, ch: H_ } = F; x.globalCompositeOperation = 'destination-out'; x.fillStyle = `rgba(0,0,0,${F.fade})`; x.fillRect(0, 0, W_, H_); x.globalCompositeOperation = 'source-over'; x.lineCap = 'round';
     for (const q of F.P) {
       const n = at(q.x, q.y); if (n == null || q.age > q.life) { spawn(q); continue; }
-      const sp = F.field.S[n], v = sp >= 30 ? 0.35 + sp / 22 : 1.71 * Math.pow(Math.max(sp, 0.5) / 30, 1.3),   /* calm air crawls, strong wind keeps its pace */ nx_ = q.x + F.field.U[n] * v, ny_ = q.y + F.field.V[n] * v, fade = Math.min(1, q.age / 8, (q.life - q.age) / 10);
-      x.globalAlpha = 0.95 * fade; x.strokeStyle = col(sp); x.lineWidth = sp > 40 ? 2.3 : 1.7; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(nx_, ny_); x.stroke();
+      const sp = F.field.S[n], v = 0.6 * (sp >= 30 ? 0.35 + sp / 22 : 1.71 * Math.pow(Math.max(sp, 0.5) / 30, 1.3)),   /* calm air crawls, strong wind keeps its pace */ nx_ = q.x + F.field.U[n] * v, ny_ = q.y + F.field.V[n] * v, fade = Math.min(1, q.age / 8, (q.life - q.age) / 10);
+      x.globalAlpha = 0.8 * fade; x.strokeStyle = col(sp); x.lineWidth = sp > 40 ? 1.9 : 1.3; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(nx_, ny_); x.stroke();
       q.x = nx_; q.y = ny_; q.age++; }
     x.globalAlpha = 1; if (!F.still) requestAnimationFrame(step); else F.run = false;
   };
@@ -3158,17 +3158,19 @@ function aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch) {
   // convergence of the 10 m wind (where bands stop): small teal dots
   if (M.cvg && false) { x.fillStyle = 'rgba(0,120,140,.75)'; M.cvg[i].forEach((v, k) => { if (v < 6 || !(M.asei && M.asei[i][k] >= 12)) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); x.beginPath(); x.arc(X, Y, 1.2 + Math.min(2, v / 10), 0, 7); x.fill(); }); }
   const U = M.u85[i], V = M.v85[i], A = M.asei[i], hits = [];
+  // bands only in a real Adriatic snow effect: a sizeable sea area with a strong index AND convective showers (cold air over warm sea, the right wind); otherwise nothing
+  { const Cv = M.conv ? M.conv[i] : null; let strong = 0; A.forEach((v, k) => { if (v >= 35 && (!Cv || Cv[k])) strong++; }); if (strong < 8) { PM.hits = []; return; } }
   ASE_SRC.forEach(([nm, lo0, la0]) => { let lo = lo0, la = la0, mass = 0, pts = [[lo, la, 0]];
     for (let s = 0; s < 160; s++) { const u = at(U, lo, la), v = at(V, lo, la); if (u == null || Math.hypot(u, v) < 2) break; const sp = Math.hypot(u, v), km = 6;
       lo += u / sp * km / (111 * Math.cos(la * Math.PI / 180)); la += v / sp * km / 111; const a = at(A, lo, la) || 0; mass += a / 100 * km; pts.push([lo, la, a]);
       const [X, Y] = P(lo, la); if (lo < 18.2 && isLand(X, Y)) { hits.push({ nm, lo, la, mass, X, Y }); break; } }
-    if (mass < 8 || pts.length < 4) return;
+    if (mass < 20 || pts.length < 4) return;
     x.lineCap = 'round'; for (let k = 1; k < pts.length; k++) { const [a0, b0] = P(pts[k - 1][0], pts[k - 1][1]), [a1, b1] = P(pts[k][0], pts[k][1]), a = pts[k][2];
       x.strokeStyle = a < 12 ? 'rgba(255,255,255,.55)' : a < 35 ? 'rgba(120,200,235,.95)' : a < 55 ? 'rgba(70,120,230,.95)' : a < 75 ? 'rgba(120,60,210,.95)' : 'rgba(200,40,170,.95)'; x.lineWidth = 1.5 + Math.min(4, mass / 40) * k / pts.length; x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.stroke(); }
     const [e0, f0] = P(pts[pts.length - 2][0], pts[pts.length - 2][1]), [e1, f1] = P(pts[pts.length - 1][0], pts[pts.length - 1][1]), an = Math.atan2(f1 - f0, e1 - e0);
     x.fillStyle = 'rgba(40,40,90,.85)'; x.beginPath(); x.moveTo(e1 + 6 * Math.cos(an), f1 + 6 * Math.sin(an)); x.lineTo(e1 - 4 * Math.cos(an - 1.2), f1 - 4 * Math.sin(an - 1.2)); x.lineTo(e1 - 4 * Math.cos(an + 1.2), f1 - 4 * Math.sin(an + 1.2)); x.fill(); });
   // landing zones: ellipse sized by the load collected over the sea
-  hits.filter(h => h.mass >= 8).forEach(h => { const r = 5 + Math.min(14, h.mass / 10), lv = h.mass < 40 ? 'debole' : h.mass < 90 ? 'moderato' : h.mass < 150 ? 'forte' : 'molto forte';
+  hits.filter(h => h.mass >= 20).forEach(h => { const r = 5 + Math.min(14, h.mass / 10), lv = h.mass < 40 ? 'debole' : h.mass < 90 ? 'moderato' : h.mass < 150 ? 'forte' : 'molto forte';
     x.fillStyle = h.mass < 40 ? 'rgba(120,200,235,.35)' : h.mass < 90 ? 'rgba(70,120,230,.38)' : h.mass < 150 ? 'rgba(120,60,210,.42)' : 'rgba(200,40,170,.45)'; x.strokeStyle = 'rgba(30,30,80,.8)'; x.lineWidth = 1.2;
     x.beginPath(); x.ellipse(h.X, h.Y, r * 1.5, r, 0, 0, 7); x.fill(); x.stroke(); x.font = '700 9.5px system-ui'; x.fillStyle = '#1b1b4a'; x.fillText(`▼ ${lv}`, h.X + r * 1.5 + 3, h.Y + 3); });
   PM.hits = hits; }
