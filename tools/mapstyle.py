@@ -19,6 +19,7 @@ halo = lambda w=2.6, a=.92: [pe.withStroke(linewidth=w, foreground=(1, 1, 1, a))
 def rome(t):
     """UTC datetime (naive) -> Italian local time: CET, or CEST from the last Sunday of March to the last Sunday of October (01:00 UTC)"""
     last = lambda y, m: max(d for d in (dt.datetime(y, m, k, 1) for k in range(25, 32)) if d.weekday() == 6)
+    if t.tzinfo is not None: t = t.astimezone(dt.timezone.utc).replace(tzinfo=None)   # the pipelines pass both naive and aware UTC times
     return t + dt.timedelta(hours=2 if last(t.year, 3) <= t < last(t.year, 10) else 1)
 def when(valid):
     """'Lunedì 28 dicembre · ore 01:00' in Italian time"""
