@@ -8,7 +8,7 @@ FC = 'https://api.open-meteo.com/v1/forecast'
 ICON2I = 'italia_meteo_arpae_icon_2i'
 VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m,rain'
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
-BOX = {'sar': (7.6, 10.4, 38.6, 43.3), 'fvg': (11.9, 15.4, 43.4, 46.7), 'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.0, 18.7, 39.8, 44.9), 'emi': (9.2, 12.9, 43.6, 45.2)}
+BOX = {'sar': (7.6, 10.4, 38.6, 43.3), 'fvg': (11.9, 15.4, 43.4, 46.7), 'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.4, 19.1, 39.2, 44.6), 'emi': (9.2, 12.9, 43.6, 45.2)}
 VR = {'sar': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
       'fvg': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
       'nw': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
@@ -406,7 +406,9 @@ def run(today, start=None, only=None):
             TX = np.array([f3(arr(r, 'temperature_2m'), 'max') for r in res])      # the warm peaks of the garbino come and go within the 3 hours: the maximum, not the mean
             out['maps']['garbino'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(ga).T.tolist(), t=np.round(TX, 1).T.tolist(), towns=[[n, x, y] for n, x, y in GARB_TOWNS])
             dT = SST - T85; ase = (dT >= 13) * dirin(D85, 330, 120)
-            thick = cl(CC / 100) * 0.55 + cl(PR / 4) * 0.45
+            # clouds of the ASE are low and middle convective bands: low and mid cover of ICON-2I, with the showers only as a small boost (total cover with high veils made everything grey)
+            CCL = np.array([f3(arr(r, 'cloud_cover_low')) for r in res]); CCM = np.array([f3(arr(r, 'cloud_cover_mid')) for r in res])
+            thick = cl(np.fmax(np.nan_to_num(CCL), 0.7 * np.nan_to_num(CCM)) / 100) * 0.75 + cl(PR / 3) * 0.25
             LR = T85 - T5; I = ase_index(SST, T85, T, D85, W85, LR, CAPE)
             conv = (ase * (PR >= 1.5) * ((dT >= 16) | (LR >= 27) | (np.nan_to_num(CAPE) >= 150))).astype(int); CONV[:] = conv
             # 10 m wind convergence (1e-5 1/s): where the flow slows down and piles up near the coast, the bands stop and unload

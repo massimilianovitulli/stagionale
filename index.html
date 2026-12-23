@@ -2666,7 +2666,7 @@ function windFlow(cv, pts, opt = {}) {
     const { cw: W_, ch: H_ } = F; x.globalCompositeOperation = 'destination-out'; x.fillStyle = `rgba(0,0,0,${F.fade})`; x.fillRect(0, 0, W_, H_); x.globalCompositeOperation = 'source-over'; x.lineCap = 'round';
     for (const q of F.P) {
       const n = at(q.x, q.y); if (n == null || q.age > q.life) { spawn(q); continue; }
-      const sp = F.field.S[n], v = 0.35 + sp / 22, nx_ = q.x + F.field.U[n] * v, ny_ = q.y + F.field.V[n] * v, fade = Math.min(1, q.age / 8, (q.life - q.age) / 10);
+      const sp = F.field.S[n], v = sp >= 30 ? 0.35 + sp / 22 : 1.71 * Math.pow(Math.max(sp, 0.5) / 30, 1.3),   /* calm air crawls, strong wind keeps its pace */ nx_ = q.x + F.field.U[n] * v, ny_ = q.y + F.field.V[n] * v, fade = Math.min(1, q.age / 8, (q.life - q.age) / 10);
       x.globalAlpha = 0.95 * fade; x.strokeStyle = col(sp); x.lineWidth = sp > 40 ? 2.3 : 1.7; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(nx_, ny_); x.stroke();
       q.x = nx_; q.y = ny_; q.age++; }
     x.globalAlpha = 1; if (!F.still) requestAnimationFrame(step); else F.run = false;
@@ -3132,7 +3132,7 @@ function aseBands(x, M, i, P, geo, dpr, sx, sy, px0, py0, cw, ch) {
   if (geo) { lx.setTransform(sx, 0, 0, sy, -px0 * sx, -py0 * sy); lx.fillStyle = '#000'; geo.forEach(f => lx.fill(f.path)); }
   const LD = lx.getImageData(0, 0, lc.width, lc.height).data, isLand = (X, Y) => { const a = Math.round(X), b = Math.round(Y); return a >= 0 && b >= 0 && a < lc.width && b < lc.height && LD[(b * lc.width + a) * 4 + 3] > 100; };
   // convergence of the 10 m wind (where bands stop): small teal dots
-  if (M.cvg) { x.fillStyle = 'rgba(0,120,140,.75)'; M.cvg[i].forEach((v, k) => { if (v < 6 || !(M.asei && M.asei[i][k] >= 12)) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); x.beginPath(); x.arc(X, Y, 1.2 + Math.min(2, v / 10), 0, 7); x.fill(); }); }
+  if (M.cvg && false) { x.fillStyle = 'rgba(0,120,140,.75)'; M.cvg[i].forEach((v, k) => { if (v < 6 || !(M.asei && M.asei[i][k] >= 12)) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); x.beginPath(); x.arc(X, Y, 1.2 + Math.min(2, v / 10), 0, 7); x.fill(); }); }
   const U = M.u85[i], V = M.v85[i], A = M.asei[i], hits = [];
   ASE_SRC.forEach(([nm, lo0, la0]) => { let lo = lo0, la = la0, mass = 0, pts = [[lo, la, 0]];
     for (let s = 0; s < 160; s++) { const u = at(U, lo, la), v = at(V, lo, la); if (u == null || Math.hypot(u, v) < 2) break; const sp = Math.hypot(u, v), km = 6;
@@ -3671,11 +3671,12 @@ async function drawPrem() {
     (M.dust[0] || []).forEach((v, k) => { if (v == null) return; const lo = B.x0 + (k % B.nx) * B.step, la = B.y1 - Math.floor(k / B.nx) * B.step; if ((lo > -10) === ca || (!ca && la < 34.5)) return; a0 = Math.min(a0, lo); a1 = Math.max(a1, lo); b0 = Math.min(b0, la); b1 = Math.max(b1, la); });
     bx = a0 < 99 ? [a0 - B.step / 2, a1 + B.step / 2, b0 - B.step / 2, b1 + B.step / 2] : ca ? [-18.6, -11.8, 26.8, 30.6] : [-9.8, 4.6, 35.8, 44]; }
   else if (M.box) { const B = M.box; bx = [B.x0 - B.step / 2, B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step, B.y1 + B.step / 2]; } else bx = [6.3, 18.9, 36.3, 47.4];
-  const b = GM.regions.it, cw = cv.clientWidth; let [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]);
+  const b = GM.regions.it, box_ = cv.parentElement, hold = box_ && box_.parentElement, full = box_ && box_.classList.contains('mapfull'); let cw = full ? window.innerWidth : hold ? hold.clientWidth - parseFloat(getComputedStyle(hold).paddingLeft) - parseFloat(getComputedStyle(hold).paddingRight) : cv.clientWidth; let [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]);
   { const need = (qx1 - qx0) * (cw < 600 ? 0.8 : 0.62) - (qy1 - qy0); if (need > 0) { qy0 -= need / 2; qy1 += need / 2; } }   // wide areas (Great Lakes, Adriatic): taller view with more land around, not a thin strip
   // never stretched: the height follows the area, up to most of the window, and on wide screens the view shows more sea and land around instead of squashing it
   const hMax = Math.max(360, Math.min(820, window.innerHeight * 0.78)), ch = Math.min(hMax, cw * (qy1 - qy0) / (qx1 - qx0)), dpr = window.devicePixelRatio || 1;
-  { const want = ch * (qx1 - qx0) / cw, cy = (qy0 + qy1) / 2; if (want < qy1 - qy0) { const wx = (qy1 - qy0) * cw / ch, cx = (qx0 + qx1) / 2; qx0 = cx - wx / 2; qx1 = cx + wx / 2; } }
+  // too tall for the window: the map gets narrower and stays centred, so nothing outside the data shows and nothing is squashed
+  { const r_ = (qy1 - qy0) / (qx1 - qx0); if (!full && cw * r_ > ch + 1) cw = Math.round(ch / r_); if (box_ && !full) { box_.style.maxWidth = cw + 'px'; box_.style.marginLeft = box_.style.marginRight = 'auto'; } cw = full ? cw : Math.min(cw, cv.clientWidth || cw); }
   // zoom window (pinch, wheel, +/−): a smaller piece of the same map, so lines and labels stay the same size
   const [px0, px1, py0, py1] = PMZ.win(qx0, qx1, qy0, qy1); PMZ.bind(cv);
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
