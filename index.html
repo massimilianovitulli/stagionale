@@ -3609,6 +3609,17 @@ function mtBar(grp, m) {
   const A = mtActions(grp), cur = mtCurrent(grp, m), on = MTYPES.filter(([t]) => A[t]), off = MTYPES.filter(([t]) => !A[t]);
   return `<div class="seg mtseg">${on.map(([t, n]) => `<button class="${t === cur ? 'on' : ''}" data-uc="${A[t]}" data-mt="${t}">${n}</button>`).join('')}${off.map(([t, n]) => `<button class="mtoff" disabled title="Non disponibile per questo periodo o questa area">${n}</button>`).join('')}</div>`;
 }
+// the same place when the period changes: each period has its own list of areas, matched through these tables
+const AR_D2R = { it: 'it', dach: 'de', benelux: 'bnl', fr: 'fr', ib: 'ib', uk: 'uk', ce: 'ce', bal: 'bal', gr: 'gr', sc: 'sc', fb: 'blt' };
+const AR_R2D = { it: 'it', fr: 'fr', ib: 'ib', de: 'dach', uk: 'uk', bnl: 'benelux', alp: 'dach', ce: 'ce', bal: 'bal', rbm: 'bal', gr: 'gr', sc: 'sc', blt: 'fb' };
+function areaOf(grp) { return grp === 'deep' ? 'd:' + h3Pick().gk : grp === 'rean' ? 'r:' + store.get('ryA', 'it') : grp === 'sin' ? 's:' + synState().a : ''; }
+function areaTo(grp, cur) {
+  if (!cur) return; const [t, k] = [cur.slice(0, 1), cur.slice(2)];
+  const deepKey = t === 'd' ? k : t === 'r' ? AR_R2D[k] : t === 's' ? (String(k).startsWith('g:') ? k : k === 'it' ? 'it' : null) : null;
+  if (grp === 'deep' && deepKey && GEO3.some(g => g[0] === deepKey)) { const o = store.get('h3', {}); o.m = o.m || {}; o.cc = myCc(); o.g = deepKey; store.set('h3', o); }
+  if (grp === 'rean') { const r = t === 'r' ? k : AR_D2R[deepKey]; if (r && RY_BOX[r]) store.set('ryA', r); }
+  if (grp === 'sin' && deepKey) { const a = deepKey === 'it' ? 'it' : String(deepKey).startsWith('g:') ? deepKey : null; if (a) store.set('syn1', Object.assign(synState(), { a })); }
+}
 function mtApply(v) {   // the same effect as choosing it in the old menu
   const [a, b, c] = v.split(':');
   if (a === 'mode') store.set('mapMode', b);
@@ -6939,6 +6950,7 @@ document.addEventListener('click', e => {
   const syp = T.closest('[data-synp]'); if (syp) { if (SYN.timer) { clearInterval(SYN.timer); SYN.timer = null; render(); } else { SYN.timer = setInterval(() => { if (page !== 'mappe' || store.get('mapMode', 'deep') !== 'sin') { clearInterval(SYN.timer); SYN.timer = null; return; } synSet(synState().i + 1); }, 900); render(); } return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); MG.open = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const uq = T.closest('[data-uq]'); if (uq) { const k = uq.dataset.uq, cur = store.get('mapMode', 'deep'), mt = store.get('mapT', '');
+    { const gNow = ['deep', 'rischi', 'prem'].includes(cur) ? 'deep' : cur; try { areaTo(k, areaOf(gNow)); } catch (e) {} }
     store.set('mapMode', k === 'deep' && ['deep', 'rischi', 'prem'].includes(cur) ? cur : k);
     if (mt) { const A = mtActions(k), alt = { press: 'z500', z500: 'press', temp: 'anom', anom: 't850', t850: 'zt', zt: 't850', radar: 'rain', prob: 'rain' }; const v = A[mt] || A[alt[mt]]; if (v) mtApply(v); else if (k === 'deep' && ['rischi', 'prem'].includes(cur)) store.set('mapMode', 'deep'); }   // the same kind of map in the new period, when it exists
     render(); return; }
