@@ -811,7 +811,9 @@
   "Calcolo i percorsi…": "Routen werden berechnet…",
   "🟢 Partenza qui": "🟢 Start hier",
   "📍 Aggiungi tappa": "📍 Stopp hinzufügen",
-  "🏁 Arrivo qui": "🏁 Ziel hier"
+  "🏁 Arrivo qui": "🏁 Ziel hier",
+  "📍 Tappa": "📍 Zwischenstopp",
+  "Aggiungi una città di passaggio": "Ort unterwegs hinzufügen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1625,7 +1627,9 @@
   "Calcolo i percorsi…": "A calcular os percursos…",
   "🟢 Partenza qui": "🟢 Partida aqui",
   "📍 Aggiungi tappa": "📍 Adicionar paragem",
-  "🏁 Arrivo qui": "🏁 Chegada aqui"
+  "🏁 Arrivo qui": "🏁 Chegada aqui",
+  "📍 Tappa": "📍 Paragem",
+  "Aggiungi una città di passaggio": "Adicionar uma cidade de passagem"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2266,7 +2270,9 @@
   "Calcolo i percorsi…": "Calcul des itinéraires…",
   "🟢 Partenza qui": "🟢 Départ ici",
   "📍 Aggiungi tappa": "📍 Ajouter étape",
-  "🏁 Arrivo qui": "🏁 Arrivée ici"
+  "🏁 Arrivo qui": "🏁 Arrivée ici",
+  "📍 Tappa": "📍 Étape",
+  "Aggiungi una città di passaggio": "Ajouter une ville de passage"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2903,7 +2909,9 @@
   "Calcolo i percorsi…": "Calculando las rutas…",
   "🟢 Partenza qui": "🟢 Salida aquí",
   "📍 Aggiungi tappa": "📍 Añadir parada",
-  "🏁 Arrivo qui": "🏁 Llegada aquí"
+  "🏁 Arrivo qui": "🏁 Llegada aquí",
+  "📍 Tappa": "📍 Parada",
+  "Aggiungi una città di passaggio": "Añade una ciudad de paso"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -3116,7 +3124,9 @@
   "Calcolo i percorsi…": "Routes worden berekend…",
   "🟢 Partenza qui": "🟢 Vertrek hier",
   "📍 Aggiungi tappa": "📍 Stop toevoegen",
-  "🏁 Arrivo qui": "🏁 Bestemming hier"
+  "🏁 Arrivo qui": "🏁 Bestemming hier",
+  "📍 Tappa": "📍 Tussenstop",
+  "Aggiungi una città di passaggio": "Plaats onderweg toevoegen"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -3329,6 +3339,8 @@
   "Calcolo i percorsi…": "Obliczam trasy…",
   "🟢 Partenza qui": "🟢 Start tutaj",
   "📍 Aggiungi tappa": "📍 Dodaj przystanek",
-  "🏁 Arrivo qui": "🏁 Cel tutaj"
+  "🏁 Arrivo qui": "🏁 Cel tutaj",
+  "📍 Tappa": "📍 Przystanek",
+  "Aggiungi una città di passaggio": "Dodaj miejscowość po drodze"
  }
 }
