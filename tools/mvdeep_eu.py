@@ -79,6 +79,10 @@ elif REGION == 'g10me':  # Middle East, Caucasus, Iran and Pakistan
 HOURS = 72
 if os.environ.get('REGION', '').startswith('g10'): HOURS = 240
 LB = 'MV 10 giorni' if os.environ.get('REGION', '').startswith('g10') else 'MV Deep'
+if os.environ.get('REGION', '').startswith('g10'):   # very wide areas (Indonesia, Malaysia...): more sea and land above and below, not a thin strip
+    for k_, (n_, (a0, a1, b0, b1)) in list(AREAS.items()):
+        asp_ = 1 / np.cos(np.radians((b0 + b1) / 2)); need = (a1 - a0) / 1.9 / asp_ - (b1 - b0)
+        if need > 0: c0, c1 = max(float(LAT[0]) + 0.4, b0 - need / 2), min(float(LAT[-1]) - 0.4, b1 + need / 2); AREAS[k_] = (n_, (a0, a1, round(c0, 2), round(c1, 2)))
 
 def load_icon(model):
     """tools/icon_d2.py as a module for one model (it reads MODEL at import)"""
@@ -466,11 +470,35 @@ def main():
                     ttl = f'{LB} · probabilità di almeno {th} mm (%) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
                     NS['draw'](lat, lon, P, 'prob', ar, os.path.join(OUT, f'prob_{ar}_{key}.png'), ttl, relief=False)
         per.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx, 'all': (a, b) == (0, HOURS), 'members': used}); log('periodo', key, mx)
+    P6 = []
+    if REGION.startswith('g10') and os.environ.get('P6', '1') == '1':   # the same consensus every 6 hours: the slider moves in quarters of a day
+        global _DRAW; _DRAW = NS['draw']; import multiprocessing; pool = multiprocessing.get_context('fork').Pool(os.cpu_count() or 2); jobs = []
+        budget = float(os.environ.get('P6_MIN', '100')) * 60
+        for a in range(0, HOURS, 6):
+            if time.time() - START > budget: log('6 ore: tempo finito, mi fermo a', a, 'h'); break
+            t0, t1 = ref + dt.timedelta(hours=a), ref + dt.timedelta(hours=a + 6); key = f'6h{a:03d}'; mx = {}
+            for ar, sl in SL.items():
+                lat, lon = LAT[sl[0]], LON[sl[1]]
+                for var, kind in (('pioggia', 'rain'), ('neve', 'snow')):
+                    Fs, W = [], []
+                    for m in M:
+                        F = period_field(m, kind, t0, t1, sl)
+                        if F is not None: Fs.append(F); W.append(m['w'])
+                    if not Fs: continue
+                    C = pm_mean(Fs, W); mx.setdefault(var, {})[ar] = round(float(np.nanmax(C)), 1)
+                    ttl = f'{LB} · {VARS[var][0]} in 6 ore ({VARS[var][1]}) · {t0:%d/%m %H}:00 → {t1:%d/%m %H}:00 UTC · {len(Fs)} membri'
+                    jobs.append(pool.apply_async(_draw_task, (((lat, lon, C, var, ar, os.path.join(OUT, f'{var}_{ar}_{key}.png'), ttl), {'relief': False}),)))
+            if mx: P6.append({'k': key, 'from': t0.strftime('%Y-%m-%dT%H:00Z'), 'to': t1.strftime('%Y-%m-%dT%H:00Z'), 'max': mx})
+            jobs = [j for j in jobs if not j.ready() or (j.get() and log('disegno non riuscito', j.get()))]
+        for j in jobs:
+            e = j.get()
+            if e: log('disegno non riuscito', e)
+        pool.close(); log('6 ore:', len(P6), 'passi')
     H3 = None
     if REGION in ('eu', 'africa') and os.environ.get('H3', '1') == '1':
         try: H3 = h3(IE, NS, M)
         except Exception as e: log('h3 non fatta', repr(e)[:200])
-    json.dump({'h3': H3, 'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV 10 giorni' if REGION.startswith('g10') else 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
+    json.dump({'h3': H3, 'run': ref.strftime('%Y-%m-%dT%HZ'), 'model': 'MV 10 giorni' if REGION.startswith('g10') else 'MV Deep', 'region': REGION, 'tz': TZH, 'hours': HOURS, 'periods': per, 'p6': P6, 'sig': sig, 'areas': {k: v[0] for k, v in AREAS.items()},
                'bb': {k: v[1] for k, v in AREAS.items()}, 'legend': {v: [VARS[v][2][:-1], VARS[v][3]] for v in ('pioggia', 'neve', 'prob')}, 'credit': NS['GEO_CREDIT']},
               open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(per), 'periodi ·', sig)

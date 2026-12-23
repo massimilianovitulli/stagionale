@@ -102,6 +102,7 @@ def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=Non
     else: A = zm(np.nan_to_num(F[i0:i1, j0:j1]), 1)
     la = np.linspace(la[0], la[-1], A.shape[0]); lo = np.linspace(lo[0], lo[-1], A.shape[1])
     asp = 1 / np.cos(np.radians((la0 + la1) / 2)); W = 9.6; H = W * (la1 - la0) * asp / (lo1 - lo0)
+    if H < 6.4: W = min(19.2, W * 6.4 / H); H = W * (la1 - la0) * asp / (lo1 - lo0)   # wide areas: a bigger picture, so the names stay small next to the map
     fig = plt.figure(figsize=(W, H), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(lo0, lo1); ax.set_ylim(la0, la1); ax.set_aspect(asp); ax.axis('off')
     ax.add_patch(plt.Rectangle((lo0, la0), lo1 - lo0, la1 - la0, color='#dfe9f1', zorder=0))
     for r in LAND:
