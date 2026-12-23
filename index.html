@@ -2656,14 +2656,14 @@ function windFlow(cv, pts, opt = {}) {
   F.field = { U, V, S, nx, ny, C }; F.cw = cw; F.ch = ch;
   const at = (px, py) => { const i = Math.round(px / C), j = Math.round(py / C); if (i < 0 || j < 0 || i >= nx || j >= ny) return null; const n = j * nx + i; return S[n] < 0 ? null : n; };
   const spawn = q => { for (let t = 0; t < 12; t++) { const px = Math.random() * cw, py = Math.random() * ch; if (at(px, py) != null) { q.x = px; q.y = py; q.age = 0; q.life = 40 + Math.random() * 70; return q; } } q.age = q.life = 0; return q; };
-  const N = Math.round(Math.min(900, cw * ch / (opt.density || 520))); F.P = Array.from({ length: N }, () => spawn({})); F.P.forEach(q => { q.age = Math.random() * q.life; });
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) F.still = true;
+  const N = Math.round(Math.min(1600, cw * ch / (opt.density || 300))); F.P = Array.from({ length: N }, () => spawn({})); F.P.forEach(q => { q.age = Math.random() * q.life; });
+  F.fade = opt.fade || 0.055; if (matchMedia('(prefers-reduced-motion: reduce)').matches) F.still = true;
   if (F.run) return; F.run = true;
   const col = opt.dark ? (sp => sp < 20 ? '#1d4f86' : sp < 35 ? '#0f7bbf' : sp < 50 ? '#c98a00' : sp < 70 ? '#d9480f' : '#b0127f') : sp => sp < 20 ? '#ffffff' : sp < 35 ? '#c8f4ff' : sp < 50 ? '#fff27a' : sp < 70 ? '#ff9a3c' : '#ff4fd8';   // own colours, readable over the map colours
   const step = () => {
     if (!F.on || !o.isConnected || !cv.isConnected) { F.run = false; return; }
     if (document.hidden) { requestAnimationFrame(step); return; }
-    const { cw: W_, ch: H_ } = F; x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.09)'; x.fillRect(0, 0, W_, H_); x.globalCompositeOperation = 'source-over'; x.lineCap = 'round';
+    const { cw: W_, ch: H_ } = F; x.globalCompositeOperation = 'destination-out'; x.fillStyle = `rgba(0,0,0,${F.fade})`; x.fillRect(0, 0, W_, H_); x.globalCompositeOperation = 'source-over'; x.lineCap = 'round';
     for (const q of F.P) {
       const n = at(q.x, q.y); if (n == null || q.age > q.life) { spawn(q); continue; }
       const sp = F.field.S[n], v = 0.35 + sp / 22, nx_ = q.x + F.field.U[n] * v, ny_ = q.y + F.field.V[n] * v, fade = Math.min(1, q.age / 8, (q.life - q.age) / 10);
@@ -3632,13 +3632,11 @@ const clChips = M => M.cl ? `<div class="ctl" style="margin:8px 0 6px">${ddSel('
 async function foreignCoast(x, P, bx) {   // coastline again on top of a coloured field (maps outside Italy have no comuni borders to show the land)
   const in10 = bx[0] >= -19 && bx[1] <= 21.5 && bx[2] >= 27 && bx[3] <= 48.5, L = (in10 ? await land10() : null) || await land50(); if (!L) return; x.save(); x.strokeStyle = 'rgba(40,48,60,.7)'; x.lineWidth = 1;
   L.forEach(rg => { if (!rg.bb || rg.bb[1] < bx[0] - 1.5 || rg.bb[0] > bx[1] + 1.5 || rg.bb[3] < bx[2] - 1.5 || rg.bb[2] > bx[3] + 1.5) return; x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.stroke(); }); x.restore(); }
-function windArrows(x, M, i, P, cw) {   // 10 m wind, coloured by speed, on a thinned grid
-  if (!M.u10) return; const B = M.box, U = M.u10[i], V = M.v10[i], placed = [], act = k => M.lev && M.lev[i][k] > 0;
-  const order = U.map((u, k) => k).sort((a, b) => act(b) - act(a));   /* first the cells where the wind is active, dense; then the rest, sparse */
-  order.forEach(k => { const u = U[k], v = V[k], sp = Math.hypot(u, v) * 3.6, gap = act(k) ? Math.max(18, cw / 18) : Math.max(34, cw / 9); if (sp < 8) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step);
-    if (placed.some(([a, b]) => Math.abs(a - X) < gap && Math.abs(b - Y) < gap)) return; placed.push([X, Y]);
-    const L = 6 + Math.min(5, sp / 12), ax = u / Math.hypot(u, v), ay = -v / Math.hypot(u, v), tx = X + ax * L, ty = Y + ay * L, bx_ = X - ax * L, by_ = Y - ay * L;
-    x.lineCap = 'round'; for (const [w, c] of [[3.2, 'rgba(19,32,47,.6)'], [1.5, windCol(sp)]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(bx_, by_); x.lineTo(tx, ty); x.lineTo(tx - ax * 5 + ay * 3.5, ty - ay * 5 - ax * 3.5); x.moveTo(tx, ty); x.lineTo(tx - ax * 5 - ay * 3.5, ty - ay * 5 + ax * 3.5); x.stroke(); } }); }
+function windArrows(x, M, i, P, cw) {   // 10 m wind as moving streaks over the whole map (dense, comet-like), coloured by speed
+  if (!M.u10) return; const B = M.box, U = M.u10[i], V = M.v10[i], pts = [];
+  U.forEach((u, k) => { const v = V[k]; if (u == null || v == null) return; const m = Math.hypot(u, v); if (!m) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); pts.push({ x: X, y: Y, u: u / m, v: -v / m, s: m * 3.6 }); });
+  const [a0] = P(B.x0, B.y1), [a1] = P(B.x0 + B.step, B.y1), gap = Math.abs(a1 - a0) || 20;
+  windFlow(x.canvas, pts, { cell: Math.max(6, Math.min(14, gap / 2)), reach: Math.max(18, gap * 0.9), dark: true, density: 230 }); }
 function sharpField(x, M, A, col, P) {   // bilinear x5 upsampling of the values, colour per pixel: crisp edges, full colour range, no blur
   const B = M.box, U = 5, W = (B.nx - 1) * U + 1, H = (B.ny - 1) * U + 1, off = document.createElement('canvas'); off.width = W; off.height = H;
   const ox = off.getContext('2d'), im = ox.createImageData(W, H), g = (r, c) => { const v = A[r * B.nx + c]; return v == null ? NaN : v; };
@@ -3666,6 +3664,7 @@ const DUST_S = [[20, [250, 235, 180, 90]], [50, [240, 205, 120, 150]], [100, [22
 const legRamp = (S, labels) => `<div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${S.map((q, j) => `rgba(${q[1].slice(0, 3).join(',')},${(q[1][3] / 255).toFixed(2)}) ${j / (S.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></div><div class="gscale">${labels.map(t => `<span>${t}</span>`).join('')}</div>`;
 async function drawPrem() {
   const cv = $('#pmCv'), src = premSrc(); if (!cv || !src) return; const st = PM.st, M = src.map, i = st.i, geo = await riskGeo(); if (!cv.isConnected) return;
+  windFlow(cv, null);   // the streaks come back only if this map has wind
   let bx; const CAN = (st.m === 'calima_ca' || st.m === 'calima') && M.box;
   if (CAN) {   // calima: Canaries = cells with values west of 10°W, Spain = the others; the view covers only the coloured area of that block
     const B = M.box, ca = st.m === 'calima_ca'; let a0 = 99, a1 = -99, b0 = 99, b1 = -99;
@@ -3674,7 +3673,9 @@ async function drawPrem() {
   else if (M.box) { const B = M.box; bx = [B.x0 - B.step / 2, B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step, B.y1 + B.step / 2]; } else bx = [6.3, 18.9, 36.3, 47.4];
   const b = GM.regions.it, cw = cv.clientWidth; let [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]);
   { const need = (qx1 - qx0) * (cw < 600 ? 0.8 : 0.62) - (qy1 - qy0); if (need > 0) { qy0 -= need / 2; qy1 += need / 2; } }   // wide areas (Great Lakes, Adriatic): taller view with more land around, not a thin strip
-  const ch = Math.min(560, cw * (qy1 - qy0) / (qx1 - qx0)), dpr = window.devicePixelRatio || 1;
+  // never stretched: the height follows the area, up to most of the window, and on wide screens the view shows more sea and land around instead of squashing it
+  const hMax = Math.max(360, Math.min(820, window.innerHeight * 0.78)), ch = Math.min(hMax, cw * (qy1 - qy0) / (qx1 - qx0)), dpr = window.devicePixelRatio || 1;
+  { const want = ch * (qx1 - qx0) / cw, cy = (qy0 + qy1) / 2; if (want < qy1 - qy0) { const wx = (qy1 - qy0) * cw / ch, cx = (qx0 + qx1) / 2; qx0 = cx - wx / 2; qx1 = cx + wx / 2; } }
   // zoom window (pinch, wheel, +/−): a smaller piece of the same map, so lines and labels stay the same size
   const [px0, px1, py0, py1] = PMZ.win(qx0, qx1, qy0, qy1); PMZ.bind(cv);
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
