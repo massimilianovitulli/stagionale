@@ -4765,11 +4765,12 @@ document.addEventListener('pointerdown', e => { const g = e.target.closest && e.
   const up = ev => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); p.style.transition = ''; if (!TV.dragged) return;
     const r = p.getBoundingClientRect().height / H, k = r < 0.2 ? 0 : r < 0.5 ? 1 : r < 0.78 ? 2 : 3; tvSheet(k); setTimeout(() => { TV.dragged = false; TV.map && TV.map.resize(); }, 280); };
   document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); });
-function tvFit() { const fs = $('#tvFS'); if (!fs) return; const h = document.querySelector('header'), n = $('#nav'); fs.style.top = (h ? h.getBoundingClientRect().bottom : 0) + 'px';
+function tvFit() { const fs = $('#tvFS'); if (!fs) return; const h = document.querySelector('header'), n = $('#nav'); fs.style.top = (h ? h.offsetHeight : 0) + 'px';   // the height, not the position: coming from a scrolled page the header has not settled yet
   const nr = n ? n.getBoundingClientRect() : null, side = nr && nr.height > window.innerHeight * 0.6; fs.style.left = (side ? nr.right : 0) + 'px';   // wide screens: the menu is a column on the left, not a bar at the bottom
   const vv = window.visualViewport, kb = vv && TV.ui ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;   // keyboards that cover the page instead of resizing it (iOS)
   fs.style.bottom = (kb > 80 ? kb : nr && !side ? nr.height : 0) + 'px'; if (kb > 80) window.scrollTo(0, 0); if (TV.map) TV.map.resize(); }
 window.addEventListener('resize', () => { if ($('#tvFS')) tvFit(); });
+if (window.ResizeObserver) new ResizeObserver(() => { if ($('#tvFS')) tvFit(); }).observe(document.querySelector('header'));
 if (window.visualViewport) ['resize', 'scroll'].forEach(k => window.visualViewport.addEventListener(k, () => { if ($('#tvFS') && TV.ui) tvFit(); }));
 const tvHav = (a, b) => { const R = 6371, d = Math.PI / 180, x = Math.sin((b[1] - a[1]) * d / 2) ** 2 + Math.cos(a[1] * d) * Math.cos(b[1] * d) * Math.sin((b[0] - a[0]) * d / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 function tvPack(R) {   // one OSRM route -> geometry, cumulative km and seconds, toll km, samples every ~20-35 km
