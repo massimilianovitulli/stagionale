@@ -3682,9 +3682,9 @@ async function drawPrem() {
     const B = M.box, ca = st.m === 'calima_ca'; let a0 = 99, a1 = -99, b0 = 99, b1 = -99;
     (M.dust[0] || []).forEach((v, k) => { if (v == null) return; const lo = B.x0 + (k % B.nx) * B.step, la = B.y1 - Math.floor(k / B.nx) * B.step; if ((lo > -10) === ca || (!ca && la < 34.5)) return; a0 = Math.min(a0, lo); a1 = Math.max(a1, lo); b0 = Math.min(b0, la); b1 = Math.max(b1, la); });
     bx = a0 < 99 ? [a0 - B.step / 2, a1 + B.step / 2, b0 - B.step / 2, b1 + B.step / 2] : ca ? [-18.6, -11.8, 26.8, 30.6] : [-9.8, 4.6, 35.8, 44]; }
-  else if (M.box) { const B = M.box; bx = [B.x0 - B.step / 2, B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step, B.y1 + B.step / 2]; } else bx = [6.3, 18.9, 36.3, 47.4];
+  else if (M.box) { const B = M.box; bx = [B.x0 + B.step * 0.1, B.x0 + (B.nx - 1.1) * B.step, B.y1 - (B.ny - 1.1) * B.step, B.y1 - B.step * 0.1]; } else bx = [6.3, 18.9, 36.3, 47.4];
   const b = GM.regions.it, box_ = cv.parentElement, hold = box_ && box_.parentElement, full = box_ && box_.classList.contains('mapfull'); let cw = full ? window.innerWidth : hold ? hold.clientWidth - parseFloat(getComputedStyle(hold).paddingLeft) - parseFloat(getComputedStyle(hold).paddingRight) : cv.clientWidth; let [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]);
-  { const need = (qx1 - qx0) * (cw < 600 ? 0.8 : 0.62) - (qy1 - qy0); if (need > 0) { qy0 -= need / 2; qy1 += need / 2; } }   // wide areas (Great Lakes, Adriatic): taller view with more land around, not a thin strip
+  if (!M.box) { const need = (qx1 - qx0) * (cw < 600 ? 0.8 : 0.62) - (qy1 - qy0); if (need > 0) { qy0 -= need / 2; qy1 += need / 2; } }   // with a data box the view stays inside it: clouds and colours cover the whole map   // wide areas (Great Lakes, Adriatic): taller view with more land around, not a thin strip
   // never stretched: the height follows the area, up to most of the window, and on wide screens the view shows more sea and land around instead of squashing it
   const hMax = Math.max(360, Math.min(820, window.innerHeight * 0.78)), ch = Math.min(hMax, cw * (qy1 - qy0) / (qx1 - qx0)), dpr = window.devicePixelRatio || 1;
   // too tall for the window: the map gets narrower and stays centred, so nothing outside the data shows and nothing is squashed
@@ -5567,6 +5567,7 @@ const PAGES = {
   mappe() {
     let m = store.get('mapMode', 'deep');
     // the sea map now lives in Outdoor: reached from there it opens on its own, with a way back
+    if (m === 'mare' && !render.last) SEA.fromOut = true;   // reopened on the sea map: stay there
     if (m === 'mare' && SEA.fromOut) return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button>` + seaPage();
     if (m === 'mare') { m = 'deep'; store.set('mapMode', m); }
     // one map viewer: WHEN (now, 3 days, 10 days, weeks) and WHAT (the layers of that range); the page below draws it
@@ -6777,7 +6778,7 @@ function navHtml() {
 function render() {
   gid = 0; document.body.dataset.page = page;
   if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
-  if (page === 'mappe' && render.last !== 'mappe' && !render.keepMap) { store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z', dd: 0 })); }   // entering Maps: always the first box (Sinottica) and, in Trends, the first map (Pressione)
+  if (page === 'mappe' && render.last && render.last !== 'mappe' && !render.keepMap) { store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z', dd: 0 })); }   // entering Maps: always the first box (Sinottica) and, in Trends, the first map (Pressione)
   render.keepMap = false;
   render.last = page; chatTab();
   if (!PAGES[page]) page = 'home';
