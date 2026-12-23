@@ -92,7 +92,9 @@ else:
 def geography():
     rings = []
     for f in gj('ne_10m_land.geojson')['features']:
-        g = f['geometry']; P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+        g = f['geometry']
+        if not g: continue
+        P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
         for poly in P:
             r = poly[0]
             ins = lambda q: BBOX[0] - 2 <= q[0] <= BBOX[1] + 2 and BBOX[2] - 2 <= q[1] <= BBOX[3] + 2
@@ -102,7 +104,9 @@ def geography():
     for f in gj('ne_10m_admin_1_states_provinces_lines.geojson')['features']:
         p = f['properties']
         if (p.get('adm0_a3') or p.get('ADM0_A3')) not in CC: continue
-        g = f['geometry']; parts = [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']
+        g = f['geometry']
+        if not g: continue   # a few Natural Earth lines have no geometry (Oceania)
+        parts = [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']
         reg += [[[round(x, 3), round(y, 3)] for x, y in l] for l in parts]
     cities = []
     for f in gj('ne_10m_populated_places_simple.geojson')['features']:
@@ -111,7 +115,9 @@ def geography():
         cities.append([p['name'], p['latitude'], p['longitude'], p.get('pop_max') or 0, 1 if p.get('adm0cap') == 1 or p.get('pop_max', 0) > 900000 else 0])
     border = []
     for f in gj('ne_10m_admin_0_boundary_lines_land.geojson')['features']:
-        g = f['geometry']; parts = [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']
+        g = f['geometry']
+        if not g: continue
+        parts = [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']
         border += [[[round(x, 3), round(y, 3)] for x, y in l] for l in parts if any(BBOX[0] - 1 <= q[0] <= BBOX[1] + 1 and BBOX[2] - 1 <= q[1] <= BBOX[3] + 1 for q in l)]
     log('geografia', len(rings), 'coste', len(reg), 'confini regionali', len(border), 'confini nazionali', len(cities), 'città')
     return rings, {'reg': reg, 'cities': cities, 'coast': rings, 'border': border}
