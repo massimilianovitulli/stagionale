@@ -299,7 +299,7 @@ def render(M, f, cyc, frames):
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_t.png'), mode='t850', **kw)
                 if np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.8: draw(D, a, title.replace('MV Standard ·', 'MV Standard · T 850 hPa e geopotenziale 500 hPa ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_zt.png'), mode='zt', **kw)
                 draw(D, a, '', os.path.join(OUT, f'{a}_{f:03d}{sfx}_fr.png'), mode='fronts', **kw)
-                if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8 and (not WORLD or b[1] <= 180):   # world: relief ETOPO 2022 (not across the date line) draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)
+                if np.isfinite(D.get('t2', np.array([np.nan]))).mean() > 0.8 and (not WORLD or b[1] <= 180): draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 2 m sul rilievo ·'), os.path.join(OUT, f'{a}_{f:03d}{sfx}_2.png'), mode='t2m', **kw)   # world: relief ETOPO 2022 (not across the date line)
                 if dom == 'eu' and np.isfinite(D.get('z500', np.array([np.nan]))).mean() > 0.9:
                     zc = zclim(valid, D['lat'], D['lon'])
                     if zc is not None: D['z5a'] = D['z500'] - zc
@@ -323,7 +323,26 @@ def render(M, f, cyc, frames):
 # the members are grouped (k-medoids) and the central member of each group becomes a scenario: the largest group is the MV scenario,
 # the others its alternatives. A member is a real forecast, so fronts and rain bands keep their sharp 0.25° shape.
 SCEN = os.path.join('/tmp', 'mv_scen'); SC_SUB = 4; SC_MIN = 10
+ARCH = os.environ.get('MV_ARCH', '/tmp/mvarch'); CYC = [None]
+def archive_step(M, f):
+    """daily archive for the error study: every member of GEFS, ENS and AIFS at 2° (Z500, T850, MSLP) plus the mean and spread of
+    each system at 1°, over the Euro-Atlantic (80°W-45°E, 20-72°N); only the 00 UTC run, at +6 h (close to the analysis) and every 24 h"""
+    if WORLD or CYC[0] is None or CYC[0].hour != 0 or not (f == 6 or f % 24 == 0): return
+    la1 = np.where((LAT >= 20) & (LAT <= 72) & (np.round(LAT * 4) % 4 == 0))[0]; lo1 = np.where((LON >= -80) & (LON <= 45) & (np.round(LON * 4) % 4 == 0))[0]
+    la2, lo2 = la1[::2], lo1[::2]; out = {'ids': np.array([m.get('id', '?') for m in M]), 'sys': np.array([m['sys'] for m in M]),
+        'lat1': LAT[la1], 'lon1': LON[lo1], 'lat2': LAT[la2], 'lon2': LON[lo2], 'run': CYC[0].strftime('%Y-%m-%dT%HZ'), 'f': f}
+    for k, sc in (('z500', 10), ('t850', 10), ('msl', 10)):   # tenths of dam, K and hPa, as int16
+        A = np.stack([m.get(k, np.full_like(m['msl'], np.nan)) for m in M]).astype(np.float32)
+        q = lambda X: np.where(np.isfinite(X), np.round(X * sc), -32768).astype(np.int16)
+        out[k + '_m2'] = q(A[:, la2][:, :, lo2])
+        for sy in ('gefs', 'ens', 'aifs'):
+            sel = np.array([m['sys'] == sy for m in M])
+            if sel.sum() >= 5:
+                B = A[sel][:, la1][:, :, lo1]; out[f'{k}_{sy}_mean'] = q(np.nanmean(B, 0)); out[f'{k}_{sy}_sd'] = q(np.nanstd(B, 0))
+    d = os.path.join(ARCH, CYC[0].strftime('%Y%m%d%H')); os.makedirs(d, exist_ok=True); np.savez_compressed(os.path.join(d, f'f{f:03d}.npz'), **out)
 def save_members(M, f):
+    try: archive_step(M, f)
+    except Exception as e: log('archivio non salvato', f, str(e)[:120])
     os.makedirs(SCEN, exist_ok=True); ids = [m.get('id', '?') for m in M]
     if WORLD:
         D_ = {'ids': np.array(ids)}   # the whole world for every member would fill the disk: only the globe at 2°, the chosen members are fetched again
@@ -632,6 +651,7 @@ def main():
             except Exception: log('GEFS non ancora completo per', c)
     if not cyc: log('nessuna corsa completa disponibile'); return
     log('corsa', cyc)
+    CYC[0] = cyc
     frames, pg, pe, pa = [], {}, {}, {}
     for f in STEPS:
         t0 = time.time(); M = []

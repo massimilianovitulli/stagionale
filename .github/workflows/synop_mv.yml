@@ -22,6 +22,16 @@ jobs:
         run: gh release download static-data -p dem_eu.npz -p dem_world.npz -D /tmp -R ${GITHUB_REPOSITORY} || echo 'rilievo non disponibile'
       - run: python -u tools/synop_mv.py /tmp/synopmv
         env: { MV_STEPS: '${{ github.event.inputs.steps }}' }
+      - name: Archivio delle corse (per lo studio degli errori, una release al mese)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -z "${{ github.event.inputs.steps }}" || exit 0
+          for d in /tmp/mvarch/*/; do
+            [ -d "$d" ] || continue; r=$(basename "$d"); tag="archivio-${r:0:6}"
+            tar -C /tmp/mvarch -cf "/tmp/mv_${r}.tar" "$r"
+            gh release view "$tag" -R ${GITHUB_REPOSITORY} >/dev/null 2>&1 || gh release create "$tag" -R ${GITHUB_REPOSITORY} -t "Archivio corse ${r:0:4}-${r:4:2}" -n "Membri GEFS, ECMWF ENS e AIFS (Z500, T850, MSLP) della corsa delle 00 UTC, per lo studio degli errori del MV Model" || true
+            gh release upload "$tag" "/tmp/mv_${r}.tar" --clobber -R ${GITHUB_REPOSITORY} && echo "archiviata $r"
+          done
       - name: Pubblica sul ramo synopmv (solo l'ultima corsa, senza storia)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
