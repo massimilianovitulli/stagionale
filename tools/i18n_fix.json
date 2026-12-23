@@ -818,7 +818,9 @@
   "Indirizzo o città di passaggio": "Adresse oder Ort unterwegs",
   "Indirizzo, luogo o città…": "Adresse, Ort oder Stadt…",
   "Cercati di recente": "Zuletzt gesucht",
-  "Nessun indirizzo trovato": "Keine Adresse gefunden"
+  "Nessun indirizzo trovato": "Keine Adresse gefunden",
+  "🗺 Mappa": "🗺 Karte",
+  "🛰 Satellite": "🛰 Satellit"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1639,7 +1641,9 @@
   "Indirizzo o città di passaggio": "Morada ou cidade de passagem",
   "Indirizzo, luogo o città…": "Morada, local ou cidade…",
   "Cercati di recente": "Pesquisas recentes",
-  "Nessun indirizzo trovato": "Nenhuma morada encontrada"
+  "Nessun indirizzo trovato": "Nenhuma morada encontrada",
+  "🗺 Mappa": "🗺 Mapa",
+  "🛰 Satellite": "🛰 Satélite"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2287,7 +2291,9 @@
   "Indirizzo o città di passaggio": "Adresse ou ville de passage",
   "Indirizzo, luogo o città…": "Adresse, lieu ou ville…",
   "Cercati di recente": "Recherches récentes",
-  "Nessun indirizzo trovato": "Aucune adresse trouvée"
+  "Nessun indirizzo trovato": "Aucune adresse trouvée",
+  "🗺 Mappa": "🗺 Carte",
+  "🛰 Satellite": "🛰 Satellite"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2931,7 +2937,9 @@
   "Indirizzo o città di passaggio": "Dirección o ciudad de paso",
   "Indirizzo, luogo o città…": "Dirección, lugar o ciudad…",
   "Cercati di recente": "Búsquedas recientes",
-  "Nessun indirizzo trovato": "Ninguna dirección encontrada"
+  "Nessun indirizzo trovato": "Ninguna dirección encontrada",
+  "🗺 Mappa": "🗺 Mapa",
+  "🛰 Satellite": "🛰 Satélite"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -3151,7 +3159,9 @@
   "Indirizzo o città di passaggio": "Adres of plaats onderweg",
   "Indirizzo, luogo o città…": "Adres, plek of stad…",
   "Cercati di recente": "Recent gezocht",
-  "Nessun indirizzo trovato": "Geen adres gevonden"
+  "Nessun indirizzo trovato": "Geen adres gevonden",
+  "🗺 Mappa": "🗺 Kaart",
+  "🛰 Satellite": "🛰 Satelliet"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -3371,6 +3381,8 @@
   "Indirizzo o città di passaggio": "Adres lub miejscowość po drodze",
   "Indirizzo, luogo o città…": "Adres, miejsce lub miasto…",
   "Cercati di recente": "Ostatnio wyszukiwane",
-  "Nessun indirizzo trovato": "Nie znaleziono adresu"
+  "Nessun indirizzo trovato": "Nie znaleziono adresu",
+  "🗺 Mappa": "🗺 Mapa",
+  "🛰 Satellite": "🛰 Satelita"
  }
 }
