@@ -7,6 +7,15 @@
  "dir": "ltr",
  "start_url": "./index.html",
  "scope": "./",
+ "share_target": {
+  "action": "./index.html",
+  "method": "GET",
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url"
+  }
+ },
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#0b1b3a",
