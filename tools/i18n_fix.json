@@ -917,7 +917,12 @@
   "Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.": "Die amtlichen Warnungen wurden nicht geladen: prüfe den Wetterdienst der Länder, die du durchfährst.",
   "Nessuna allerta ufficiale, tra quelle che riceviamo, lungo il percorso all'ora del passaggio.": "Keine amtliche Warnung, unter denen, die wir erhalten, auf der Route zur Durchfahrtszeit.",
   "Previsioni, non condizioni reali della strada: segui i cartelli e le autorità.": "Vorhersagen, nicht der tatsächliche Straßenzustand: folge der Beschilderung und den Behörden.",
-  "(con la sosta)": "(mit der Pause)"
+  "(con la sosta)": "(mit der Pause)",
+  "possibile ghiaccio": "mögliche Glätte",
+  "Attenzione: {km} km di {haz} vicino a {town}, verso le {t}": "Achtung: {km} km {haz} bei {town}, gegen {t}",
+  "restano {km} km di {haz}": "es bleiben {km} km {haz}",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.": "Das Modell sieht keine Gefahren auf der Strecke, aber die amtlichen Warnungen wurden nicht geladen: prüfe sie vor der Abfahrt.",
+  "per": "für"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1837,7 +1842,12 @@
   "Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.": "Os avisos oficiais não carregaram: consulta o serviço meteorológico dos países que atravessas.",
   "Nessuna allerta ufficiale, tra quelle che riceviamo, lungo il percorso all'ora del passaggio.": "Nenhum aviso oficial, entre os que recebemos, no percurso à hora de passagem.",
   "Previsioni, non condizioni reali della strada: segui i cartelli e le autorità.": "Previsões, não o estado real da estrada: segue a sinalização e as autoridades.",
-  "(con la sosta)": "(com a paragem)"
+  "(con la sosta)": "(com a paragem)",
+  "possibile ghiaccio": "possível gelo",
+  "Attenzione: {km} km di {haz} vicino a {town}, verso le {t}": "Atenção: {km} km de {haz} perto de {town}, por volta das {t}",
+  "restano {km} km di {haz}": "restam {km} km de {haz}",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.": "O modelo não vê perigos na estrada, mas os avisos oficiais não carregaram: verifica-os antes de partir.",
+  "per": "por"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2584,7 +2594,12 @@
   "Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.": "Les alertes officielles ne se sont pas chargées : consultez le service météo des pays traversés.",
   "Nessuna allerta ufficiale, tra quelle che riceviamo, lungo il percorso all'ora del passaggio.": "Aucune alerte officielle, parmi celles que nous recevons, sur l'itinéraire à l'heure du passage.",
   "Previsioni, non condizioni reali della strada: segui i cartelli e le autorità.": "Des prévisions, pas l'état réel de la route : suivez la signalisation et les autorités.",
-  "(con la sosta)": "(avec l'arrêt)"
+  "(con la sosta)": "(avec l'arrêt)",
+  "possibile ghiaccio": "verglas possible",
+  "Attenzione: {km} km di {haz} vicino a {town}, verso le {t}": "Attention : {km} km de {haz} près de {town}, vers {t}",
+  "restano {km} km di {haz}": "il reste {km} km de {haz}",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.": "Le modèle ne voit pas de danger sur la route, mais les alertes officielles ne se sont pas chargées : vérifiez-les avant de partir.",
+  "per": "pour"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -3327,7 +3342,12 @@
   "Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.": "Los avisos oficiales no se han cargado: consulta el servicio meteorológico de los países que cruzas.",
   "Nessuna allerta ufficiale, tra quelle che riceviamo, lungo il percorso all'ora del passaggio.": "Ningún aviso oficial, entre los que recibimos, en la ruta a la hora de paso.",
   "Previsioni, non condizioni reali della strada: segui i cartelli e le autorità.": "Pronósticos, no el estado real de la carretera: sigue las señales y a las autoridades.",
-  "(con la sosta)": "(con la parada)"
+  "(con la sosta)": "(con la parada)",
+  "possibile ghiaccio": "posible hielo",
+  "Attenzione: {km} km di {haz} vicino a {town}, verso le {t}": "Atención: {km} km de {haz} cerca de {town}, hacia las {t}",
+  "restano {km} km di {haz}": "quedan {km} km de {haz}",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.": "El modelo no ve peligros en la carretera, pero los avisos oficiales no se han cargado: compruébalos antes de salir.",
+  "per": "por"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -3646,7 +3666,12 @@
   "Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.": "De officiële waarschuwingen zijn niet geladen: raadpleeg de weerdienst van de landen die je doorkruist.",
   "Nessuna allerta ufficiale, tra quelle che riceviamo, lungo il percorso all'ora del passaggio.": "Geen officiële waarschuwing, van degene die wij ontvangen, op de route op het moment van passage.",
   "Previsioni, non condizioni reali della strada: segui i cartelli e le autorità.": "Verwachtingen, niet de werkelijke toestand van de weg: volg de borden en de autoriteiten.",
-  "(con la sosta)": "(met de stop)"
+  "(con la sosta)": "(met de stop)",
+  "possibile ghiaccio": "mogelijke ijzel",
+  "Attenzione: {km} km di {haz} vicino a {town}, verso le {t}": "Let op: {km} km {haz} bij {town}, rond {t}",
+  "restano {km} km di {haz}": "er blijft {km} km {haz}",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.": "Het model ziet geen gevaren onderweg, maar de officiële waarschuwingen zijn niet geladen: controleer ze voor vertrek.",
+  "per": "voor"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -3965,6 +3990,11 @@
   "Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.": "Oficjalne ostrzeżenia się nie wczytały: sprawdź służbę meteorologiczną krajów, przez które jedziesz.",
   "Nessuna allerta ufficiale, tra quelle che riceviamo, lungo il percorso all'ora del passaggio.": "Brak oficjalnych ostrzeżeń, wśród tych, które otrzymujemy, na trasie w czasie przejazdu.",
   "Previsioni, non condizioni reali della strada: segui i cartelli e le autorità.": "Prognozy, nie rzeczywisty stan drogi: stosuj się do znaków i poleceń służb.",
-  "(con la sosta)": "(z postojem)"
+  "(con la sosta)": "(z postojem)",
+  "possibile ghiaccio": "możliwy lód",
+  "Attenzione: {km} km di {haz} vicino a {town}, verso le {t}": "Uwaga: {km} km: {haz} koło {town}, około {t}",
+  "restano {km} km di {haz}": "pozostaje {km} km: {haz}",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.": "Model nie widzi zagrożeń na trasie, ale oficjalne ostrzeżenia się nie wczytały: sprawdź je przed wyjazdem.",
+  "per": "–"
  }
 }
