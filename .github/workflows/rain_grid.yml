@@ -1,0 +1,43 @@
+name: Pioggia oraria per la mappa di Meteo in viaggio (ICON-2I Italia, ICON-EU Europa)
+on:
+  schedule:
+    - cron: '40 3,9,15,21 * * *'    # ICON-2I 00/12 runs ~2-3 h later (same hours as MV Deep, a little after)
+    - cron: '35 4,10,16,22 * * *'   # ICON-EU 00/06/12/18 runs, 72 h complete about 4 hours later
+  workflow_dispatch:
+    inputs:
+      force: { description: 'rifà anche se la corsa è la stessa (1 = sì)', default: '' }
+      region: { description: 'solo una regione (it, eu); vuoto = tutte e due', default: '' }
+permissions:
+  contents: write
+concurrency: raingrid
+jobs:
+  raingrid:
+    strategy:
+      fail-fast: false      # Italy and Europe never stop each other
+      max-parallel: 1       # one at a time: both write the same branch, each keeps the other's folder
+      matrix:
+        region: [it, eu]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+      - uses: actions/setup-python@v5
+        if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        with: { python-version: '3.12' }
+      - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4
+      - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        run: git clone -q --depth 1 -b raingrid "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/raingrid || mkdir -p /tmp/raingrid
+      - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        run: rm -rf /tmp/raingrid/.git && cp /tmp/raingrid/${{ matrix.region }}/index.json /tmp/before.json 2>/dev/null; REGION=${{ matrix.region }} FORCE='${{ inputs.force }}' python -u tools/rain_grid.py /tmp/raingrid
+      - name: Pubblica sul ramo raingrid (solo l'ultima corsa di ogni zona, senza storia)
+        if: ${{ inputs.region == '' || inputs.region == matrix.region }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/raingrid/${{ matrix.region }}/index.json || exit 0
+          cmp -s /tmp/raingrid/${{ matrix.region }}/index.json /tmp/before.json && { echo 'nessuna corsa nuova'; exit 0; }
+          cd /tmp/raingrid && git init -q -b raingrid
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Pioggia oraria ${{ matrix.region }} $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" raingrid
