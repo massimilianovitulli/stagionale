@@ -975,7 +975,12 @@
   "Strada bagnata e asfalto in calo verso lo zero (intorno a {ts} °C): possibile ghiaccio a breve": "Nasse Straße und Asphalt, der gegen null fällt (etwa {ts} °C): bald mögliche Glätte",
   "Asfalto intorno a {ts} °C, sotto il punto di rugiada ({td} °C): possibile brina": "Asphalt bei etwa {ts} °C, unter dem Taupunkt ({td} °C): möglicher Reif",
   "Asfalto intorno a {ts} °C di notte: possibile gelata": "Asphalt bei etwa {ts} °C in der Nacht: möglicher Frost",
-  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "Die Asphalttemperatur ist die vom Modell geschätzte: ein Hinweis, keine Messung."
+  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "Die Asphalttemperatur ist die vom Modell geschätzte: ein Hinweis, keine Messung.",
+  "Pioggia (mm in un'ora)": "Regen (mm in einer Stunde)",
+  "Neve (cm in un'ora, circa)": "Schnee (etwa cm in einer Stunde)",
+  "Pioggia e neve: ogni ora, modello ICON-2I a 2,2 km.": "Regen und Schnee: stündlich, Modell ICON-2I mit 2,2 km.",
+  "Nubi, nuclei temporaleschi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Wolken, Gewitterkerne, ASE-Intensität, Bänder und Höhen: alle 3 Stunden; hier die der Stunden",
+  "Nubi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Wolken, ASE-Intensität, Bänder und Höhen: alle 3 Stunden; hier die der Stunden"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1953,7 +1958,12 @@
   "Strada bagnata e asfalto in calo verso lo zero (intorno a {ts} °C): possibile ghiaccio a breve": "Estrada molhada e asfalto a descer para zero (cerca de {ts} °C): possível gelo em breve",
   "Asfalto intorno a {ts} °C, sotto il punto di rugiada ({td} °C): possibile brina": "Asfalto a cerca de {ts} °C, abaixo do ponto de orvalho ({td} °C): possível geada",
   "Asfalto intorno a {ts} °C di notte: possibile gelata": "Asfalto a cerca de {ts} °C de noite: possível geada",
-  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "A temperatura do asfalto é a estimada pelo modelo: uma indicação, não uma medição."
+  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "A temperatura do asfalto é a estimada pelo modelo: uma indicação, não uma medição.",
+  "Pioggia (mm in un'ora)": "Chuva (mm numa hora)",
+  "Neve (cm in un'ora, circa)": "Neve (cm numa hora, aprox.)",
+  "Pioggia e neve: ogni ora, modello ICON-2I a 2,2 km.": "Chuva e neve: a cada hora, modelo ICON-2I a 2,2 km.",
+  "Nubi, nuclei temporaleschi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Nuvens, núcleos de trovoada, intensidade ASE, bandas e cotas: de 3 em 3 horas; aqui as das horas",
+  "Nubi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Nuvens, intensidade ASE, bandas e cotas: de 3 em 3 horas; aqui as das horas"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2758,7 +2768,12 @@
   "Strada bagnata e asfalto in calo verso lo zero (intorno a {ts} °C): possibile ghiaccio a breve": "Route mouillée et asphalte en baisse vers zéro (autour de {ts} °C) : verglas possible sous peu",
   "Asfalto intorno a {ts} °C, sotto il punto di rugiada ({td} °C): possibile brina": "Asphalte autour de {ts} °C, sous le point de rosée ({td} °C) : givre possible",
   "Asfalto intorno a {ts} °C di notte: possibile gelata": "Asphalte autour de {ts} °C la nuit : gelée possible",
-  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "La température de l'asphalte est celle estimée par le modèle : une indication, pas une mesure."
+  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "La température de l'asphalte est celle estimée par le modèle : une indication, pas une mesure.",
+  "Pioggia (mm in un'ora)": "Pluie (mm en une heure)",
+  "Neve (cm in un'ora, circa)": "Neige (environ cm en une heure)",
+  "Pioggia e neve: ogni ora, modello ICON-2I a 2,2 km.": "Pluie et neige : chaque heure, modèle ICON-2I à 2,2 km.",
+  "Nubi, nuclei temporaleschi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Nuages, noyaux orageux, intensité ASE, bandes et altitudes : toutes les 3 heures ; ici ceux de la tranche",
+  "Nubi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Nuages, intensité ASE, bandes et altitudes : toutes les 3 heures ; ici ceux de la tranche"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -3559,7 +3574,12 @@
   "Strada bagnata e asfalto in calo verso lo zero (intorno a {ts} °C): possibile ghiaccio a breve": "Carretera mojada y asfalto bajando hacia cero (en torno a {ts} °C): posible hielo en breve",
   "Asfalto intorno a {ts} °C, sotto il punto di rugiada ({td} °C): possibile brina": "Asfalto en torno a {ts} °C, por debajo del punto de rocío ({td} °C): posible escarcha",
   "Asfalto intorno a {ts} °C di notte: possibile gelata": "Asfalto en torno a {ts} °C de noche: posible helada",
-  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "La temperatura del asfalto es la estimada por el modelo: una indicación, no una medida."
+  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "La temperatura del asfalto es la estimada por el modelo: una indicación, no una medida.",
+  "Pioggia (mm in un'ora)": "Lluvia (mm en una hora)",
+  "Neve (cm in un'ora, circa)": "Nieve (cm en una hora, aprox.)",
+  "Pioggia e neve: ogni ora, modello ICON-2I a 2,2 km.": "Lluvia y nieve: cada hora, modelo ICON-2I a 2,2 km.",
+  "Nubi, nuclei temporaleschi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Nubes, núcleos tormentosos, intensidad ASE, bandas y cotas: cada 3 horas; aquí las de las horas",
+  "Nubi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Nubes, intensidad ASE, bandas y cotas: cada 3 horas; aquí las de las horas"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -3936,7 +3956,12 @@
   "Strada bagnata e asfalto in calo verso lo zero (intorno a {ts} °C): possibile ghiaccio a breve": "Nat wegdek en asfalt dat naar nul daalt (rond {ts} °C): binnenkort mogelijk ijzel",
   "Asfalto intorno a {ts} °C, sotto il punto di rugiada ({td} °C): possibile brina": "Asfalt rond {ts} °C, onder het dauwpunt ({td} °C): mogelijk rijp",
   "Asfalto intorno a {ts} °C di notte: possibile gelata": "Asfalt rond {ts} °C 's nachts: mogelijk vorst",
-  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "De asfalttemperatuur is door het model geschat: een aanwijzing, geen meting."
+  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "De asfalttemperatuur is door het model geschat: een aanwijzing, geen meting.",
+  "Pioggia (mm in un'ora)": "Regen (mm in één uur)",
+  "Neve (cm in un'ora, circa)": "Sneeuw (ongeveer cm in één uur)",
+  "Pioggia e neve: ogni ora, modello ICON-2I a 2,2 km.": "Regen en sneeuw: elk uur, model ICON-2I op 2,2 km.",
+  "Nubi, nuclei temporaleschi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Wolken, onweerskernen, ASE-intensiteit, banden en hoogtes: elke 3 uur; hier die van de uren",
+  "Nubi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Wolken, ASE-intensiteit, banden en hoogtes: elke 3 uur; hier die van de uren"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -4313,6 +4338,11 @@
   "Strada bagnata e asfalto in calo verso lo zero (intorno a {ts} °C): possibile ghiaccio a breve": "Mokra droga i asfalt stygnący do zera (około {ts} °C): wkrótce możliwy lód",
   "Asfalto intorno a {ts} °C, sotto il punto di rugiada ({td} °C): possibile brina": "Asfalt około {ts} °C, poniżej punktu rosy ({td} °C): możliwy szron",
   "Asfalto intorno a {ts} °C di notte: possibile gelata": "Asfalt około {ts} °C nocą: możliwy przymrozek",
-  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "Temperatura asfaltu to wartość oszacowana przez model: wskazówka, nie pomiar."
+  "La temperatura dell'asfalto è quella stimata dal modello: un'indicazione, non una misura.": "Temperatura asfaltu to wartość oszacowana przez model: wskazówka, nie pomiar.",
+  "Pioggia (mm in un'ora)": "Deszcz (mm w ciągu godziny)",
+  "Neve (cm in un'ora, circa)": "Śnieg (około cm w ciągu godziny)",
+  "Pioggia e neve: ogni ora, modello ICON-2I a 2,2 km.": "Deszcz i śnieg: co godzinę, model ICON-2I 2,2 km.",
+  "Nubi, nuclei temporaleschi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Chmury, jądra burzowe, intensywność ASE, pasma i poziomy: co 3 godziny; tutaj te z godzin",
+  "Nubi, intensità ASE, trenini e quote: ogni 3 ore; qui quelle delle ore": "Chmury, intensywność ASE, pasma i poziomy: co 3 godziny; tutaj te z godzin"
  }
 }
