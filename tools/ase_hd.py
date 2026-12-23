@@ -161,16 +161,17 @@ def landing(G, pts, us, vs, ASC, hs, land_it, far=100.0):
     Why not at the strongest ascent: on the first real run (ICON-2I 23 Dec 2026 12 UTC) the steepest slope of the Murge was at Corato-Ruvo (about 380 m,
     u.grad(h) 0.2-0.3 m/s) while the model's own rain along the same lines peaked 10-35 km further, on the Alta Murgia crest and just behind it (Poggiorsini,
     Gravina, Alberobello: 3-7 mm/h against 1-4 mm/h): the drops and flakes grown in the ascent need 15-30 minutes to fall, and the wind carries them on.
-    Returns (points beyond the axis up to the mark, dict(lon, lat, h, km, w, wkm) or None)"""
+    Returns (points beyond the axis up to the mark, dict(lon, lat, h, km, w, wkm)), or ([], None) when the line never reaches Italian land or the air never rises on the way"""
     Q = land_profile(G, pts, us, vs, ASC, hs, land_it, far)
     if Q is None: return [], None
     first, end, a, h, d, allp = Q['first'], Q['end'], Q['a'], Q['h'], Q['d'], Q['pts']
     km = int(first + np.argmax(a[first:end + 1])); k = km; hm = h[km]
-    if a[km] <= 0.02: k = km = int(first + np.argmax(h[first:end + 1]))        # flat, no lift anywhere: the highest ground reached
-    else:
-        for q in range(km, end + 1):
-            if h[q] > hm: hm, k = h[q], q
-            elif h[q] < hm - 30: break
+    if a[km] <= 0.02:      # the air does not rise anywhere on the way: flat land (the Salento), or a band that is already inland beyond the crest, going downhill. No mark
+        if os.environ.get('ASE_PROF'): log('  profilo senza salita: nessun segno')
+        return [], None
+    for q in range(km, end + 1):
+        if h[q] > hm: hm, k = h[q], q
+        elif h[q] < hm - 30: break
     if os.environ.get('ASE_PROF'):      # the profile in the log, every 5 km: distance from the coast, ground, ascent; '*' strongest ascent, '<' the mark
         log('  profilo', ' '.join(f"{d[q]:.0f}km/{h[q]:.0f}m/{a[q]:+.2f}{'*' if q == km else ''}{'<' if q == k else ''}" for q in sorted(set(list(range(first, end + 1, 2)) + [k, km]))))
     return [p for p in allp[Q['n0']:k + 1]], dict(lon=round(allp[k][0], 3), lat=round(allp[k][1], 3), h=int(round(h[k])), km=int(round(max(d[k], 0))), w=round(float(a[km]), 2), wkm=int(round(max(d[km], 0))))
