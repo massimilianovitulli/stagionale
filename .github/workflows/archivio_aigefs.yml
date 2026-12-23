@@ -1,0 +1,28 @@
+name: Archivio AIGEFS (studio degli errori)
+on:
+  schedule:
+    - cron: '23 7 * * *'   # the 00 UTC AIGEFS run is on NOMADS around 05 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: aigefs-arch
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy eccodes
+      - run: python -u tools/aigefs_arch.py /tmp/aigarch
+      - name: Nella release del mese, accanto a GEFS, ENS e AIFS
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for d in /tmp/aigarch/*/; do
+            [ -d "$d" ] || continue; r=$(basename "$d"); tag="archivio-${r:0:6}"
+            ls "$d"/*.npz >/dev/null 2>&1 || continue
+            tar -C /tmp/aigarch -cf "/tmp/aigefs_${r}.tar" "$r"
+            gh release view "$tag" -R ${GITHUB_REPOSITORY} >/dev/null 2>&1 || gh release create "$tag" -R ${GITHUB_REPOSITORY} -t "Archivio corse ${r:0:4}-${r:4:2}" -n "Membri GEFS, ECMWF ENS, AIFS e AIGEFS (Z500, T850, MSLP) della corsa delle 00 UTC, per lo studio degli errori del MV Model" || true
+            gh release upload "$tag" "/tmp/aigefs_${r}.tar" --clobber -R ${GITHUB_REPOSITORY} && echo "archiviata $r"
+          done
