@@ -455,6 +455,21 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             for d_ in range(f_[-1] + 1, NDAY): v[d_] = tail
             return sm(v, 3)
         except Exception: return None
+    # --- coherent members: every random choice of a synthetic member is drawn ONCE and used at every point,
+    #     so member k is the same evolution everywhere (same source member, same wave shift, same regimes...), not a mosaic
+    SR = np.random.default_rng(int(today.strftime('%Y%m%d')) * 7 + 1); PS = []
+    UL = SR.uniform(size=400); UC = SR.uniform(size=400)          # which late (seasonal) member continues each early member
+    for s_ in range(NSYN):
+        q = dict(um=SR.uniform(), bsc=SR.uniform(0.5, 1.5), inf=SR.uniform(0.85, 1.3), bj=SR.uniform(lo, hi), ana_thr=SR.uniform(0.0, 0.3), ana_u=SR.uniform(), ana_i=SR.uniform(),
+                 sh=int(SR.integers(-4, 5)), wz=SR.normal(size=16), tr=SR.uniform(0, 0.03), ssw_u=SR.uniform(), ssw_on=SR.uniform(3, 25) + SR.uniform(10, 30), ssw_amp=SR.uniform(1.0, 3.0),
+                 ssw_dur=SR.uniform(20, 40), tau=SR.uniform(5, 12), amp_r=SR.uniform(0.0, 0.6), drift=SR.uniform(0.1, 0.5) - 0.3, tn=SR.uniform(3, 10), sg=SR.uniform(0.2, 0.6),
+                 cf=SR.uniform(0.5, 1.0), ib=SR.uniform(0.6, 1.0), dmp=SR.uniform(0.1, 0.4), kk=SR.uniform(1.8, 2.6), rnz=SR.normal(size=NDAY))
+        r_ = SR.choice(4, p=p0); seqr = np.zeros(NDAY, int)
+        for d_ in range(NDAY):
+            if SR.uniform() < 1 / q['tau']: r_ = SR.choice(4, p=p0)
+            seqr[d_] = r_
+        q['seqr'] = seqr; PS.append(q)
+    OUTS = []                                                   # anomalies of every member at every point, to choose the official member
     t8rows, prows = [], []
     for j, c in enumerate(CLUS):
         nv = norm_of(nm, c)
@@ -489,13 +504,13 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
                 if i_ is None: continue
                 mx = np.array([(mo - D0).days + 14 for mo in months], float)[:T.shape[-1]]
                 for mm in range(T.shape[1]):
-                    curve = np.interp(dnum, mx, T[i_, mm][:len(mx)]); k_s = rng.integers(len(late)); src = late[k_s]; latep.append(latep[k_s])
+                    curve = np.interp(dnum, mx, T[i_, mm][:len(mx)]); k_s = int(UC[(len(late) + mm) % 400] * len(late)); src = late[k_s]; latep.append(latep[k_s])
                     late.append(curve + (src - np.convolve(np.r_[src[:15][::-1], src, src[-15:][::-1]], np.ones(31) / 31, 'same')[15:-15]))
         if len(early) < 10 or not late: continue
         an, anp = [], []
-        for e_, ep_ in zip(early, earlyp):
+        for ie_, (e_, ep_) in enumerate(zip(early, earlyp)):
             cut = int(np.where(np.isfinite(e_))[0].max()) + 1
-            k_l = rng.integers(len(late)); l_ = late[k_l]; tr = np.array(e_, float); trp = np.array(ep_, float)
+            k_l = int(UL[ie_ % 400] * len(late)); l_ = late[k_l]; tr = np.array(e_, float); trp = np.array(ep_, float)
             for dd in range(max(0, cut - 5), NDAY):
                 if not np.isfinite(l_[dd]): continue
                 tr[dd] = l_[dd] if dd >= cut else (1 - (dd - cut + 5) / 6) * e_[dd] + (dd - cut + 5) / 6 * l_[dd]
@@ -520,61 +535,79 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
         out = np.zeros((NSYN, NDAY)); outp = np.full((NSYN, NDAY), np.nan)
         for s_ in range(NSYN):
             # --- 1-4: source member, correction towards the MV, spread, predictor coefficients
-            m = rng.integers(len(an)); bsc = rng.uniform(0.5, 1.5); inf = rng.uniform(0.85, 1.3); bj = rng.uniform(lo, hi)
+            q = PS[s_]; m = min(len(an) - 1, int(q['um'] * len(an))); bsc = q['bsc']; inf = q['inf']; bj = q['bj']
             dev = an[m] - mean; outp[s_] = anp[m] * pfac
             # --- 8: analogue member instead of a model member
-            if ANA is not None and rng.uniform() < rng.uniform(0.0, 0.3) and np.isfinite(ANA[:, j]).all():
-                dev = ANA[rng.integers(len(ANA)), j] - ANA[:, j].mean(0)
+            if ANA is not None and q['ana_u'] < q['ana_thr'] and np.isfinite(ANA[:, j]).all():
+                dev = ANA[min(len(ANA) - 1, int(q['ana_i'] * len(ANA))), j] - ANA[:, j].mean(0)
             # --- 5: time shift of the waves
-            sh = int(rng.integers(-4, 5))
+            sh = q['sh']
             if sh > 0: dev = np.r_[np.repeat(dev[0], sh), dev[:-sh]]
             elif sh < 0: dev = np.r_[dev[-sh:], np.repeat(dev[-1], -sh)]
             # --- 9: model weights drawn around the learned ones (Dirichlet)
             centre = mean_s + bsc * (cen0 - mean_s)
             if cmod and wl:
-                wr = {m_: rng.gamma(np.maximum(wl[m_] * 20, 0.05)) for m_ in cmod}; tot = sum(wr.values()) + 1e-9
+                wr = {m_: np.maximum(wl[m_], 0.0025) * np.exp(0.35 * q['wz'][i_ % 16]) for i_, m_ in enumerate(sorted(cmod))}; tot = sum(wr.values()) + 1e-9
                 alt = sum(wr[m_] / tot * cmod[m_] for m_ in cmod); centre = centre + 0.5 * (alt - cen0) * np.clip(lead / 14, 0, 1)
             x_ = centre + inf * dev
             # --- 4: predictors; 13: Icelandic low deepening (NAO+ growing with lead)
             g = np.clip((lead - 10) / 20, 0, 1) * lat_gain(y)
-            x_ = x_ + g * float(np.dot(bj, pv)) + rng.uniform(0, 0.03) * np.clip(lead, 0, 60) * 0.25 * lat_gain(y)
+            x_ = x_ + g * float(np.dot(bj, pv)) + q['tr'] * np.clip(lead, 0, 60) * 0.25 * lat_gain(y)
             # --- 6: sudden stratospheric warming
-            if rng.uniform() < p_ssw:
-                on_ = rng.uniform(3, 25) + rng.uniform(10, 30); amp = rng.uniform(1.0, 3.0) * lat_gain(y); dur = rng.uniform(20, 40)
+            if q['ssw_u'] < p_ssw:
+                on_ = q['ssw_on']; amp = q['ssw_amp'] * lat_gain(y); dur = q['ssw_dur']
                 t_ = lead - on_; x_ = x_ - amp * np.clip(t_ / 10, 0, 1) * np.exp(-np.clip(t_ - 10, 0, None) / dur) * (t_ > 0)
             # --- 7: weather regimes (Markov chain), centred so that the MV centre is unchanged on average
-            tau = rng.uniform(5, 12); amp_r = rng.uniform(0.0, 0.6); r_ = rng.choice(4, p=p0); seq = np.zeros(NDAY)
-            for d_ in range(NDAY):
-                if rng.uniform() < 1 / tau: r_ = rng.choice(4, p=p0)
-                seq[d_] = imprint[R[r_]] - e_imp
+            amp_r = q['amp_r']; seq = np.array([imprint[R[r_]] - e_imp for r_ in q['seqr']], float)
             x_ = x_ + amp_r * sm(seq, 5) * np.clip((lead - 7) / 14, 0, 1)
             # --- 10: climate trend vs the 2011–2020 normals (centred on +0.3 °C)
-            x_ = x_ + (rng.uniform(0.1, 0.5) - 0.3)
+            x_ = x_ + q['drift']
             # --- 11: red noise with memory
-            tn = rng.uniform(3, 10); sg = rng.uniform(0.2, 0.6); rn = np.zeros(NDAY); ph = math.exp(-1 / tn)
-            for d_ in range(1, NDAY): rn[d_] = ph * rn[d_ - 1] + sg * math.sqrt(1 - ph * ph) * rng.normal()
+            tn = q['tn']; sg = q['sg']; rn = np.zeros(NDAY); ph = math.exp(-1 / tn)   # red noise: 3/4 shared by the member, 1/4 local
+            for d_ in range(1, NDAY): rn[d_] = ph * rn[d_ - 1] + sg * math.sqrt(1 - ph * ph) * (0.75 * q['rnz'][d_] + 0.66 * rng.normal())
             x_ = x_ + rn * np.clip(lead / 10, 0, 1)
             # --- 12: local effects: warmer sea on the coasts, cold pool in the Po valley under warm air aloft
             x_ = x_ + coast * rng.uniform(0, 0.4)
             if basin > 0.5: x_ = np.where(x_ > 0, x_ * rng.uniform(0.6, 1.0), x_)
             # --- 14: shorter cut-off lows over the central Mediterranean
             if med_south:
-                cf = rng.uniform(0.5, 1.0); lowp = sm(np.minimum(x_ - centre, 0), 9); x_ = x_ - (1 - cf) * lowp * np.clip((lead - 5) / 10, 0, 1)
+                cf = q['cf']; lowp = sm(np.minimum(x_ - centre, 0), 9); x_ = x_ - (1 - cf) * lowp * np.clip((lead - 5) / 10, 0, 1)
             # --- 15: meridional exchange: cold outbreaks from the east reaching Iberia / North Africa are rarely real
-            if iber: x_ = np.where(x_ - centre < -1.0 * sd, centre - 1.0 * sd + (x_ - centre + 1.0 * sd) * rng.uniform(0.6, 1.0), x_)
+            if iber: x_ = np.where(x_ - centre < -1.0 * sd, centre - 1.0 * sd + (x_ - centre + 1.0 * sd) * q['ib'], x_)
             # --- 16: damping of warmings and coolings over-estimated at medium-long range, soft cap of the tails
-            x_ = centre + (x_ - centre) * (1 - rng.uniform(0.1, 0.4) * damp)
-            k_ = rng.uniform(1.8, 2.6); z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.maximum(np.abs(z_) - k_, 0))), z_)
+            x_ = centre + (x_ - centre) * (1 - q['dmp'] * damp)
+            k_ = q['kk']; z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.maximum(np.abs(z_) - k_, 0))), z_)
             out[s_] = x_
-        rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
+        OUTS.append(out / sd[None, :]); rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
         # 850 hPa temperature (°C): 2 m value of each member minus the 2 m - 850 hPa difference; 0 = no data
         t8 = (n[None, :] + out - dz[None, :]) if dz is not None else np.full((NSYN, NDAY), np.nan)
         t8rows.append(np.where(np.isfinite(t8), np.clip(np.round((t8 + 45) * 3), 1, 255), 0).astype(np.uint8))
         prows.append(np.where(np.isfinite(outp), np.clip(np.round(np.maximum(outp, 0) * 2), 0, 254), 255).astype(np.uint8))   # mm/2, 255 = no data
     if not rows: return None
+    # --- official MV member: the member closest to all the others over ALL the points (weighted medoid, the first 16 days weigh most),
+    #     with a brake towards the official path of the previous run so the map does not jump at every update
+    O = np.stack(OUTS)                                            # points x members x days, in units of the spread
+    om = np.exp(-np.arange(NDAY) / 7.0) * (np.arange(NDAY) < 46)
+    Dm = np.einsum('pkd,d->k', (O[:, :, None, :] - O[:, None, :, :]).reshape(O.shape[0], NSYN * NSYN, NDAY) ** 2, om).reshape(NSYN, NSYN) if O.shape[0] * NSYN * NSYN * NDAY < 6e7 else None
+    if Dm is None: Dm = np.array([[np.nansum(((O[:, a_] - O[:, b_]) ** 2) * om) for b_ in range(NSYN)] for a_ in range(NSYN)])
+    cost = np.nansum(Dm, 1) / NSYN
+    try:
+        old = (json.load(open(OUT)).get('spag') or {}).get('mainA')
+        if old:
+            off = (D0 - dt.date.fromisoformat(old['d0'])).days; Pm = {tuple(p_): k_ for k_, p_ in enumerate(old['pts'])}; acc = np.zeros(NSYN); nn_ = 0
+            for jp, p_ in enumerate(used):
+                k_ = Pm.get(tuple(p_))
+                if k_ is None: continue
+                prev = np.array(old['a'][k_], float); nd_ = min(NDAY, len(prev) - off)
+                if nd_ < 5: continue
+                acc += np.nansum((O[jp, :, :nd_] - prev[off:off + nd_][None, :]) ** 2 * om[:nd_], 1); nn_ += 1
+            if nn_: cost = cost + 0.5 * acc / nn_; log('membro ufficiale: freno verso la corsa precedente su', nn_, 'punti')
+    except Exception as e: log('membro ufficiale: corsa precedente non letta', repr(e)[:80])
+    main = int(np.argmin(cost)); log('membro ufficiale MV:', main)
+    mainA = {'d0': D0.isoformat(), 'pts': used, 'a': [[round(float(v), 2) for v in O[jp, main]] for jp in range(len(used))]}
     Image.fromarray(np.vstack(rows), 'L').save(os.path.join(GRID, 'mv_spag.png'))
     Image.fromarray(np.vstack(t8rows), 'L').save(os.path.join(GRID, 'mv_spag_t8.png')); Image.fromarray(np.vstack(prows), 'L').save(os.path.join(GRID, 'mv_spag_p.png'))
     log('spaghetti 850 hPa:', sum(int((r_ > 0).any()) for r_ in t8rows), 'punti · pioggia:', sum(int((r_ < 255).any()) for r_ in prows), 'punti')
-    return {'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 't8': {'file': 'grid/mv_spag_t8.png', 'scale': 1 / 3, 'off': -45}, 'pr': {'file': 'grid/mv_spag_p.png', 'scale': 0.5, 'nodata': 255}, 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)), 'ana': list(ANA_INFO) if ANA is not None else [],
+    return {'main': main, 'mainA': mainA, 'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 't8': {'file': 'grid/mv_spag_t8.png', 'scale': 1 / 3, 'off': -45}, 'pr': {'file': 'grid/mv_spag_p.png', 'scale': 0.5, 'nodata': 255}, 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)), 'ana': list(ANA_INFO) if ANA is not None else [],
             'sources': ['EC46 (51)'] + (['GEM (21)'] if gem is not None else []) + ['SEAS5 (51)'] + [f'{k} ({v[0].shape[1]})' for k, v in ((c3s or {}).get('members') or {}).items()],
             'params': [{'k': k_, 'range': list(r_) if isinstance(r_, tuple) else r_, 'd': d_} for k_, r_, d_ in PERT]}
