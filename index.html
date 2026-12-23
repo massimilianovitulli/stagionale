@@ -338,6 +338,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Germania": "Germany", "Isole britanniche": "British Isles", "Benelux": "Benelux", "Alpi: Svizzera, Austria, Liechtenstein, Slovenia": "Alps: Switzerland, Austria, Liechtenstein, Slovenia", "Europa centrale: Polonia, Cechia, Slovacchia, Ungheria": "Central Europe: Poland, Czechia, Slovakia, Hungary", "Romania, Bulgaria e Moldavia": "Romania, Bulgaria and Moldova", "Grecia e Cipro": "Greece and Cyprus", "Scandinavia": "Scandinavia", "Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.": "European archive being prepared: the first processing of the 2026 data for this area is under way and takes a few hours.",
  "membro ufficiale MV": "official MV member",
  "🕒 Ogni 6 ore": "🕒 Every 6 hours", "in 6 ore": "in 6 hours",
  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni.": "There are no open high-resolution models here: this is the consensus of the global models ECMWF, GFS and GEM (about 10–25 km), day by day up to 10 days.",
@@ -2993,7 +2994,8 @@ const pmFirst = s => { if (!s || s.ex) return 0; const now = Date.now(), k = s.t
 function premSrc() { const st = PM.st; if (!st) return null; const C = premCases(st.m); if (st.ex && C.length) { const c = C.find(x => x.id === st.cid) || C[C.length - 1]; return { times: c.times, map: c.map, ex: c }; } const k = PKEY(st.m); return PM.d && PM.d.maps[k] ? { times: PM.d.maps[k].times || PM.d.times, map: PM.d.maps[k] } : null; }
 // ---- rain fallen since 1 January (ERA5-Land, branch 'rainyear'): one cumulative image per day, a period = end minus the day before the start
 const RY_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/rainyear/';
-const RY_BOX = { it: [6.3, 18.9, 36.3, 47.4, 'Italia'], es: [-9.8, 4.4, 35.8, 44.0, 'Spagna'], pt: [-9.8, -6.0, 36.8, 42.2, 'Portogallo'], fr: [-5.2, 9.6, 41.3, 51.2, 'Francia'] };
+const RY_BOX = { it: [6.3, 18.9, 36.3, 47.4, 'Italia'], fr: [-5.1, 9.9, 41.1, 51.4, 'Francia'], ib: [-9.8, 4.6, 35.5, 44.1, 'Spagna e Portogallo'], de: [5.6, 15.3, 47.0, 55.4, 'Germania'], uk: [-10.8, 2.1, 49.7, 61.1, 'Isole britanniche'], bnl: [2.2, 7.5, 49.1, 53.8, 'Benelux'], alp: [5.7, 17.4, 45.1, 49.3, 'Alpi: Svizzera, Austria, Liechtenstein, Slovenia'], ce: [11.8, 24.4, 45.4, 55.1, 'Europa centrale: Polonia, Cechia, Slovacchia, Ungheria'], bal: [13.2, 23.3, 39.3, 46.8, 'Balcani'], rbm: [19.9, 30.4, 40.9, 48.8, 'Romania, Bulgaria e Moldavia'], gr: [19.3, 34.9, 34.3, 42.0, 'Grecia e Cipro'], sc: [4.3, 31.9, 54.3, 71.5, 'Scandinavia'], blt: [20.6, 28.5, 53.6, 60.0, 'Paesi baltici'] };   // Italy + the 12 European groups (borders: data/geo/ry_countries.json, Natural Earth)
+let RY_GEO = null; const ryGeo = () => RY_GEO || (RY_GEO = fetch('data/geo/ry_countries.json').then(r => r.ok ? r.json() : null).catch(() => null));
 const RY = { idx: null, img: {}, y: null, a: 0, b: null };
 const RY_S = [[1, [235, 243, 250, 120]], [0.06, [200, 228, 246, 200]], [0.12, [150, 205, 240, 220]], [0.22, [95, 165, 225, 232]], [0.35, [50, 120, 205, 240]], [0.5, [35, 80, 175, 245]], [0.7, [95, 55, 170, 248]], [1, [165, 45, 150, 252]]];
 // ================= Validation: questionnaire, features coming soon, Founders booking =================
@@ -3038,12 +3040,12 @@ async function soonSend(k) {
 }
 function premPage() {
   const h = soonCard() + premPage0(), sec = (premSec(PM.st || premState()) || [])[0];
-  if (RY_BOX[sec]) store.set('ryA', sec);   // the rain-fallen map now lives in Maps › Past, on the same country
+  if (sec === 'es' || sec === 'pt') sec = 'ib'; if (RY_BOX[sec]) store.set('ryA', sec);   // the rain-fallen map now lives in Maps › Past, on the same country
   return h;
 }
 // ---- Maps › Past: reanalysis maps (rain fallen since 1 January, ERA5-Land)
 function reanPage() {
-  let sec = store.get('ryA', 'it'); if (!RY_BOX[sec]) sec = 'it'; setTimeout(() => fillRy(sec), 0);
+  let sec = store.get('ryA', 'it'); if (sec === 'es' || sec === 'pt') sec = 'ib'; if (!RY_BOX[sec]) sec = 'it'; setTimeout(() => fillRy(sec), 0);
   return `<div class="card" id="ryCard"><div class="row" style="justify-content:space-between"><h2>🌧 Pioggia caduta · ${RY_BOX[sec][4]}</h2><span class="note" id="ryYears"></span></div><p class="sub" id="rySub">Caricamento…</p>
     <div class="mapbox" style="margin-top:8px"><canvas id="ryCv" style="display:block;width:100%"></canvas><div id="ryTip" class="maptip"></div></div>
     <div class="ry2"><input type="range" id="ryA" min="0" max="1" value="0" aria-label="Inizio del periodo"><input type="range" id="ryB" min="0" max="1" value="1" aria-label="Fine del periodo"></div>
@@ -3058,6 +3060,8 @@ async function fillRy(sec) {
   if (!RY.idx) RY.idx = await fetch(RY_URL + 'index.json?t=' + Math.floor(Date.now() / 36e5), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
   if (!card.isConnected) return; const I = RY.idx;
   if (!I || !I.years || !Object.keys(I.years).length) { $('#rySub').textContent = 'Archivio in preparazione: la prima elaborazione dei dati del 2026 è in corso e dura qualche ora.'; card.querySelectorAll('.mapbox,.ry2,.chips').forEach(e => e.style.display = 'none'); return; }
+  { const G = I.box, gx1 = G.x0 + (G.nx - 1) * G.step, gy0 = G.y1 - (G.ny - 1) * G.step, [bx0, bx1, by0, by1] = RY_BOX[sec];
+    if (bx0 < G.x0 - 0.5 || bx1 > gx1 + 0.5 || by0 < gy0 - 0.5 || by1 > G.y1 + 0.5) { $('#rySub').textContent = 'Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.'; card.querySelectorAll('.mapbox,.ry2,.chips').forEach(e => e.style.display = 'none'); return; } }
   const Ys = Object.keys(I.years).sort(); if (!RY.y || !I.years[RY.y]) RY.y = Ys[Ys.length - 1];
   $('#ryYears').innerHTML = Ys.length > 1 ? Ys.map(y => `<button class="chip ${y === RY.y ? 'on' : ''}" data-ryy="${y}">${y}</button>`).join('') : RY.y;
   const Y = I.years[RY.y], y = +RY.y, n = Math.round((Date.parse(Y.last) - Date.parse(Y.first)) / 864e5);
@@ -3069,6 +3073,7 @@ async function fillRy(sec) {
     const a = +A.value, b = +B.value; $('#ryLab').textContent = `${dl(a)} – ${dl(b)} ${RY.y} · ${b - a + 1} giorni`;
     let E, S; try { [E, S] = await Promise.all([ryImg(y, b), ryImg(y, a - 1)]); } catch (e) { $('#ryLab').textContent = 'Dati di questo periodo non disponibili al momento'; return; } if (!card.isConnected || +A.value !== a || +B.value !== b) return;
     const G = I.box, V = new Array(G.nx * G.ny); for (let k = 0; k < V.length; k++) { const q = k * 4; V[k] = E[q + 2] < 128 ? null : (E[q] * 256 + E[q + 1]) - (S ? S[q] * 256 + S[q + 1] : 0); }
+    for (let pass = 0; pass < 3; pass++) { const W = V.slice(); for (let k = 0; k < V.length; k++) { if (W[k] != null) continue; const c = k % G.nx; let t = 0, m = 0; for (const o of [c > 0 ? -1 : 0, c < G.nx - 1 ? 1 : 0, -G.nx, G.nx]) { const v = o ? W[k + o] : null; if (v != null) { t += v; m++; } } if (m) V[k] = t / m; } }   // the coast cells the reanalysis leaves empty: filled from the land next to them, so the field reaches the border
     const [x0, x1, y0, y1] = RY_BOX[sec], cv = $('#ryCv'), cw = cv.clientWidth, kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), ch = Math.round(cw * (y1 - y0) / ((x1 - x0) * kx)), dpr = window.devicePixelRatio || 1;
     cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const P = (lo, la) => [(lo - x0) / (x1 - x0) * cw, (y1 - la) / (y1 - y0) * ch];
@@ -3082,9 +3087,10 @@ async function fillRy(sec) {
     sharpField(fx, { box: G }, V, v => ramp(S2, v), P);
     const mk = document.createElement('canvas'); mk.width = cv.width; mk.height = cv.height; const mx = mk.getContext('2d'); mx.fillStyle = '#000';
     if (sec === 'it') { const geo = await riskGeo(), b = GM.regions.it; if (geo) { mx.setTransform((b.nx * b.dlon) / b.w / (x1 - x0) * cw * dpr, 0, 0, (b.ny * b.dlat) / b.h / (y1 - y0) * ch * dpr, (b.lon0 - x0) / (x1 - x0) * cw * dpr, (y1 - b.lat0) / (y1 - y0) * ch * dpr); mx.strokeStyle = '#000'; mx.lineWidth = 1.6 * (x1 - x0) * b.w / (b.nx * b.dlon) / cw; geo.forEach(f => { mx.fill(f.path); mx.stroke(f.path); }); } else { mx.fillRect(0, 0, mk.width, mk.height); } }
-    else { const L = await land10(); mx.setTransform(dpr, 0, 0, dpr, 0, 0); if (L) L.forEach(R => { mx.beginPath(); R.forEach((q, j) => { const [X, Y] = P(q[0], q[1]); j ? mx.lineTo(X, Y) : mx.moveTo(X, Y); }); mx.fill(); }); else mx.fillRect(0, 0, cw, ch); }
+    else { const C = (await ryGeo() || {})[sec], L = C ? C.p : await land10(); mx.setTransform(dpr, 0, 0, dpr, 0, 0); if (L) L.forEach(R => { mx.beginPath(); R.forEach((q, j) => { const [X, Y] = P(q[0], q[1]); j ? mx.lineTo(X, Y) : mx.moveTo(X, Y); }); mx.closePath(); mx.fill(); if (C) { mx.lineWidth = 1.2; mx.stroke(); } }); else mx.fillRect(0, 0, cw, ch); }   // cut along the country's own borders
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalCompositeOperation = 'destination-in'; fx.drawImage(mk, 0, 0); if (!cv.isConnected) return;
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(fc, 0, 0); x.restore();
+    if (sec !== 'it') { const C = (await ryGeo() || {})[sec]; if (C) { x.save(); x.lineWidth = 0.9; x.strokeStyle = 'rgba(60,70,85,.65)'; C.p.forEach(R => { x.beginPath(); R.forEach((q, j) => { const [X, Y] = P(q[0], q[1]); j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.stroke(); }); x.restore(); } }
     if (sec === 'it') { const geo = await riskGeo(); if (geo && RK.reg) { x.save(); const sx = cw / (x1 - x0); x.lineWidth = 0.8; x.strokeStyle = 'rgba(70,80,95,.5)'; const b = GM.regions.it; RK.reg.forEach(f => { x.save(); const [ax, ay] = lonlatToPx(b, x0, y1), [bx, by] = lonlatToPx(b, x1, y0); x.setTransform(dpr * cw / (bx - ax), 0, 0, dpr * ch / (by - ay), -ax * dpr * cw / (bx - ax), -ay * dpr * ch / (by - ay)); x.lineWidth = 0.8 * (bx - ax) / cw; x.stroke(f.path); x.restore(); }); x.restore(); } }
     $('#ryMax').textContent = inC.length ? `massimo ${Math.round(inC[inC.length - 1]).toLocaleString(LOC)} mm` : '';
     $('#ryLeg').innerHTML = legRamp(S2, [`${Math.round(nice * 0.12)}`, `${Math.round(nice * 0.35)}`, `${Math.round(nice * 0.7)}`, `${nice}+ mm`]);

@@ -730,7 +730,16 @@
   "🕒 Ogni 6 ore": "🕒 Alle 6 Stunden",
   "in 6 ore": "in 6 Stunden",
   "Il membro ufficiale MV è lo stesso in tutta Europa: è il membro più vicino a tutti gli altri su tutti i punti, lo scenario più probabile, e non cambia da un aggiornamento all'altro senza un motivo forte.": "Das offizielle MV-Mitglied ist in ganz Europa dasselbe: das Mitglied, das allen anderen an allen Punkten am nächsten liegt, das wahrscheinlichste Szenario, und es wechselt nicht ohne triftigen Grund von einer Aktualisierung zur nächsten.",
-  "membro ufficiale MV": "offizielles MV-Mitglied"
+  "membro ufficiale MV": "offizielles MV-Mitglied",
+  "Germania": "Deutschland",
+  "Isole britanniche": "Britische Inseln",
+  "Benelux": "Benelux",
+  "Alpi: Svizzera, Austria, Liechtenstein, Slovenia": "Alpen: Schweiz, Österreich, Liechtenstein, Slowenien",
+  "Europa centrale: Polonia, Cechia, Slovacchia, Ungheria": "Mitteleuropa: Polen, Tschechien, Slowakei, Ungarn",
+  "Romania, Bulgaria e Moldavia": "Rumänien, Bulgarien und Moldau",
+  "Grecia e Cipro": "Griechenland und Zypern",
+  "Scandinavia": "Skandinavien",
+  "Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.": "Europäisches Archiv in Vorbereitung: Die erste Verarbeitung der Daten 2026 für dieses Gebiet läuft und dauert einige Stunden."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1095,7 +1104,7 @@
   "Polonia, Cechia, Slovacchia, Ungheria": "Polónia, Chéquia, Eslováquia, Hungria",
   "Balcani, Romania e Bulgaria": "Balcãs, Roménia e Bulgária",
   "Grecia, Cipro e Turchia occidentale": "Grécia, Chipre e Turquia ocidental",
-  "Paesi baltici": "Países bálticos",
+  "Paesi baltici": "Países Bálticos",
   "Islanda": "Islândia",
   "🇪🇺 Europa": "🇪🇺 Europa",
   "Europa: composito radar EUMETNET OPERA, circa 170 radar di 30 paesi, a 2 km ogni 15 minuti (CC BY 4.0).": "Europa: compósito radar EUMETNET OPERA, cerca de 170 radares de 30 países, 2 km a cada 15 minutos (CC BY 4.0).",
@@ -1463,7 +1472,16 @@
   "🕒 Ogni 6 ore": "🕒 A cada 6 horas",
   "in 6 ore": "em 6 horas",
   "Il membro ufficiale MV è lo stesso in tutta Europa: è il membro più vicino a tutti gli altri su tutti i punti, lo scenario più probabile, e non cambia da un aggiornamento all'altro senza un motivo forte.": "O membro oficial MV é o mesmo em toda a Europa: é o membro mais próximo de todos os outros em todos os pontos, o cenário mais provável, e não muda de uma atualização para a outra sem um motivo forte.",
-  "membro ufficiale MV": "membro oficial MV"
+  "membro ufficiale MV": "membro oficial MV",
+  "Germania": "Alemanha",
+  "Isole britanniche": "Ilhas Britânicas",
+  "Benelux": "Benelux",
+  "Alpi: Svizzera, Austria, Liechtenstein, Slovenia": "Alpes: Suíça, Áustria, Liechtenstein, Eslovénia",
+  "Europa centrale: Polonia, Cechia, Slovacchia, Ungheria": "Europa Central: Polónia, Chéquia, Eslováquia, Hungria",
+  "Romania, Bulgaria e Moldavia": "Roménia, Bulgária e Moldávia",
+  "Grecia e Cipro": "Grécia e Chipre",
+  "Scandinavia": "Escandinávia",
+  "Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.": "Arquivo europeu em preparação: o primeiro processamento dos dados de 2026 para esta zona está em curso e demora algumas horas."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2022,7 +2040,16 @@
   "🕒 Ogni 6 ore": "🕒 Toutes les 6 heures",
   "in 6 ore": "en 6 heures",
   "Il membro ufficiale MV è lo stesso in tutta Europa: è il membro più vicino a tutti gli altri su tutti i punti, lo scenario più probabile, e non cambia da un aggiornamento all'altro senza un motivo forte.": "Le membre officiel MV est le même dans toute l'Europe : c'est le membre le plus proche de tous les autres sur tous les points, le scénario le plus probable, et il ne change pas d'une mise à jour à l'autre sans une raison forte.",
-  "membro ufficiale MV": "membre officiel MV"
+  "membro ufficiale MV": "membre officiel MV",
+  "Germania": "Allemagne",
+  "Isole britanniche": "Îles britanniques",
+  "Benelux": "Benelux",
+  "Alpi: Svizzera, Austria, Liechtenstein, Slovenia": "Alpes : Suisse, Autriche, Liechtenstein, Slovénie",
+  "Europa centrale: Polonia, Cechia, Slovacchia, Ungheria": "Europe centrale : Pologne, Tchéquie, Slovaquie, Hongrie",
+  "Romania, Bulgaria e Moldavia": "Roumanie, Bulgarie et Moldavie",
+  "Grecia e Cipro": "Grèce et Chypre",
+  "Scandinavia": "Scandinavie",
+  "Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.": "Archive européenne en préparation : le premier traitement des données 2026 pour cette zone est en cours et prend quelques heures."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2577,7 +2604,16 @@
   "🕒 Ogni 6 ore": "🕒 Cada 6 horas",
   "in 6 ore": "en 6 horas",
   "Il membro ufficiale MV è lo stesso in tutta Europa: è il membro più vicino a tutti gli altri su tutti i punti, lo scenario più probabile, e non cambia da un aggiornamento all'altro senza un motivo forte.": "El miembro oficial MV es el mismo en toda Europa: es el miembro más cercano a todos los demás en todos los puntos, el escenario más probable, y no cambia de una actualización a otra sin un motivo fuerte.",
-  "membro ufficiale MV": "miembro oficial MV"
+  "membro ufficiale MV": "miembro oficial MV",
+  "Germania": "Alemania",
+  "Isole britanniche": "Islas Británicas",
+  "Benelux": "Benelux",
+  "Alpi: Svizzera, Austria, Liechtenstein, Slovenia": "Alpes: Suiza, Austria, Liechtenstein, Eslovenia",
+  "Europa centrale: Polonia, Cechia, Slovacchia, Ungheria": "Europa central: Polonia, Chequia, Eslovaquia, Hungría",
+  "Romania, Bulgaria e Moldavia": "Rumanía, Bulgaria y Moldavia",
+  "Grecia e Cipro": "Grecia y Chipre",
+  "Scandinavia": "Escandinavia",
+  "Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.": "Archivo europeo en preparación: el primer procesamiento de los datos de 2026 para esta zona está en curso y tarda unas horas."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -2703,7 +2739,20 @@
   "🕒 Ogni 6 ore": "🕒 Elke 6 uur",
   "in 6 ore": "in 6 uur",
   "Il membro ufficiale MV è lo stesso in tutta Europa: è il membro più vicino a tutti gli altri su tutti i punti, lo scenario più probabile, e non cambia da un aggiornamento all'altro senza un motivo forte.": "Het officiële MV-lid is in heel Europa hetzelfde: het lid dat op alle punten het dichtst bij alle andere ligt, het waarschijnlijkste scenario, en het verandert niet zonder sterke reden van de ene update naar de volgende.",
-  "membro ufficiale MV": "officieel MV-lid"
+  "membro ufficiale MV": "officieel MV-lid",
+  "Francia": "Frankrijk",
+  "Spagna e Portogallo": "Spanje en Portugal",
+  "Germania": "Duitsland",
+  "Isole britanniche": "Britse Eilanden",
+  "Benelux": "Benelux",
+  "Alpi: Svizzera, Austria, Liechtenstein, Slovenia": "Alpen: Zwitserland, Oostenrijk, Liechtenstein, Slovenië",
+  "Europa centrale: Polonia, Cechia, Slovacchia, Ungheria": "Centraal-Europa: Polen, Tsjechië, Slowakije, Hongarije",
+  "Balcani": "Balkan",
+  "Romania, Bulgaria e Moldavia": "Roemenië, Bulgarije en Moldavië",
+  "Grecia e Cipro": "Griekenland en Cyprus",
+  "Scandinavia": "Scandinavië",
+  "Paesi baltici": "Baltische staten",
+  "Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.": "Europees archief in voorbereiding: de eerste verwerking van de gegevens van 2026 voor dit gebied is bezig en duurt enkele uren."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -2829,6 +2878,19 @@
   "🕒 Ogni 6 ore": "🕒 Co 6 godzin",
   "in 6 ore": "w 6 godzin",
   "Il membro ufficiale MV è lo stesso in tutta Europa: è il membro più vicino a tutti gli altri su tutti i punti, lo scenario più probabile, e non cambia da un aggiornamento all'altro senza un motivo forte.": "Oficjalny członek MV jest taki sam w całej Europie: to członek najbliższy wszystkim pozostałym we wszystkich punktach, najbardziej prawdopodobny scenariusz, i nie zmienia się między aktualizacjami bez ważnego powodu.",
-  "membro ufficiale MV": "oficjalny członek MV"
+  "membro ufficiale MV": "oficjalny członek MV",
+  "Francia": "Francja",
+  "Spagna e Portogallo": "Hiszpania i Portugalia",
+  "Germania": "Niemcy",
+  "Isole britanniche": "Wyspy Brytyjskie",
+  "Benelux": "Benelux",
+  "Alpi: Svizzera, Austria, Liechtenstein, Slovenia": "Alpy: Szwajcaria, Austria, Liechtenstein, Słowenia",
+  "Europa centrale: Polonia, Cechia, Slovacchia, Ungheria": "Europa Środkowa: Polska, Czechy, Słowacja, Węgry",
+  "Balcani": "Bałkany",
+  "Romania, Bulgaria e Moldavia": "Rumunia, Bułgaria i Mołdawia",
+  "Grecia e Cipro": "Grecja i Cypr",
+  "Scandinavia": "Skandynawia",
+  "Paesi baltici": "Kraje bałtyckie",
+  "Archivio europeo in preparazione: la prima elaborazione dei dati del 2026 per questa zona è in corso e dura qualche ora.": "Archiwum europejskie w przygotowaniu: pierwsze przetwarzanie danych z 2026 r. dla tego obszaru trwa i zajmie kilka godzin."
  }
 }

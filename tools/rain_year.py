@@ -1,4 +1,4 @@
-"""Rain fallen since 1 January over Italy, Spain, Portugal and France, day by day (for the "pioggia caduta" maps in Mappe -> Premium).
+"""Rain fallen since 1 January over Europe (25°W-45°E, 34-72°N), day by day (for the "pioggia caduta" maps in Mappe -> Premium).
 Source: ERA5-Land daily precipitation (Copernicus Climate Data Store, about 9 km, 0.1° grid), published with about 5 days of delay.
 In ERA5-Land the total precipitation at 00 UTC of day D is the total of day D-1.
 Working folder ry/ (the 'rainyear' branch):
@@ -10,7 +10,7 @@ Needs the secret CDS_API_KEY."""
 import os, sys, json, time, datetime as dt, numpy as np, cdsapi, eccodes
 from PIL import Image
 RY = sys.argv[1] if len(sys.argv) > 1 else 'ry'
-X0, X1, Y0, Y1, ST = -10.0, 19.5, 35.5, 51.5, 0.1
+X0, X1, Y0, Y1, ST = -25.0, 45.0, 34.0, 72.0, 0.1   # all of Europe (the country maps are cut from it in the app)
 NX, NY = int(round((X1 - X0) / ST)) + 1, int(round((Y1 - Y0) / ST)) + 1
 c = cdsapi.Client(url='https://cds.climate.copernicus.eu/api', key=os.environ['CDSAPI_KEY'], quiet=True)
 def log(*a): print('[pioggia anno]', *a, flush=True)
@@ -25,7 +25,10 @@ def get(req, path):
     return None
 def load(y):
     fn = f'{RY}/{y}/daily.npz'
-    if os.path.exists(fn): z = np.load(fn); return z['p'].astype(np.int16)
+    if os.path.exists(fn):
+        z = np.load(fn)
+        if z['p'].shape[1:] == (NY, NX): return z['p'].astype(np.int16)
+        log('griglia cambiata', z['p'].shape[1:], '->', (NY, NX), ': rielaboro', y)
     n = 366 if (y % 4 == 0) else 365; return np.full((n, NY, NX), -2, np.int16)     # -2 = not downloaded yet
 today = dt.date.today(); last_ok = today - dt.timedelta(days=5)
 years = sorted({today.year, (today - dt.timedelta(days=10)).year})
