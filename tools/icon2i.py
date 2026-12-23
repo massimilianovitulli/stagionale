@@ -13,6 +13,21 @@ from matplotlib.colors import ListedColormap, BoundaryNorm
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/icon2i'; TEST = '--test' in sys.argv
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEO = json.load(open(os.path.join(HERE, 'icon2i_geo.json'))); LAND = json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land10_med.json'))); COAST = json.load(open(os.path.join(HERE, 'synop_geo.json')))['it']
+def _drop_near(lines, ref, tol=0.04):
+    """national borders (1:10 m) drawn on top of the Italian regions (ISTAT) made a double, jagged line: where a border runs along a region edge, keep only the region edge"""
+    cells = {(round(x / tol), round(y / tol)) for l in ref for x, y in l}
+    near = lambda x, y: any((round(x / tol) + i, round(y / tol) + j) in cells for i in (-1, 0, 1) for j in (-1, 0, 1))
+    out = []
+    for l in lines:
+        seg = []
+        for p in l:
+            if near(p[0], p[1]):
+                if len(seg) > 1: out.append(seg)
+                seg = []
+            else: seg.append(p)
+        if len(seg) > 1: out.append(seg)
+    return out
+COAST = dict(COAST, border=_drop_near(COAST['border'], GEO['reg']))
 BASE = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 def log(*a): print('[icon2i]', *a, flush=True)

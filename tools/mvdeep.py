@@ -245,7 +245,7 @@ PT = {1: stops([(0.1, (165, 225, 150, 235)), (0.5, (85, 190, 85, 240)), (1, (25,
       3: stops([(0.1, (240, 175, 230, 235)), (1, (205, 95, 205, 245)), (4, (140, 30, 150, 252))]),
       4: stops([(0.1, (255, 140, 170, 240)), (1, (230, 30, 90, 250)), (4, (150, 0, 50, 255))])}
 # areas of the snow map on the 500 m relief (Emilia: Apennine snow with cold air trapped in the Po valley, a local case)
-AREAS5 = {'nordovest': I2.AREAS['nordovest'], 'emilia': ('Emilia e Appennino', (9.2, 12.9, 43.6, 45.2)), 'nordest': I2.AREAS['nordest'], 'centro': I2.AREAS['centro']}
+AREAS5 = {'nordovest': I2.AREAS['nordovest'], 'emilia': ('Emilia e Appennino', (9.2, 12.9, 43.6, 45.2)), 'nordest': I2.AREAS['nordest'], 'centro': I2.AREAS['centro'], 'sud': I2.AREAS['sud'], 'sicilia': I2.AREAS['sicilia'], 'sardegna': I2.AREAS['sardegna']}
 MIX_RGBA = (0.62, 0.85, 0.50, 0.9)          # light green: rain and snow mixed (sleet)
 def paint_snowmix(Z):
     """fresh snow in 3 hours with the usual colours, plus light green where most models give rain and snow mixed
