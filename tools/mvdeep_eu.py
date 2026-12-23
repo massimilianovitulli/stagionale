@@ -15,11 +15,11 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/mvdeepeu'
 def log(*a): print('[mvdeep-eu]', *a, flush=True)
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 REGION = os.environ.get('REGION', 'eu')   # eu = Europe, africa = Morocco and Egypt, asia = Indochina
-AREAS = {'iberica': ('Spagna e Portogallo', (-9.9, 4.5, 35.8, 44.0)), 'franciabenelux': ('Francia e Benelux', (-5.2, 7.4, 41.3, 53.6)),
-         'regnounito': ('Regno Unito e Irlanda', (-10.8, 2.0, 49.8, 59.0)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4)),
+AREAS = {'iberica': ('Spagna e Portogallo', (-10.5, 5.3, 35.5, 44.3)), 'franciabenelux': ('Francia e Benelux', (-5.2, 7.4, 41.3, 53.6)),
+         'regnounito': ('Regno Unito e Irlanda', (-11.3, 2.6, 49.2, 61.5)), 'balcani': ('Balcani', (13.2, 30.0, 39.6, 48.4)),
          'scandinavia': ('Scandinavia e Finlandia', (4.0, 32.0, 54.4, 71.3)), 'finlandiabaltici': ('Finlandia e Paesi baltici', (19.5, 31.8, 53.8, 70.2)),
-         'islanda': ('Islanda', (-24.8, -12.8, 63.0, 67.0)), 'egeoturchia': ('Egeo, Turchia e Cipro', (19.5, 45.0, 34.3, 42.4)),
-         'ucraina': ('Ucraina, Bielorussia e Moldavia', (21.8, 40.5, 44.2, 56.4)), 'russiaovest': ('Russia europea (Mosca, San Pietroburgo)', (27.0, 45.3, 50.0, 61.5)),
+         'islanda': ('Islanda', (-25.3, -12.7, 62.9, 67.0)), 'egeoturchia': ('Egeo, Turchia e Cipro', (17.9, 46.6, 34.1, 42.6)),
+         'ucraina': ('Ucraina, Bielorussia e Moldavia', (20.9, 41.4, 44.4, 56.9)), 'russiaovest': ('Russia europea (Mosca, San Pietroburgo)', (27.0, 45.3, 50.0, 61.5)),
          'alpi': ('Alpi: Svizzera, Austria e Baviera', (5.8, 17.2, 45.7, 49.0))}
 LAT = np.round(np.arange(33.5, 71.6 + 1e-9, 0.05), 3); LON = np.round(np.arange(-25.2, 45.4 + 1e-9, 0.05), 3)   # common grid
 TZH, CCX, BR = 0, None, 'mvdeepeu'   # local offset of the days (h), extra countries for the map, branch
@@ -29,51 +29,51 @@ if REGION == 'africa':   # Morocco: ICON-EU reaches it (down to ~29.5°N)
     CCX = ('MAR', 'ESH', 'DZA', 'ESP', 'PRT'); BR = 'mvdeepafr'
 elif REGION == 'jk':     # Japan and South Korea: JMA MSM 5 km (78 h runs at 00/12 UTC, through the Kyoto University RISH archive)
     AREAS = {'giappone': ('Giappone', (128.5, 146.5, 30.0, 46.0)), 'giapponecentro': ('Tokyo, Osaka e Giappone centrale', (132.0, 141.5, 33.0, 38.5)),
-             'hokkaido': ('Hokkaido e Tohoku', (139.0, 146.0, 37.5, 45.6)), 'corea': ('Corea del Sud', (125.5, 130.2, 33.0, 38.7))}
+             'hokkaido': ('Hokkaido e Tohoku', (139.0, 146.0, 37.5, 45.6)), 'corea': ('Corea del Sud', (125.6, 130.1, 32.7, 39.1))}
     LAT = np.round(np.arange(29.5, 46.5 + 1e-9, 0.05), 3); LON = np.round(np.arange(124.5, 147.0 + 1e-9, 0.05), 3); TZH = 6   # UTC+9: days from 18 UTC (03 local)
     CCX = ('JPN', 'KOR', 'PRK', 'CHN', 'RUS'); BR = 'mvdeepjk'
 elif REGION == 'g10':    # no open high-resolution model: 10 days of the global models (ECMWF, GFS, GEM), in the "10 days" section
-    AREAS = {'egitto': ('Egitto', (24.5, 37.0, 21.8, 32.0)), 'india': ('India', (67.5, 97.5, 6.5, 36.0)), 'srilanka': ('Sri Lanka', (79.3, 82.2, 5.7, 10.0)),
-             'madagascar': ('Madagascar, Mauritius e Riunione', (42.5, 58.5, -26.5, -11.5)), 'indocina': ('Thailandia, Laos, Cambogia e Vietnam', (97.0, 110.0, 5.5, 23.6)),
-             'thailandia': ('Thailandia', (97.2, 106.0, 5.5, 20.6)), 'vietnam': ('Vietnam, Laos e Cambogia', (101.5, 110.0, 8.3, 23.5)),
-             'malesia': ('Malesia, Singapore e Brunei', (99.5, 119.5, 0.5, 7.6)), 'indonesia': ('Indonesia', (94.5, 141.5, -11.2, 6.2))}
+    AREAS = {'egitto': ('Egitto', (23.8, 37.8, 21.3, 32.3)), 'india': ('India', (66.1, 99.4, 4.7, 37.5)), 'srilanka': ('Sri Lanka', (79.2, 82.4, 5.4, 10.3)),
+             'madagascar': ('Madagascar, Mauritius e Riunione', (42.5, 58.5, -26.5, -11.5)), 'indocina': ('Thailandia, Laos, Cambogia e Vietnam', (96.5, 110.3, 4.4, 24.6)),
+             'thailandia': ('Thailandia', (96.8, 106.2, 4.6, 21.5)), 'vietnam': ('Vietnam, Laos e Cambogia', (99.4, 110.1, 7.5, 24.4)),
+             'malesia': ('Malesia, Singapore e Brunei', (98.3, 120.7, 0.4, 7.9)), 'indonesia': ('Indonesia', (92.0, 144.2, -12.1, 6.8))}
     LAT = np.round(np.arange(-27.5, 37.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(23.5, 142.0 + 1e-9, 0.1), 3); TZH = 0
     CCX = ('EGY', 'LBY', 'SDN', 'ISR', 'PSE', 'JOR', 'SAU', 'IND', 'LKA', 'PAK', 'NPL', 'BGD', 'BTN', 'CHN', 'MMR', 'MDG', 'MUS', 'COM', 'MOZ', 'FRA', 'THA', 'LAO', 'KHM', 'VNM', 'MYS', 'SGP', 'BRN', 'IDN', 'TLS', 'PNG', 'PHL'); BR = 'mvg10'
 elif REGION == 'g10m':   # Mexico and Central America: as g10, 10 days of the global models
-    AREAS = {'messico': ('Messico', (-118.5, -86.5, 14.3, 32.8)), 'messicocentro': ('Città del Messico e Messico centrale', (-105.5, -95.5, 17.0, 22.8)),
-             'yucatan': ('Yucatán, Cancún e Riviera Maya', (-92.5, -86.4, 17.6, 22.0)), 'centroamerica': ('America centrale', (-92.5, -77.0, 7.0, 18.5)),
+    AREAS = {'messico': ('Messico', (-120.6, -84.5, 13.3, 34.0)), 'messicocentro': ('Città del Messico e Messico centrale', (-105.5, -95.5, 17.0, 22.8)),
+             'yucatan': ('Yucatán, Cancún e Riviera Maya', (-92.5, -86.4, 17.6, 22.0)), 'centroamerica': ('America centrale', (-93.3, -76.1, 6.4, 19.3)),
              'caraibi': ('Caraibi (Cuba, Hispaniola, Porto Rico, Antille)', (-85.5, -59.0, 10.0, 24.0))}
     LAT = np.round(np.arange(6.5, 33.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(-119.0, -58.5 + 1e-9, 0.1), 3); TZH = -6
     CCX = ('MEX', 'USA', 'GTM', 'BLZ', 'SLV', 'HND', 'NIC', 'CRI', 'PAN', 'CUB', 'COL', 'VEN', 'JAM', 'HTI', 'DOM', 'PRI', 'BHS', 'TTO', 'BRB', 'GLP', 'MTQ'); BR = 'mvg10m'
 elif REGION == 'g10as':  # China, Mongolia, Taiwan, Philippines and Central Asia: 10 days of the global models
-    AREAS = {'cina': ('Cina', (73.0, 135.5, 17.5, 54.0)), 'cinaest': ('Cina orientale (Pechino, Shanghai, Canton, Hong Kong)', (105.0, 123.5, 20.0, 42.5)),
-             'mongolia': ('Mongolia', (87.0, 120.5, 41.0, 52.5)), 'taiwan': ('Taiwan', (119.0, 122.8, 21.6, 25.6)), 'filippine': ('Filippine', (116.0, 127.5, 4.5, 21.2)),
-             'asiacentrale': ('Asia centrale (Kazakistan, Uzbekistan, Kirghizistan, Tagikistan, Turkmenistan)', (46.0, 88.0, 35.0, 56.0))}
+    AREAS = {'cina': ('Cina', (69.3, 139.1, 15.7, 56.0)), 'cinaest': ('Cina orientale (Pechino, Shanghai, Canton, Hong Kong)', (105.0, 123.5, 20.0, 42.5)),
+             'mongolia': ('Mongolia', (85.5, 122.2, 40.8, 52.9)), 'taiwan': ('Taiwan', (119.6, 122.5, 21.4, 25.8)), 'filippine': ('Filippine', (116.3, 127.3, 4.1, 19.6)),
+             'asiacentrale': ('Asia centrale (Kazakistan, Uzbekistan, Kirghizistan, Tagikistan, Turkmenistan)', (43.6, 90.2, 33.7, 56.9))}
     LAT = np.round(np.arange(3.5, 57.0 + 1e-9, 0.1), 3); LON = np.round(np.arange(45.5, 136.0 + 1e-9, 0.1), 3); TZH = 8
     CCX = ('CHN', 'TWN', 'HKG', 'MAC', 'MNG', 'PHL', 'KAZ', 'UZB', 'KGZ', 'TJK', 'TKM', 'AFG', 'RUS', 'PRK', 'KOR', 'JPN', 'VNM', 'LAO', 'MMR', 'IND', 'NPL', 'BTN', 'PAK', 'IRN'); BR = 'mvg10as'
 elif REGION == 'g10oc':  # Australia and New Zealand
-    AREAS = {'australia': ('Australia', (112.0, 155.0, -44.0, -10.0)), 'australiasud': ('Australia sud-orientale (Sydney, Melbourne, Adelaide, Tasmania)', (135.0, 154.0, -44.0, -27.0)),
+    AREAS = {'australia': ('Australia', (110.1, 156.5, -45.9, -8.4)), 'australiasud': ('Australia sud-orientale (Sydney, Melbourne, Adelaide, Tasmania)', (135.0, 154.0, -44.0, -27.0)),
              'australianord': ('Australia settentrionale e Queensland (Brisbane, Cairns, Darwin)', (128.0, 154.0, -29.0, -10.0)), 'perth': ('Australia occidentale (Perth)', (112.0, 129.0, -36.0, -20.0)),
-             'nuovazelanda': ('Nuova Zelanda', (165.5, 179.0, -47.5, -34.0))}
+             'nuovazelanda': ('Nuova Zelanda', (165.0, 179.5, -48.0, -33.2))}
     LAT = np.round(np.arange(-48.0, -9.0 + 1e-9, 0.1), 3); LON = np.round(np.arange(111.5, 179.5 + 1e-9, 0.1), 3); TZH = 10
     CCX = ('AUS', 'NZL', 'PNG', 'IDN', 'TLS', 'NCL', 'FJI', 'VUT', 'SLB'); BR = 'mvg10oc'
 elif REGION == 'g10sa':  # South America
-    AREAS = {'sudamerica': ('America del Sud', (-82.0, -34.0, -56.0, 13.0)), 'brasile': ('Brasile', (-74.0, -34.0, -34.0, 5.5)),
-             'brasilesud': ('Brasile sud-orientale (San Paolo, Rio de Janeiro)', (-54.0, -39.0, -30.0, -18.5)), 'argentina': ('Argentina, Uruguay e Paraguay', (-74.0, -53.0, -55.5, -19.5)),
-             'cile': ('Cile e Ande meridionali', (-76.0, -64.0, -56.0, -17.0)), 'andinord': ('Colombia, Venezuela, Ecuador e Perù', (-82.0, -59.5, -18.5, 13.0))}
+    AREAS = {'sudamerica': ('America del Sud', (-82.0, -34.0, -56.0, 13.0)), 'brasile': ('Brasile', (-76.8, -32.0, -36.5, 8.0)),
+             'brasilesud': ('Brasile sud-orientale (San Paolo, Rio de Janeiro)', (-54.0, -39.0, -30.0, -18.5)), 'argentina': ('Argentina, Uruguay e Paraguay', (-75.0, -51.7, -57.6, -16.8)),
+             'cile': ('Cile e Ande meridionali', (-76.3, -66.2, -58.6, -14.8)), 'andinord': ('Colombia, Venezuela, Ecuador e Perù', (-82.8, -58.3, -20.5, 14.6))}
     LAT = np.round(np.arange(-56.5, 13.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(-82.5, -33.5 + 1e-9, 0.1), 3); TZH = -3
     CCX = ('BRA', 'ARG', 'CHL', 'URY', 'PRY', 'BOL', 'PER', 'ECU', 'COL', 'VEN', 'GUY', 'SUR', 'GUF', 'PAN', 'FLK'); BR = 'mvg10sa'
 elif REGION == 'g10af':  # Africa (Egypt and Madagascar are in g10)
-    AREAS = {'nordafrica': ('Algeria, Tunisia e Libia', (-9.0, 26.0, 19.0, 38.0)), 'africaovest': ('Africa occidentale (Senegal, Mali, Ghana, Nigeria)', (-18.0, 16.0, 3.0, 27.0)),
+    AREAS = {'nordafrica': ('Algeria, Tunisia e Libia', (-11.1, 27.5, 17.7, 38.6)), 'africaovest': ('Africa occidentale (Senegal, Mali, Ghana, Nigeria)', (-18.0, 16.0, 3.0, 27.0)),
              'africacentro': ('Africa centrale (Camerun, Congo, RD Congo, Angola)', (8.0, 32.0, -14.0, 8.0)), 'africaest': ('Africa orientale (Etiopia, Kenya, Tanzania, Uganda)', (28.0, 52.0, -12.0, 18.0)),
              'africasud': ('Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)', (11.0, 41.0, -35.0, -15.0))}
     LAT = np.round(np.arange(-35.5, 38.5 + 1e-9, 0.1), 3); LON = np.round(np.arange(-18.5, 52.5 + 1e-9, 0.1), 3); TZH = 1
     CCX = ('DZA', 'TUN', 'LBY', 'MAR', 'ESH', 'MRT', 'SEN', 'GMB', 'GNB', 'GIN', 'SLE', 'LBR', 'CIV', 'MLI', 'BFA', 'GHA', 'TGO', 'BEN', 'NER', 'NGA', 'TCD', 'CMR', 'CAF', 'GNQ', 'GAB', 'COG',
            'COD', 'AGO', 'ZMB', 'MWI', 'MOZ', 'TZA', 'KEN', 'UGA', 'RWA', 'BDI', 'ETH', 'ERI', 'DJI', 'SOM', 'SDN', 'SSD', 'EGY', 'ZAF', 'NAM', 'BWA', 'ZWE', 'LSO', 'SWZ', 'MDG'); BR = 'mvg10af'
 elif REGION == 'g10me':  # Middle East, Caucasus, Iran and Pakistan
-    AREAS = {'mediooriente': ('Medio Oriente e penisola arabica', (25.0, 63.0, 12.0, 42.0)), 'levante': ('Israele, Palestina, Libano, Giordania e Siria', (33.0, 43.0, 29.0, 37.5)),
-             'golfo': ('Golfo Persico (Emirati, Qatar, Bahrein, Kuwait, Oman)', (46.5, 60.0, 21.5, 30.5)), 'iran': ('Iran e Iraq', (38.5, 63.5, 25.0, 40.0)),
-             'caucaso': ('Caucaso (Georgia, Armenia, Azerbaigian)', (39.5, 51.0, 38.3, 44.0)), 'pakistan': ('Pakistan e Afghanistan', (60.5, 78.0, 23.5, 38.5))}
+    AREAS = {'mediooriente': ('Medio Oriente e penisola arabica', (25.0, 63.0, 12.0, 42.0)), 'levante': ('Israele, Palestina, Libano, Giordania e Siria', (33.7, 42.9, 28.6, 37.9)),
+             'golfo': ('Golfo Persico (Emirati, Qatar, Bahrein, Kuwait, Oman)', (45.6, 60.8, 15.7, 31.0)), 'iran': ('Iran e Iraq', (37.1, 65.0, 24.0, 40.8)),
+             'caucaso': ('Caucaso (Georgia, Armenia, Azerbaigian)', (39.3, 51.1, 37.9, 44.1)), 'pakistan': ('Pakistan e Afghanistan', (59.3, 78.2, 22.7, 39.5))}
     LAT = np.round(np.arange(11.5, 45.0 + 1e-9, 0.1), 3); LON = np.round(np.arange(24.5, 78.5 + 1e-9, 0.1), 3); TZH = 3
     CCX = ('SAU', 'YEM', 'OMN', 'ARE', 'QAT', 'BHR', 'KWT', 'IRQ', 'IRN', 'SYR', 'LBN', 'ISR', 'PSE', 'JOR', 'TUR', 'GEO', 'ARM', 'AZE', 'PAK', 'AFG', 'TKM', 'EGY', 'IND', 'CYP'); BR = 'mvg10me'
 HOURS = 72
