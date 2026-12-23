@@ -22,7 +22,7 @@ jobs:
       - run: |
           rm -rf /tmp/asehd/.git
           cp /tmp/asehd/index.json /tmp/before.json 2>/dev/null || true
-          FORCE='${{ inputs.force }}' python -u tools/ase_hd.py /tmp/asehd
+          FORCE='${{ inputs.force }}' ASE_PROF=1 python -u tools/ase_hd.py /tmp/asehd
       - name: Pubblica sul ramo asehd (solo l'ultima corsa, senza storia)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

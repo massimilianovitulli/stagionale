@@ -1024,7 +1024,16 @@
   "raffiche": "Böen",
   "visibilità": "Sicht",
   "oltre 10 km": "über 10 km",
-  "ci passi verso le": "du kommst dort gegen"
+  "ci passi verso le": "du kommst dort gegen",
+  "massima ascesa": "Ende des Aufstiegs",
+  "nubi basse (a righe)": "tiefe Wolken (gestreift)",
+  "banda debole: meno di 1 mm/h": "schwaches Band: unter 1 mm/h",
+  "moderata: da 1 a 4": "mäßig: 1 bis 4",
+  "forte: da 4 a 10": "stark: 4 bis 10",
+  "molto forte: oltre 10": "sehr stark: über 10",
+  "è dove finisce la salita dell'aria spinta dal mare verso l'interno, in cima al primo rilievo (comune più vicino): lì e poco oltre la banda scarica di più. La linea piena arriva fin lì; se la pioggia del modello prosegue, la linea continua sottile.": "ist die Stelle, an der die vom Meer landeinwärts gedrückte Luft aufhört zu steigen, oben auf der ersten Erhebung (nächste Gemeinde): dort und kurz dahinter gibt das Band am meisten ab. Die volle Linie endet dort; reicht der Modellregen weiter, läuft die Linie dünn weiter.",
+  "Forza della banda: dalla precipitazione in un'ora lungo il suo asse. 1 mm di neve fusa è circa 1 cm di neve: «molto forte» vale solo da 10 mm/h, cioè un rovescio o 10 cm di neve in un'ora.": "Stärke des Bands: aus dem Niederschlag einer Stunde entlang seiner Achse. 1 mm geschmolzener Schnee entspricht etwa 1 cm Schnee: „sehr stark“ gilt erst ab 10 mm/h, also ein Platzregen oder 10 cm Schnee in einer Stunde.",
+  "Aria fredda da nord-est che scorre sopra l'Adriatico più caldo: prende umidità e forma fasce strette di rovesci che arrivano sul versante adriatico, dalle Marche alla Puglia e alla Basilicata. La mappa mostra ora per ora nubi, pioggia, neve, cumulonembi e le fasce, fino al punto dell'entroterra dove scaricano di più; per le città la quota della neve e lo zero termico.": "Kalte Luft aus Nordosten strömt über die wärmere Adria: Sie nimmt Feuchte auf und bildet schmale Schauerbänder, die die Adriaseite Italiens erreichen, von den Marken bis Apulien und zur Basilikata. Die Karte zeigt Stunde für Stunde Wolken, Regen, Schnee, Cumulonimben und die Bänder bis zu der Stelle im Binnenland, an der sie am meisten abgeben; für die Städte die Schneefallgrenze und die Nullgradgrenze."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2051,7 +2060,16 @@
   "raffiche": "rajadas",
   "visibilità": "visibilidade",
   "oltre 10 km": "mais de 10 km",
-  "ci passi verso le": "passas por volta das"
+  "ci passi verso le": "passas por volta das",
+  "massima ascesa": "fim da subida",
+  "nubi basse (a righe)": "nuvens baixas (às riscas)",
+  "banda debole: meno di 1 mm/h": "banda fraca: menos de 1 mm/h",
+  "moderata: da 1 a 4": "moderada: de 1 a 4",
+  "forte: da 4 a 10": "forte: de 4 a 10",
+  "molto forte: oltre 10": "muito forte: mais de 10",
+  "è dove finisce la salita dell'aria spinta dal mare verso l'interno, in cima al primo rilievo (comune più vicino): lì e poco oltre la banda scarica di più. La linea piena arriva fin lì; se la pioggia del modello prosegue, la linea continua sottile.": "é onde termina a subida do ar empurrado do mar para o interior, no topo do primeiro relevo (concelho mais próximo): aí e um pouco depois a banda descarrega mais. A linha cheia vai até aí; se a chuva do modelo continuar, a linha prossegue fina.",
+  "Forza della banda: dalla precipitazione in un'ora lungo il suo asse. 1 mm di neve fusa è circa 1 cm di neve: «molto forte» vale solo da 10 mm/h, cioè un rovescio o 10 cm di neve in un'ora.": "Força da banda: a partir da precipitação numa hora ao longo do seu eixo. 1 mm de neve derretida é cerca de 1 cm de neve: «muito forte» só a partir de 10 mm/h, ou seja, um aguaceiro forte ou 10 cm de neve numa hora.",
+  "Aria fredda da nord-est che scorre sopra l'Adriatico più caldo: prende umidità e forma fasce strette di rovesci che arrivano sul versante adriatico, dalle Marche alla Puglia e alla Basilicata. La mappa mostra ora per ora nubi, pioggia, neve, cumulonembi e le fasce, fino al punto dell'entroterra dove scaricano di più; per le città la quota della neve e lo zero termico.": "Ar frio de nordeste a passar sobre o Adriático mais quente: ganha humidade e forma faixas estreitas de aguaceiros que chegam à vertente adriática, das Marcas à Apúlia e à Basilicata. O mapa mostra hora a hora nuvens, chuva, neve, cumulonimbos e as faixas, até ao ponto do interior onde mais descarregam; para as cidades, a cota de neve e a isotérmica de zero."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2905,7 +2923,16 @@
   "raffiche": "rafales",
   "visibilità": "visibilité",
   "oltre 10 km": "plus de 10 km",
-  "ci passi verso le": "vous y passez vers"
+  "ci passi verso le": "vous y passez vers",
+  "massima ascesa": "sommet de l'ascendance",
+  "nubi basse (a righe)": "nuages bas (rayés)",
+  "banda debole: meno di 1 mm/h": "bande faible : moins de 1 mm/h",
+  "moderata: da 1 a 4": "modérée : de 1 à 4",
+  "forte: da 4 a 10": "forte : de 4 à 10",
+  "molto forte: oltre 10": "très forte : plus de 10",
+  "è dove finisce la salita dell'aria spinta dal mare verso l'interno, in cima al primo rilievo (comune più vicino): lì e poco oltre la banda scarica di più. La linea piena arriva fin lì; se la pioggia del modello prosegue, la linea continua sottile.": "marque l'endroit où l'air poussé de la mer vers l'intérieur cesse de monter, au sommet du premier relief (commune la plus proche) : c'est là, et juste après, que la bande donne le plus. Le trait plein s'arrête là ; si la pluie du modèle continue, le trait se prolonge en fin.",
+  "Forza della banda: dalla precipitazione in un'ora lungo il suo asse. 1 mm di neve fusa è circa 1 cm di neve: «molto forte» vale solo da 10 mm/h, cioè un rovescio o 10 cm di neve in un'ora.": "Force de la bande : d'après les précipitations en une heure le long de son axe. 1 mm de neige fondue correspond à environ 1 cm de neige : « très forte » ne vaut qu'à partir de 10 mm/h, soit une forte averse ou 10 cm de neige en une heure.",
+  "Aria fredda da nord-est che scorre sopra l'Adriatico più caldo: prende umidità e forma fasce strette di rovesci che arrivano sul versante adriatico, dalle Marche alla Puglia e alla Basilicata. La mappa mostra ora per ora nubi, pioggia, neve, cumulonembi e le fasce, fino al punto dell'entroterra dove scaricano di più; per le città la quota della neve e lo zero termico.": "De l'air froid de nord-est qui passe au-dessus de l'Adriatique plus chaude : il se charge d'humidité et forme d'étroites bandes d'averses qui touchent le versant adriatique, des Marches aux Pouilles et à la Basilicate. La carte montre heure par heure les nuages, la pluie, la neige, les cumulonimbus et les bandes, jusqu'au point de l'intérieur où elles donnent le plus ; pour les villes, la limite pluie-neige et l'isotherme zéro."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -3755,7 +3782,16 @@
   "raffiche": "rachas",
   "visibilità": "visibilidad",
   "oltre 10 km": "más de 10 km",
-  "ci passi verso le": "pasas hacia las"
+  "ci passi verso le": "pasas hacia las",
+  "massima ascesa": "final del ascenso",
+  "nubi basse (a righe)": "nubes bajas (a rayas)",
+  "banda debole: meno di 1 mm/h": "banda débil: menos de 1 mm/h",
+  "moderata: da 1 a 4": "moderada: de 1 a 4",
+  "forte: da 4 a 10": "fuerte: de 4 a 10",
+  "molto forte: oltre 10": "muy fuerte: más de 10",
+  "è dove finisce la salita dell'aria spinta dal mare verso l'interno, in cima al primo rilievo (comune più vicino): lì e poco oltre la banda scarica di più. La linea piena arriva fin lì; se la pioggia del modello prosegue, la linea continua sottile.": "es donde termina el ascenso del aire empujado desde el mar hacia el interior, en lo alto del primer relieve (municipio más cercano): ahí y un poco más allá la banda descarga más. La línea gruesa llega hasta ahí; si la lluvia del modelo sigue, la línea continúa fina.",
+  "Forza della banda: dalla precipitazione in un'ora lungo il suo asse. 1 mm di neve fusa è circa 1 cm di neve: «molto forte» vale solo da 10 mm/h, cioè un rovescio o 10 cm di neve in un'ora.": "Fuerza de la banda: según la precipitación en una hora a lo largo de su eje. 1 mm de nieve fundida es aproximadamente 1 cm de nieve: «muy fuerte» solo desde 10 mm/h, es decir, un chaparrón o 10 cm de nieve en una hora.",
+  "Aria fredda da nord-est che scorre sopra l'Adriatico più caldo: prende umidità e forma fasce strette di rovesci che arrivano sul versante adriatico, dalle Marche alla Puglia e alla Basilicata. La mappa mostra ora per ora nubi, pioggia, neve, cumulonembi e le fasce, fino al punto dell'entroterra dove scaricano di più; per le città la quota della neve e lo zero termico.": "Aire frío del nordeste que pasa sobre el Adriático más cálido: se carga de humedad y forma bandas estrechas de chubascos que llegan a la vertiente adriática, de las Marcas a Apulia y Basilicata. El mapa muestra hora a hora nubes, lluvia, nieve, cumulonimbos y las bandas, hasta el punto del interior donde más descargan; para las ciudades, la cota de nieve y la isocero."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -4181,7 +4217,16 @@
   "raffiche": "windstoten",
   "visibilità": "zicht",
   "oltre 10 km": "meer dan 10 km",
-  "ci passi verso le": "je passeert rond"
+  "ci passi verso le": "je passeert rond",
+  "massima ascesa": "top van de stijging",
+  "nubi basse (a righe)": "lage bewolking (gestreept)",
+  "banda debole: meno di 1 mm/h": "zwakke band: minder dan 1 mm/u",
+  "moderata: da 1 a 4": "matig: 1 tot 4",
+  "forte: da 4 a 10": "sterk: 4 tot 10",
+  "molto forte: oltre 10": "zeer sterk: meer dan 10",
+  "è dove finisce la salita dell'aria spinta dal mare verso l'interno, in cima al primo rilievo (comune più vicino): lì e poco oltre la banda scarica di più. La linea piena arriva fin lì; se la pioggia del modello prosegue, la linea continua sottile.": "is waar de lucht die vanaf zee landinwaarts wordt geduwd ophoudt met stijgen, boven op het eerste hoogland (dichtstbijzijnde gemeente): daar en net erachter valt het meeste uit de band. De volle lijn eindigt daar; gaat de modelregen verder, dan loopt de lijn dun door.",
+  "Forza della banda: dalla precipitazione in un'ora lungo il suo asse. 1 mm di neve fusa è circa 1 cm di neve: «molto forte» vale solo da 10 mm/h, cioè un rovescio o 10 cm di neve in un'ora.": "Sterkte van de band: uit de neerslag in één uur langs de as. 1 mm gesmolten sneeuw is ongeveer 1 cm sneeuw: ‘zeer sterk’ geldt pas vanaf 10 mm/u, dus een stortbui of 10 cm sneeuw in één uur.",
+  "Aria fredda da nord-est che scorre sopra l'Adriatico più caldo: prende umidità e forma fasce strette di rovesci che arrivano sul versante adriatico, dalle Marche alla Puglia e alla Basilicata. La mappa mostra ora per ora nubi, pioggia, neve, cumulonembi e le fasce, fino al punto dell'entroterra dove scaricano di più; per le città la quota della neve e lo zero termico.": "Koude lucht uit het noordoosten stroomt over de warmere Adriatische Zee: ze neemt vocht op en vormt smalle buienbanden die de Adriatische kant van Italië bereiken, van Marche tot Apulië en Basilicata. De kaart toont per uur wolken, regen, sneeuw, cumulonimbus en de banden, tot het punt in het binnenland waar het meeste valt; voor de steden de sneeuwgrens en de nulgradengrens."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -4607,6 +4652,15 @@
   "raffiche": "porywy",
   "visibilità": "widzialność",
   "oltre 10 km": "ponad 10 km",
-  "ci passi verso le": "przejeżdżasz około"
+  "ci passi verso le": "przejeżdżasz około",
+  "massima ascesa": "szczyt wznoszenia",
+  "nubi basse (a righe)": "chmury niskie (w paski)",
+  "banda debole: meno di 1 mm/h": "słabe pasmo: poniżej 1 mm/h",
+  "moderata: da 1 a 4": "umiarkowane: od 1 do 4",
+  "forte: da 4 a 10": "silne: od 4 do 10",
+  "molto forte: oltre 10": "bardzo silne: powyżej 10",
+  "è dove finisce la salita dell'aria spinta dal mare verso l'interno, in cima al primo rilievo (comune più vicino): lì e poco oltre la banda scarica di più. La linea piena arriva fin lì; se la pioggia del modello prosegue, la linea continua sottile.": "to miejsce, w którym powietrze pchane znad morza w głąb lądu przestaje się wznosić, na szczycie pierwszego wzniesienia (najbliższa gmina): tam i nieco dalej pasmo daje najwięcej opadu. Pełna linia kończy się tam; jeśli opad w modelu sięga dalej, linia biegnie dalej cienko.",
+  "Forza della banda: dalla precipitazione in un'ora lungo il suo asse. 1 mm di neve fusa è circa 1 cm di neve: «molto forte» vale solo da 10 mm/h, cioè un rovescio o 10 cm di neve in un'ora.": "Siła pasma: z opadu w ciągu godziny wzdłuż jego osi. 1 mm stopionego śniegu to około 1 cm śniegu: „bardzo silne” dopiero od 10 mm/h, czyli ulewa albo 10 cm śniegu w godzinę.",
+  "Aria fredda da nord-est che scorre sopra l'Adriatico più caldo: prende umidità e forma fasce strette di rovesci che arrivano sul versante adriatico, dalle Marche alla Puglia e alla Basilicata. La mappa mostra ora per ora nubi, pioggia, neve, cumulonembi e le fasce, fino al punto dell'entroterra dove scaricano di più; per le città la quota della neve e lo zero termico.": "Zimne powietrze z północnego wschodu płynie nad cieplejszym Adriatykiem: nabiera wilgoci i tworzy wąskie pasma przelotnych opadów, które docierają na adriatycką stronę Włoch, od Marche po Apulię i Basilicatę. Mapa pokazuje godzina po godzinie chmury, deszcz, śnieg, cumulonimbusy i pasma aż do miejsca w głębi lądu, gdzie dają najwięcej opadu; dla miast granicę śniegu i izotermę zero."
  }
 }

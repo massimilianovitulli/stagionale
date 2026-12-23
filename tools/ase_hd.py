@@ -23,7 +23,7 @@ Steenburgh & Nakai 2020, Bull. Amer. Meteor. Soc. 101, on the Sea of Japan; for 
 Dinaric coast). Here the bands are not drawn from hypothetical gates: they are the elongated objects of precipitation (bridged by low-level
 ascent under low cloud) that the model produces, roughly parallel to the mean 925-850 hPa wind. The axis is the median line of the object
 across the wind, weighted by precipitation and cumulonimbus score, so that it passes through the embedded cores. Upstream the line follows
-the wind back to the Balkan coast. Downstream it goes on along the low-level wind, inland, to the point of MAXIMUM ASCENT within 100 km:
+the wind back to the Balkan coast. Downstream it goes on along the low-level wind, inland, to the TOP OF THE RISE of the air within 100 km (see landing()):
 landfalling bands intensify on the first relief, where the flow is lifted (Minder et al. 2015, Mon. Wea. Rev. 143; Campbell & Steenburgh
 2017, Mon. Wea. Rev. 145; Veals et al. 2018), in Puglia the Murge. Ascent = orographic lift u . grad(h) on the model terrain plus the
 low-level vertical motion of the model (OMEGA at 925-850 hPa); the search stops at the main crest. Bands keep their identity from one hour
@@ -139,26 +139,41 @@ def ascent_field(G, H, us, vs, WL):
     hs = ndimage.gaussian_filter(np.nan_to_num(H), 6 / (2 * G.dx)); gy, gx = np.gradient(hs, G.dy * 1000, G.dx * 1000)
     oro = us * gx + vs * gy; mod = np.zeros_like(oro) if WL is None else np.clip(-ndimage.gaussian_filter(np.nan_to_num(WL), 2.0) / 11.0, 0, None)
     return ndimage.gaussian_filter(oro, 1.0) + 0.5 * mod, hs
-def landing(G, pts, us, vs, ASC, hs, land_it, far=100.0):
-    """continue the line inland along the wind and find the point of maximum ascent within `far` km of the coast, never beyond the main crest
-    (the highest ground on the way, once the ground has dropped 150 m below it). Returns (extra points, dict(lon, lat, w, h) or None)"""
-    path = list(pts); i, j = G.ij(*path[-1])
-    ext = trace(G, us, vs, path[-1][0], path[-1][1], +1, lambda i_, j_, km: False, step=2.5, far=far + 60)[1:]
+def land_profile(G, pts, us, vs, ASC, hs, land_it, far=100.0):
+    """the line continued inland along the wind, with what the air meets on the way. Returns None when it never reaches Italian land, otherwise a dict:
+    pts (all points), n0 (points of the axis), d (km from the coast, negative over the sea), h (ground, m), a (ascent, m/s), first (index of the coast),
+    end (last index of the search: 100 km from the coast, the sea again, or the main crest once the ground has dropped 150 m below it)"""
+    path = list(pts); ext = trace(G, us, vs, path[-1][0], path[-1][1], +1, lambda i_, j_, km: False, step=2.5, far=far + 60)[1:]
     allp = path + ext; ii, jj = np.array([G.ij(lo, la) for lo, la in allp]).T
     on = np.nan_to_num(G.at(land_it.astype(np.float32), ii, jj)) >= 0.5
-    if not on.any(): return [], None
+    if not on.any(): return None
     first = int(np.argmax(on)); seg = np.hypot(np.diff(jj) * G.dx, np.diff(ii) * G.dy); d = np.concatenate([[0], np.cumsum(seg)]); d = d - d[first]
-    h = np.nan_to_num(G.at(hs, ii, jj)); a = np.nan_to_num(G.at(ASC, ii, jj)); end = len(allp) - 1
-    hm = -1e9
+    h = np.nan_to_num(G.at(hs, ii, jj)); a = np.nan_to_num(G.at(ASC, ii, jj)); end = len(allp) - 1; hm = -1e9
     for k in range(first, len(allp)):
         if d[k] > far or not on[k]: end = k - 1; break                 # back over the sea (the Ionian, the Tyrrhenian): the land part is over
         hm = max(hm, h[k])
         if hm >= 250 and h[k] < hm - 150: end = int(first + np.argmax(h[first:k + 1])); break      # the crest is behind: stop on it
-    if end < first: return [], None
-    k = int(first + np.argmax(a[first:end + 1]))
-    if a[k] <= 0.02: k = int(first + np.argmax(h[first:end + 1]))        # flat, no lift anywhere: the highest ground reached
-    new = [p for p in allp[len(path):k + 1]]
-    return new, dict(lon=round(allp[k][0], 3), lat=round(allp[k][1], 3), w=round(float(a[k]), 2), h=int(round(h[k])), km=int(round(max(d[k], 0))))
+    return None if end < first else dict(pts=allp, n0=len(path), d=d, h=h, a=a, first=first, end=end)
+def landing(G, pts, us, vs, ASC, hs, land_it, far=100.0):
+    """where the air pushed inland from the sea ends its rise. Two points on the way:
+      the strongest ascent (steepest windward slope: 'w' m/s at 'wkm' km from the coast) and, beyond it, the TOP of that rise (the ground stops rising:
+      the first crest, taken where the ground then drops by 30 m, or the end of the search). The band is marked at the top of the rise.
+    Why not at the strongest ascent: on the first real run (ICON-2I 23 Dec 2026 12 UTC) the steepest slope of the Murge was at Corato-Ruvo (about 380 m,
+    u.grad(h) 0.2-0.3 m/s) while the model's own rain along the same lines peaked 10-35 km further, on the Alta Murgia crest and just behind it (Poggiorsini,
+    Gravina, Alberobello: 3-7 mm/h against 1-4 mm/h): the drops and flakes grown in the ascent need 15-30 minutes to fall, and the wind carries them on.
+    Returns (points beyond the axis up to the mark, dict(lon, lat, h, km, w, wkm) or None)"""
+    Q = land_profile(G, pts, us, vs, ASC, hs, land_it, far)
+    if Q is None: return [], None
+    first, end, a, h, d, allp = Q['first'], Q['end'], Q['a'], Q['h'], Q['d'], Q['pts']
+    km = int(first + np.argmax(a[first:end + 1])); k = km; hm = h[km]
+    if a[km] <= 0.02: k = km = int(first + np.argmax(h[first:end + 1]))        # flat, no lift anywhere: the highest ground reached
+    else:
+        for q in range(km, end + 1):
+            if h[q] > hm: hm, k = h[q], q
+            elif h[q] < hm - 30: break
+    if os.environ.get('ASE_PROF'):      # the profile in the log, every 5 km: distance from the coast, ground, ascent; '*' strongest ascent, '<' the mark
+        log('  profilo', ' '.join(f"{d[q]:.0f}km/{h[q]:.0f}m/{a[q]:+.2f}{'*' if q == km else ''}{'<' if q == k else ''}" for q in sorted(set(list(range(first, end + 1, 2)) + [k, km]))))
+    return [p for p in allp[Q['n0']:k + 1]], dict(lon=round(allp[k][0], 3), lat=round(allp[k][1], 3), h=int(round(h[k])), km=int(round(max(d[k], 0))), w=round(float(a[km]), 2), wkm=int(round(max(d[km], 0))))
 
 def resample(pts, n=28):
     P = np.array(pts, float); k = np.cos(np.radians(P[:, 1].mean())); d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(P[:, 0]) * k, np.diff(P[:, 1])))])
@@ -175,6 +190,11 @@ def comune(lo, la):
 def gate_of(lo, la):
     d = [np.hypot((g[1] - lo) * np.cos(np.radians(la)), g[2] - la) * 111 for g in GATES]; k = int(np.argmin(d)); return GATES[k][0] if d[k] < 45 else None
 
+def strength(p90):
+    """class of a band from the precipitation along its axis (90th percentile, mm in the hour on the 2.2 km cells): 1 weak < 1, 2 moderate 1-4, 3 strong 4-10,
+    4 very strong >= 10. The steps follow the usual intensity classes of hourly precipitation (rain: moderate from about 2, heavy from 6-10 mm/h, a downpour
+    beyond 10; snow: 1 mm/h of water is about 1 cm/h, heavy from 2.5-4): "very strong" is kept for what would be a downpour, or 10 cm of snow in an hour"""
+    return 4 if p90 >= 10 else 3 if p90 >= 4 else 2 if p90 >= 1 else 1
 def hour_bands(G, F, ST):
     """bands and corridors of one hour. F = fields of the hour (P, CB, U, V, WL, CL), ST = static (H, sea, land_it, near_sea)"""
     us, vs, onshore, wdir, wsp = flow(G, F['U'], F['V'], ST['sea'])
@@ -189,7 +209,7 @@ def hour_bands(G, F, ST):
         ext, land = landing(G, ax, us, vs, ASC, hs, ST['land_it'])
         pv = np.nan_to_num(G.at(np.nan_to_num(F['P']), *np.array([G.ij(lo, la) for lo, la in ax]).T)); p90 = float(np.percentile(pv, 90))
         B = dict(k='band', up=resample(up, 12) if len(up) >= 2 else [], ax=resample(ax, 28), dn=resample([ax[-1]] + ext, 10) if ext else [], mm=round(float(pv.mean()), 1), mx=round(float(pv.max()), 1),
-                 s=4 if p90 >= 8 else 3 if p90 >= 3 else 2 if p90 >= 1 else 1, len=int(round(O['L'])), wid=int(round(O['W'])), cb=bool((O['w'] - 0.05 - np.nan_to_num(F['P'])[O['ii'], O['jj']] >= 2.0).any()))
+                 s=strength(p90), p90=round(p90, 1), len=int(round(O['L'])), wid=int(round(O['W'])), cb=bool((O['w'] - 0.05 - np.nan_to_num(F['P'])[O['ii'], O['jj']] >= 2.0).any()))
         if up: B['gate'] = gate_of(*up[0])
         if land: land['name'] = comune(land['lon'], land['lat']); B['land'] = land
         out.append(B)
@@ -259,7 +279,7 @@ def write(run, G, HR, ST, towns, out_dir):
          'box': [round(float(G.lon[0]), 5), round(float(G.lat[-1]), 5), round(float(G.lon[-1]), 5), round(float(G.lat[0]), 5)],       # centres of the corner cells: west, north, east, south
          'step': [round(float(G.lon[1] - G.lon[0]), 6), round(float(G.lat[1] - G.lat[0]), 6)], 'size': [G.nx, G.ny], 'rmax': RMAX, 'dry': DRY,
          'enc': 'c_: R, G, B = low, middle, high cloud, 0-250 = 0-100 %. p_: R rain, G snow and graupel (mm/h; 0 dry, 1..254 = round(1 + 253*log1p(v)/log1p(rmax))), B cumulonimbus score 0-250 (core >= 125). North at the top; file = UTC hour at which the hour ends',
-         'cb': CB_TEXT, 'wind': {'nx': len(G.lon[::cs]), 'ny': len(G.lat[::rs]), 'x0': round(float(G.lon[0]), 4), 'y1': round(float(G.lat[::rs][-1]), 4), 'dx': round(float(cs * (G.lon[1] - G.lon[0])), 4), 'dy': round(float(rs * (G.lat[1] - G.lat[0])), 4), 'what': 'mean 925-850 hPa wind, m/s, rows from the north'},
+         'cb': CB_TEXT, 'levels': 'band strength from the 90th percentile of the hourly precipitation along the axis: 1 < 1 mm/h, 2 1-4, 3 4-10, 4 >= 10', 'land': 'top of the rise inland (h m, km from the coast); w = strongest ascent on the way (m/s) at wkm km', 'wind': {'nx': len(G.lon[::cs]), 'ny': len(G.lat[::rs]), 'x0': round(float(G.lon[0]), 4), 'y1': round(float(G.lat[::rs][-1]), 4), 'dx': round(float(cs * (G.lon[1] - G.lon[0])), 4), 'dy': round(float(rs * (G.lat[1] - G.lat[0])), 4), 'what': 'mean 925-850 hPa wind, m/s, rows from the north'},
          'towns': [[n, lo, la] for n, lo, la, _, _ in towns], 'tw': 'per hour and town: snow level m, freezing level m, precipitation mm/h, snow mm/h', 'gates': GATES, 'hours': frames, 'bytes': size}
     json.dump(I, open(os.path.join(new, 'index.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
     shutil.rmtree(out_dir, ignore_errors=True); os.replace(new, out_dir)
@@ -401,7 +421,7 @@ def synthetic(out_dir, check=True):
     T(nv[k] > 1.0 and b['cb'], f'la linea entra nel cumulonembo: a 170 km lungo la banda passa a {nv[k]:+.1f} km dal centro della banda, verso il nucleo (che è a +3,0 km)')
     cc = [(c, float(G.at(s1, *G.ij(c[0], c[1]))), float(G.at(n1, *G.ij(c[0], c[1])))) for c in fr['cores']]
     T(len(cc) == 1 and abs(cc[0][1] - 170) < 4 and abs(cc[0][2] - 3) < 3, f'un solo nucleo di cumulonembo, a {cc[0][1]:.0f} km lungo la banda e {cc[0][2]:+.1f} km di lato (vero: 170 e +3)' if cc else 'nessun nucleo')
-    T(ends and all(abs(d - 45) <= 14 and d < 60 for d, _, _ in ends), f'la fine della linea è sul primo rilievo: a {min(d for d, _, _ in ends):.0f}-{max(d for d, _, _ in ends):.0f} km dalla costa (cresta a 45 km, versante sopravvento prima), quota {min(h for _, h, _ in ends)}-{max(h for _, h, _ in ends)} m, ascesa {min(w for _, _, w in ends):.2f}-{max(w for _, _, w in ends):.2f} m/s; mai sulla cresta più alta a 110 km')
+    T(ends and all(abs(d - 45) <= 5 for d, _, _ in ends) and min(h for _, h, _ in ends) >= 440, f'il segno è in cima alla salita del primo rilievo: a {min(d for d, _, _ in ends):.0f}-{max(d for d, _, _ in ends):.0f} km dalla costa (cresta vera a 45 km, 500 m), quota {min(h for _, h, _ in ends)}-{max(h for _, h, _ in ends)} m; ascesa più forte sul versante {min(w for _, _, w in ends):.2f}-{max(w for _, _, w in ends):.2f} m/s; mai sulla cresta più alta a 110 km')
     co = [b for b in I['hours'][25]['bands']]
     T(co and all(b['k'] == 'corr' for b in co) and all(b.get('land') for b in co), f'vento giusto ma nessuna banda: {len(co)} corridoi possibili ({", ".join(b["gate"] for b in co)}), nessuna banda')
     T(not I['hours'][29]['bands'] and I['hours'][29]['flow']['sea'] is False, f'vento da terra (da {I["hours"][29]["flow"]["dir"]}°): niente bande e niente corridoi')
