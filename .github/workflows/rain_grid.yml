@@ -30,7 +30,7 @@ jobs:
       - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
         run: git clone -q --depth 1 -b raingrid "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/raingrid || mkdir -p /tmp/raingrid
       - if: ${{ inputs.region == '' || inputs.region == matrix.region }}
-        run: rm -rf /tmp/raingrid/.git && cp /tmp/raingrid/${{ matrix.region }}/index.json /tmp/before.json 2>/dev/null; REGION=${{ matrix.region }} FORCE='${{ inputs.force }}' python -u tools/rain_grid.py /tmp/raingrid
+        run: rm -rf /tmp/raingrid/.git; cp /tmp/raingrid/${{ matrix.region }}/index.json /tmp/before.json 2>/dev/null || true; REGION=${{ matrix.region }} FORCE='${{ inputs.force }}' python -u tools/rain_grid.py /tmp/raingrid
       - name: Pubblica sul ramo raingrid (solo l'ultima corsa di ogni zona, senza storia)
         if: ${{ inputs.region == '' || inputs.region == matrix.region }}
         env: { GH_TOKEN: '${{ github.token }}' }
