@@ -3034,8 +3034,13 @@ async function soonSend(k) {
 }
 function premPage() {
   const h = soonCard() + premPage0(), sec = (premSec(PM.st || premState()) || [])[0];
-  if (!RY_BOX[sec]) return h; setTimeout(() => fillRy(sec), 0);
-  return h + `<div class="card" id="ryCard"><div class="row" style="justify-content:space-between"><h2>🌧 Pioggia caduta · ${RY_BOX[sec][4]}</h2><span class="note" id="ryYears"></span></div><p class="sub" id="rySub">Caricamento…</p>
+  if (RY_BOX[sec]) store.set('ryA', sec);   // the rain-fallen map now lives in Maps › Past, on the same country
+  return h;
+}
+// ---- Maps › Past: reanalysis maps (rain fallen since 1 January, ERA5-Land)
+function reanPage() {
+  let sec = store.get('ryA', 'it'); if (!RY_BOX[sec]) sec = 'it'; setTimeout(() => fillRy(sec), 0);
+  return `<div class="card" id="ryCard"><div class="row" style="justify-content:space-between"><h2>🌧 Pioggia caduta · ${RY_BOX[sec][4]}</h2><span class="note" id="ryYears"></span></div><p class="sub" id="rySub">Caricamento…</p>
     <div class="mapbox" style="margin-top:8px"><canvas id="ryCv" style="display:block;width:100%"></canvas><div id="ryTip" class="maptip"></div></div>
     <div class="ry2"><input type="range" id="ryA" min="0" max="1" value="0" aria-label="Inizio del periodo"><input type="range" id="ryB" min="0" max="1" value="1" aria-label="Fine del periodo"></div>
     <div class="row" style="justify-content:space-between"><b id="ryLab"></b><span class="note" id="ryMax"></span></div><div id="ryLeg" style="margin-top:6px"></div>
@@ -3068,7 +3073,14 @@ async function fillRy(sec) {
     const top = Math.max(10, inC.length ? inC[Math.floor(inC.length * 0.98)] : 10), nice = [10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 4000].find(t => t >= top) || 5000;
     const S2 = RY_S.map(([f, c], j) => [j === 0 ? 1 : f * nice, c]);
     x.fillStyle = '#d8e8f2'; x.fillRect(0, 0, cw, ch); await foreignLand(x, P, [x0, x1, y0, y1]); if (!cv.isConnected) return;
-    sharpField(x, { box: G }, V, v => ramp(S2, v), P);
+    // the field only inside the country: Italy cut along its municipalities, the other countries along the 1:10 m land (neighbours stay grey)
+    const fc = document.createElement('canvas'); fc.width = cv.width; fc.height = cv.height; const fx = fc.getContext('2d'); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sharpField(fx, { box: G }, V, v => ramp(S2, v), P);
+    const mk = document.createElement('canvas'); mk.width = cv.width; mk.height = cv.height; const mx = mk.getContext('2d'); mx.fillStyle = '#000';
+    if (sec === 'it') { const geo = await riskGeo(), b = GM.regions.it; if (geo) { mx.setTransform((b.nx * b.dlon) / b.w / (x1 - x0) * cw * dpr, 0, 0, (b.ny * b.dlat) / b.h / (y1 - y0) * ch * dpr, (b.lon0 - x0) / (x1 - x0) * cw * dpr, (y1 - b.lat0) / (y1 - y0) * ch * dpr); mx.strokeStyle = '#000'; mx.lineWidth = 1.6 * (x1 - x0) * b.w / (b.nx * b.dlon) / cw; geo.forEach(f => { mx.fill(f.path); mx.stroke(f.path); }); } else { mx.fillRect(0, 0, mk.width, mk.height); } }
+    else { const L = await land10(); mx.setTransform(dpr, 0, 0, dpr, 0, 0); if (L) L.forEach(R => { mx.beginPath(); R.forEach((q, j) => { const [X, Y] = P(q[0], q[1]); j ? mx.lineTo(X, Y) : mx.moveTo(X, Y); }); mx.fill(); }); else mx.fillRect(0, 0, cw, ch); }
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalCompositeOperation = 'destination-in'; fx.drawImage(mk, 0, 0); if (!cv.isConnected) return;
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(fc, 0, 0); x.restore();
     if (sec === 'it') { const geo = await riskGeo(); if (geo && RK.reg) { x.save(); const sx = cw / (x1 - x0); x.lineWidth = 0.8; x.strokeStyle = 'rgba(70,80,95,.5)'; const b = GM.regions.it; RK.reg.forEach(f => { x.save(); const [ax, ay] = lonlatToPx(b, x0, y1), [bx, by] = lonlatToPx(b, x1, y0); x.setTransform(dpr * cw / (bx - ax), 0, 0, dpr * ch / (by - ay), -ax * dpr * cw / (bx - ax), -ay * dpr * ch / (by - ay)); x.lineWidth = 0.8 * (bx - ax) / cw; x.stroke(f.path); x.restore(); }); x.restore(); } }
     $('#ryMax').textContent = inC.length ? `massimo ${Math.round(inC[inC.length - 1]).toLocaleString(LOC)} mm` : '';
     $('#ryLeg').innerHTML = legRamp(S2, [`${Math.round(nice * 0.12)}`, `${Math.round(nice * 0.35)}`, `${Math.round(nice * 0.7)}`, `${nice}+ mm`]);
@@ -5558,16 +5570,17 @@ const PAGES = {
     if (m === 'mare' && SEA.fromOut) return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button>` + seaPage();
     if (m === 'mare') { m = 'deep'; store.set('mapMode', m); }
     // one map viewer: WHEN (now, 3 days, 10 days, weeks) and WHAT (the layers of that range); the page below draws it
-    const grp = m === 'now' ? 'now' : ['deep', 'rischi', 'prem'].includes(m) ? 'deep' : m === 'sin' ? 'sin' : 'meteo';
-    const UQ = [['now', 'Adesso'], ['deep', '3 giorni'], ['sin', '10 giorni'], ['meteo', 'Settimane']];
+    const grp = m === 'now' ? 'now' : ['deep', 'rischi', 'prem'].includes(m) ? 'deep' : m === 'sin' ? 'sin' : m === 'rean' ? 'rean' : 'meteo';
+    const UQ = [['now', 'Adesso'], ['deep', '3 giorni'], ['sin', '10 giorni'], ['meteo', 'Settimane'], ['rean', 'Passato']];
     const sv = synState(), ms = mapState();
     const UC = { now: [['adk:t', '🌡 Temperatura'], ['adk:p', '💧 Pioggia di oggi'], ['adk:g', '💨 Raffiche'], ['adk:r', '🌧 Radar']],
       deep: [['i2v:pioggia', '🌧 Pioggia'], ['i2v:neve', '❄ Neve fresca'], ['i2v:prob', '🎲 Probabilità di pioggia forte'], ['mode:rischi', '⚠ Rischi per comune'], ['mode:prem', '♛ Fenomeni locali']],
       sin: [['synt:prec', '🌧 Pioggia e pressione'], ['synt:zt', '🌡 Temperatura 850 hPa e geopotenziale 500 hPa'], ['synt:t', '🌡 Temperatura a 850 hPa'], ['synt:2', '🏔 Temperatura a 2 m (valli e rilievi)'], ['synt:z', '🌀 Geopotenziale a 500 hPa']],
-      meteo: Object.entries(MAPKS()).map(([k, n]) => ['mk:' + k, n]) };
-    const ucur = grp === 'now' ? 'adk:' + ADS.k : grp === 'deep' ? (m === 'deep' ? 'i2v:' + (['pioggia', 'neve', 'prob'].includes(sv.v) ? sv.v : 'pioggia') : 'mode:' + m) : grp === 'sin' ? 'synt:' + (sv.t || 'prec') : 'mk:' + ms.k;
+      meteo: Object.entries(MAPKS()).map(([k, n]) => ['mk:' + k, n]),
+      rean: Object.entries(RY_BOX).map(([k, v]) => ['ry:' + k, '🌧 Pioggia caduta · ' + v[4]]) };
+    const ucur = grp === 'rean' ? 'ry:' + (RY_BOX[store.get('ryA', 'it')] ? store.get('ryA', 'it') : 'it') : grp === 'now' ? 'adk:' + ADS.k : grp === 'deep' ? (m === 'deep' ? 'i2v:' + (['pioggia', 'neve', 'prob'].includes(sv.v) ? sv.v : 'pioggia') : 'mode:' + m) : grp === 'sin' ? 'synt:' + (sv.t || 'prec') : 'mk:' + ms.k;
     const bar = `<div class="card ubar"><div class="seg useg">${UQ.map(([k, n]) => `<button class="${k === grp ? 'on' : ''}" data-uq="${k}">${n}</button>`).join('')}</div>${grp === 'deep' ? h3Ctl() : ddSel('uc', UC[grp], ucur, 'Mappa')}</div>`;
-    const body = m === 'now' ? (setTimeout(fillAds, 0), adesso().replace(/^<button class="chip" data-back[^>]*>[^<]*<\/button>/, '')) : m === 'rischi' ? riskPage().replace(back(), '') : m === 'prem' ? premPage() : m === 'sin' ? (String(synState().a).startsWith('g:') ? '' : g10Card()) + synPage() : m === 'deep' ? hr3Page() : mapPage();
+    const body = m === 'now' ? (setTimeout(fillAds, 0), adesso().replace(/^<button class="chip" data-back[^>]*>[^<]*<\/button>/, '')) : m === 'rischi' ? riskPage().replace(back(), '') : m === 'prem' ? premPage() : m === 'sin' ? (String(synState().a).startsWith('g:') ? '' : g10Card()) + synPage() : m === 'deep' ? hr3Page() : m === 'rean' ? reanPage() : mapPage();
     return bar + body;
   },
   altro() {
@@ -6855,6 +6868,7 @@ document.addEventListener('click', e => {
   const uq = T.closest('[data-uq]'); if (uq) { const k = uq.dataset.uq, cur = store.get('mapMode', 'deep'); store.set('mapMode', k === 'deep' && ['deep', 'rischi', 'prem'].includes(cur) ? cur : k); render(); return; }
   const uc = T.closest('[data-uc]'); if (uc) { const [a, v] = uc.dataset.uc.split(':');
     if (a === 'mode') { store.set('mapMode', v); render(); return; }
+    if (a === 'ry') { store.set('ryA', v); store.set('mapMode', 'rean'); render(); return; }
     if (a === 'adk') { ADS.k = v; ADS.sel = null; render(); return; }
     if (a === 'i2v') { store.set('mapMode', 'deep'); store.set('syn1', Object.assign(synState(), { v })); render(); return; }
     if (a === 'synt') { store.set('syn1', Object.assign(synState(), { t: v })); render(); return; }
