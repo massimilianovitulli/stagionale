@@ -783,12 +783,73 @@ def official_long(cyc, frames, fetch=off_fetch, workers=None):
     out['frames'] = sorted(out['frames'] + [[f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z'), 'off', acc] for f, acc in done.items() if acc and have('off', f)])
     log('membro ufficiale', mid, '·', len(out['frames']), 'passi in tutto,', sum(1 for x in out['frames'] if x[2] == 'off'), 'nuovi, fino a +', out['frames'][-1][0] if out['frames'] else 0, 'h ·', round(time.time() - t0), 's')
     return out
+# ---------------- hazards member by member ("quanto è sicura la previsione" of the travel section)
+# For every step and every member, one bit per 0.25° cell of the Europe area says whether that member has the hazard there in the 6 hours that end at the
+# step. With the bits of all members the app can count in how many scenarios a hazard is met ANYWHERE along a route, which the point probabilities cannot
+# give (they do not say whether the 30% here and the 30% there are the same members).
+#   OUT/mem/{FFF}_{s|f|r|i}.png: 8-bit greyscale, width nx, height ny * B with B = ceil(members / 8); plane k (rows k*ny .. (k+1)*ny - 1) holds the
+#   members 8k .. 8k+7 of "ids", bit 0 (value 1) = member 8k; row 0 of every plane = north. A file that would be all zero is not written (frame flag 0).
+# Thresholds (mm of water in the 6 hours, mean over a 0.25° cell, about 25 km):
+#   s snow: type snow and >= 0.5 mm (about half a centimetre: the road starts to whiten), or mixed rain and snow / ice pellets and >= 1 mm
+#   f freezing rain: type freezing rain and >= 0.3 mm (a film of ice is enough). Ice pellets cannot be told from the rain-snow mix in the member fields
+#     (GEFS merges the two flags, ECMWF has no flag: its type comes from the 850 hPa and 2 m temperatures), so they are under s, not here
+#   r heavy rain: liquid and >= 10 mm. On a 25 km cell and 6 hours this is the mean of the cell: showers inside it are typically 2-3 times stronger at a point
+#     and last 1-2 hours, i.e. 10-15 mm/h on the road, where visibility and aquaplaning become a problem; 20 mm would miss most convective cases, 5 mm would
+#     flag ordinary steady rain
+#   i frozen wet surface: 2 m temperature <= 0 °C and liquid precipitation (rain or freezing rain, >= 0.3 mm) in this or in the previous step
+# The members are a fixed list (bit positions never change during a run); a member missing at a step has all bits 0 there and is listed in "miss".
+MEM_THR = {'s': 'snow >= 0.5 mm / 6 h, or mixed rain-snow and ice pellets >= 1 mm / 6 h', 'f': 'freezing rain >= 0.3 mm / 6 h', 'r': 'liquid >= 10 mm / 6 h (cell mean)',
+           'i': 't2m <= 0 °C with liquid >= 0.3 mm / 6 h in this or the previous step', 'unit': 'mm of water in 6 hours, mean over a 0.25° cell; types: 1 rain, 2 snow, 3 mixed or ice pellets, 4 freezing rain'}
+MEM_ROSTER = ['GEFS gec00'] + [f'GEFS gep{i:02d}' for i in range(1, 31)] + [f'ENS {i}' for i in range(1, 51)] + [f'AIFS {i}' for i in range(1, 51)]
+def mem_new(cyc): return dict(cyc=cyc, ids=None, frames=[], miss={}, seen=set(), liq={}, liq_f=None, bytes=0)
+def mem_pack(bits):
+    """bits: bool array (members, ny, nx) -> uint8 picture (ny * B, nx): plane k = members 8k..8k+7, bit 0 = member 8k"""
+    n, ny, nx = bits.shape; B = (n + 7) // 8; out = np.zeros((B, ny, nx), np.uint8)
+    for m in range(n): out[m // 8] |= (bits[m].astype(np.uint8) << (m % 8)).astype(np.uint8)
+    return out.reshape(B * ny, nx)
+def mem_unpack(img, n):
+    """the inverse of mem_pack (for the tests and as a reference for the app)"""
+    B = (n + 7) // 8; ny = img.shape[0] // B; P = img.reshape(B, ny, img.shape[1]); return np.stack([(P[m // 8] >> (m % 8)) & 1 for m in range(n)]).astype(bool)
+def mem_step(S, M, f):
+    """the hazard bits of one step; S = state from mem_new()"""
+    from PIL import Image
+    sl = sl_of(DOM['eu']); la = LAT[sl[0]][::-1]; lo = LON[sl[1]]; ny, nx = len(la), len(lo)
+    if S['ids'] is None:     # the fixed list; other names (the synthetic test) take the members of the first step as they are
+        got = [m.get('id', '?') for m in M]; S['ids'] = list(MEM_ROSTER) if all(g in MEM_ROSTER for g in got) else got
+    pos = {v: k for k, v in enumerate(S['ids'])}; n = len(S['ids']); bits = {h: np.zeros((n, ny, nx), bool) for h in 'sfri'}; here = set()
+    prev = S['liq'] if S['liq_f'] == f - 6 else {}; liq_now = {}
+    for m in M:
+        k = pos.get(m.get('id'))
+        if k is None: continue
+        here.add(k); mm = np.nan_to_num(m['pr'][sl])[::-1] * 6; pt = m['pt'][sl][::-1]; liquid = ((pt == 1) | (pt == 4)) & (mm >= 0.3); liq_now[k] = liquid
+        bits['s'][k] = ((pt == 2) & (mm >= 0.5)) | ((pt == 3) & (mm >= 1.0)); bits['f'][k] = (pt == 4) & (mm >= 0.3); bits['r'][k] = ((pt == 1) | (pt == 4)) & (mm >= 10.0)
+        t2 = m.get('t2')
+        if t2 is not None:
+            t2 = t2[sl][::-1]; bits['i'][k] = np.isfinite(t2) & (t2 <= 0) & (liquid | prev.get(k, False))
+    S['liq'], S['liq_f'] = liq_now, f; S['seen'] |= here; flags = {}; d = os.path.join(OUT, 'mem'); os.makedirs(d, exist_ok=True)
+    for h in 'sfri':
+        fn = os.path.join(d, f'{f:03d}_{h}.png'); flags[h] = int(bits[h].any())
+        if flags[h]: Image.fromarray(mem_pack(bits[h]), 'L').save(fn, optimize=True); S['bytes'] += os.path.getsize(fn)
+        elif os.path.exists(fn): os.remove(fn)
+    gone = sorted(set(range(n)) - here)
+    if gone: S['miss'][str(f)] = gone
+    S['frames'].append([f, (S['cyc'] + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z'), flags])
+def mem_index(S):
+    """the "mem" key of index.json, or None when nothing was written"""
+    if not S['frames'] or not S['ids']: return None
+    sl = sl_of(DOM['eu']); la = LAT[sl[0]]; lo = LON[sl[1]]; ids = S['ids']; seen = S['seen']
+    sysn = {}
+    for k in seen: sysn[ids[k].split()[0]] = sysn.get(ids[k].split()[0], 0) + 1
+    w = [round(1 / (len(sysn) * sysn[v.split()[0]]), 6) if k in seen else 0 for k, v in enumerate(ids)]     # each system weighs the same, as in consensus(); a member never seen weighs 0
+    return {'v': 1, 'run': S['cyc'].strftime('%Y-%m-%dT%HZ'), 'box': [float(lo[0]), float(la[-1]), float(lo[-1]), float(la[0])], 'step': float(LON[1] - LON[0]), 'nx': len(lo), 'ny': len(la),
+            'ids': ids, 'w': w, 'thr': MEM_THR, 'frames': S['frames'], 'miss': S['miss'], 'bytes': S['bytes'],
+            'oro': None, 'note': 'f = end of the 6-hour interval. Members at 0.25° do not see the real height of a mountain pass: the model height is not downloaded (oro null); a hazard at a pass can be missed where the valley cells are above freezing'}
 def write_index(I):
     tmp = os.path.join(OUT, 'index.json.tmp'); json.dump(I, open(tmp, 'w')); os.replace(tmp, os.path.join(OUT, 'index.json'))
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
-        LO, LA = np.meshgrid(LON, LAT); rng = np.random.default_rng(1); frames = []; cyc = dt.datetime(2026, 12, 18, 0)
+        LO, LA = np.meshgrid(LON, LAT); rng = np.random.default_rng(1); frames = []; cyc = dt.datetime(2026, 12, 18, 0, tzinfo=dt.timezone.utc); MS_ = mem_new(cyc)   # aware, as the real run makes it
         for f in (24, 120, 126):
             M = []
             for i in range(46):
@@ -801,9 +862,11 @@ def main():
                 M.append(dict(sys='gefs' if i % 2 else 'ens', id=('GEFS ' if i % 2 else 'ENS ') + str(i), msl=msl.astype(np.float32), t850=t8.astype(np.float32), t2=(t8 + 6).astype(np.float32), pr=pr.astype(np.float32), z500=z5,
                               pt=np.where(t8 < -1, 2, 1).astype(np.int8)))
             render(M, f, cyc, frames); save_members(M, f)
+            if not WORLD: mem_step(MS_, M, f)
         global SC_MIN; SC_MIN = 2
         sc = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames])) if WORLD else draw_scenarios(cyc, [fr[0] for fr in frames], scenarios(cyc, [fr[0] for fr in frames]))
         I = {'run': '2026-12-18T00Z', 'frames': frames, 'scen': sc, 'reg': None if WORLD else regimes(cyc, [fr[0] for fr in frames])}; write_index(I)
+        if not WORLD: I['mem'] = mem_index(MS_); write_index(I)
         if not WORLD:   # the long run of the official member on synthetic fields: +9 h fails, +252 h has no precipitation interval, the others are drawn
             def fake(cyc_, mid, f, tpc, get_):
                 if f == 9: raise OSError('HTTP Error 503: Service Unavailable')
@@ -825,7 +888,7 @@ def main():
     if not cyc: log('nessuna corsa completa disponibile'); return
     log('corsa', cyc)
     CYC[0] = cyc
-    frames, pg, pe, pa = [], {}, {}, {}
+    frames, pg, pe, pa = [], {}, {}, {}; MEM = None if WORLD else mem_new(cyc)
     for f in STEPS:
         t0 = time.time(); M = []
         try: M += gefs_step(cyc, f, pg); log(f'  GEFS {len(M)} membri, {time.time() - t0:.0f} s')
@@ -838,6 +901,9 @@ def main():
         render(M, f, cyc, frames)
         try: save_members(M, f)
         except Exception as e: log('scenari: membri non salvati', f, str(e)[:120])
+        if MEM is not None:
+            try: mem_step(MEM, M, f)
+            except Exception as e: log('pericoli per membro non scritti', f, repr(e)[:150])
         log(f'  {len(M)} membri, {time.time() - t0:.0f} s')
     scen = []
     if WORLD:
@@ -853,6 +919,10 @@ def main():
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
     I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
     write_index(I); log('fatto', len(frames), 'passi')
+    try:   # hazards member by member: an extra, added to the index that is already complete
+        mi = mem_index(MEM)
+        if mi: I['mem'] = mi; write_index(I); log('pericoli per membro:', len(mi['frames']), 'passi,', len(MEM['seen']), 'membri,', round(mi['bytes'] / 1e6, 1), 'MB')
+    except Exception as e: I.pop('mem', None); log('pericoli per membro: indice non scritto', repr(e)[:200])
     try:   # the official member to the end of its run: an extra, the index above is already complete without it
         off = official_long(cyc, frames) if scen and scen[0].get('name') == 'Membro ufficiale MV' else None
         if off: write_index(dict(I, off=off))
