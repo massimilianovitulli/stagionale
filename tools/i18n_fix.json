@@ -1018,7 +1018,13 @@
   "☁ medie": "☁ mittel",
   "☁ alte": "☁ hoch",
   "⛈ cumulonembi": "⛈ Cumulonimben",
-  "intensità ASE": "ASE-Intensität"
+  "intensità ASE": "ASE-Intensität",
+  "Dove vuoi andare?": "Wohin möchtest du fahren?",
+  "Riapri il pannello": "Panel wieder öffnen",
+  "raffiche": "Böen",
+  "visibilità": "Sicht",
+  "oltre 10 km": "über 10 km",
+  "ci passi verso le": "du kommst dort gegen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2039,7 +2045,13 @@
   "☁ medie": "☁ médias",
   "☁ alte": "☁ altas",
   "⛈ cumulonembi": "⛈ cumulonimbos",
-  "intensità ASE": "intensidade ASE"
+  "intensità ASE": "intensidade ASE",
+  "Dove vuoi andare?": "Para onde queres ir?",
+  "Riapri il pannello": "Reabrir o painel",
+  "raffiche": "rajadas",
+  "visibilità": "visibilidade",
+  "oltre 10 km": "mais de 10 km",
+  "ci passi verso le": "passas por volta das"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2887,7 +2899,13 @@
   "☁ medie": "☁ moyens",
   "☁ alte": "☁ élevés",
   "⛈ cumulonembi": "⛈ cumulonimbus",
-  "intensità ASE": "intensité ASE"
+  "intensità ASE": "intensité ASE",
+  "Dove vuoi andare?": "Où voulez-vous aller ?",
+  "Riapri il pannello": "Rouvrir le panneau",
+  "raffiche": "rafales",
+  "visibilità": "visibilité",
+  "oltre 10 km": "plus de 10 km",
+  "ci passi verso le": "vous y passez vers"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -3731,7 +3749,13 @@
   "☁ medie": "☁ medias",
   "☁ alte": "☁ altas",
   "⛈ cumulonembi": "⛈ cumulonimbos",
-  "intensità ASE": "intensidad ASE"
+  "intensità ASE": "intensidad ASE",
+  "Dove vuoi andare?": "¿Adónde quieres ir?",
+  "Riapri il pannello": "Reabrir el panel",
+  "raffiche": "rachas",
+  "visibilità": "visibilidad",
+  "oltre 10 km": "más de 10 km",
+  "ci passi verso le": "pasas hacia las"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -4151,7 +4175,13 @@
   "☁ medie": "☁ middel",
   "☁ alte": "☁ hoog",
   "⛈ cumulonembi": "⛈ cumulonimbus",
-  "intensità ASE": "ASE-intensiteit"
+  "intensità ASE": "ASE-intensiteit",
+  "Dove vuoi andare?": "Waar wil je heen?",
+  "Riapri il pannello": "Paneel weer openen",
+  "raffiche": "windstoten",
+  "visibilità": "zicht",
+  "oltre 10 km": "meer dan 10 km",
+  "ci passi verso le": "je passeert rond"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -4571,6 +4601,12 @@
   "☁ medie": "☁ średnie",
   "☁ alte": "☁ wysokie",
   "⛈ cumulonembi": "⛈ cumulonimbusy",
-  "intensità ASE": "intensywność ASE"
+  "intensità ASE": "intensywność ASE",
+  "Dove vuoi andare?": "Dokąd chcesz jechać?",
+  "Riapri il pannello": "Otwórz panel ponownie",
+  "raffiche": "porywy",
+  "visibilità": "widzialność",
+  "oltre 10 km": "ponad 10 km",
+  "ci passi verso le": "przejeżdżasz około"
  }
 }
