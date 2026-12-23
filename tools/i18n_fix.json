@@ -1044,9 +1044,6 @@
   "quasi tutti gli scenari": "fast allen Szenarien",
   "1 scenario su 10": "1 von 10 Szenarien",
   "{n} scenari su 10": "{n} von 10 Szenarien",
-  "sicuro": "sicher",
-  "abbastanza sicuro": "ziemlich sicher",
-  "incerto": "unsicher",
   "Previsione: {lab}": "Vorhersage: {lab}",
   "sul tratto più alto la neve è probabilmente più frequente": "auf dem höchsten Abschnitt ist Schnee wahrscheinlich häufiger",
   "Gli scenari non sono d'accordo con la previsione di dettaglio: {haz} solo in {n}. Ricontrolla prima di partire": "Die Szenarien stimmen nicht mit der Detailvorhersage überein: {haz} nur in {n}. Prüfe vor der Abfahrt noch einmal",
@@ -1065,7 +1062,10 @@
   "Per questi giorni gli scenari non ci sono.": "Für diese Tage gibt es keine Szenarien.",
   "Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un'indicazione": "Vorerst sieht die Vorhersage {haz} auf der Strecke (etwa {km} km): so weit im Voraus ist das nur ein Hinweis",
   "A più di una settimana l'ora per ora è poco affidabile: contano gli scenari. Tocca per vederlo comunque": "Mehr als eine Woche im Voraus ist die Stundenvorhersage wenig verlässlich: es zählen die Szenarien. Tippe, um sie trotzdem zu sehen",
-  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Vorerst sieht die Vorhersage keine Gefahren auf der Strecke: so weit im Voraus ist das nur ein Hinweis"
+  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Vorerst sieht die Vorhersage keine Gefahren auf der Strecke: so weit im Voraus ist das nur ein Hinweis",
+  "abbastanza sicura": "ziemlich sicher",
+  "incerta": "unsicher",
+  "sicura": "sicher"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2112,9 +2112,6 @@
   "quasi tutti gli scenari": "quase todos os cenários",
   "1 scenario su 10": "1 cenário em 10",
   "{n} scenari su 10": "{n} cenários em 10",
-  "sicuro": "segura",
-  "abbastanza sicuro": "bastante segura",
-  "incerto": "incerta",
   "Previsione: {lab}": "Previsão: {lab}",
   "sul tratto più alto la neve è probabilmente più frequente": "no troço mais alto a neve é provavelmente mais frequente",
   "Gli scenari non sono d'accordo con la previsione di dettaglio: {haz} solo in {n}. Ricontrolla prima di partire": "Os cenários não concordam com a previsão detalhada: {haz} apenas em {n}. Volta a verificar antes de partir",
@@ -2133,7 +2130,10 @@
   "Per questi giorni gli scenari non ci sono.": "Não há cenários para estes dias.",
   "Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un'indicazione": "Por agora a previsão vê {haz} na estrada (cerca de {km} km): a esta distância é só uma indicação",
   "A più di una settimana l'ora per ora è poco affidabile: contano gli scenari. Tocca per vederlo comunque": "A mais de uma semana o hora a hora é pouco fiável: contam os cenários. Toca para ver mesmo assim",
-  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Por agora a previsão não vê perigos na estrada: a esta distância é só uma indicação"
+  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Por agora a previsão não vê perigos na estrada: a esta distância é só uma indicação",
+  "abbastanza sicura": "bastante segura",
+  "incerta": "incerta",
+  "sicura": "segura"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3007,9 +3007,6 @@
   "quasi tutti gli scenari": "presque tous les scénarios",
   "1 scenario su 10": "1 scénario sur 10",
   "{n} scenari su 10": "{n} scénarios sur 10",
-  "sicuro": "sûre",
-  "abbastanza sicuro": "assez sûre",
-  "incerto": "incertaine",
   "Previsione: {lab}": "Prévision : {lab}",
   "sul tratto più alto la neve è probabilmente più frequente": "sur le tronçon le plus haut, la neige est probablement plus fréquente",
   "Gli scenari non sono d'accordo con la previsione di dettaglio: {haz} solo in {n}. Ricontrolla prima di partire": "Les scénarios ne sont pas d'accord avec la prévision détaillée : {haz} seulement dans {n}. Vérifiez de nouveau avant de partir",
@@ -3028,7 +3025,10 @@
   "Per questi giorni gli scenari non ci sono.": "Il n'y a pas de scénarios pour ces jours.",
   "Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un'indicazione": "Pour l'instant la prévision voit {haz} sur la route (environ {km} km) : à cette échéance, ce n'est qu'une indication",
   "A più di una settimana l'ora per ora è poco affidabile: contano gli scenari. Tocca per vederlo comunque": "À plus d'une semaine, le détail heure par heure est peu fiable : ce sont les scénarios qui comptent. Touchez pour le voir quand même",
-  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Pour l'instant la prévision ne voit pas de danger sur la route : à cette échéance, ce n'est qu'une indication"
+  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Pour l'instant la prévision ne voit pas de danger sur la route : à cette échéance, ce n'est qu'une indication",
+  "abbastanza sicura": "assez sûre",
+  "incerta": "incertaine",
+  "sicura": "sûre"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -3898,9 +3898,6 @@
   "quasi tutti gli scenari": "casi todos los escenarios",
   "1 scenario su 10": "1 escenario de cada 10",
   "{n} scenari su 10": "{n} escenarios de cada 10",
-  "sicuro": "seguro",
-  "abbastanza sicuro": "bastante seguro",
-  "incerto": "incierto",
   "Previsione: {lab}": "Pronóstico: {lab}",
   "sul tratto più alto la neve è probabilmente più frequente": "en el tramo más alto la nieve es probablemente más frecuente",
   "Gli scenari non sono d'accordo con la previsione di dettaglio: {haz} solo in {n}. Ricontrolla prima di partire": "Los escenarios no coinciden con el pronóstico detallado: {haz} solo en {n}. Vuelve a mirar antes de salir",
@@ -3919,7 +3916,10 @@
   "Per questi giorni gli scenari non ci sono.": "No hay escenarios para estos días.",
   "Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un'indicazione": "Por ahora el pronóstico ve {haz} en la carretera (unos {km} km): a esta distancia es solo una indicación",
   "A più di una settimana l'ora per ora è poco affidabile: contano gli scenari. Tocca per vederlo comunque": "A más de una semana el hora a hora es poco fiable: cuentan los escenarios. Toca para verlo igualmente",
-  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Por ahora el pronóstico no ve peligros en la carretera: a esta distancia es solo una indicación"
+  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Por ahora el pronóstico no ve peligros en la carretera: a esta distancia es solo una indicación",
+  "abbastanza sicura": "bastante seguro",
+  "incerta": "incierto",
+  "sicura": "seguro"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -4365,9 +4365,6 @@
   "quasi tutti gli scenari": "bijna alle scenario's",
   "1 scenario su 10": "1 op de 10 scenario's",
   "{n} scenari su 10": "{n} op de 10 scenario's",
-  "sicuro": "zeker",
-  "abbastanza sicuro": "vrij zeker",
-  "incerto": "onzeker",
   "Previsione: {lab}": "Verwachting: {lab}",
   "sul tratto più alto la neve è probabilmente più frequente": "op het hoogste stuk komt sneeuw waarschijnlijk vaker voor",
   "Gli scenari non sono d'accordo con la previsione di dettaglio: {haz} solo in {n}. Ricontrolla prima di partire": "De scenario's zijn het niet eens met de gedetailleerde verwachting: {haz} alleen in {n}. Kijk opnieuw voor vertrek",
@@ -4386,7 +4383,10 @@
   "Per questi giorni gli scenari non ci sono.": "Voor deze dagen zijn er geen scenario's.",
   "Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un'indicazione": "Voorlopig ziet de verwachting {haz} onderweg (ongeveer {km} km): zo ver vooruit is dat alleen een aanwijzing",
   "A più di una settimana l'ora per ora è poco affidabile: contano gli scenari. Tocca per vederlo comunque": "Meer dan een week vooruit is het uur-per-uuroverzicht weinig betrouwbaar: de scenario's tellen. Tik om het toch te zien",
-  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Voorlopig ziet de verwachting geen gevaren onderweg: zo ver vooruit is dat alleen een aanwijzing"
+  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Voorlopig ziet de verwachting geen gevaren onderweg: zo ver vooruit is dat alleen een aanwijzing",
+  "abbastanza sicura": "vrij zeker",
+  "incerta": "onzeker",
+  "sicura": "zeker"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -4832,9 +4832,6 @@
   "quasi tutti gli scenari": "prawie wszystkich scenariuszach",
   "1 scenario su 10": "1 scenariuszu na 10",
   "{n} scenari su 10": "{n} scenariuszach na 10",
-  "sicuro": "pewna",
-  "abbastanza sicuro": "dość pewna",
-  "incerto": "niepewna",
   "Previsione: {lab}": "Prognoza: {lab}",
   "sul tratto più alto la neve è probabilmente più frequente": "na najwyższym odcinku śnieg jest prawdopodobnie częstszy",
   "Gli scenari non sono d'accordo con la previsione di dettaglio: {haz} solo in {n}. Ricontrolla prima di partire": "Scenariusze nie zgadzają się z prognozą szczegółową: {haz} tylko w {n}. Sprawdź ponownie przed wyjazdem",
@@ -4853,6 +4850,9 @@
   "Per questi giorni gli scenari non ci sono.": "Dla tych dni nie ma scenariuszy.",
   "Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un'indicazione": "Na razie prognoza widzi na trasie: {haz} (około {km} km): z takim wyprzedzeniem to tylko wskazówka",
   "A più di una settimana l'ora per ora è poco affidabile: contano gli scenari. Tocca per vederlo comunque": "Ponad tydzień naprzód prognoza godzinowa jest mało wiarygodna: liczą się scenariusze. Dotknij, aby mimo to zobaczyć",
-  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Na razie prognoza nie widzi zagrożeń na trasie: z takim wyprzedzeniem to tylko wskazówka"
+  "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Na razie prognoza nie widzi zagrożeń na trasie: z takim wyprzedzeniem to tylko wskazówka",
+  "abbastanza sicura": "dość pewna",
+  "incerta": "niepewna",
+  "sicura": "pewna"
  }
 }
