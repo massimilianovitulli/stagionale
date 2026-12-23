@@ -820,7 +820,13 @@
   "Cercati di recente": "Zuletzt gesucht",
   "Nessun indirizzo trovato": "Keine Adresse gefunden",
   "🗺 Mappa": "🗺 Karte",
-  "🛰 Satellite": "🛰 Satellit"
+  "🛰 Satellite": "🛰 Satellit",
+  "🌧 Meteo": "🌧 Wetter",
+  "pioggia debole": "leichter Regen",
+  "moderata": "mäßig",
+  "forte": "stark",
+  "molto forte": "sehr stark",
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Auf der Karte zeigt 🌧 Wetter Regen und Schnee zur Uhrzeit, zu der du jedes Gebiet passierst."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1643,7 +1649,13 @@
   "Cercati di recente": "Pesquisas recentes",
   "Nessun indirizzo trovato": "Nenhuma morada encontrada",
   "🗺 Mappa": "🗺 Mapa",
-  "🛰 Satellite": "🛰 Satélite"
+  "🛰 Satellite": "🛰 Satélite",
+  "🌧 Meteo": "🌧 Tempo",
+  "pioggia debole": "chuva fraca",
+  "moderata": "moderada",
+  "forte": "forte",
+  "molto forte": "muito forte",
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "No mapa, 🌧 Tempo mostra chuva e neve à hora em que passar por cada zona."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2293,7 +2305,13 @@
   "Cercati di recente": "Recherches récentes",
   "Nessun indirizzo trovato": "Aucune adresse trouvée",
   "🗺 Mappa": "🗺 Carte",
-  "🛰 Satellite": "🛰 Satellite"
+  "🛰 Satellite": "🛰 Satellite",
+  "🌧 Meteo": "🌧 Météo",
+  "pioggia debole": "pluie faible",
+  "moderata": "modérée",
+  "forte": "forte",
+  "molto forte": "très forte",
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Sur la carte, 🌧 Météo montre pluie et neige à l'heure où vous passerez dans chaque zone."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2939,7 +2957,13 @@
   "Cercati di recente": "Búsquedas recientes",
   "Nessun indirizzo trovato": "Ninguna dirección encontrada",
   "🗺 Mappa": "🗺 Mapa",
-  "🛰 Satellite": "🛰 Satélite"
+  "🛰 Satellite": "🛰 Satélite",
+  "🌧 Meteo": "🌧 Tiempo",
+  "pioggia debole": "lluvia débil",
+  "moderata": "moderada",
+  "forte": "fuerte",
+  "molto forte": "muy fuerte",
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "En el mapa, 🌧 Tiempo muestra lluvia y nieve a la hora en que pases por cada zona."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -3161,7 +3185,13 @@
   "Cercati di recente": "Recent gezocht",
   "Nessun indirizzo trovato": "Geen adres gevonden",
   "🗺 Mappa": "🗺 Kaart",
-  "🛰 Satellite": "🛰 Satelliet"
+  "🛰 Satellite": "🛰 Satelliet",
+  "🌧 Meteo": "🌧 Weer",
+  "pioggia debole": "lichte regen",
+  "moderata": "matig",
+  "forte": "zwaar",
+  "molto forte": "zeer zwaar",
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Op de kaart toont 🌧 Weer regen en sneeuw op het uur dat je elk gebied passeert."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -3383,6 +3413,12 @@
   "Cercati di recente": "Ostatnio wyszukiwane",
   "Nessun indirizzo trovato": "Nie znaleziono adresu",
   "🗺 Mappa": "🗺 Mapa",
-  "🛰 Satellite": "🛰 Satelita"
+  "🛰 Satellite": "🛰 Satelita",
+  "🌧 Meteo": "🌧 Pogoda",
+  "pioggia debole": "słaby deszcz",
+  "moderata": "umiarkowany",
+  "forte": "silny",
+  "molto forte": "bardzo silny",
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Na mapie 🌧 Pogoda pokazuje deszcz i śnieg w godzinie, w której miniesz każdy obszar."
  }
 }
