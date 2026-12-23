@@ -826,7 +826,11 @@
   "moderata": "mäßig",
   "forte": "stark",
   "molto forte": "sehr stark",
-  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Auf der Karte zeigt 🌧 Wetter Regen und Schnee zur Uhrzeit, zu der du jedes Gebiet passierst."
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Auf der Karte zeigt 🌧 Wetter Regen und Schnee zur Uhrzeit, zu der du jedes Gebiet passierst.",
+  "🗺 La mappa del membro ufficiale MV": "🗺 Die Karte des offiziellen MV-Mitglieds",
+  "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "Die rote Linie der Spaghetti, über ganz Europa: das Mitglied der physikalischen Modelle, das ihr am besten folgt, alle 6 Stunden",
+  "🌀 Pressione e pioggia": "🌀 Luftdruck und Regen",
+  "Membro ufficiale MV": "Offizielles MV-Mitglied"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1655,7 +1659,11 @@
   "moderata": "moderada",
   "forte": "forte",
   "molto forte": "muito forte",
-  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "No mapa, 🌧 Tempo mostra chuva e neve à hora em que passar por cada zona."
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "No mapa, 🌧 Tempo mostra chuva e neve à hora em que passar por cada zona.",
+  "🗺 La mappa del membro ufficiale MV": "🗺 O mapa do membro oficial MV",
+  "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "A linha vermelha dos esparguetes, em toda a Europa: o membro dos modelos físicos que melhor a segue, a cada 6 horas",
+  "🌀 Pressione e pioggia": "🌀 Pressão e chuva",
+  "Membro ufficiale MV": "Membro oficial MV"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2311,7 +2319,11 @@
   "moderata": "modérée",
   "forte": "forte",
   "molto forte": "très forte",
-  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Sur la carte, 🌧 Météo montre pluie et neige à l'heure où vous passerez dans chaque zone."
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Sur la carte, 🌧 Météo montre pluie et neige à l'heure où vous passerez dans chaque zone.",
+  "🗺 La mappa del membro ufficiale MV": "🗺 La carte du membre officiel MV",
+  "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "La ligne rouge des spaghettis, sur toute l'Europe : le membre des modèles physiques qui la suit le mieux, toutes les 6 heures",
+  "🌀 Pressione e pioggia": "🌀 Pression et pluie",
+  "Membro ufficiale MV": "Membre officiel MV"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2963,7 +2975,11 @@
   "moderata": "moderada",
   "forte": "fuerte",
   "molto forte": "muy fuerte",
-  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "En el mapa, 🌧 Tiempo muestra lluvia y nieve a la hora en que pases por cada zona."
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "En el mapa, 🌧 Tiempo muestra lluvia y nieve a la hora en que pases por cada zona.",
+  "🗺 La mappa del membro ufficiale MV": "🗺 El mapa del miembro oficial MV",
+  "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "La línea roja de los espaguetis, en toda Europa: el miembro de los modelos físicos que mejor la sigue, cada 6 horas",
+  "🌀 Pressione e pioggia": "🌀 Presión y lluvia",
+  "Membro ufficiale MV": "Miembro oficial MV"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -3191,7 +3207,11 @@
   "moderata": "matig",
   "forte": "zwaar",
   "molto forte": "zeer zwaar",
-  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Op de kaart toont 🌧 Weer regen en sneeuw op het uur dat je elk gebied passeert."
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Op de kaart toont 🌧 Weer regen en sneeuw op het uur dat je elk gebied passeert.",
+  "🗺 La mappa del membro ufficiale MV": "🗺 De kaart van het officiële MV-lid",
+  "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "De rode lijn van de spaghetti, over heel Europa: het lid van de fysische modellen dat haar het best volgt, elke 6 uur",
+  "🌀 Pressione e pioggia": "🌀 Luchtdruk en regen",
+  "Membro ufficiale MV": "Officieel MV-lid"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -3419,6 +3439,10 @@
   "moderata": "umiarkowany",
   "forte": "silny",
   "molto forte": "bardzo silny",
-  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Na mapie 🌧 Pogoda pokazuje deszcz i śnieg w godzinie, w której miniesz każdy obszar."
+  "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "Na mapie 🌧 Pogoda pokazuje deszcz i śnieg w godzinie, w której miniesz każdy obszar.",
+  "🗺 La mappa del membro ufficiale MV": "🗺 Mapa oficjalnego członka MV",
+  "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "Czerwona linia spaghetti nad całą Europą: członek modeli fizycznych, który najlepiej za nią podąża, co 6 godzin",
+  "🌀 Pressione e pioggia": "🌀 Ciśnienie i deszcz",
+  "Membro ufficiale MV": "Oficjalny członek MV"
  }
 }

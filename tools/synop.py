@@ -93,8 +93,11 @@ def extrema(lat, lon, msl, size):
     mn = ndimage.minimum_filter(msl, size=size, mode='nearest'); mx = ndimage.maximum_filter(msl, size=size, mode='nearest'); res = []
     edge = size // 2
     for kind, M in (('L', (msl == mn) & (msl < 1006)), ('H', (msl == mx) & (msl > 1022))):
-        for i, j in zip(*np.where(M)):
-            if edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge: res.append((kind, lon[j], lat[i], msl[i, j]))
+        got = []   # a flat top (quantized fields) gives many equal cells: one label per centre, the strongest first
+        for i, j in sorted(zip(*np.where(M)), key=lambda q: msl[q] if kind == 'L' else -msl[q]):
+            if not (edge <= i < msl.shape[0] - edge and edge <= j < msl.shape[1] - edge): continue
+            if any(abs(i - a) < size * 0.6 and abs(j - b) < size * 0.6 for a, b in got): continue
+            got.append((i, j)); res.append((kind, lon[j], lat[i], msl[i, j]))
     return res
 
 

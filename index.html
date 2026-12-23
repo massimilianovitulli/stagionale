@@ -338,6 +338,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "🗺 La mappa del membro ufficiale MV": "🗺 The map of the official MV member", "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "The red line of the spaghetti, over all of Europe: the member of the physical models that follows it best, every 6 hours", "🌀 Pressione e pioggia": "🌀 Pressure and rain", "Membro ufficiale MV": "Official MV member",
  "🌧 Meteo": "🌧 Weather", "pioggia debole": "light rain", "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "On the map, 🌧 Weather shows rain and snow at the hour you will pass each area.",
  "🗺 Mappa": "🗺 Map", "🛰 Satellite": "🛰 Satellite",
  "＋ Aggiungi una tappa": "＋ Add a stop", "Indirizzo o città di passaggio": "Address or town on the way", "Indirizzo, luogo o città…": "Address, place or town…", "Cercati di recente": "Recent searches", "Nessun indirizzo trovato": "No address found",
@@ -2255,6 +2256,19 @@ function mvAt(p) { // inverse-distance weighting of the 4 nearest grid points
 }
 function mvBars(vals, lim, u, dec, inv) { return cityHist({ A: vals.slice(0, NP()) }, { n: Math.min(vals.length, NP()), single: true, lim, u, dec, invert: inv, pos: inv ? 'più piovoso' : 'più caldo', neg: inv ? 'più secco' : 'più freddo' }); }
 let SPAG = null;
+// the map of the official MV member: the physical member (GEFS, ECMWF ENS or AIFS) that follows the red line best, T850 + 500 hPa geopotential
+function mvOffCard() {
+  const I = SYN.idx.mv; if (I === undefined) { synIndex('mv').then(() => { if (page === 'mv') { const c = $('#mvOff'); if (c) c.outerHTML = mvOffCard(); } }); return '<div id="mvOff"></div>'; }
+  const S0 = I && (I.scen || [])[0]; if (!S0 || !(I.frames || []).length || !/ufficiale/.test(S0.name)) return '<div id="mvOff"></div>';
+  const st = Object.assign({ i: 1, a: 'eu', t: 'zt' }, store.get('mvOff', {})), F = I.frames, i = Math.min(st.i, F.length - 1), [f, v] = F[i];
+  const src = t => `${SYN_SRC.mv}sc0_${st.a}_${String(f).padStart(3, '0')}${t === 'zt' ? '_zt' : t === 't' ? '_t' : ''}.png?v=${encodeURIComponent(I.run)}`;
+  const T = [['zt', '🌡 850 hPa + geopotenziale'], ['prec', '🌀 Pressione e pioggia'], ['t', '🌡 850 hPa']], A = [['eu', 'Europa'], ['it', 'Italia'], ['med', 'Mediterraneo']];
+  return `<div class="card" id="mvOff"><h2>🗺 La mappa del membro ufficiale MV</h2><p class="sub">La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore</p>
+    <div class="seg" style="margin-bottom:6px">${T.map(([k, n]) => `<button class="${k === st.t ? 'on' : ''}" data-mvoff="t:${k}">${n}</button>`).join('')}</div>
+    <div class="seg" style="margin-bottom:8px">${A.map(([k, n]) => `<button class="${k === st.a ? 'on' : ''}" data-mvoff="a:${k}">${n}</button>`).join('')}</div>
+    <div class="pmt"><b>${new Date(v).toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · +${f} h</div>
+    <div class="row tbar" style="gap:8px;align-items:center;margin-bottom:8px"><input type="range" min="0" max="${F.length - 1}" value="${i}" data-mvoffr="1" style="flex:1"></div>
+    <div class="zbox" style="position:relative"><img src="${src(st.t)}" style="width:100%;display:block;border-radius:10px" alt="" onerror="this.closest('#mvOff').style.display='none'"></div></div>`; }
 async function spagData() { if (!SPAG) SPAG = loadImg(MVD.spag.file + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SPAG; }
 const SPAGI = {};
 async function spagImg(f) { if (!SPAGI[f]) SPAGI[f] = loadImg(f + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }).catch(() => null); return SPAGI[f]; }
@@ -2357,7 +2371,7 @@ function mvPage() {
     <p class="note">Effetto massimo sulla temperatura dopo la seconda settimana, più forte nell'Europa centro-settentrionale. I coefficienti partono da valori fisici e vengono ricalcolati con le verifiche (${MVD.predN} confronti finora).</p>`;
   return head + `<div class="card">${chips}<p class="note" style="margin:0">${placeLabel(pl)} · scegli la città dalla pagina Città o salva i preferiti con ☆</p></div>`
     + `<div class="card"><h2><span>Spaghetti MV a</span> <span class="notr">${pl.name}</span></h2><p class="sub">50 membri del MV Model: temperatura a 850 hPa e pioggia, giorno per giorno</p>${searchBox('mvq')}<div id="mvSpag"><div class="skel"></div></div></div>`
-    + wiCard(pl) + anaCard() + `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappa del MV Model</h2><button class="chip" data-mvmap="v">Apri ›</button></div><p class="sub">Temperatura e precipitazioni su tutta l'Europa, con sfumature continue e animazione dei periodi</p>
+    + mvOffCard() + wiCard(pl) + anaCard() + `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappa del MV Model</h2><button class="chip" data-mvmap="v">Apri ›</button></div><p class="sub">Temperatura e precipitazioni su tutta l'Europa, con sfumature continue e animazione dei periodi</p>
       <div class="row" style="gap:6px"><button class="chip" data-mvmap="v">♛ Temperatura</button><button class="chip" data-mvmap="w">♛ Pioggia</button></div></div>
     <div class="card"><h2>MV contro gli altri modelli</h2><p class="sub">Temperatura media (°C rispetto alla media)</p>${tbl('t', 1, '°')}<p class="sub" style="margin-top:10px">Precipitazioni (% rispetto alla media)</p>${tbl('p', 0, '%')}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Prestazioni dei modelli</h2><span class="crown">♛ Premium</span></div>${perf}</div>
@@ -7034,6 +7048,8 @@ document.addEventListener('change', async e => { const T = e.target;
   if (T.id === 'rtFile' && T.files && T.files[0]) { const g = gpxParse(await T.files[0].text()); if (g.pts.length < 2) { alert('Nel file non ho trovato una traccia GPX.'); return; } rtSave(g.name || T.files[0].name.replace(/\.gpx$/i, ''), g.pts, 'gpx'); RT.day = 0; render(); return; }
   if (T.id === 'rtStart' && T.value) { const [h, m] = T.value.split(':'); RT.start = +h + +m / 60; fillRoute(); return; }
 });
+document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-mvoffr]')) return; const o = store.get('mvOff', {}); o.i = +e.target.value; store.set('mvOff', o); const I = SYN.idx.mv, c = $('#mvOff'); if (!I || !c) return; const [f, v] = I.frames[o.i], im = c.querySelector('.zbox img'), b = c.querySelector('.pmt');
+  if (im) im.src = im.src.replace(/_\d{3}(?=(_zt|_t)?\.png)/, '_' + String(f).padStart(3, '0')); if (b) b.innerHTML = `<b>${new Date(v).toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · +${f} h`; });   // the image follows the finger, the card is not rebuilt
 document.addEventListener('change', e => { if (e.target.id !== 'tvStart') return; const [h, m] = e.target.value.split(':').map(Number); if (isFinite(h)) { TV.start = h + (m || 0) / 60; fillTravel(); } });
 document.addEventListener('input', async e => { if (e.target.id !== 'rtQ') return; const q = e.target.value.trim().toLowerCase(), el = $('#rtSug'); if (!el) return;
   if (q.length < 3) { el.innerHTML = ''; return; } const D_ = await mntData(); if (!D_) return;
@@ -7210,6 +7226,7 @@ document.addEventListener('click', e => {
   if (T.closest('[data-tvswap]')) { [TV.a, TV.b] = [TV.b, TV.a]; TV.via.reverse(); tvSave(); tvShell(); return; }
   if (T.closest('[data-tvsheet]')) { const f = $('#tvFS'); TV.sheet = (TV.sheet % 3) + 1; if (f) f.dataset.sheet = TV.sheet; setTimeout(() => TV.map && TV.map.resize(), 260); return; }
   { const vd = T.closest('[data-tvvdel]'); if (vd) { TV.via.splice(+vd.dataset.tvvdel, 1); tvSave(); tvShell(); return; } }
+  { const mo = T.closest('[data-mvoff]'); if (mo) { const [k, v] = mo.dataset.mvoff.split(':'), o = store.get('mvOff', {}); o[k] = v; store.set('mvOff', o); const c = $('#mvOff'); if (c) c.outerHTML = mvOffCard(); addShareBtns(); return; } }
   { const tl = T.closest('[data-tvlay]'); if (tl) { tvLayer(tl.dataset.tvlay); return; } }
   if (T.closest('[data-tvwx]')) { store.set('tvWx', !store.get('tvWx', true)); tvWxLayer(); return; }
   { const ts = T.closest('[data-tvsel]'); if (ts) { TV.sel = +ts.dataset.tvsel; fillTravel(); return; } }

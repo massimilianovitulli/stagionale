@@ -458,7 +458,37 @@ def scenarios(cyc, steps):
     out = [dict(id=ids[mid_m], idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn}' + (f' · {sg(vj(hi_m) - vj(mid_m))} {unit}' if unit else '')),
            dict(id=ids[lo_m], name=f'Alternativa {nn}' + (f' · {sg(vj(lo_m) - vj(mid_m))} {unit}' if unit else ''))]
     log('scenari: pesi del primo modo sugli indici', {n_: round(float(l_), 2) for n_, l_ in zip(names, load)}, '→', key, '· varianza', round(float(S_[0] ** 2 / (S_ ** 2).sum()), 2))
+    b = mv_official(cyc, files, ids)
+    if b is not None:
+        out = [dict(id=ids[b], idx=key, name='Membro ufficiale MV')] + [o for o in out[1:] if o['id'] != ids[b]]
     log('scenari:', [o['id'] for o in out]); return out
+def mv_official(cyc, files, ids):
+    """The physical member (GEFS, ECMWF ENS or AIFS) closest to the official MV member: its daily 850 hPa temperature at the MV reference
+    points, days 1-10 (the first days weigh most). Its maps are the map of the official MV member, so line and map tell the same story."""
+    try:
+        from PIL import Image
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); S = json.load(open(os.path.join(root, 'data', 'mv.json')))['spag']
+        if not isinstance(S.get('main'), int) or not S.get('mainA'): return None
+        T = np.array(Image.open(os.path.join(root, S['t8']['file']))).astype(np.float32) * S['t8']['scale'] + S['t8']['off']
+        n, k = S['n'], S['main']; d0 = dt.date.fromisoformat(S['mainA']['d0']); pts = S['pts']
+        sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]
+        P = [(j, int(np.argmin(np.abs(la - p[1]))), int(np.argmin(np.abs(lo - p[0])))) for j, p in enumerate(pts) if la.min() <= p[1] <= la.max() and lo.min() <= p[0] <= lo.max()]
+        if len(P) < 6: return None
+        acc, wsum = np.zeros(len(ids)), 0.0; byday = {}
+        for fn in files:
+            f = int(os.path.basename(fn)[1:4]); day = (cyc + dt.timedelta(hours=f - 3)).date(); byday.setdefault(day, []).append(fn)
+        for day, fl in sorted(byday.items()):
+            di = (day - d0).days; lead = (day - cyc.date()).days
+            if di < 0 or di >= T.shape[1] or lead < 1 or lead > 10 or len(fl) < 3: continue
+            M = None
+            for fn in fl:
+                z = np.load(fn); pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
+                X = np.stack([z['t850'][ix][:, a_, b_].astype(np.float32) for _, a_, b_ in P], 1); M = X if M is None else M + X
+            M /= len(fl); ref = np.array([T[j * n + k, di] for j, _, _ in P]); w = np.exp(-(lead - 1) / 5)
+            acc += w * np.nanmean((M - ref[None, :]) ** 2, 1); wsum += w
+        if not wsum: return None
+        b = int(np.argmin(acc)); log('membro ufficiale MV: il membro fisico più vicino è', ids[b], '· scarto medio', round(float(np.sqrt(acc[b] / wsum)), 2), '°C'); return b
+    except Exception as e: log('membro ufficiale MV non abbinato', repr(e)[:120]); return None
 def draw_scenarios(cyc, steps, SC):
     if not SC: return []
     sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]
@@ -473,7 +503,7 @@ def draw_scenarios(cyc, steps, SC):
     used = set()
     for j, S in enumerate(SC):
         if S.get('name'): continue
-        if j == 0 or not late: S['name'] = 'Scenario MV' if j == 0 else f'Alternativa {j}'; continue
+        if j == 0 or not late: S['name'] = 'Membro ufficiale MV' if j == 0 else f'Alternativa {j}'; continue
         Mj = mean_msl(S['id']); nm = fam_name({'msl': Mj}, {'msl': M0}, sl, 'eu')
         if nm in used and j >= 2: nm = fam_name({'msl': Mj}, {'msl': mean_msl(SC[1]['id'])}, sl, 'eu')     # two alternatives that differ from the MV scenario in the same place: name it by what sets it apart from the first one
         used.add(nm); S['name'] = f'Alternativa {j} · {nm}'
@@ -496,7 +526,7 @@ def draw_scenarios(cyc, steps, SC):
         valid = cyc + dt.timedelta(hours=f)
         for j, S in enumerate(SC):
             D = fields(fn, S['id']); title = f'MV Standard · {S["name"]} · corsa {cyc:%d/%m %H}Z · +{f} h · valida {valid:%d/%m %H}:00 UTC'
-            cr = f'MV Standard · scenario scelto tra i membri GEFS, ECMWF ENS e AIFS (membro {S["id"]})'
+            cr = f'MV Standard · ' + ('membro ufficiale MV' if j == 0 else 'scenario') + f': membro {S["id"]} (GEFS, ECMWF ENS, AIFS)'
             for a in ('eu', 'it', 'med', 'naf'):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 draw(D, a, title.replace('MV Standard ·', 'MV Standard · temperatura a 850 hPa ·'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
