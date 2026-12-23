@@ -175,6 +175,9 @@ ul.trend{margin:4px 0 4px;padding-left:18px;font-size:13.5px;line-height:1.5}ul.
 #splash .sn{height:clamp(30px,8.5vw,44px);width:auto;display:block;margin:0 auto;filter:drop-shadow(0 2px 10px rgba(5,12,30,.45))}
 #splash .sg{font-size:13px;color:#fff;margin-top:10px;letter-spacing:.14em;opacity:.8;text-shadow:0 1px 6px rgba(15,30,60,.5)}
 #splash .sb{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));font-size:12.5px;color:rgba(255,255,255,.92);letter-spacing:.4px;opacity:0;animation:spT .7s 1.2s ease forwards;text-shadow:0 1px 4px rgba(15,30,60,.6)}
+#splash .sbar{width:min(62vw,250px);margin-top:26px;opacity:0;animation:spT .5s .35s ease forwards}#splash .sbt{height:5px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+#splBar{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#8fd3ff,#f5a524);transform-origin:left;transform:scaleX(.04);transition:transform .35s linear}
+#splash .sbl{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums}
 @keyframes spW{to{stroke-dashoffset:0}}@keyframes spAx{to{opacity:.9}}@keyframes spT{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 #fs{position:fixed;inset:0;z-index:500;background:#fff;display:flex;flex-direction:column}
@@ -300,14 +303,27 @@ h1 .hmark{width:32px;height:30px;vertical-align:-6px;margin-right:9px;flex:none}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true">
+<div id="splash" class="notr">
   <svg class="sw" viewBox="90 92 336 310"><g fill="none" stroke-linecap="round"><path class="a1" d="M110 300 C110 170 210 100 300 110 C380 120 420 190 400 260" stroke="#fff" stroke-width="30" opacity=".55"/><path class="a2" d="M160 300 C160 210 220 170 290 176 C345 182 368 226 352 268" stroke="#8fd3ff" stroke-width="30"/></g><circle class="sun" cx="270" cy="270" r="46" fill="#f5a524"/><path class="hz" d="M100 380 H412" stroke="#fff" stroke-width="30" stroke-linecap="round"/></svg>
   <div class="st"><img class="sn" src="icons/wordmark-white.svg" alt="Foreclime"><div class="sg" id="splTag">WEATHER, AHEAD.</div></div>
+  <div class="sbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4" id="splPb"><div class="sbt"><div id="splBar"></div></div><div class="sbl"><span id="splTxt"></span><span id="splPc">4%</span></div></div>
   <div class="sb">Developed by Massimiliano Vitulli</div>
 </div>
-<script>window.SPL0 = Date.now(); try { if (JSON.parse(localStorage.getItem('lang')) === 'en') document.getElementById('splTag').textContent = 'WEATHER, AHEAD.'; } catch (e) {}
-function hideSplash() { const e = document.getElementById('splash'); if (!e || e.classList.contains('out')) return; setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 650); }, Math.max(0, 1900 - (Date.now() - window.SPL0))); }
-setTimeout(hideSplash, 7000);</script>
+<script>window.SPL0 = Date.now();
+// opening screen: the bar follows what is really being loaded (base data, then what the main pages need), so moving around the site afterwards does not wait
+const SPL_T = { it: ['Carico le previsioni…', 'Preparo le mappe…', 'Pronto'], en: ['Loading forecasts…', 'Preparing the maps…', 'Ready'], fr: ['Chargement des prévisions…', 'Préparation des cartes…', 'Prêt'], es: ['Cargando los pronósticos…', 'Preparando los mapas…', 'Listo'], de: ['Vorhersagen werden geladen…', 'Karten werden vorbereitet…', 'Fertig'], pt: ['A carregar as previsões…', 'A preparar os mapas…', 'Pronto'], nl: ['Verwachtingen laden…', 'Kaarten voorbereiden…', 'Klaar'], pl: ['Wczytywanie prognoz…', 'Przygotowywanie map…', 'Gotowe'] };
+let splV = 0.04, splG = 0.04, splT = 0, splEnd = 0;   // shown value, value reached by the real loading, caption; neither the bar nor its caption ever goes back
+function splDraw() { const e = document.getElementById('splBar'); if (!e) return false; const n = splEnd ? 100 : Math.min(99, Math.round(splV * 100)); e.style.transform = `scaleX(${splEnd ? 1 : splV})`; document.getElementById('splPc').textContent = n + '%'; document.getElementById('splPb').setAttribute('aria-valuenow', n); return true; }
+function splash01(v, t) { if (!document.getElementById('splBar')) return; splG = Math.max(splG, Math.min(1, v)); splT = Math.max(splT, t);
+  let l = 'it'; try { l = JSON.parse(localStorage.getItem('lang')) || (navigator.language || 'it').slice(0, 2); } catch (x) {} document.getElementById('splTxt').textContent = (SPL_T[l] || SPL_T.en)[splT]; }
+// (the movement itself is a CSS transition, so it goes on while the page is busy drawing)
+// the bar glides towards what is really loaded and, while waiting for the next step, creeps on a little; 100% only at the end
+const splTick = setInterval(() => { if (!splEnd) { const lim = Math.min(0.97, splG + 0.1); splV = Math.min(0.99, splV + (splV < splG ? Math.max(0.003, (splG - splV) * 0.16) : Math.max(0, lim - splV) * 0.012)); } if (!splDraw()) clearInterval(splTick); }, 50);
+splash01(0.06, 0);
+function hideSplash() { const e = document.getElementById('splash'); if (!e || e.dataset.end) return; e.dataset.end = 1; setTimeout(() => { splEnd = 1; splash01(1, 2); splDraw(); setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); window.SPL_OUT = 1; document.dispatchEvent(new Event('splashout')); }, 650); }, 380); }, Math.max(0, 2000 - (Date.now() - window.SPL0))); }
+// what must not show under the opening screen (language choice, first steps) waits for it to be gone
+function afterSplash(f) { if (window.SPL_OUT || !document.getElementById('splash')) f(); else document.addEventListener('splashout', f, { once: true }); }
+setTimeout(hideSplash, 14000);</script>
 <div id="busy" role="status" aria-live="polite"><i></i><span>Carico i dati…</span></div>
 <header>
   <h1 id="title"><svg class="hmark" viewBox="90 92 336 310" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M110 300 C110 170 210 100 300 110 C380 120 420 190 400 260" stroke="#fff" stroke-width="30" opacity=".5"/><path d="M160 300 C160 210 220 170 290 176 C345 182 368 226 352 268" stroke="#8fd3ff" stroke-width="30"/></g><circle cx="270" cy="270" r="46" fill="#f5a524"/><path d="M100 380 H412" stroke="#fff" stroke-width="30" stroke-linecap="round"/></svg><img class="wm" src="icons/wordmark-white.svg" alt="Foreclime"><small>Developed by Massimiliano Vitulli</small><span class="upd" id="upd">Un attimo, guardiamo il cielo…</span></h1>
@@ -338,6 +354,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "📍 Modifica sulla mappa": "📍 Edit on the map", "Per cambiare i punti dalla mappa premi «Modifica sulla mappa» (puoi trascinare i segnaposto) · tocca un percorso grigio per sceglierlo, quello colorato per vedere il meteo in quel punto": "To change the points from the map press “Edit on the map” (you can drag the pins) · tap a grey route to choose it, the coloured one to see the weather at that point",
  "Tocca la mappa per": "Tap the map to set", "Lungo il percorso": "Along the route", "✅ nessun problema in questo tratto": "✅ no problems on this stretch", "Tocca la mappa per mettere partenza, arrivo e tappe, uno alla volta (puoi trascinare i segnaposto) · tocca un percorso grigio per sceglierlo, quello colorato per vedere il meteo in quel punto": "Tap the map to set start, destination and stops, one at a time (you can drag the pins) · tap a grey route to choose it, the coloured one to see the weather at that point",
  "🗺 La mappa del membro ufficiale MV": "🗺 The map of the official MV member", "La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore": "The red line of the spaghetti, over all of Europe: the member of the physical models that follows it best, every 6 hours", "🌀 Pressione e pioggia": "🌀 Pressure and rain", "Membro ufficiale MV": "Official MV member",
  "🌧 Meteo": "🌧 Weather", "pioggia debole": "light rain", "Sulla mappa, 🌧 Meteo mostra pioggia e neve all'ora in cui passerai da ogni zona.": "On the map, 🌧 Weather shows rain and snow at the hour you will pass each area.",
@@ -4616,6 +4633,8 @@ const TV = { a: null, b: null, via: [], day: 0, start: null, alts: null, sel: 0,
 const TV_COL = ['#16a34a', '#f59e0b', '#dc2626'];
 const TV_TOLL = 0.078;   // € per km on Italian toll motorways (class A cars, 2026 average): the toll is an approximation
 function tvInit() { const s = store.get('tvTrip', null); if (!TV.a) TV.a = (s && s.a) || (() => { const p = getPlace(); return { name: p.name, lat: p.lat, lon: p.lon }; })(); if (!TV.b && s && s.b) TV.b = s.b; if (!TV.via.length && s && s.via) TV.via = s.via;
+  if (!store.get('tvFix1', 0)) { store.set('tvFix1', 1); const EN_IT = { Milan: 'Milano', Rome: 'Roma', Turin: 'Torino', Naples: 'Napoli', Florence: 'Firenze', Venice: 'Venezia', Genoa: 'Genova', Padua: 'Padova', Mantua: 'Mantova', Syracuse: 'Siracusa' }, fx = w => { if (w && LANG === 'it' && EN_IT[w.name]) w.name = EN_IT[w.name]; return w; };
+    TV.via = TV.via.filter(v => !/^-?\d+\.\d+, -?\d+\.\d+$/.test(v.name)); fx(TV.a); fx(TV.b); store.set('tvRecent', tvRecent().filter(w => !/^-?\d+\.\d+, /.test(w.name)).map(fx)); tvSave(); }   // stops dropped on the map by accident with the earlier version
   if (TV.start == null) { const n = new Date(); TV.start = Math.ceil((n.getHours() + n.getMinutes() / 60) * 2) / 2 % 24; } }
 const tvSave = () => store.set('tvTrip', { a: TV.a, b: TV.b, via: TV.via });
 function travelPage() { tvInit(); setTimeout(tvShell, 0); return '<div id="tvHold" style="height:60vh"></div>'; }
@@ -4629,7 +4648,7 @@ function tvShell() {   // like a navigator: the map fills the screen, the option
       ${TV.addVia ? ep('tvC', '📍 Tappa', null, 'Indirizzo o città di passaggio') : ''}${ep('tvB', '🏁 Arrivo', TV.b)}
       ${TV.addVia ? '' : '<button class="chip tvaddvia" data-tvaddvia="1">＋ Aggiungi una tappa</button>'}
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${pickSel('tvday', days, TV.day)}<label class="note">alle <input type="time" id="tvStart" value="${hhmm(TV.start).padStart(5, '0')}" step="900" class="tvtime"></label></div></div>
-    <p class="note tvhint">Tocca la mappa per mettere partenza, arrivo e tappe, uno alla volta (puoi trascinare i segnaposto) · tocca un percorso grigio per sceglierlo, quello colorato per vedere il meteo in quel punto</p>
+    <p class="note tvhint">Per cambiare i punti dalla mappa premi «Modifica sulla mappa» (puoi trascinare i segnaposto) · tocca un percorso grigio per sceglierlo, quello colorato per vedere il meteo in quel punto</p>
     <div id="tvOut"></div>`;
   if (!fs) { fs = document.createElement('div'); fs.id = 'tvFS'; fs.innerHTML = '<div id="tvMap" class="tvmap"></div><div class="tvpanel" id="tvPanel"></div>'; document.body.appendChild(fs); if (TV.sheet == null) TV.sheet = 1; }
   const pn = $('#tvPanel'); pn.innerHTML = panel; fs.dataset.sheet = TV.sheet; tvFit(); fillTravel(); }
@@ -4791,9 +4810,10 @@ async function tvMapInit() {
     m.on('click', e => { const q = [[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]];
       const alt = m.queryRenderedFeatures(q, { layers: ['tvhitalt'] })[0]; if (alt) { TV.sel = +alt.properties.i; tvInfo(null); fillTravel(); return; }
       if (m.queryRenderedFeatures(q, { layers: ['tvhitsel'] }).length) { tvInfo(e.lngLat); return; }   // on the chosen route: what is there and why that colour
-      tvInfo(null); const { lng, lat } = e.lngLat, p = { name: tvNear(lng, lat) || `${lat.toFixed(3)}, ${lng.toFixed(3)}`, lat: +lat.toFixed(4), lon: +lng.toFixed(4) };
-      const k = TV.mode || (!TV.a ? 'a' : !TV.b ? 'b' : 'v'); if (k === 'a') TV.a = p; else if (k === 'b') TV.b = p; else TV.via.push(p);   // one pin at a time: start, then arrival, then stops
-      TV.mode = k === 'a' ? 'b' : 'v'; tvRemember(p); tvSave(); tvShell(); });
+      tvInfo(null); const k = tvMode(); if (!k) return;   // start and arrival already set: a tap on the map changes nothing unless a pin was asked for
+      const { lng, lat } = e.lngLat, p = { name: tvNear(lng, lat) || `${lat.toFixed(3)}, ${lng.toFixed(3)}`, lat: +lat.toFixed(4), lon: +lng.toFixed(4) };
+      if (k === 'a') TV.a = p; else if (k === 'b') TV.b = p; else { TV.via.push(p); TV.addVia = false; }   // one pin at a time, only the one asked for
+      TV.mode = null; TV.modeOpen = false; tvRemember(p); tvSave(); tvShell(); tvName(p); });
     tvLayerCtl(); tvMapDraw(); }); }
 // base layers, as in the navigators: the street map, or satellite with the roads and names on top (Sentinel-2 cloudless 2016 by EOX, CC BY 4.0)
 function tvLayer(k) { const m = TV.map; if (!m || !m.isStyleLoaded()) return; store.set('tvLayer', k);
@@ -4827,8 +4847,14 @@ async function tvWxLayer() {
     const url = big.toDataURL(), coords = [[x0, y1], [x1, y1], [x1, y0], [x0, y0]];
     if (m.getSource('tvwx')) m.getSource('tvwx').updateImage({ url, coordinates: coords });
     else { m.addSource('tvwx', { type: 'image', url, coordinates: coords }); m.addLayer({ id: 'tvwx', type: 'raster', source: 'tvwx', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 } }, m.getLayer('tvalt') ? 'tvalt' : undefined); } } }
+const tvMode = () => TV.mode || (!TV.a ? 'a' : !TV.b ? 'b' : null);
+// a pin far from the towns of the app's list: its name from the map data instead of the bare coordinates
+async function tvName(p) { if (!/^-?\d+\.\d+, /.test(p.name)) return; const n0 = p.name; try { const j = await fetch(`https://photon.komoot.io/reverse?lon=${p.lon}&lat=${p.lat}`).then(r => r.ok ? r.json() : null), f = j && j.features && j.features[0]; if (!f || p.name !== n0) return;
+    const q = tvItal(f.properties, p.lon, p.lat), n = [q.city || q.town || q.village || q.name || q.county, q.country !== 'Italia' && q.country !== 'Italy' ? q.country : ''].filter(Boolean).join(', '); if (!n) return; p.name = n;
+    store.set('tvRecent', tvRecent().map(w => w.name === n0 ? Object.assign(w, { name: n }) : w)); tvSave(); if (page === 'viaggio' && !(document.activeElement && document.activeElement.closest('#tvPanel input'))) tvShell(); } catch (e) {} }
 function tvModeBar() { const el = $('#tvMap'); if (!el) return; let d = el.querySelector('.tvmode'); if (!d) { d = document.createElement('div'); d.className = 'tvmode'; el.appendChild(d); }
-  const k = TV.mode || (!TV.a ? 'a' : !TV.b ? 'b' : 'v'); d.innerHTML = `<span>Tocca la mappa per</span>${[['a', '🟢 Partenza'], ['b', '🏁 Arrivo'], ['v', '📍 Tappa']].map(([q, n]) => `<button class="${q === k ? 'on' : ''}" data-tvmode="${q}">${n}</button>`).join('')}`; }
+  const k = tvMode(); if (!k && !TV.modeOpen) { d.innerHTML = '<button data-tvmopen="1">📍 Modifica sulla mappa</button>'; trNode(d); return; }
+  d.innerHTML = `<span>Tocca la mappa per</span>${[['a', '🟢 Partenza'], ['b', '🏁 Arrivo'], ['v', '📍 Tappa']].map(([q, n]) => `<button class="${q === k ? 'on' : ''}" data-tvmode="${q}">${n}</button>`).join('')}`; }
 function tvInfo(ll) {   // the stretch under the finger: place, hour, weather and visibility, and why it is orange or red
   const el = $('#tvMap'); if (!el) return; let d = el.querySelector('.tvinfo'); if (!ll) { if (d) d.remove(); return; }
   const A = TV.alts && TV.alts[TV.sel], P = TV.plan && TV.plan.pts; if (!A || !P) return; const r = A.r, kx = Math.cos(ll.lat * Math.PI / 180);
@@ -4852,7 +4878,7 @@ function tvMapDraw() {
   tvWxLayer(); tvModeBar();
   (TV.mk || []).forEach(x => x.remove()); TV.mk = [];
   const pin = (p, cls, txt) => { const d = document.createElement('div'); d.className = 'tvpin ' + cls; d.textContent = txt || ''; const mk = new ml.Marker({ element: d, draggable: true }).setLngLat([+p.lon, +p.lat]).addTo(m);
-    mk.on('dragend', () => { const { lng, lat } = mk.getLngLat(); p.lat = +lat.toFixed(4); p.lon = +lng.toFixed(4); p.name = tvNear(lng, lat) || `${lat.toFixed(3)}, ${lng.toFixed(3)}`; tvSave(); tvShell(); }); TV.mk.push(mk); };   // drag a pin to move it
+    mk.on('dragend', () => { const { lng, lat } = mk.getLngLat(); p.lat = +lat.toFixed(4); p.lon = +lng.toFixed(4); p.name = tvNear(lng, lat) || `${lat.toFixed(3)}, ${lng.toFixed(3)}`; tvSave(); tvShell(); tvName(p); }); TV.mk.push(mk); };   // drag a pin to move it
   if (TV.a) pin(TV.a, 'a'); TV.via.forEach((v, k) => pin(v, 'v', k + 1)); if (TV.b) pin(TV.b, 'b');
   const pts = A ? A.r.C : [TV.a, ...TV.via, TV.b].filter(Boolean).map(p => [+p.lon, +p.lat]);
   const k = tvKey && TV.a && TV.b ? tvKey() + '|' + TV.sel : ''; if (pts.length > 1 && TV.fitK !== k) { TV.fitK = k; const lo = pts.map(p => p[0]), la = pts.map(p => p[1]); m.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding: 36, duration: 600, maxZoom: 12 }); } }
@@ -7267,7 +7293,8 @@ document.addEventListener('click', e => {
   if (T.closest('[data-tvsheet]') && !TV.dragged) { tvSheet(TV.sheet ? 0 : (TV.lastSheet || 2)); return; }
   { const vd = T.closest('[data-tvvdel]'); if (vd) { TV.via.splice(+vd.dataset.tvvdel, 1); tvSave(); tvShell(); return; } }
   { const mo = T.closest('[data-mvoff]'); if (mo) { const [k, v] = mo.dataset.mvoff.split(':'), o = store.get('mvOff', {}); o[k] = v; store.set('mvOff', o); const c = $('#mvOff'); if (c) c.outerHTML = mvOffCard(); addShareBtns(); return; } }
-  { const tm = T.closest('[data-tvmode]'); if (tm) { TV.mode = tm.dataset.tvmode; tvModeBar(); return; } }
+  { const tm = T.closest('[data-tvmode]'); if (tm) { TV.mode = TV.mode === tm.dataset.tvmode ? null : tm.dataset.tvmode; if (!TV.mode) TV.modeOpen = false; tvModeBar(); return; } }
+  if (T.closest('[data-tvmopen]')) { TV.modeOpen = true; tvModeBar(); return; }
   if (T.closest('[data-tvinfox]')) { tvInfo(null); return; }
   { const tl = T.closest('[data-tvlay]'); if (tl) { tvLayer(tl.dataset.tvlay); return; } }
   if (T.closest('[data-tvwx]')) { store.set('tvWx', !store.get('tvWx', true)); tvWxLayer(); return; }
@@ -7413,6 +7440,24 @@ async function toggleNotify(on) {
   }
 }
 // ---------- start ----------
+// what the main pages wait for: loaded once, during the opening screen (each loader keeps its result in memory)
+async function warmUp() {
+  const p = getPlace(), cn = navigator.connection || {}, slow = cn.saveData || /2g|3g/.test(cn.effectiveType || ''), quiet = f => { try { return Promise.resolve(f()).catch(() => null); } catch (e) { return Promise.resolve(null); } };
+  const jobs = [() => synIndex('deep'), () => synIndex('mv'), () => synIndex('gfs'), () => synIndex('mvw'), () => fcst(p), () => hourly(p), () => riskFc(p), () => suscOf(p), heatData, ensureComuni, seaData, beachData, riskDailyData, land50,
+    () => mapImgs(adsHome()), () => grid('static', adsHome(), 'x'), adsObs, ...(slow ? [] : [mntData, ensureWorld, ...(MVD && MVD.spag ? [MVD.spag.t8, MVD.spag.pr, MVD.spag].filter(Boolean).map(x => () => spagImg(x.file)) : [])])];
+  let n = 0; const T = jobs.length, step = () => splash01(0.4 + 0.45 * ++n / T, n > T / 3 ? 1 : 0);
+  await Promise.all(jobs.map(f => quiet(f).then(step)));
+  if (slow) return;
+  // the first picture of each map period, found in the pages themselves
+  const U = new Set(), m0 = localStorage.getItem('mapMode'), pg = page, g0 = MG.open;
+  for (const m of ['deep', 'sin']) { try { store.set('mapMode', m); const t = document.createElement('template'); t.innerHTML = PAGES.mappe(); t.content.querySelectorAll('img[src]').forEach(i => U.add(i.getAttribute('src') + '|' + (i.getAttribute('crossorigin') || ''))); } catch (e) {} }
+  if (m0 == null) localStorage.removeItem('mapMode'); else localStorage.setItem('mapMode', m0); page = pg; MG.open = g0;
+  const L = [...U].slice(0, 24); let k = 0;
+  await Promise.all(L.map(u => new Promise(ok => { const [src, co] = u.split('|'), im = new Image(); if (co) im.crossOrigin = co; im.onload = im.onerror = () => { splash01(0.85 + 0.13 * ++k / L.length, 1); ok(); }; im.src = src; (warmUp.keep = warmUp.keep || []).push(im); })));
+}
+let coreN = 0; const core = p => { const d = () => splash01(0.06 + 0.34 * ++coreN / 6, 0); p && p.then ? p.then(d, d) : d(); return p; };
+// heavier things nobody should wait for: only for those who use them, after the site is open
+function lateLoad() { const c = navigator.connection || {}, u = store.get('use', {}); if (c.saveData || /2g|3g/.test(c.effectiveType || '')) return; if (u.prem) premData().catch(() => {}); if (u.viaggio) mlLoad().catch(() => {}); }
 Promise.all([
   fetch('data/data.json', { cache: 'no-cache' }).then(r => r.json()),
   ['fr', 'es', 'de', 'pt', 'nl', 'pl'].includes(LANG) ? fetch(`data/i18n/${LANG}.json`).then(r => r.ok ? r.json() : null).then(j => { TRX = j; }).catch(() => {}) : null,
@@ -7420,13 +7465,15 @@ Promise.all([
   fetch('data/config.json', { cache: 'no-cache' }).then(r => r.json()).catch(() => ({})),
   fetch('data/prev.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch('data/mv.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
-]).then(([d, , gm, cfg, prev, mvd]) => {
+].map(core)).then(([d, , gm, cfg, prev, mvd]) => {
   D = d; GM = gm; if (GM && GM.regions) ADS_NEW.forEach(k => { if (ADS_NEW[k] && !GM.regions[k]) GM.regions[k] = ADS_NEW[k]; }); if (GM && GM.regions && !GM.regions.na) GM.regions.na = NA_REG; if (GM && GM.regions && !GM.regions.ca) GM.regions.ca = CA_REG; if (GM && GM.regions && !GM.regions.dach) GM.regions.dach = DACH_REG; if (GM && GM.regions && !GM.regions.ukie) GM.regions.ukie = UKIE_REG; if (GM && GM.regions && HI_REG && !GM.regions.hawaii) GM.regions.hawaii = HI_REG; if (GM && GM.regions && EUR_REG && !GM.regions.europa) GM.regions.europa = EUR_REG; CFG = Object.assign(CFG, cfg); { const rb = document.getElementById('repBtn'); if (rb) rb.style.display = SUPA() ? '' : 'none'; } PREV = prev; MVD = mvd;
   if (GM && GM.enc && GM.scales) { GM.enc.m = GM.enc.t; GM.scales.f = { lev: [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8], col: ['#eef0f3', '#dde2e7', '#c9d0d8', '#b4bdc8', '#9ba7b5', '#8291a1', '#6b7b8d', '#556476', '#3a4757'], label: 'Nebbia: ore al giorno in media nel periodo (nebbia o forte inversione termica)', land: true };
     GM.scales.m = Object.assign({}, GM.scales.t, { label: 'Temperatura a 2 m: scostamento della media giornaliera (tra massima e minima) dalla media 1991–2020 (°C) · bianco = entro ±0,25 °C' }); }   // virtual layer: mean of max and min
   $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
-  render(); document.documentElement.lang = LANG; trNode(document.body); hideSplash();
-  if (!store.get('lang', null)) langSheet(true); else if (!store.get('onb', 0)) setTimeout(onboarding, 600); else if (!store.get('tutorialDone', 0)) setTimeout(() => tutorial(0), 600); else maybeInstall();
+  render(); document.documentElement.lang = LANG; trNode(document.body);
+  // the site opens when everything is ready, or after 5 seconds on a slow line (the rest goes on loading behind)
+  Promise.race([warmUp().catch(() => {}), new Promise(r => setTimeout(r, 5000))]).then(() => { hideSplash(); afterSplash(startSheets); setTimeout(lateLoad, 4000); });
+  function startSheets() { if (!store.get('lang', null)) langSheet(true); else if (!store.get('onb', 0)) setTimeout(onboarding, 600); else if (!store.get('tutorialDone', 0)) setTimeout(() => tutorial(0), 600); else maybeInstall(); }
   if (CFG.goatcounter) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${CFG.goatcounter}.goatcounter.com/count`; document.body.appendChild(sc); }
 }).catch(() => { hideSplash(); $('#main').innerHTML = '<div class="card">Dati non disponibili. Controlla la connessione e riprova.</div>'; });
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== 'chiedi') closeChat(); if (h !== page && D) { page = h; render(); window.scrollTo(0, 0); } });
@@ -7445,7 +7492,7 @@ window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = st
 if ('serviceWorker' in navigator) { try {
   const had = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } }); // a new version took over: show it at once
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded && !(navigator.onLine && Date.now() - window.SPL0 < 6e4)) { reloaded = true; location.reload(); } }); // a new version took over: show it at once (just after opening online the page is already the new one: no second loading)
 } catch (e) {} }
 </script>
 </body>

@@ -5,11 +5,14 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![VERSION, 'sw-meta', 'geo', 'maps'].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET') return;
+  // map images of the runs: the address carries the run (?r= or ?v=), so a picture already seen comes from the device
+  if (url.hostname === 'raw.githubusercontent.com' && /\.(png|jpg|webp)$/.test(url.pathname) && /[?&][rv]=/.test(url.search) && !e.request.headers.has('range')) { e.respondWith(mapImg(e.request)); return; }
+  if (url.origin !== location.origin) return;
   // the page itself is network-first, so a new version shows up at the first opening (cache only when offline)
   if (/\/(index\.html)?$/.test(url.pathname)) {
     e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', cp)); return r; })
@@ -17,6 +20,12 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (/widget\.html$/.test(url.pathname)) return;   // the embeddable widget: always from the network
+  // borders, towns and other files that hardly ever change: at once from the device, refreshed behind
+  if (/\/data\/(geo\/.+|comuni|mondo|citta_eu|coast)\.json$|\/grid\/[a-z]+_region\.json$/.test(url.pathname)) {
+    e.respondWith(caches.open('geo').then(c => c.match(e.request).then(hit => { const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()).catch(() => {}); return r; });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net.catch(() => caches.match(e.request)); })));   // offline and never seen here: the copy of the old cache, if any
+    return;
+  }
   if (/\.json$/.test(url.pathname)) {
     e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r; })
       .catch(() => caches.match(e.request)));
@@ -26,6 +35,14 @@ self.addEventListener('fetch', e => {
     const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r;
   })));
 });
+
+// up to 3 hours old, at most 300 pictures; asked with CORS so that they do not count as opaque (heavy) entries
+async function mapImg(q) {
+  const c = await caches.open('maps'), hit = await c.match(q.url); if (hit && Date.now() - +hit.headers.get('x-t') < 108e5) return hit;
+  try { const r = await fetch(q.url, { mode: 'cors', credentials: 'omit' }); if (!r.ok) return r; const b = await r.blob(), h = { 'Content-Type': r.headers.get('Content-Type') || 'image/png', 'x-t': String(Date.now()), 'Access-Control-Allow-Origin': '*' };
+    await c.put(q.url, new Response(b, { headers: h })).catch(() => {}); if (Math.random() < 0.05) c.keys().then(k => k.slice(0, Math.max(0, k.length - 300)).forEach(x => c.delete(x))); return new Response(b, { headers: h }); }
+  catch (e) { if (hit) return hit; throw e; }
+}
 
 // ---- notifications: weekly update and big scenario changes (Android periodic sync; also checked on message) ----
 const META = 'sw-meta';
