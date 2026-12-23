@@ -725,7 +725,8 @@
   "polveri sottili": "Feinstaub",
   "temporali": "Gewitter",
   "nebbia": "Nebel",
-  "ghiaccio": "Glätte"
+  "ghiaccio": "Glätte",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni.": "Hier gibt es keine offenen hochauflösenden Modelle: Das ist der Konsens der globalen Modelle ECMWF, GFS und GEM (etwa 10–25 km), Tag für Tag bis 10 Tage."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -1453,7 +1454,8 @@
   "polveri sottili": "partículas finas",
   "temporali": "trovoadas",
   "nebbia": "nevoeiro",
-  "ghiaccio": "gelo"
+  "ghiaccio": "gelo",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni.": "Aqui não há modelos abertos de alta resolução: é o consenso dos modelos globais ECMWF, GFS e GEM (cerca de 10–25 km), dia a dia até 10 dias."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -2007,7 +2009,8 @@
   "polveri sottili": "particules fines",
   "temporali": "orages",
   "nebbia": "brouillard",
-  "ghiaccio": "verglas"
+  "ghiaccio": "verglas",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni.": "Pas de modèle ouvert à haute résolution ici : c’est le consensus des modèles globaux ECMWF, GFS et GEM (environ 10–25 km), jour par jour jusqu’à 10 jours."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -2557,7 +2560,8 @@
   "polveri sottili": "partículas finas",
   "temporali": "tormentas",
   "nebbia": "niebla",
-  "ghiaccio": "hielo"
+  "ghiaccio": "hielo",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni.": "Aquí no hay modelos abiertos de alta resolución: es el consenso de los modelos globales ECMWF, GFS y GEM (unos 10–25 km), día a día hasta 10 días."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -2678,7 +2682,8 @@
   "polveri sottili": "fijnstof",
   "temporali": "onweer",
   "nebbia": "mist",
-  "ghiaccio": "ijzel"
+  "ghiaccio": "ijzel",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni.": "Hier zijn geen open modellen met hoge resolutie: dit is de consensus van de globale modellen ECMWF, GFS en GEM (ongeveer 10–25 km), dag na dag tot 10 dagen."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -2799,6 +2804,7 @@
   "polveri sottili": "pyły",
   "temporali": "burze",
   "nebbia": "mgła",
-  "ghiaccio": "lód"
+  "ghiaccio": "lód",
+  "Qui non ci sono modelli ad alta risoluzione aperti: è il consenso dei modelli globali ECMWF, GFS e GEM (circa 10–25 km), giorno per giorno fino a 10 giorni.": "Tu nie ma otwartych modeli wysokiej rozdzielczości: to konsensus modeli globalnych ECMWF, GFS i GEM (około 10–25 km), dzień po dniu do 10 dni."
  }
 }
