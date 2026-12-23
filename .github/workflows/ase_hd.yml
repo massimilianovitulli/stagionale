@@ -1,0 +1,34 @@
+name: Neve adriatica ad alta risoluzione (ICON-2I, nubi, pioggia, cumulonembi e bande ora per ora)
+on:
+  schedule:
+    - cron: '52 3,9,15,21 * * *'    # ICON-2I 00/12 runs, about 3 hours later; the second pass of each run does nothing if the first one worked
+  workflow_dispatch:
+    inputs:
+      force: { description: 'rifà anche se la corsa è la stessa (1 = sì)', default: '' }
+permissions:
+  contents: write
+concurrency: asehd
+jobs:
+  asehd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4
+      # the branch does not exist before the first run: every step here must go on without it
+      - run: git clone -q --depth 1 -b asehd "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/asehd || mkdir -p /tmp/asehd
+      - run: |
+          rm -rf /tmp/asehd/.git
+          cp /tmp/asehd/index.json /tmp/before.json 2>/dev/null || true
+          FORCE='${{ inputs.force }}' python -u tools/ase_hd.py /tmp/asehd
+      - name: Pubblica sul ramo asehd (solo l'ultima corsa, senza storia)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/asehd/index.json || { echo 'nessun dato'; exit 0; }
+          if [ -f /tmp/before.json ] && cmp -s /tmp/asehd/index.json /tmp/before.json; then echo 'nessuna corsa nuova'; exit 0; fi
+          cd /tmp/asehd && git init -q -b asehd
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Neve adriatica HD $(date -u +%Y-%m-%d_%H)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" asehd
