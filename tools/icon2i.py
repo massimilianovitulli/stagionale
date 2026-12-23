@@ -11,7 +11,8 @@ import matplotlib.pyplot as plt
 import matplotlib.patheffects
 from matplotlib.colors import ListedColormap, BoundaryNorm
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/icon2i'; TEST = '--test' in sys.argv
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import mapstyle as MS
 GEO = json.load(open(os.path.join(HERE, 'icon2i_geo.json'))); LAND = json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land10_med.json'))); COAST = json.load(open(os.path.join(HERE, 'synop_geo.json')))['it']
 def _drop_near(lines, ref, tol=0.04):
     """national borders (1:10 m) drawn on top of the Italian regions (ISTAT) made a double, jagged line: where a border runs along a region edge, keep only the region edge"""
@@ -131,22 +132,11 @@ def draw(lat, lon, F, var, area, fn, title, paint=None, arrows=None, contour=Non
         cs = ax.contour(lo, la, C_, levels=levs, colors='#1a1a1a' if lw > 0.5 else '#3a2a1a', linewidths=lw, alpha=.9 if lw > 0.5 else .8, zorder=2.6)
         lab = [l for l in cs.levels if l % step_lab == 0]
         if lab: ax.clabel(cs, levels=lab, fmt=lambda v: f'{int(v)}', fontsize=8 if lw > 0.5 else 6.2, inline=True, inline_spacing=2, colors='#2a1d10')
-    # a lighter, modern line work: slate coasts, soft borders, faint regions (the colours of the field stay the protagonists)
-    for l in COAST['coast']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#2f3a48', lw=0.85, zorder=3, solid_capstyle='round')
-    for l in COAST['border']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#5b6675', lw=0.75, alpha=.85, zorder=3, solid_capstyle='round')
-    for l in GEO['reg']: a = np.array(l); ax.plot(a[:, 0], a[:, 1], color='#4b5563', lw=0.45, alpha=.55, zorder=3)
-    # towns: biggest first, skipped when they would overlap an earlier label
-    big = area == 'italia'; used = []; sx = W * 100 / (lo1 - lo0); sy = H * 100 / (la1 - la0)
-    cities = sorted([c for c in GEO['cities'] if lo0 + .08 < c[2] < lo1 - .08 and la0 + .06 < c[1] < la1 - .06 and (c[4] == 1 or not big) and (not big or c[3] > 60000)], key=lambda c: -c[3])
-    for n, y, x, pop, cap in cities:
-        w, h = (len(n) * 7.2 + 10) / sx, 15 / sy; box = (x + 0.004 * (lo1 - lo0), y - h * .3, x + w, y + h * .7)
-        if any(box[0] < u[2] and box[2] > u[0] and box[1] < u[3] and box[3] > u[1] for u in used): continue
-        used.append(box); ax.plot(x, y, 'o', ms=4.2 if cap else 3.4, mfc='white', mec='#1f2937', mew=1.1, zorder=5)
-        ax.text(box[0] + 0.004 * (lo1 - lo0), y, n, fontsize=10 if cap else 9, fontweight='bold' if cap else 'normal', color='#1f2937', va='center', ha='left', zorder=6,
-                path_effects=[matplotlib.patheffects.withStroke(linewidth=2.8, foreground=(1, 1, 1, .92))])
-    ax.text(lo1 - (lo1 - lo0) * .01, la0 + (la1 - la0) * .012, GEO_CREDIT, fontsize=7.5, ha='right', va='bottom', color='#4b5563', zorder=7,
-            bbox=dict(boxstyle='round,pad=0.3', fc='white', ec='none', alpha=.78))
-    ax.text(lo0 + (lo1 - lo0) * .01, la1 - (la1 - la0) * .01, title, fontsize=9, fontweight='bold', color='#1f2937', ha='left', va='top', zorder=7, bbox=dict(boxstyle='round,pad=0.4', fc='white', ec='#d6dde6', lw=0.6, alpha=.9))
+    # the shared Foreclime line work (tools/mapstyle.py): slate coasts, soft borders, faint regions, white-dot towns, rounded boxes
+    MS.lines(ax, COAST['coast'], COAST['border'], region=GEO['reg'])
+    big = area == 'italia'   # towns: biggest first, skipped when they would overlap an earlier label
+    MS.towns(ax, [c for c in GEO['cities'] if (c[4] == 1 or not big) and (not big or c[3] > 60000)], (lo0, lo1, la0, la1), (W * 100, H * 100))
+    MS.credit(ax, GEO_CREDIT); MS.title(ax, title)
     fig.savefig(fn + '.tmp.png', dpi=100); plt.close(fig)
     from PIL import Image
     Image.open(fn + '.tmp.png').convert('RGB').quantize(colors=220, method=Image.FASTOCTREE).save(fn); os.remove(fn + '.tmp.png')

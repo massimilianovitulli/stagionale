@@ -11,7 +11,7 @@ concurrency: synopmv
 jobs:
   mv:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 300   # a normal run takes about 85 minutes (up to 15 more for the long run of the official member): ample room for slow ECMWF downloads
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,8 +20,10 @@ jobs:
       - name: Rilievo Copernicus per la temperatura a 2 m
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release download static-data -p dem_eu.npz -p dem_world.npz -D /tmp -R ${GITHUB_REPOSITORY} || echo 'rilievo non disponibile'
+      # MV_OFF_MIN: minutes allowed for the extra part (the official MV member to the end of its run, up to 16 days). It starts after the
+      # main index is written, never stops the run, and publishes what is ready when the time is over. 0 switches it off.
       - run: python -u tools/synop_mv.py /tmp/synopmv
-        env: { MV_STEPS: '${{ github.event.inputs.steps }}' }
+        env: { MV_STEPS: '${{ github.event.inputs.steps }}', MV_OFF_MIN: '15' }
       - name: Archivio delle corse (per lo studio degli errori, una release al mese)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
