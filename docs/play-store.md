@@ -12,7 +12,7 @@ anche a chi l'ha installata dal Play Store, senza nuove versioni sullo Store.
 | Manifest (`id: "/"`, nome Foreclime, colori, scorciatoie) | `manifest.webmanifest` |
 | Icone normali e maskable, icona 512×512 per lo Store | `icons/icon-*.png`, `icons/maskable-*.png` |
 | Grafica in evidenza 1024×500 | `icons/feature-graphic.png` |
-| Screenshot del telefono | `icons/screens/` (da rifare con il nuovo marchio prima della pubblicazione) |
+| Screenshot del telefono | `icons/screens/`, otto immagini rifatte il 24 dicembre 2026 (si rigenerano con il flusso «Immagini per gli store») |
 | Informativa sulla privacy | https://foreclime.com/privacy.html |
 | Service worker (funziona offline, richiesto dalle TWA) | `sw.js` |
 | `.nojekyll` (GitHub Pages pubblica anche la cartella `.well-known`) | radice del repo |

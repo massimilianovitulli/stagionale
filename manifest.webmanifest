@@ -52,32 +52,60 @@
  ],
  "screenshots": [
   {
-   "src": "icons/screens/1-home.png",
+   "src": "icons/screens/1-home.jpg",
    "sizes": "1080x1920",
-   "type": "image/png",
+   "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "Home: il globo con anomalie di temperatura, corrente a getto e vortice polare"
+   "label": "Home: il meteo della tua città"
   },
   {
-   "src": "icons/screens/2-citta.png",
+   "src": "icons/screens/2-viaggio.jpg",
    "sizes": "1080x1920",
-   "type": "image/png",
+   "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "Città: previsioni dei prossimi giorni e tendenza stagionale per ogni comune"
+   "label": "Meteo in viaggio: il tempo lungo la strada"
   },
   {
-   "src": "icons/screens/3-mappe.png",
+   "src": "icons/screens/3-neve-adriatica.jpg",
    "sizes": "1080x1920",
-   "type": "image/png",
+   "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "Mappe: anomalie di temperatura, piogge e neve a 5 km per scenario"
+   "label": "Neve adriatica, ora per ora"
   },
   {
-   "src": "icons/screens/4-indici.png",
+   "src": "icons/screens/4-rischi.jpg",
    "sizes": "1080x1920",
-   "type": "image/png",
+   "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "Indici: NAO, vortice polare, MJO e le altre oscillazioni atmosferiche"
+   "label": "I rischi previsti, comune per comune"
+  },
+  {
+   "src": "icons/screens/5-adesso.jpg",
+   "sizes": "1080x1920",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Il tempo adesso, dalle stazioni"
+  },
+  {
+   "src": "icons/screens/6-dieci-giorni.jpg",
+   "sizes": "1080x1920",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "I prossimi 10 giorni"
+  },
+  {
+   "src": "icons/screens/7-chat.jpg",
+   "sizes": "1080x1920",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Chiedi, risponde il meteo"
+  },
+  {
+   "src": "icons/screens/8-citta.jpg",
+   "sizes": "1080x1920",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Ora per ora, giorno per giorno"
   }
  ],
  "shortcuts": [
