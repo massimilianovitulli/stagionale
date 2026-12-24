@@ -8865,7 +8865,9 @@ document.addEventListener('click', e => {
   if (T.closest('[data-tvsheet]') && !TV.dragged) { if (TV.sheet) tvSheetTo(0); else tvSheetUp(); return; }
   if (TV.sheet === 0 && !TV.dragged && T.closest('#tvPanel') && !T.closest('[data-go]')) { tvSheetUp(); return; }
   { const vd = T.closest('[data-tvvdel]'); if (vd) { TV.via.splice(+vd.dataset.tvvdel, 1); tvSave(); tvShell(); return; } }
-  { const mo = T.closest('[data-mvoff]'); if (mo) { const [k, v] = mo.dataset.mvoff.split(':'), o = store.get('mvOff', {}); o[k] = v; store.set('mvOff', o); const c = $('#mvOff'); if (c) c.outerHTML = mvOffCard(); addShareBtns(); return; } }
+  { const mo = T.closest('[data-mvoff]'); if (mo) { const [k, v] = mo.dataset.mvoff.split(':'), o = store.get('mvOff', {}); o[k] = v; store.set('mvOff', o); const c = $('#mvOff'), full = !!(c && c.querySelector('.mapfull')); if (c) c.outerHTML = mvOffCard(); addShareBtns();
+    if (full) { const f = () => { const b = document.querySelector('#mvOff .mfull'); if (b && !document.querySelector('.mapfull')) mapFull(b.parentElement, true, true); return !!b; }; if (!f()) setTimeout(f, 60); }   // the card is drawn again: the map stays on the whole screen
+    return; } }
   { const tp = T.closest('[data-tvpush]'); if (tp) { const k = tp.dataset.tvpush; TV.pushMsg = ''; if (k === 'ask') tvPushSheet(); else if (k === 'ok') tvPushSave(); else if (k === 'no') closeSheet(); else if (k === 'del') tvPushDelete(); else if (k === 'started') tvPushStarted(); return; } }
   if (T.closest('[data-tvnow]')) { tvNowOpen(); return; }
   if (T.closest('[data-tvaltmore]')) { TV.altsAll = TV.key; fillTravel(); return; }
