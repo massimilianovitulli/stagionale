@@ -149,7 +149,7 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .card.mlay .tbar{position:static!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}.card.mlay .tbar input[type=range],.card.mlay .mltime input[type=range]{width:100%}
 /* touch: small round buttons, chips and the "In parole semplici" line keep their look but answer a finger on at least about 44 px (an unseen area around them) */
 @media(pointer:coarse){.tarr,.ib,.chip{position:relative}.tarr::after,.ib::after{content:'';position:absolute;inset:-8px}.chip::after{content:'';position:absolute;left:0;right:0;top:-7px;bottom:-7px}.plain>summary{padding:13px 0;margin:-13px 0}}
-.mapbox:has(>[data-zwrap])>.mshare{right:auto;left:8px}   /* the share button never sits on the zoom buttons (page "Adesso") */
+.mapbox:has(>[data-zwrap][style*="right:"])>.mshare{right:auto;left:8px}   /* the share button never sits on the zoom buttons (page "Adesso") */
 @media(max-width:380px){header .upd{font-size:10.5px}}   /* "Updated on 24 Dec · next 25 Dec" whole on small phones */
 .plabels span{white-space:nowrap}@media(max-width:600px){.card.mlay .mltime .tstep{padding-right:22px!important;box-sizing:border-box}.card.mlay .mltime .plabels{margin-right:22px}}   /* tick labels on one line; room on the right so the chat tab at the screen edge never sits on the "›" of the slider */
 .card.mlay .mltime{margin-top:6px!important;width:100%!important;max-width:none!important}.card.mlay .mltime .tstep{flex:1;width:100%}.card.mlay .mltime>div{min-width:0}.card.mlay .mltime b,.card.mlay .pmt b{font-size:17px}.card.mlay>.pmt,.card.mlay>p.pmt{font-size:14px;margin:2px 0}
@@ -3124,7 +3124,10 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   sabbia: ['Tempeste di sabbia (Sahara e Medio Oriente)', 'Sabbia e polvere sollevate dal vento sul Sahara, sul Sahel e sul Medio Oriente: haboob in Sudan e nel Sahel (muri di sabbia davanti ai temporali), shamal tra Iraq e Golfo, khamsin in Egitto e harmattan verso il Golfo di Guinea. Concentrazione di polvere al suolo (µg/m³): oltre 1.000 la visibilità crolla, oltre 3.000 è tempesta di sabbia. Modello CAMS di Copernicus (circa 45 km); orari italiani.'],
   hail: ['Grandine', 'Rischio di grandine: energia convettiva (CAPE), instabilità (lifted index), differenza di vento tra suolo e 500 hPa e zero termico tra 2.300 e 4.300 m, con precipitazione in corso.'] };
 const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'rgba(200,38,38,.9)'];
-async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
+// The maps of the coming days. The examples and the past cases (8.6 MB more) are for the Premium page only: Home asks premData() for its
+// "Da tenere d'occhio" list and must not pull them too. premMore() fetches them once, when the Premium page opens.
+async function premData() { if (!PM.d) { if (!PM.dP) PM.dP = fetch('data/premium.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); const d = await PM.dP; if (!PM.d) PM.d = d; if (!d) PM.dP = null; } return PM.d; }
+function premMore() { if (!PM.moreP) PM.moreP = Promise.all(['data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))).then(([a, b]) => { PM.ex = a; PM.cases = b; PM.more = true; }); return PM.moreP; }
 // national sections: a map can belong to more than one (the mistral is French and Sardinian, dust and waterspouts are Mediterranean)
 // ---- where the user is: the app puts that country's and continent's maps first (chosen at the first start, changeable in ⚙)
 const MYREG = [['it', '🇮🇹', 'Italia'], ['es', '🇪🇸', 'Spagna'], ['pt', '🇵🇹', 'Portogallo'], ['fr', '🇫🇷', 'Francia'], ['eu', '🇪🇺', 'Altri paesi europei'], ['na', '🇺🇸', 'Stati Uniti e Canada'],
@@ -3307,7 +3310,7 @@ function plainPrem(k, src) {
 }
 function premPage0() {
   PM.st = premState();
-  if (!PM.d && !PM.loaded) { PM.loaded = true; premData().then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
+  if ((!PM.d || !PM.more) && !PM.loaded) { PM.loaded = true; Promise.all([premData(), premMore()]).then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
   const st = PM.st = premState(), src = premSrc();
   const SEC = premSec(st), inSec = SEC[2].filter(k => PMAPS[k]);
   if (inSec.length && !inSec.includes(st.m)) { st.m = inSec[0]; st.i = 0; st.ex = false; }
