@@ -1328,7 +1328,9 @@
   "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: amtliche Warnungen seit {t} nicht aktualisiert",
   "{c}: allerte ufficiali non disponibili in questo momento": "{c}: amtliche Warnungen im Moment nicht verfügbar",
   "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: wir haben keine Quelle amtlicher Warnungen",
-  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Das Modell sieht keine Gefahren auf der Strecke, aber die amtlichen Warnungen sind nicht aktuell für: {c}. Prüfe sie vor der Abfahrt."
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Das Modell sieht keine Gefahren auf der Strecke, aber die amtlichen Warnungen sind nicht aktuell für: {c}. Prüfe sie vor der Abfahrt.",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Wolken, Regen, Schnee und Bänder: ICON-2I mit 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Nur die Indizes der älteren Karte liegen auf einem 15-km-Gitter."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2659,7 +2661,9 @@
   "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: avisos oficiais não atualizados desde as {t}",
   "{c}: allerte ufficiali non disponibili in questo momento": "{c}: avisos oficiais indisponíveis neste momento",
   "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: não temos uma fonte de avisos oficiais",
-  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "O modelo não vê perigos na estrada, mas os avisos oficiais não estão atualizados para: {c}. Verifique-os antes de partir."
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "O modelo não vê perigos na estrada, mas os avisos oficiais não estão atualizados para: {c}. Verifique-os antes de partir.",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Nuvens, chuva, neve e bandas: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Só os índices do mapa antigo estão numa grelha de 15 km."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3817,7 +3821,9 @@
   "{c}: allerte ufficiali non aggiornate dalle {t}": "{c} : alertes officielles non mises à jour depuis {t}",
   "{c}: allerte ufficiali non disponibili in questo momento": "{c} : alertes officielles indisponibles pour le moment",
   "{c}: non abbiamo una fonte di allerte ufficiali": "{c} : nous n'avons pas de source d'alertes officielles",
-  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Le modèle ne voit pas de danger sur la route, mais les alertes officielles ne sont pas à jour pour : {c}. Vérifiez-les avant de partir."
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Le modèle ne voit pas de danger sur la route, mais les alertes officielles ne sont pas à jour pour : {c}. Vérifiez-les avant de partir.",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Nuages, pluie, neige et bandes : ICON-2I à 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Seuls les indices de l'ancienne carte sont sur une grille de 15 km."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4971,7 +4977,9 @@
   "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: alertas oficiales sin actualizar desde las {t}",
   "{c}: allerte ufficiali non disponibili in questo momento": "{c}: alertas oficiales no disponibles en este momento",
   "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: no tenemos una fuente de alertas oficiales",
-  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "El modelo no ve peligros en la carretera, pero las alertas oficiales no están actualizadas para: {c}. Compruébalas antes de salir."
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "El modelo no ve peligros en la carretera, pero las alertas oficiales no están actualizadas para: {c}. Compruébalas antes de salir.",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Nubes, lluvia, nieve y bandas: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Solo los índices del mapa anterior están en una malla de 15 km."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5701,7 +5709,9 @@
   "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: officiële waarschuwingen niet bijgewerkt sinds {t}",
   "{c}: allerte ufficiali non disponibili in questo momento": "{c}: officiële waarschuwingen op dit moment niet beschikbaar",
   "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: we hebben geen bron van officiële waarschuwingen",
-  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Het model ziet geen gevaren onderweg, maar de officiële waarschuwingen zijn niet actueel voor: {c}. Controleer ze voor vertrek."
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Het model ziet geen gevaren onderweg, maar de officiële waarschuwingen zijn niet actueel voor: {c}. Controleer ze voor vertrek.",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Wolken, regen, sneeuw en banden: ICON-2I op 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Alleen de indices van de oudere kaart staan op een raster van 15 km."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6431,6 +6441,8 @@
   "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: oficjalne ostrzeżenia nieaktualizowane od {t}",
   "{c}: allerte ufficiali non disponibili in questo momento": "{c}: oficjalne ostrzeżenia chwilowo niedostępne",
   "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: nie mamy źródła oficjalnych ostrzeżeń",
-  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Model nie widzi zagrożeń na trasie, ale oficjalne ostrzeżenia nie są aktualne dla: {c}. Sprawdź je przed wyjazdem."
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Model nie widzi zagrożeń na trasie, ale oficjalne ostrzeżenia nie są aktualne dla: {c}. Sprawdź je przed wyjazdem.",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Chmury, deszcz, śnieg i pasma: ICON-2I 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Tylko wskaźniki starszej mapy są na siatce 15 km."
  }
 }
