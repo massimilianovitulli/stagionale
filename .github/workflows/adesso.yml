@@ -9,15 +9,15 @@ concurrency: { group: adesso, cancel-in-progress: false }
 jobs:
   adesso:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy pillow eccodes
+      - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4    # scipy, matplotlib, netCDF4: needed by the ICON readers this job borrows (tools/mvdeep.py, tools/icon_d2.py)
       # the branch carries the cache of the hourly rain fields too: each hour is downloaded once
       - run: git clone -q --depth 1 -b adesso "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/adesso || mkdir -p /tmp/adesso
-      - run: rm -rf /tmp/adesso/.git; cp /tmp/adesso/index.json /tmp/before.json 2>/dev/null || true; timeout 900 python -u tools/adesso_grid.py /tmp/adesso
+      - run: rm -rf /tmp/adesso/.git; cp /tmp/adesso/index.json /tmp/before.json 2>/dev/null || true; timeout 1500 python -u tools/adesso_grid.py /tmp/adesso || echo 'interrotto, si pubblica quello che è stato scritto'
       - name: Pubblica sul ramo adesso (un solo commit, senza storia)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
