@@ -7746,7 +7746,14 @@ function placeClimate(S, elev, L) {
   return out;
 }
 function getPlace() { const d = REG_PLACE[myReg()]; return store.get('place', d ? { name: d[0], prov: d[1], cc: d[1], lat: d[2], lon: d[3], elev: d[4] } : { name: 'Roma', prov: 'RM', lat: 41.8928, lon: 12.4837, elev: 38 }); }
-function setPlace(p) { store.set('place', p); }
+function setPlace(p) { store.set('place', p); placeElev(); }
+// A place without a height ("La mia posizione" away from any town of our lists): the weather requests go out with the point rounded to about
+// 1 km, and Open-Meteo would correct the temperature for the height of THAT point, not of the place. So the height of the exact point is asked
+// once (4 decimals, the same precision as the heights of a route) and kept with the place; from then on every request carries it.
+async function placeElev() { const p = store.get('place', null); if (!p || p.elev != null || !isFinite(+p.lat) || !isFinite(+p.lon) || placeElev.k === p.lat + ',' + p.lon) return; placeElev.k = p.lat + ',' + p.lon;
+  try { const j = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${p.lat}&longitude=${p.lon}`).then(r => r.ok ? r.json() : null), e = j && j.elevation && j.elevation[0]; const q = store.get('place', null);
+    if (isFinite(e) && q && q.lat === p.lat && q.lon === p.lon && q.elev == null) store.set('place', Object.assign({}, q, { elev: Math.round(e) })); } catch (e) { placeElev.k = ''; } }
+setTimeout(() => placeElev(), 4000);
 const favs = () => store.get('favs', []);
 const isFav = p => favs().some(f => Math.abs(f.lat - p.lat) < 1e-4 && Math.abs(f.lon - p.lon) < 1e-4);
 function toggleFav(p) { let f = favs(); if (isFav(p)) f = f.filter(x => !(Math.abs(x.lat - p.lat) < 1e-4 && Math.abs(x.lon - p.lon) < 1e-4)); else f.push(p); store.set('favs', f); }

@@ -32,7 +32,7 @@ toccato o della posizione 3 decimali (circa 100 m); sentieri e rifugi vicini 3 d
 | Tocco su una funzione «in arrivo» (`rpc/tap_interest`) | al tocco | il nome della funzione |
 | Contatti (`contacts`) | solo lasciando l'email | email, tipo di richiesta, funzione, consenso, lingua |
 | Questionario (`questionario.html`) | inviando il questionario | le risposte; l'email solo se lasciata |
-| Segnalazioni del tempo (`reports`) | inviando una segnalazione | tipo di fenomeno, posizione arrotondata a 0,02° (circa 2 km), nota facoltativa di 80 caratteri; l'app mostra a tutti quelle delle ultime 6 ore |
+| Segnalazioni del tempo (`reports`) | inviando una segnalazione | tipo di fenomeno, posizione arrotondata a 0,02° (circa 2 km), nota facoltativa di 80 caratteri; l'app mostra a tutti quelle delle ultime 6 ore; la regola del database le lascia leggere per 24 ore, poi a nessuno (`docs/supabase.sql`). Non c'è una cancellazione automatica: restano nel database |
 | Avvisi ad app chiusa (`rpc/subscribe`) | attivandoli | indirizzo tecnico delle notifiche e chiavi del browser, luogo scelto arrotondato a 0,02° (circa 2 km) con il suo nome, tipi di avviso |
 | Avvisi per un viaggio (`rpc/trip_save`), solo se la funzione è accesa (`tripPush` in `data/config.json`) | salvando un viaggio con notifiche | indirizzo tecnico e chiavi, un punto del percorso ogni 25 km circa a 2 decimali con orario e nome del paese, ora di partenza, durata, mezzo, lingua, fuso orario. Niente nome, niente posizione in tempo reale; si cancella dall'app |
 
