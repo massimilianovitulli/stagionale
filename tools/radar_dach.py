@@ -214,5 +214,5 @@ keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
 json.dump({'v': 3, 'rmax': NS['RMAX'], 'src': SRC, 'lev': NS['LEV'],
-           'col': ['#%02x%02x%02x' % c[:3] for c in NS['COL']], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
+           'col': ['#%02x%02x%02x' % c[:3] for c in NS['COL']], 'w': W, 'h': H, **NS['lt_split'](frames, LIVE), 'frames': frames}, open(meta_p, 'w'))
 log('fotogrammi', len(frames))
