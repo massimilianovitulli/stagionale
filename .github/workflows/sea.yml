@@ -66,7 +66,8 @@ jobs:
               if k not in mine: new['maps'][k] = v
           json.dump(new, open('data/premium.json', 'w'), ensure_ascii=False, separators=(',', ':'))
           PY
+            python tools/premium_hot.py data/premium.json || echo 'riassunto per la Home non scritto'    # the small file Home reads instead of the whole one
             sed -i "s/const VERSION = '[^']*'/const VERSION = 'v$(date +%Y%m%d%H%M)'/" sw.js
-            git add data/premium.json sw.js; git commit -qm "Mappe premium ${{ matrix.group }} $(date +%Y-%m-%d)" || break
+            git add data/premium.json data/premium_hot.json sw.js; git commit -qm "Mappe premium ${{ matrix.group }} $(date +%Y-%m-%d)" || break
             git push -q && break; sleep 15
           done

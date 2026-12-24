@@ -2327,16 +2327,19 @@ function trendSentence(S) {
 }
 // ---- "da tenere d'occhio": local phenomena of the Premium maps active in the next 3 days, with a direct link
 const HOT_IC = { scirocco: '🌬', medicane: '🌀', meltemi: '🌬', levante: '🌬', zonda: '🌬', tornado_us: '🌪', sabbia: '🏜', santaana: '🌬', chinook: '🌬', pampero: '🌬', jpsnow: '❄', foehn: '🌬', bora: '🌬', maestrale: '🌬', garbino: '🌬', mistral: '🌬', cierzo: '🌬', nwsnow: '❄', emsnow: '❄', dana: '⛈', cevenol: '⛈', hail: '🧊', dust: '🏜', calima: '🏜' };
+// Home reads the small summary of the Premium maps (data/premium_hot.json, tools/premium_hot.py: 18 kB compressed instead of the whole 16 MB file);
+// the whole file only if it is already here or the summary is missing.
+async function premHot() { if (PM.d) return PM.d; if (!PM.hotP) PM.hotP = fetch('data/premium_hot.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); const h = await PM.hotP; return h && h.maps ? h : premData(); }
 async function hotList(pl, km) {
-  const d = await premData(); if (!d || !d.maps) return [];
+  const d = await premHot(); if (!d || !d.maps) return [];
   const RB = REG_BOX[myReg()] || REG_BOX.it, inIt = (lo, la) => la > RB[2] && la < RB[3] && lo > RB[0] && lo < RB[1], mineK = new Set(psecs().filter(x => (PSEC_ORD[myReg()] || ['it']).includes(x[0])).flatMap(x => x[2])), near = (lo, la) => pl ? ((la - pl.lat) * 111) ** 2 + ((lo - pl.lon) * 111 * Math.cos(pl.lat * Math.PI / 180)) ** 2 < km * km : inIt(lo, la);
   const out = [];
   Object.entries(d.maps).forEach(([k, M]) => {
     if (!PMAPS[k] || !HOT_IC[k] || (!pl && !mineK.has(k))) return; const T = M.times || d.times || [], B = M.box, now = Date.now() - 3 * 36e5;
     const pos = c => M.pts ? M.pts[c] : [B.x0 + (c % B.nx) * B.step, B.y1 - Math.floor(c / B.nx) * B.step];
     let best = null;
-    const dq = k === 'sabbia' ? [3000, 1000] : [400, 100], L = M.lev || (M.dust ? M.dust.map(r => r.map(v => v == null ? 0 : v >= dq[0] ? 3 : v >= dq[1] ? 2 : 0)) : null); if (!L) return;
-    L.forEach((row, i) => { if (new Date(T[i]).getTime() < now) return; row.forEach((l, c) => { if (l >= 2) { const [lo, la] = pos(c); if (near(lo, la) && (!best || l > best.l || (l === best.l && i < best.i))) best = { l, i, lo, la }; } }); });
+    const dq = k === 'sabbia' ? [3000, 1000] : [400, 100], L = M.hot ? null : M.lev || (M.dust ? M.dust.map(r => r.map(v => v == null ? 0 : v >= dq[0] ? 3 : v >= dq[1] ? 2 : 0)) : null); if (!L && !M.hot) return;
+    (M.hot || L).forEach((row, i) => { if (new Date(T[i]).getTime() < now) return; (M.hot ? row : row.map((l, c) => [c, l])).forEach(([c, l]) => { if (l >= 2) { const [lo, la] = pos(c); if (near(lo, la) && (!best || l > best.l || (l === best.l && i < best.i))) best = { l, i, lo, la }; } }); });
     if (!best) return;
     const tw = (M.towns || []).map(t => [t[0], ((t[2] - best.la) * 111) ** 2 + ((t[1] - best.lo) * 88) ** 2]).sort((a, b) => a[1] - b[1])[0];
     out.push({ k, l: best.l, t: T[best.i], where: tw && tw[1] < 3600 ? tw[0] : null });
