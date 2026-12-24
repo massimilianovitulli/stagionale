@@ -1065,7 +1065,11 @@
   "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Vorerst sieht die Vorhersage keine Gefahren auf der Strecke: so weit im Voraus ist das nur ein Hinweis",
   "abbastanza sicura": "ziemlich sicher",
   "incerta": "unsicher",
-  "sicura": "sicher"
+  "sicura": "sicher",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Öffnet sich in der Karte „Schneefallgrenze“ der nächsten 3 Tage",
+  "Solo oggi e i due giorni successivi": "Nur heute und die zwei folgenden Tage",
+  "Scegli la mappa di rischio": "Risikokarte wählen",
+  "Vista iniziale": "Ausgangsansicht"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2133,7 +2137,11 @@
   "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Por agora a previsão não vê perigos na estrada: a esta distância é só uma indicação",
   "abbastanza sicura": "bastante segura",
   "incerta": "incerta",
-  "sicura": "segura"
+  "sicura": "segura",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Abre no mapa «Cota de neve» dos próximos 3 dias",
+  "Solo oggi e i due giorni successivi": "Só hoje e os dois dias seguintes",
+  "Scegli la mappa di rischio": "Escolher o mapa de risco",
+  "Vista iniziale": "Vista inicial"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3028,7 +3036,11 @@
   "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Pour l'instant la prévision ne voit pas de danger sur la route : à cette échéance, ce n'est qu'une indication",
   "abbastanza sicura": "assez sûre",
   "incerta": "incertaine",
-  "sicura": "sûre"
+  "sicura": "sûre",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "S'ouvre dans la carte « Limite pluie-neige » des 3 prochains jours",
+  "Solo oggi e i due giorni successivi": "Seulement aujourd'hui et les deux jours suivants",
+  "Scegli la mappa di rischio": "Choisir la carte de risque",
+  "Vista iniziale": "Vue initiale"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -3919,7 +3931,11 @@
   "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Por ahora el pronóstico no ve peligros en la carretera: a esta distancia es solo una indicación",
   "abbastanza sicura": "bastante seguro",
   "incerta": "incierto",
-  "sicura": "seguro"
+  "sicura": "seguro",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Se abre en el mapa «Cota de nieve» de los próximos 3 días",
+  "Solo oggi e i due giorni successivi": "Solo hoy y los dos días siguientes",
+  "Scegli la mappa di rischio": "Elegir el mapa de riesgo",
+  "Vista iniziale": "Vista inicial"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -4386,7 +4402,11 @@
   "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Voorlopig ziet de verwachting geen gevaren onderweg: zo ver vooruit is dat alleen een aanwijzing",
   "abbastanza sicura": "vrij zeker",
   "incerta": "onzeker",
-  "sicura": "zeker"
+  "sicura": "zeker",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Opent in de kaart ‘Sneeuwgrens’ van de komende 3 dagen",
+  "Solo oggi e i due giorni successivi": "Alleen vandaag en de twee volgende dagen",
+  "Scegli la mappa di rischio": "Kies de risicokaart",
+  "Vista iniziale": "Beginweergave"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -4853,6 +4873,10 @@
   "Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un'indicazione": "Na razie prognoza nie widzi zagrożeń na trasie: z takim wyprzedzeniem to tylko wskazówka",
   "abbastanza sicura": "dość pewna",
   "incerta": "niepewna",
-  "sicura": "pewna"
+  "sicura": "pewna",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Otwiera się na mapie „Granica śniegu” na najbliższe 3 dni",
+  "Solo oggi e i due giorni successivi": "Tylko dziś i dwa kolejne dni",
+  "Scegli la mappa di rischio": "Wybierz mapę ryzyka",
+  "Vista iniziale": "Widok początkowy"
  }
 }
