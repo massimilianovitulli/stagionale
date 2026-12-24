@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1b3a">
 <meta name="description" content="Meteo gratuito per Italia ed Europa: previsioni ora per ora, mappe ad alta risoluzione, montagna, mare e tendenze stagionali.">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="preload" href="vendor/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Foreclime"><meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -15,7 +15,10 @@
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#5b6b80;--line:#e3e7ee;--navy:#0b1b3a;--amber:#e8892a;--sky:#2f7fd6;--red:#b2182b;--blue:#2166ac;--A:#d08a00;--B:#3b6fb6;--C:#3a9a5b;--D:#8e44ad;--r:14px}
 *{box-sizing:border-box}
-@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url(https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2) format("woff2");font-display:swap}
+/* Inter from our own site (vendor/, SIL OFL 1.1): no font host is contacted */
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(vendor/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(vendor/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url(vendor/TwemojiCountryFlags.woff2) format("woff2");font-display:swap}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Twemoji Country Flags",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
 header h1{font-size:17px;margin:0;flex:1;font-weight:650}header h1 .wm{height:15px;width:auto;display:inline-block;vertical-align:-1px}
@@ -149,7 +152,7 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .card.mlay .tbar{position:static!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}.card.mlay .tbar input[type=range],.card.mlay .mltime input[type=range]{width:100%}
 /* touch: small round buttons, chips and the "In parole semplici" line keep their look but answer a finger on at least about 44 px (an unseen area around them) */
 @media(pointer:coarse){.tarr,.ib,.chip{position:relative}.tarr::after,.ib::after{content:'';position:absolute;inset:-8px}.chip::after{content:'';position:absolute;left:0;right:0;top:-7px;bottom:-7px}.plain>summary{padding:13px 0;margin:-13px 0}}
-.mapbox:has(>[data-zwrap])>.mshare{right:auto;left:8px}   /* the share button never sits on the zoom buttons (page "Adesso") */
+.mapbox:has(>[data-zwrap][style*="right:"])>.mshare{right:auto;left:8px}   /* the share button never sits on the zoom buttons (page "Adesso") */
 @media(max-width:380px){header .upd{font-size:10.5px}}   /* "Updated on 24 Dec · next 25 Dec" whole on small phones */
 .plabels span{white-space:nowrap}@media(max-width:600px){.card.mlay .mltime .tstep{padding-right:22px!important;box-sizing:border-box}.card.mlay .mltime .plabels{margin-right:22px}}   /* tick labels on one line; room on the right so the chat tab at the screen edge never sits on the "›" of the slider */
 .card.mlay .mltime{margin-top:6px!important;width:100%!important;max-width:none!important}.card.mlay .mltime .tstep{flex:1;width:100%}.card.mlay .mltime>div{min-width:0}.card.mlay .mltime b,.card.mlay .pmt b{font-size:17px}.card.mlay>.pmt,.card.mlay>p.pmt{font-size:14px;margin:2px 0}
@@ -165,6 +168,9 @@ details.mopt>*:not(summary){margin-top:8px}
 .mload{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(27,47,78,.15);z-index:4;overflow:hidden}.mload i{display:block;height:100%;width:8%;background:#f5a524;transition:width .35s ease}.ubar{position:relative;overflow:hidden}.mload.ind{top:auto;bottom:0}.mload.ind i{width:34%;animation:mlind 1.1s ease-in-out infinite}@keyframes mlind{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
 .mlerr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:4;text-align:center;font-size:13.5px}.mlerr button{margin-top:8px}
 .mapfull>.mfz{display:flex;flex-direction:column;gap:6px;position:fixed;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 54px);z-index:10002}
+.mfz button[data-mfshare]{display:flex;align-items:center;justify-content:center}.mfz button[data-mfshare] svg{width:19px;height:19px}.mfz button.busy{animation:mfspin 1s linear infinite;opacity:.75}.mfz button.ready{background:#1b2f4e;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 1px 6px rgba(0,0,0,.4)}@keyframes mfspin{to{transform:rotate(360deg)}}
+.mfsay{position:fixed;right:64px;top:calc(max(12px,env(safe-area-inset-top)) + 102px);z-index:10003;max-width:min(260px,calc(100vw - 84px));background:rgba(19,32,47,.94);color:#fff;font-size:13px;font-weight:600;line-height:1.3;padding:8px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.mchips button[data-mchip=what]{flex:0 1 auto;max-width:min(100%,74vw);white-space:normal;text-align:left;line-height:1.2;overflow:visible}.mchips button[data-mchip=where],.mchips button[data-mchip=fixed]{flex:0 2 auto;min-width:72px}.mchips button[data-mchip=fixed]{cursor:default}   /* the name of the map is never cut for the area next to it */
 .mfz button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#13202f;font-size:20px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;padding:0}
 .mapfull>.mftop{display:flex;flex-wrap:wrap;align-items:center;gap:6px;position:fixed;left:10px;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 80px);z-index:10002;pointer-events:none}
 .mftop>*{pointer-events:auto}.mfttl{background:rgba(255,255,255,.95);color:#13202f;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -363,7 +369,7 @@ function splash01(v, t) { if (!document.getElementById('splBar')) return; splG =
 // the bar glides towards what is really loaded and, while waiting for the next step, creeps on a little; 100% only at the end
 const splTick = setInterval(() => { if (!splEnd) { const lim = Math.min(0.97, splG + 0.1); splV = Math.min(0.99, splV + (splV < splG ? Math.max(0.003, (splG - splV) * 0.16) : Math.max(0, lim - splV) * 0.012)); } if (!splDraw()) clearInterval(splTick); }, 50);
 splash01(0.06, 0);
-function hideSplash() { const e = document.getElementById('splash'); if (!e || e.dataset.end) return; e.dataset.end = 1; setTimeout(() => { splEnd = 1; splash01(1, 2); splDraw(); setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); window.SPL_OUT = 1; document.dispatchEvent(new Event('splashout')); }, 650); }, 380); }, Math.max(0, 2000 - (Date.now() - window.SPL0))); }
+function hideSplash() { const e = document.getElementById('splash'); if (!e || e.dataset.end) return; e.dataset.end = 1; setTimeout(() => { splEnd = 1; splash01(1, 2); splDraw(); setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); window.SPL_OUT = 1; document.dispatchEvent(new Event('splashout')); }, 400); }, 160); }, Math.max(0, 1500 - (Date.now() - window.SPL0))); }   // on screen at least 1.5 s (it was 2), then out in about half a second (it was one)
 // what must not show under the opening screen (language choice, first steps) waits for it to be gone
 function afterSplash(f) { if (window.SPL_OUT || !document.getElementById('splash')) f(); else document.addEventListener('splashout', f, { once: true }); }
 setTimeout(hideSplash, 14000);</script>
@@ -398,7 +404,19 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 const fetch0 = window.fetch.bind(window);
 const netIsOM = u => /^https:\/\/[a-z0-9-]+\.open-meteo\.com\//i.test(u);
 let netOmSoft = 0; const netOmPaused = () => Date.now() < netOmSoft || Date.now() < (+store.get('omStop', 0) || 0);
-function netFetch(u, o) { const url = String(u && u.url ? u.url : u), om = netIsOM(url), ext = /^https?:\/\//i.test(url) && !url.startsWith(location.origin + '/'), { ms, ...opt } = o || {};
+// 4. Places are sent only as precisely as each service needs (docs/dati-in-uscita.md): weather, air and sea about 1 km (2 decimals), the name of
+//    "La mia posizione" about 100 m (3 decimals), paths and huts near a place 3 decimals, only the route planner keeps 5 decimals (about 1 m) for its start and end.
+const netRound = (t, d) => t.replace(/-?\d+\.\d+/g, n => { const i = n.indexOf('.'); return n.length - i - 1 > d ? String(+(+n).toFixed(d)) : n; });
+function netPriv(url, opt) {
+  try {
+    if (netIsOM(url) && /\/v1\/elevation\?/.test(url)) return url.replace(/([?&](?:latitude|longitude)=)([^&]*)/g, (m, k, v) => k + netRound(decodeURIComponent(v), 4));   // heights along a road or a path: 1 km away is another height (ice and snow depend on it)
+    if (netIsOM(url)) return url.replace(/([?&](?:latitude|longitude)=)([^&]*)/g, (m, k, v) => k + netRound(decodeURIComponent(v), /soil_temperature_0cm/.test(url) ? 3 : 2));   // the points of a road keep 3 decimals: the service corrects the temperature with the height of that very point
+    if (/^https:\/\/(photon\.komoot\.io|nominatim\.openstreetmap\.org)\//.test(url)) return url.replace(/([?&](?:lat|lon)=)([^&]*)/g, (m, k, v) => k + netRound(v, /\/reverse/.test(url) ? 3 : 2));
+    if (/^https:\/\/router\.project-osrm\.org\//.test(url)) { const q = url.indexOf('?'); return netRound(q < 0 ? url : url.slice(0, q), 5) + (q < 0 ? '' : url.slice(q)); }
+    if (opt && typeof opt.body === 'string' && /overpass/.test(url) && opt.body.startsWith('data=')) opt.body = 'data=' + encodeURIComponent(netRound(decodeURIComponent(opt.body.slice(5)), 3));
+  } catch (e) { }
+  return url; }
+function netFetch(u, o) { if (typeof u === 'string' && o && typeof o.body === 'string' && /overpass/.test(u)) o = { ...o }; if (typeof u === 'string') u = netPriv(u, o); const url = String(u && u.url ? u.url : u), om = netIsOM(url), ext = /^https?:\/\//i.test(url) && !url.startsWith(location.origin + '/'), { ms, ...opt } = o || {};
   if (om && netOmPaused()) return Promise.reject(Object.assign(new Error('Open-Meteo: paused after a 429'), { paused: true }));
   const lim = ms || (opt.signal ? 0 : om ? 12000 : ext ? 15000 : 45000); let c = null, done = false; if (lim) { c = new AbortController(); setTimeout(() => { if (om && !done && lim >= 8000) netOmSoft = Date.now() + 45000; c.abort(); }, lim); if (opt.signal) opt.signal.addEventListener('abort', () => c.abort()); }
   return fetch0(u, c ? { ...opt, signal: c.signal } : opt).then(r => { if (om && r.status === 429) { const ra = parseInt(r.headers.get('Retry-After'), 10); store.set('omStop', Date.now() + Math.min(36e5, Math.max(6e5, (ra > 0 ? ra : 0) * 1000))); } return r; }).finally(() => { done = true; }); }
@@ -410,9 +428,15 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Acqua": "Water", "🏃 Corsa e bici": "🏃 Running and cycling",
+ "Segnala il tempo che fa": "Report the weather where you are", "risponde per": "answers for", "Mostra spiegazioni e fonti": "Show explanations and sources", "Passato": "Past", "Pioggia oggi": "Rain today", "Cosa indossare": "What to wear", "poi settimane": "then weeks", "16 giorni": "16 days", "Anomalia globale di oggi rispetto al 1991–2020": "Today's global anomaly against 1991–2020", "Adesso:": "Now:", "⛰ Frane e alluvioni": "⛰ Landslides and floods", "Regimi meteorologici europei": "European weather regimes", "Nessun regime netto": "No clear regime", "🏞 Fiumi": "🏞 Rivers", "‹ Montagna": "‹ Mountain", "Sentieri vicino a": "Trails near", "La traccia GPX si esporta da Komoot, Wikiloc, Outdooractive, Strava o dal sito del CAI. Resta solo sul tuo telefono.": "Export the GPX track from Komoot, Wikiloc, Outdooractive, Strava or the CAI website. It stays on your phone only.", "…oppure cerca sentieri vicino a un rifugio o un paese": "…or search trails near a hut or a village", "Acqua disponibile per le radici nei primi": "Water available to roots in the top", "🏃 Corsa": "🏃 Running", "🚴 Bici": "🚴 Cycling", "· aperto a": "· open to", "poco importante qui": "of little importance here", "muta corta 2 mm": "2 mm shorty wetsuit", "muta 3/2": "3/2 wetsuit", "muta 4/3": "4/3 wetsuit", "muta 5/4 e calzari": "5/4 wetsuit and boots", "muta 6/5, calzari, guanti e cappuccio": "6/5 wetsuit, boots, gloves and hood", "Giorno di partenza della settimana": "First day of the week shown", "Da inizio anno": "Since 1 January", "Ultimo mese": "Last month", "Ultimi 3 mesi": "Last 3 months", "Ultima settimana": "Last week", "Dati dal 1° gennaio al": "Data from 1 January to", "Altezza = spesa del giorno · colore = quanto il giorno è mite o freddo rispetto alla norma": "Height = cost of the day · colour = how mild or cold the day is against normal", "La corsa principale è il membro più vicino a tutti gli altri: lo scenario più probabile.": "The main run is the member closest to all the others: the most likely scenario.", "Ogni previsione emessa viene archiviata e, a periodo concluso, confrontata con l'osservato ERA5. Archivio:": "Every forecast issued is archived and, once its period is over, compared with ERA5 observations. Archive:", "Prima verifica attesa intorno al": "First verification expected around",
+ "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: official warnings not updated since {t}", "{c}: allerte ufficiali non disponibili in questo momento": "{c}: official warnings not available at the moment", "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: we have no source of official warnings", "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "The model sees no hazards along the road, but the official warnings are not up to date for: {c}. Check them before leaving.",
+ "Controlla il sito ufficiale:": "Check the official site:", "ultima lettura alle {t}": "last read at {t}",
+ "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Clouds, rain, snow and bands: ICON-2I at 2.2 km (ItaliaMeteo-ARPAE, CC BY 4.0)", "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Only the indices of the older map are on a 15 km grid.",
  "Manca la previsione per {n} km: per quel tratto non posso dire nulla.": "The forecast is missing for {n} km: I cannot say anything about that stretch.", "{n} punti": "{n} points", "{k} senza previsione": "{k} without a forecast", "previsione incompleta": "incomplete forecast", "previsione mancante": "forecast missing",
  "raffica massima dell'ora (modello)": "strongest gust of the hour (model)",
  "dove manca": "where missing", "corsa": "run", "valido alle": "valid at", "copia": "copy", "Pioggia caduta da mezzanotte (ora italiana).": "Rain fallen since midnight (Italian time).", "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Rain fallen since local solar midnight (UTC shifted by the longitude).", "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colours from the model, corrected near the stations with a rain gauge (dots).",
+ "Previsione del modello, non è un'allerta ufficiale": "Model forecast, not an official alert", "Osservazioni: stazioni e radar, non una previsione": "Observations: stations and radar, not a forecast", "Ricostruzione del modello (rianalisi), non una misura": "Model reconstruction (reanalysis), not a measurement", "Preparo l'immagine…": "Preparing the picture…", "Immagine pronta: tocca di nuovo per condividere": "Picture ready: tap again to share", "Immagine scaricata e link copiato": "Picture downloaded and link copied", "La mappa sta ancora caricando: riprova tra un momento": "The map is still loading: try again in a moment", "Immagine non riuscita: riprova": "Picture failed: try again", "corsa del": "run of", "dati aggiornati il": "data updated on",
  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colours from the stations alone, where they are dense. No colour: rain not known", "Solo stazioni: senza colore la pioggia non è nota": "Stations only: without colour the rain is not known",
  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Rain fallen since midnight (Italian time). Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Stazioni": "Stations", "Stazioni non raggiungibili": "Stations not reachable", "Stazioni in arrivo…": "Stations on the way…", "Modello non raggiungibile in questo momento": "Model not reachable at the moment", "colori in arrivo…": "colours on the way…", "Dati non raggiungibili in questo momento.": "Data not reachable at the moment.",
  "Osservato": "Observed", "Stima radar": "Radar estimate",
@@ -2323,16 +2347,19 @@ function trendSentence(S) {
 }
 // ---- "da tenere d'occhio": local phenomena of the Premium maps active in the next 3 days, with a direct link
 const HOT_IC = { scirocco: '🌬', medicane: '🌀', meltemi: '🌬', levante: '🌬', zonda: '🌬', tornado_us: '🌪', sabbia: '🏜', santaana: '🌬', chinook: '🌬', pampero: '🌬', jpsnow: '❄', foehn: '🌬', bora: '🌬', maestrale: '🌬', garbino: '🌬', mistral: '🌬', cierzo: '🌬', nwsnow: '❄', emsnow: '❄', dana: '⛈', cevenol: '⛈', hail: '🧊', dust: '🏜', calima: '🏜' };
+// Home reads the small summary of the Premium maps (data/premium_hot.json, tools/premium_hot.py: 18 kB compressed instead of the whole 16 MB file);
+// the whole file only if it is already here or the summary is missing.
+async function premHot() { if (PM.d) return PM.d; if (!PM.hotP) PM.hotP = fetch('data/premium_hot.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); const h = await PM.hotP; return h && h.maps ? h : premData(); }
 async function hotList(pl, km) {
-  const d = await premData(); if (!d || !d.maps) return [];
+  const d = await premHot(); if (!d || !d.maps) return [];
   const RB = REG_BOX[myReg()] || REG_BOX.it, inIt = (lo, la) => la > RB[2] && la < RB[3] && lo > RB[0] && lo < RB[1], mineK = new Set(psecs().filter(x => (PSEC_ORD[myReg()] || ['it']).includes(x[0])).flatMap(x => x[2])), near = (lo, la) => pl ? ((la - pl.lat) * 111) ** 2 + ((lo - pl.lon) * 111 * Math.cos(pl.lat * Math.PI / 180)) ** 2 < km * km : inIt(lo, la);
   const out = [];
   Object.entries(d.maps).forEach(([k, M]) => {
     if (!PMAPS[k] || !HOT_IC[k] || (!pl && !mineK.has(k))) return; const T = M.times || d.times || [], B = M.box, now = Date.now() - 3 * 36e5;
     const pos = c => M.pts ? M.pts[c] : [B.x0 + (c % B.nx) * B.step, B.y1 - Math.floor(c / B.nx) * B.step];
     let best = null;
-    const dq = k === 'sabbia' ? [3000, 1000] : [400, 100], L = M.lev || (M.dust ? M.dust.map(r => r.map(v => v == null ? 0 : v >= dq[0] ? 3 : v >= dq[1] ? 2 : 0)) : null); if (!L) return;
-    L.forEach((row, i) => { if (new Date(T[i]).getTime() < now) return; row.forEach((l, c) => { if (l >= 2) { const [lo, la] = pos(c); if (near(lo, la) && (!best || l > best.l || (l === best.l && i < best.i))) best = { l, i, lo, la }; } }); });
+    const dq = k === 'sabbia' ? [3000, 1000] : [400, 100], L = M.hot ? null : M.lev || (M.dust ? M.dust.map(r => r.map(v => v == null ? 0 : v >= dq[0] ? 3 : v >= dq[1] ? 2 : 0)) : null); if (!L && !M.hot) return;
+    (M.hot || L).forEach((row, i) => { if (new Date(T[i]).getTime() < now) return; (M.hot ? row : row.map((l, c) => [c, l])).forEach(([c, l]) => { if (l >= 2) { const [lo, la] = pos(c); if (near(lo, la) && (!best || l > best.l || (l === best.l && i < best.i))) best = { l, i, lo, la }; } }); });
     if (!best) return;
     const tw = (M.towns || []).map(t => [t[0], ((t[2] - best.la) * 111) ** 2 + ((t[1] - best.lo) * 88) ** 2]).sort((a, b) => a[1] - b[1])[0];
     out.push({ k, l: best.l, t: T[best.i], where: tw && tw[1] < 3600 ? tw[0] : null });
@@ -2346,7 +2373,7 @@ async function fillHot(el, pl) {
   el.innerHTML = `<div class="card"><h2>⚡ Da tenere d'occhio</h2><p class="sub">${pl ? `Fenomeni locali attesi vicino a ${pl.name} nei prossimi 3 giorni` : `Fenomeni locali attesi ${myReg() === 'it' ? 'in Italia' : 'nella tua zona (' + MYREG.find(x => x[0] === myReg())[2] + ')'} nei prossimi 3 giorni`}</p>${L.map((h, hi) => `<button class="vstrip${!pl && hi >= 2 ? ' hx' : ''}" data-hot="${h.k}" style="margin:6px 0 0"><b style="font-size:18px">${HOT_IC[h.k]}</b><span style="color:inherit;font-size:14px"><b>${PMAPS[h.k][0]}</b>${h.l >= 3 ? ' <b style="color:var(--red)">forte</b>' : ''} · ${when(h.t)}${h.where ? ` · ${h.where}` : ''}</span><span>›</span></button>`).join('')}${!pl && L.length > 2 ? `<button type="button" class="hmoreb notr" data-hotmore="1">＋ ${tvT(L.length === 3 ? '1 altro' : 'altri {n}', { n: L.length - 2 })}</button>` : ''}</div>`;
 }
 async function fillHome() {
-  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); offAlerts(); alertBanner(); fillProf(p); fillReports();
+  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); afterSplash(() => { if (page === 'home') offAlerts(); }); alertBanner(); fillProf(p); fillReports();
   const S = await pointSeries(p.lat, p.lon), tr = $('#hWeeks'); if (!tr) return;
   tr.innerHTML = S ? weeksStrip(S) : '<p class="note">Località fuori dall\'area coperta.</p>'; decorate($('#main'));
 }
@@ -3142,7 +3169,10 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   sabbia: ['Tempeste di sabbia (Sahara e Medio Oriente)', 'Sabbia e polvere sollevate dal vento sul Sahara, sul Sahel e sul Medio Oriente: haboob in Sudan e nel Sahel (muri di sabbia davanti ai temporali), shamal tra Iraq e Golfo, khamsin in Egitto e harmattan verso il Golfo di Guinea. Concentrazione di polvere al suolo (µg/m³): oltre 1.000 la visibilità crolla, oltre 3.000 è tempesta di sabbia. Modello CAMS di Copernicus (circa 45 km); orari italiani.'],
   hail: ['Grandine', 'Rischio di grandine: energia convettiva (CAPE), instabilità (lifted index), differenza di vento tra suolo e 500 hPa e zero termico tra 2.300 e 4.300 m, con precipitazione in corso.'] };
 const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'rgba(200,38,38,.9)'];
-async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
+// The maps of the coming days. The examples and the past cases (8.6 MB more) are for the Premium page only: Home asks premData() for its
+// "Da tenere d'occhio" list and must not pull them too. premMore() fetches them once, when the Premium page opens.
+async function premData() { if (!PM.d) { if (!PM.dP) PM.dP = fetch('data/premium.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); const d = await PM.dP; if (!PM.d) PM.d = d; if (!d) PM.dP = null; } return PM.d; }
+function premMore() { if (!PM.moreP) PM.moreP = Promise.all(['data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))).then(([a, b]) => { PM.ex = a; PM.cases = b; PM.more = true; }); return PM.moreP; }
 // national sections: a map can belong to more than one (the mistral is French and Sardinian, dust and waterspouts are Mediterranean)
 // ---- where the user is: the app puts that country's and continent's maps first (chosen at the first start, changeable in ⚙)
 const MYREG = [['it', '🇮🇹', 'Italia'], ['es', '🇪🇸', 'Spagna'], ['pt', '🇵🇹', 'Portogallo'], ['fr', '🇫🇷', 'Francia'], ['eu', '🇪🇺', 'Altri paesi europei'], ['na', '🇺🇸', 'Stati Uniti e Canada'],
@@ -3325,7 +3355,7 @@ function plainPrem(k, src) {
 }
 function premPage0() {
   PM.st = premState();
-  if (!PM.d && !PM.loaded) { PM.loaded = true; premData().then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
+  if ((!PM.d || !PM.more) && !PM.loaded) { PM.loaded = true; Promise.all([premData(), premMore()]).then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
   const st = PM.st = premState(), src = premSrc();
   const SEC = premSec(st), inSec = SEC[2].filter(k => PMAPS[k]);
   if (inSec.length && !inSec.includes(st.m)) { st.m = inSec[0]; st.i = 0; st.ex = false; }
@@ -3350,7 +3380,7 @@ function premPage0() {
     ${src.ex ? '' : `<div style="margin-top:10px">${plainBox(plainPrem(st.m, src))}</div>`}<div class="pmttl">${PMAPS[st.m][0]}</div><div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%;touch-action:none"></canvas>${mshareBtn('prem')}${zoomBtns('pm')}<div id="pmTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="pmPlay" aria-label="Animazione">${PM.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="pmLab">${HR ? pmLabH(HR[hk][0]) : pmLab(src.times[st.i])}</b><input type="range" min="${HR ? 0 : o0}" max="${HR ? HR.length - 1 : src.times.length - 1}" value="${HR ? hk : st.i}" id="pmRange" aria-label="Ora"><div class="plabels">${HR ? HR.map(([t], j) => { const d = new Date(t - 36e5); return `<span style="flex:1;white-space:nowrap">${j === 0 || d.getHours() === 0 ? frameLab(d.toLocaleDateString('sv'), true) : ''}</span>`; }).join('') : src.times.slice(o0).map((t, i) => `<span style="flex:1;white-space:nowrap">${i === 0 || t.slice(11, 13) === '00' ? frameLab(t.slice(0, 10), true) : ''}</span>`).join('')}</div></div></div>
     <div id="pmLeg" style="margin-top:8px"></div><p class="note">${PMAPS[st.m][1]}</p><div id="pmTbl"></div>
-    <p class="note" style="font-size:10.5px">${PM.d ? PM.d.credits : ''} · griglia di ${PM.d && PM.d.step ? String(PM.d.step).replace('.', ',') : '0,3'}° (circa ${PM.d && PM.d.step ? Math.round(PM.d.step * 100) : 30} km).</p></div>`;
+    <p class="note" style="font-size:10.5px">${pmCredit(st)}</p></div>`;
 }
 const pmLab = t => { const d = new Date(t), h = +t.slice(11, 13); return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + ` · ore ${String(h).padStart(2, '0')}–${String((h + 3) % 24).padStart(2, '0')}`; };
 // ---- ASE bands ("trenini"): paths of the 850 hPa wind from the Balkan gaps across the sea, loaded with ASE intensity, until they reach Italy
@@ -3961,6 +3991,10 @@ function ptypeField(x, M, R, S, Z, P) {
   ox.putImageData(im, 0, 0); const [a0, b0] = P(B.x0, B.y1), [a1, b1] = P(B.x0 + (B.nx - 1) * B.step, B.y1 - (B.ny - 1) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
 const SNOW_S = [[0.2, [190, 235, 200, 150]], [1, [222, 245, 226, 200]], [3, [252, 252, 252, 235]], [6, [210, 213, 220, 240]], [10, [160, 165, 176, 245]], [18, [115, 120, 135, 250]]];
 const DUST_S = [[20, [250, 235, 180, 90]], [50, [240, 205, 120, 150]], [100, [225, 160, 75, 190]], [200, [195, 110, 50, 215]], [400, [150, 65, 40, 235]], [800, [100, 35, 30, 245]]];
+// The source line under a Premium map, true to what is drawn: the Adriatic snow map with the hourly 2.2 km fields says so (only its older indices are on the coarse grid)
+function pmCredit(st) { const step = PM.d && PM.d.step ? PM.d.step : 0.3, old = `${PM.d ? PM.d.credits : ''} · griglia di ${String(step).replace('.', ',')}° (circa ${Math.round(step * 100)} km).`;
+  if (!st || st.m !== 'ase' || !PM.hd || st.ex) return old;
+  return trText('Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)') + (PM.hd.run ? ' · ' + trText('corsa del') + ' ' + new Date(String(PM.hd.run).replace(/T(\d\d)Z$/, 'T$1:00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '. ' + trText('Solo gli indici della vecchia mappa sono su griglia di 15 km.'); }
 const legRamp = (S, labels) => `<div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${S.map((q, j) => `rgba(${q[1].slice(0, 3).join(',')},${(q[1][3] / 255).toFixed(2)}) ${j / (S.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></div><div class="gscale">${labels.map(t => `<span>${t}</span>`).join('')}</div>`;
 const LOWL = { it: 'B', es: 'B', pt: 'B', fr: 'D', de: 'T', pl: 'N' }[LANG] || 'L';   // the letter of a pressure low: B (bassa) in Italian, as on the synoptic maps
 async function drawPrem() {
@@ -4049,6 +4083,7 @@ async function drawPrem() {
     { const named = cw >= 620 || (PM.vw && PM.vw.z >= 1.5);   // a town under a button or outside the view gets no label (they used to pile up at the edge, without their town); the name with the height when zoomed or on a wide screen
       (PM.hd.towns || []).forEach(([n, lo, la], k) => { const T = (HD.tw || [])[k], [X, Y] = P(lo, la); dot(X, Y); if (!T || T[1] == null || !pmVis(X, Y, cw, ch)) return; const wet = T[2] > 0.1 || T[3] > 0.05, t = `${named ? n + ' ' : ''}${wet && T[0] != null ? `❄${T[0]} ` : ''}🧊${T[1]}`, bg = T[3] > 0.1 ? 'rgba(220,235,255,.95)' : null; lab(X, Y - 13, t, bg) || lab(X, Y + 14, t, bg); }); }   // above the dot, or below it when a mark or a core is in the way
     const nb = (HD.bands || []).filter(q => q.k === 'band').length, nc = act ? (HD.bands || []).filter(q => q.k === 'corr').length : 0, fl = HD.flow || {};
+    { const t = pmCredit(st), pc = [...document.querySelectorAll('#main .note')].find(e => !e.children.length && e.dataset.pmc !== t && (e.dataset.pmc || /griglia di \d/.test(e.textContent) || /grid of \d/.test(e.textContent))); if (pc) { pc.textContent = t; pc.dataset.pmc = t; pc.dataset.tf = 1; } }   // the asehd index arrived after the page was written: the source line is put right
     leg = `${lyChips(ly)}${PM.hd.pts ? '<div class="legend" style="margin:0 0 6px"><span>❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri</span></div>' : ''}<div style="max-width:340px"><small class="note">Pioggia (mm in un'ora)</small>${legRamp(aseRain(), ['0,2', '1', '3', '6', '10', '20', '40', '70', '150'])}<small class="note">Neve e neve tonda (cm in un'ora, circa)</small>${legRamp(aseSnow(), ['0,2', '1', '3', '10', '150'])}</div>
       <div class="legend" style="margin-top:6px"><span><span class="sq" style="background:repeating-linear-gradient(45deg,#96886f 0 3px,#bfb5a3 3px 5px)"></span>nubi basse (a righe)</span><span><span class="sq" style="background:#aab6cc"></span>nubi medie</span><span><span class="sq" style="background:#eceff6;border:1px solid #c5cbd6"></span>nubi alte</span><span><span class="sq" style="background:rgba(255,150,40,.45);border:2px solid #7a1e0a"></span>⚡ cumulonembi previsti dal modello</span></div>
       <div class="legend" style="margin-top:4px"><span><span class="sq" style="background:rgba(120,200,235,.95)"></span>banda debole: meno di 1 mm/h</span><span><span class="sq" style="background:rgba(70,120,230,.95)"></span>moderata: da 1 a 4</span><span><span class="sq" style="background:rgba(120,60,210,.95)"></span>forte: da 4 a 10</span><span><span class="sq" style="background:rgba(200,40,170,.95)"></span>molto forte: oltre 10</span></div>
@@ -4695,26 +4730,49 @@ const ALD = { gelo: ['🥶', 'Gelo', 'minima sotto', '°C', -2, -1, d => d.tempe
 const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(([k, a]) => [k, { on: k !== 'caldo', th: a[4], up: 0, down: 0 }])));
 // ---- official warnings of the national weather services outside Italy (tools/allerte.py -> live/alerts.json), shown unaltered
 let OFFA = null, OFFA_T = 0;
+// "Nothing read" is not "no warning": the loader says which files came and when, and which sources the server could read (src_ok / alerts_src.json).
+// files: { name: { time } | null (not downloaded) }; src: { id: { cc, ok, t (last good reading), n } } or null when the server does not publish it yet
+const OFF_OLD = 2 * 36e5;      // after two hours without a good reading the warnings of a country are "not updated"
+const OFF_EU = 'IT NL BE FR HU BG HR PL LT LV EE SI CZ SK LU RO GR CY MT DK CH GB ES RS BA ME MD IS UA IL DE AT IE PT NO SE FI'.split(' ');
+const offSite = cc => cc === 'CA' ? ['Environment Canada', 'https://weather.gc.ca/warnings/index_e.html'] : cc === 'US' ? ['National Weather Service', 'https://www.weather.gov/'] : OFF_EU.includes(cc) ? ['MeteoAlarm', 'https://www.meteoalarm.org/'] : ['WMO Severe Weather Information Centre', 'https://severeweather.wmo.int/'];
+const offNam = p => p.lon < -50 && p.lat > 15, offWr = p => offNam(p) || (p.lat > 34 && p.lon > -30 && p.lon < 23) ? null : p.lon < -30 ? 'am' : p.lon > 110 && p.lat < -9 ? 'oc' : p.lon >= 60 || p.lat >= 36 ? 'as' : 'af';   // rest of the world: national CAP feeds, one file per continent
+const offFiles = p => offNam(p) ? [...(p.lat > 41.5 && p.lon > -142 ? ['alerts_ca.json'] : []), ...(p.lat < 49.5 || p.lon < -129 ? ['alerts_us.json'] : [])] : ['alerts.json', ...(offWr(p) ? ['alerts_w' + offWr(p) + '.json'] : [])];   // Canada and the USA in files of their own
+const offCc = p => /^[A-Z]{2}$/.test(p.cc || '') && p.cc !== p.prov ? p.cc : p.prov ? 'IT' : /^[A-Z]{2}$/.test(p.cc || '') ? p.cc : null;   // the country of a place: Italian towns carry their province, the others their country
 const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA;
-  const pls = [getPlace(), ...favs().slice(0, 3)], nam = p => p.lon < -50 && p.lat > 15, t = Math.floor(Date.now() / 3e5);   // Canada and the USA in files of their own
-  const eu = pls.some(p => !nam(p)), ca = pls.some(p => nam(p) && p.lat > 41.5 && p.lon > -142), us = pls.some(p => nam(p) && (p.lat < 49.5 || p.lon < -129)), wr = p => nam(p) || (p.lat > 34 && p.lon > -30 && p.lon < 23) ? null : p.lon < -30 ? 'am' : p.lon > 110 && p.lat < -9 ? 'oc' : p.lon >= 60 || p.lat >= 36 ? 'as' : 'af', W = [...new Set(pls.map(wr).filter(Boolean))];   // rest of the world: national CAP feeds, one file per continent
-  const one = f => fetch(LIVE_URL + f + '?t=' + t).then(r => r.ok ? r.json() : { alerts: [] }).catch(() => ({ alerts: [] }));
-  const L = await Promise.all([eu ? one('alerts.json') : null, ca ? one('alerts_ca.json') : null, us ? one('alerts_us.json') : null, ...W.map(k => one('alerts_w' + k + '.json'))]);
-  OFFA = { alerts: L.flatMap(x => (x && x.alerts) || []) }; OFFA_T = Date.now(); return OFFA; };
+  const pls = [getPlace(), ...favs().slice(0, 3)], t = Math.floor(Date.now() / 3e5), N = [...new Set(pls.flatMap(offFiles))];
+  const one = f => fetch(LIVE_URL + f + '?t=' + t).then(r => r.ok ? r.json() : null).then(j => j && typeof j === 'object' ? j : null).catch(() => null);   // null: not read (before, a failed download counted as "no warnings")
+  const [S, ...L] = await Promise.all([one('alerts_src.json'), ...N.map(one)]), files = {}; N.forEach((n, i) => { files[n] = L[i] && Array.isArray(L[i].alerts) ? { time: L[i].time } : null; });
+  const src = S && S.src ? S.src : L.some(x => x && x.src_ok) ? Object.assign({}, ...L.map(x => (x && x.src_ok) || {})) : null;
+  OFFA = { alerts: L.flatMap(x => (x && Array.isArray(x.alerts) && x.alerts) || []), files, src }; OFFA_T = Date.now(); return OFFA; };
+// what is known of the official warnings of one country (D: what offLoad gave; files: the files that cover the place):
+// { st: 'ok' | 'old' (not updated since t) | 'none' (never read, or the file did not come) | 'nocover' (we have no source for that country), t }
+function offState(D, cc, files) { const now = Date.now(), F = (files || []).map(f => D.files[f]);
+  if (!F.length || F.some(f => !f)) return { st: 'none', t: null };
+  const T = F.map(f => Date.parse(f.time)).filter(x => x > 0), tf = T.length ? Math.min(...T) : now; if (now - tf > OFF_OLD) return { st: 'old', t: tf };   // (a file without its time, as the first versions were, is taken as fresh)
+  if (!D.src || !cc) return { st: 'ok', t: tf };      // the server does not say yet which sources it read (or the country is not known): the file is fresh, nothing more can be said
+  const S = Object.values(D.src).filter(x => x.cc === cc); if (!S.length) return { st: 'nocover', t: null };
+  const bad = S.filter(x => !x.ok || !x.t || now - Date.parse(x.t) > OFF_OLD); if (!bad.length) return { st: 'ok', t: tf };
+  if (bad.some(x => !x.t)) return { st: 'none', t: null }; return { st: 'old', t: Math.min(...bad.map(x => Date.parse(x.t))) }; }
+const offHm = t => { const d = new Date(t); return (d.toDateString() === new Date().toDateString() ? '' : d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' }) + ' ') + d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); };
+// the line shown when the warnings of a country are not known to be up to date; '' when they are
+function offLine(D, p) { const cc = offCc(p), o = offState(D, cc, offFiles(p)); if (o.st === 'ok') return ''; const c = cc ? ccName(cc) : p.name, [nm, url] = offSite(cc);
+  const tx = o.st === 'old' ? tvT('{c}: allerte ufficiali non aggiornate dalle {t}', { c, t: offHm(o.t) }) : o.st === 'nocover' ? tvT('{c}: non abbiamo una fonte di allerte ufficiali', { c }) : tvT('{c}: allerte ufficiali non disponibili in questo momento', { c });
+  return `<p class="note offst" role="status" style="margin:6px 2px;padding:6px 10px;border-left:4px solid #9ca3af;border-radius:6px;background:rgba(156,163,175,.12)"><span class="notr">⚠ ${escH(tx)}</span> · <span>Controlla il sito ufficiale:</span> <a href="${url}" target="_blank" rel="noopener" class="notr">${nm}</a></p>`; }
 const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), safeUrl = u => /^https:\/\//.test(u || '') ? escH(u) : '#';
 const inRing = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const OFF_COL = ['', '#f5d23c', '#f39c34', '#e0453a', '#9b4dca'], OFF_LV = ['', 'Allerta gialla', 'Allerta arancione', 'Allerta rossa', 'Allerta viola'];
 const offIcon = e => { e = (e || '').toLowerCase(); return /tornado/.test(e) ? '🌪' : /hurricane|tropical storm|typhoon/.test(e) ? '🌀' : /fire|red flag/.test(e) ? '🔥' : /gewitter|thunder|orage|torment/.test(e) ? '⛈' : /blizzard|winter|schnee|snow|neige|nieve/.test(e) ? '❄' : /sturm|wind|böe|orkan|gale/.test(e) ? '💨' : /glätte|glatteis|frost|freez|ice|eis|kälte|cold|chill|verglas/.test(e) ? '🧊' : /hitze|heat|chaleur|calor/.test(e) ? '🥵' : /nebel|fog|brouillard|niebla/.test(e) ? '🌫' : /regen|rain|pluie|lluvia|dauerregen|flood|hochwasser/.test(e) ? '🌧' : '⚠'; };
-async function offAlerts() {
-  const el = $('#hOff'); if (!el) return; const D = await offLoad(), A = (D && D.alerts) || []; if (!el.isConnected) return;
-  const pls = [getPlace(), ...favs().slice(0, 3)], now = new Date().toISOString(), hits = [];
+async function offAlerts(id, only) {
+  const el = $(id || '#hOff'); if (!el) return; const D = await offLoad(), A = (D && D.alerts) || []; if (!el.isConnected) return;
+  const pls = only ? [getPlace()] : [getPlace(), ...favs().slice(0, 3)], now = new Date().toISOString(), hits = [];
   for (const p of pls) for (const a of A) { if (a.to && a.to < now.slice(0, 16) + 'Z') continue; if (a.poly.some(R => inRing(p.lon, p.lat, R))) hits.push({ a, p }); }
   hits.sort((x, y) => y.a.lvl - x.a.lvl); const best = new Map(); hits.forEach(h => { const k = h.p.name + '|' + h.a.ev; if (!best.has(k)) best.set(k, h); });
   const tf = t => t ? new Date(t).toLocaleString(LOC, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '…';
   el.innerHTML = [...best.values()].slice(0, 4).map(({ a, p }) => `<div class="alert" style="border-left:6px solid ${OFF_COL[a.lvl] || '#999'};align-items:flex-start"><span class="aic">${offIcon(a.ev)}</span><div style="flex:1;min-width:0">
     <b><span>${OFF_LV[a.lvl] || 'Allerta'}</span> · ${p.name}</b><div class="note" style="margin:2px 0 0">${tf(a.from)} → ${tf(a.to)}</div>
     <details style="margin-top:4px"><summary class="note" style="cursor:pointer"><span>${escH((LANG === 'fr' && a.hfr) || a.head || a.ev)}</span></summary><p class="note notr" style="margin:4px 0">${((LANG === 'fr' && a.dfr) || a.desc || '').replace(/</g, '&lt;')}</p></details>
-    <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${safeUrl(a.url)}" target="_blank" rel="noopener" class="notr">${escH(a.src)}</a></div></div></div>`).join('');
+    <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${safeUrl(a.url)}" target="_blank" rel="noopener" class="notr">${escH(a.src)}</a>${a.kept ? ` · <span class="notr">${escH(tvT('ultima lettura alle {t}', { t: offHm(Date.parse(a.kept)) }))}</span>` : ''}</div></div></div>`).join('')
+    + offLine(D, getPlace());   // a warning kept from an earlier reading says when it was read; and when the sources of the user's country are not up to date, that is said (never an empty box that looks like "no warnings")
 }
 async function alertBanner() {
   const el = $('#hAlert'); if (!el) return; const A = AL(), pls = [getPlace(), ...favs().slice(0, 3)], hits = [], seen = store.get('alSeen', {}); let alOk = 0;   // alOk: places whose forecast was really read
@@ -4948,9 +5006,10 @@ async function rtNearHuts(r, S) { const D_ = await mntData(); if (!D_) return []
   const out = []; (D_.rifugi || []).forEach(h => { let bd = 1e9, bi = 0; for (let i = 0; i < r.pts.length; i += 2) { const d = kmTo(h[1], h[2], r.pts[i][0], r.pts[i][1]); if (d < bd) { bd = d; bi = i; } }
     if (bd < 0.6) out.push({ n: h[0], d: S.cum[bi], e: h[3] || (S.sm[bi] ?? 0), i: bi }); }); return out.sort((a, b) => a.d - b.d); }
 // trails from OpenStreetMap: hiking relations around a point, chained into one line
-const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter'];   // two public Overpass servers of the OpenStreetMap community; no other host receives these requests
 async function opQuery(q) { let err = null;
-  for (const u of OVERPASS.concat(OVERPASS)) { if (err) await new Promise(r => setTimeout(r, 1200)); try { const r = await fetch(u, { ms: 30000, method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
+  for (const u of OVERPASS.concat(OVERPASS[0])) { if (err) await new Promise(r => setTimeout(r, 1200)); try { const r = await fetch(u, { ms: 15000,   // three tries of 15 s at most: under 50 s in all, then the page says it could not ask
+ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
       const t = await r.text(); if (r.ok && t.trim().startsWith('{')) return JSON.parse(t); err = new Error(r.status + ' ' + t.slice(0, 120)); } catch (e) { err = e; } }
   throw err; }
 async function osmTrails(lat, lon) { const q = `[out:json][timeout:25];relation["route"="hiking"](around:3000,${lat},${lon});out tags 40;`;
@@ -5368,8 +5427,9 @@ function tvAdvLines(e0, W, R, S, Pp) { const out = [], hi = (W || []).filter(w =
   if (!Pp) { const A = [R && { t: 'r', v: R, g: R.gain }, S && { t: 's', v: S, g: S.km * (S.lv === 2 ? 3 : 1) - S.d }].filter(Boolean).sort((a, b) => b.g - a.g); A.forEach(a => out.push(a)); }
   lo.slice(0, 1).forEach(w => out.push({ t: 'w', v: w })); tell.filter(x => x.lv < 2).forEach(x => out.push({ t: 'att', v: x }));
   const mk = e0.miss >= 1 ? { t: 'miss', km: Math.round(e0.miss) } : null, L = out.slice(0, mk ? 2 : 3); if (mk) L.push(mk);   // a stretch without a forecast is always told, and takes the place of "go ahead"
-  if (L.length) return W || !mk ? L : L.concat([{ t: 'noal' }]);
-  return [{ t: W ? 'go' : 'noal' }]; }   // "go ahead" only with no hazard at any sample, the warnings loaded and none of them on the road
+  const read = W && !W.partial;   // the warnings of every country of the route were read
+  if (L.length) return read || !mk ? L : L.concat([{ t: 'noal' }]);
+  return [{ t: read ? 'go' : 'noal' }]; }   // "go ahead" only with no hazard at any sample, the warnings loaded and none of them on the road
 // the title of a warning: its level and the official text; when the official text already says the colour, the colour is not repeated ("Allerta arancione per temporali")
 function tvWarnTitle(a) { const h = String((LANG === 'fr' && a.hfr) || a.head || a.ev || '').trim(), lv = `<span>${OFF_LV[a.lvl] || 'Allerta'}</span>`, m = h.match(/^allerta\s+(gialla|arancione|rossa|viola)\s+(?:per\s+)?(.+)$/i);
   if (m) return `${lv} <span>per</span> <span class="notr">${escH(m[2])}</span>`;
@@ -5463,13 +5523,17 @@ async function tvSureSheet() { const S = TV.sure, A = TV.alts && TV.alts[TV.sel]
   S.days = rows.map(x => [x.d, x.sh.any]); show(true); }
 // alerts for the travel advice: null when the file did not load (never to be read as "no warnings")
 let TV_OFF = null;
-const tvAlerts = () => { if (TV_OFF && Date.now() - TV_OFF.at < 3e5) return TV_OFF.p; const p = fetch(LIVE_URL + 'alerts.json?t=' + Math.floor(Date.now() / 3e5), tvTO(15000)).then(r => r.ok ? r.json() : null).then(j => j && Array.isArray(j.alerts) ? j.alerts : null).catch(() => null); TV_OFF = { p, at: Date.now() }; return p; };
+const tvAlerts = () => { if (TV_OFF && Date.now() - TV_OFF.at < 3e5) return TV_OFF.p; const p = fetch(LIVE_URL + 'alerts.json?t=' + Math.floor(Date.now() / 3e5), tvTO(15000)).then(r => r.ok ? r.json() : null).then(j => { if (!j || !Array.isArray(j.alerts)) return null; TV_OFF.j = j; return j.alerts; }).catch(() => null); TV_OFF = { p, at: Date.now(), j: null }; return p; };
+// the countries the route crosses (from the towns nearest to its samples) whose official warnings are not known to be up to date: [{ cc, st, t }]. j: the warnings file as downloaded (with its time and src_ok)
+function tvOffMiss(j, r, P) { if (!j) return []; const D = { files: { 'alerts.json': { time: j.time } }, src: j.src_ok || null }, C = new Set(); P.forEach(q => { const c = tvNearest(r.C[q.i][0], r.C[q.i][1]); if (c && c[4]) C.add(c[4]); });
+  return [...C].map(cc => Object.assign({ cc }, offState(D, cc, ['CA', 'US'].includes(cc) ? [] : ['alerts.json']))).filter(o => o.st !== 'ok'); }
 async function tvAdvFill() { const el = $('#tvAdv'), A = TV.alts && TV.alts[TV.sel]; if (!el || !A || !TV.plan) return; const key = TV.key, sel = TV.sel, t0 = tvT0(), r = A.r, L0 = TV.wxv[sel], P0 = tvPauses(r), n = Math.min(TV.alts.length, 6), tok = TV.advTok = (TV.advTok || 0) + 1;
   const [alerts] = await Promise.all([tvAlerts(), ...TV.alts.slice(0, n).map((x, k) => TV.wxv[k] ? null : (TV.wx[k] = TV.wx[k] || tvWeather(x.r)).then(L => { if (L && TV.key === key) TV.wxv[k] = L; }))]);
   if (tok !== TV.advTok || TV.key !== key || TV.sel !== sel || tvT0() !== t0 || !el.isConnected) return;
   const e0 = tvExpo(r, TV.plan.pts), X = TV.alts.slice(0, n).map((x, k) => { const Lk = TV.wxv[k]; if (!Lk) return null; const itOnly = x.r.toll - x.r.tollIt < 1; return { e: k === sel ? e0 : tvExpo(x.r, tvPlan(x.r, Lk, t0, tvPauses(x.r)).pts), min: x.r.h * 60, km: x.r.km, eur: itOnly ? x.r.eur : null }; });
   const far = t0 - Date.now() > TV_SURE.far * 36e5, warn = t => alerts ? tvAdvWarn(r, alerts, i => tvTimeAt(r, i, t, P0)) : null, W = warn(t0), R = far ? null : tvAdvRoute(X, sel), S = far ? null : tvAdvStop(r, L0, t0, P0), Pp = far ? null : tvAdvPostpone(r, L0, t0, P0, alerts ? t => warn(t).some(w => w.a.lvl >= 3) : null);
-  TV.adv = { e0, W, R, S, Pp, far, lines: tvAdvLines(e0, W, R, S, Pp), loaded: !!alerts };
+  const miss = alerts ? tvOffMiss(TV_OFF && TV_OFF.j, r, TV.plan.pts) : []; if (W && miss.length) W.partial = true;   // some country of the route was not read: the warnings found are shown, but "no warning" and "go ahead" are not said
+  TV.adv = { e0, W, R, S, Pp, far, lines: tvAdvLines(e0, W, R, S, Pp), loaded: !!alerts, miss };
   const hm = t => new Date(Math.round(t / 6e5) * 6e5).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), day = t => { const d = new Date(t), n0 = new Date(); return d.toDateString() === n0.toDateString() ? tvT('oggi') : d.toDateString() === new Date(n0.getTime() + 864e5).toDateString() ? tvT('domani') : d.toLocaleDateString(LOC, { weekday: 'long' }); };
   const town = i => tvEsc(tvNear(r.C[i][0], r.C[i][1]) || ''), nf = x => Math.round(x).toLocaleString(LOC);
   const rest = v => v.left ? ' · ' + tvT('restano {km} km di {haz}', { km: nf(v.left), haz: tvHz(v.h, 1) }) : '';   // what the advice does not take away, in the same line
@@ -5478,7 +5542,7 @@ async function tvAdvFill() { const el = $('#tvAdv'), A = TV.alts && TV.alts[TV.s
     if (l.t === 'miss') return `<p class="tvadvp">❔ <b>${tvT('Manca la previsione per {n} km: per quel tratto non posso dire nulla.', { n: nf(l.km) })}</b></p>`;
     if (l.t === 'go' && far) return `<p class="tvadvp">🔭 <b>${tvT('Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un\'indicazione')}</b></p>`;
     if (l.t === 'go') return `<p class="tvadvp">✅ <b>${tvT('Parti pure: niente di importante lungo la strada.')}</b></p>`;
-    if (l.t === 'noal') return `<p class="tvadvp">⚠ <b>${tvT('Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.')}</b></p>`;
+    if (l.t === 'noal') return `<p class="tvadvp">⚠ <b>${alerts && TV.adv.miss.length ? tvT('Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.', { c: TV.adv.miss.map(o => ccName(o.cc)).join(', ') }) : tvT('Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.')}</b></p>`;
     if (l.t === 'att' && v.h === 'sun') return `<p class="tvadvp notr">🌅 <b>${v.k1 > v.k ? tvT('Sole basso di fronte tra {a} e {b}, dalle {t1} alle {t2}', { a: town(r.S[v.k]), b: town(r.S[v.k1]), t1: hm(TV.plan.pts[v.k].t), t2: hm(TV.plan.pts[v.k1].t) }) : tvT('Sole basso di fronte vicino a {a}, verso le {t1}', { a: town(r.S[v.k]), t1: hm(TV.plan.pts[v.k].t) })}</b></p>`;
     if (l.t === 'att' && far) return `<p class="tvadvp notr">🔭 <b>${tvT('Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un\'indicazione', { km: nf(v.km), haz: tvHz(v.h, v.lv) })}</b></p>`;
     if (l.t === 'att') return `<p class="tvadvp notr">${v.lv === 2 ? '⛔' : '⚠'} <b>${tvT('Attenzione: {km} km di {haz} vicino a {town}, verso le {t}', { km: nf(v.km), haz: tvHz(v.h, v.lv), town: town(r.S[v.k]), t: hm(TV.plan.pts[v.k].t) })}</b></p>`;
@@ -5495,7 +5559,8 @@ async function tvAdvFill() { const el = $('#tvAdv'), A = TV.alts && TV.alts[TV.s
       <small class="notr">${same ? tvT('vicino a {a}, verso le {t1}', q) : tvT('tra {a} e {b}, dalle {t1} alle {t2}', q)} · <a href="${safeUrl(a.url)}" target="_blank" rel="noopener">${escH(a.src)}</a></small></div></div>`; }).join('');
   el.innerHTML = `<div class="card tvadv"><h2>💡 Il consiglio per il tuo viaggio</h2><div class="tvadvl">${html}</div>
     ${!alerts && !TV.adv.lines.some(l => l.t === 'noal') ? '<p class="note tvadvn">⚠ <span>Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.</span></p>' : ''}<div class="tvadvsure"></div>
-    <p class="note tvadvn">${alerts && !W.length ? '<span>Nessuna allerta ufficiale ricevuta sul percorso.</span> ' : ''}<span>Previsioni, non condizioni reali: segui cartelli e autorità.</span></p></div>`; tvSureFill(); }
+    ${alerts && TV.adv.miss.length ? `<p class="note tvadvn tvoffm">⚠ <span class="notr">${TV.adv.miss.map(o => escH(o.st === 'old' ? tvT('{c}: allerte ufficiali non aggiornate dalle {t}', { c: ccName(o.cc), t: offHm(o.t) }) : o.st === 'nocover' ? tvT('{c}: non abbiamo una fonte di allerte ufficiali', { c: ccName(o.cc) }) : tvT('{c}: allerte ufficiali non disponibili in questo momento', { c: ccName(o.cc) }))).join(' · ')}</span> · <span>Controlla il sito ufficiale:</span> ${[...new Map(TV.adv.miss.map(o => offSite(o.cc)).map(x => [x[1], x])).values()].map(x => `<a href="${x[1]}" target="_blank" rel="noopener" class="notr">${x[0]}</a>`).join(', ')}</p>` : ''}
+    <p class="note tvadvn">${alerts && !W.length && !TV.adv.miss.length ? '<span>Nessuna allerta ufficiale ricevuta sul percorso.</span> ' : ''}<span>Previsioni, non condizioni reali: segui cartelli e autorità.</span></p></div>`; tvSureFill(); }
 // ---- "Avvia il viaggio": the trip handed to the user's navigator. Pure functions that only build addresses in the documented formats (no key):
 // Google Maps URLs (developers.google.com/maps/documentation/urls), Waze deep links (developers.google.com/waze/deeplinks), Apple Maps links (developer.apple.com: Map Links, and unified Maps URLs from iOS 18.4)
 const tvLL = p => (+p.lat).toFixed(5) + ',' + (+p.lon).toFixed(5);
@@ -5647,8 +5712,8 @@ function tvBar(C) {
   return `<div class="tvbar">${C.map(c => `<span title="${hhmm(c.h)}" style="background:${TV_COL[c.lv]};opacity:${(0.35 + 0.65 * (c.sc / mx || 0)).toFixed(2)}" data-tvgo="${c.h}"></span>`).join('')}</div><div class="row note" style="justify-content:space-between;font-size:11px"><span>${hhmm(C[0].h)}</span><span>${hhmm(C[C.length - 1].h)}</span></div>`; }
 // ---- the interactive map
 let MLP = null;
-const mlLoad = () => MLP || (MLP = new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l);
-  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.onload = () => ok(window.maplibregl); s.onerror = () => { MLP = null; ko(); }; document.head.appendChild(s); }));
+const mlLoad = () => MLP || (MLP = new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css'; document.head.appendChild(l);
+  const s = document.createElement('script'); s.src = 'vendor/maplibre-gl.js'; s.onload = () => ok(window.maplibregl); s.onerror = () => { MLP = null; ko(); }; document.head.appendChild(s); }));
 async function tvMapInit() {
   const el = $('#tvMap'); if (!el || (TV.map && TV.map.getContainer() === el)) return;
   if (TV.map) { try { TV.map.remove(); } catch (e) {} TV.map = null; }
@@ -6163,13 +6228,13 @@ async function fillSurf() {
   const arrow = (deg, col) => `<svg width="16" height="16" viewBox="-8 -8 16 16" style="width:16px;height:16px;flex:none;transform:rotate(${deg + 180}deg);vertical-align:-3px"><path d="M0 -7 L5 5 L0 2 L-5 5 Z" fill="${col}"/></svg>`;
   const num = (v, d = 1) => v == null ? '—' : fmt(v, d).replace('+', '');
   const card = ([k, S]) => { const b = S.today.best, o = sel === c + k, h = S.cur, r = h.r || {};
-    const strip = S.days.map(({ d, best }) => `<div style="flex:1;text-align:center;font-size:11px"><div class="note" style="margin:0">${dayName(d)}</div><div style="color:#e8892a;font-size:11.5px;letter-spacing:-1px">${best ? stars(best.r.s) : '—'}</div><div>${best ? num(best.r.face) + ' m' : ''}</div></div>`).join('');
+    const strip = S.days.map(({ d, best }) => `<div style="flex:1;min-width:0;text-align:center;font-size:11px"><div class="note" style="margin:0">${dayName(d)}</div><div style="color:#e8892a;font-size:clamp(8px,2.45vw,11.5px);letter-spacing:-1px;white-space:nowrap">${best ? stars(best.r.s) : '—'}</div><div>${best ? num(best.r.face) + ' m' : ''}</div></div>`).join('');
     const hours = o ? `<div class="hscroll" style="margin-top:8px"><div style="display:flex;gap:4px">${S.H.filter((x, i) => x.day && x.h % 3 === 0 && x.t >= S.cur.t.slice(0, 11)).slice(0, 16).map(x => `<div style="flex:0 0 66px;text-align:center;font-size:11px;border:1px solid var(--line);border-radius:10px;padding:5px 2px"><b>${dayName(x.d)} ${x.h}</b><div style="color:#e8892a;letter-spacing:-1px">${x.r ? stars(x.r.s) : '—'}</div><div>${num(x.hs)} m</div><div class="note" style="margin:0">${num(x.tp, 0)} s</div><div>${x.sd == null ? '' : arrow(x.sd, '#2f7fd6')}</div>${x.ti ? `<div class="note" style="margin:0">${x.ti.txt}</div>` : ''}<div>${arrow(x.wd || 0, x.r && x.r.wkind === 'da terra' ? '#2e9e5b' : x.r && x.r.wkind === 'dal mare' ? '#d0472e' : '#9aa5b4')} ${Math.round(x.ws || 0)}</div></div>`).join('')}</div></div>
       <p class="note" style="margin:4px 0 0">Ogni 3 ore di luce: stelle, onda e periodo, freccia blu = da dove arriva la mareggiata, freccia del vento verde = da terra (ideale), rossa = dal mare.</p>` : '';
     return `<div class="card" data-surfs="${c + k}" role="button" style="cursor:pointer"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:16px">${S.n}</b><div class="note" style="margin:0">${S.area} · aperto a ${['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(S.f / 45) % 8]}</div></div>
       <div style="text-align:right"><div style="color:#e8892a;font-size:16px;letter-spacing:-1px">${b ? stars(b.r.s) : '—'}</div><div class="note" style="margin:0">${b ? `oggi il meglio alle ${b.h}` : 'oggi niente luce utile'}</div></div></div>
       <p style="margin:6px 0 2px">Ora: <b>${num(h.hs)} m</b> · ${num(h.tp, 0)} s${h.sd == null ? '' : ' · da ' + ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(h.sd / 45) % 8]} · vento ${Math.round(h.ws || 0)} km/h ${r.wkind || ''}${r.big ? ' · <b style="color:#d0472e">solo per esperti</b>' : ''}</p>
-      <p class="note" style="margin:0 0 2px">Acqua ${h.sst == null ? '—' : num(h.sst) + ' °C · ' + suit(h.sst)}</p>
+      <p class="note" style="margin:0 0 2px">${trText('Acqua')} ${h.sst == null ? '—' : num(h.sst) + ' °C · ' + suit(h.sst)}</p>
       <p class="note" style="margin:0 0 6px">🌊 Marea: ${S.tidal ? `${h.ti ? h.ti.txt + ' ora · ' : ''}${S.ext.slice(0, 3).map(e => `${e.hi ? 'alta' : 'bassa'} ${e.t.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit', timeZone: SURFTZ(D, k) })}`).join(' · ')} · escursione ${num(S.rng)} m · qui va meglio con marea ${{ L: 'da bassa a media', M: 'media', H: 'da media ad alta' }[S.tpref]}` : `escursione ${num(S.rng)} m, poco importante qui`}</p><div class="row" style="gap:2px">${strip}</div>${hours}</div>`; };
   el.innerHTML = L.map(card).join('') + `<div class="card"><p class="note" style="margin:0">Come leggiamo le onde: altezza della mareggiata (swell) moltiplicata per quanto arriva dritta verso lo spot e per il periodo (più è lungo, più l'onda cresce sotto costa); vento da terra o assente migliora, vento dal mare la rovina. Stelle: 0 piatto, 1–2 piccolo, 3 buono, 4–5 ottimo. Marea: dove l'escursione è grande (oceano) il voto scende se la marea è lontana da quella in cui lo spot funziona meglio, e sale un poco con la marea che cresce; nel Mediterraneo è trascurabile. Il fondale e i banchi di sabbia non sono considerati: guarda sempre le condizioni sul posto. Dati: Open-Meteo Marine e Forecast (CC BY 4.0).</p></div>`;
 }
@@ -7298,7 +7363,7 @@ const PAGES = {
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
       ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
-      <div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
+      <div id="cOff"></div><div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
   },
   indici() {
@@ -7681,7 +7746,14 @@ function placeClimate(S, elev, L) {
   return out;
 }
 function getPlace() { const d = REG_PLACE[myReg()]; return store.get('place', d ? { name: d[0], prov: d[1], cc: d[1], lat: d[2], lon: d[3], elev: d[4] } : { name: 'Roma', prov: 'RM', lat: 41.8928, lon: 12.4837, elev: 38 }); }
-function setPlace(p) { store.set('place', p); }
+function setPlace(p) { store.set('place', p); placeElev(); }
+// A place without a height ("La mia posizione" away from any town of our lists): the weather requests go out with the point rounded to about
+// 1 km, and Open-Meteo would correct the temperature for the height of THAT point, not of the place. So the height of the exact point is asked
+// once (4 decimals, the same precision as the heights of a route) and kept with the place; from then on every request carries it.
+async function placeElev() { const p = store.get('place', null); if (!p || p.elev != null || !isFinite(+p.lat) || !isFinite(+p.lon) || placeElev.k === p.lat + ',' + p.lon) return; placeElev.k = p.lat + ',' + p.lon;
+  try { const j = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${p.lat}&longitude=${p.lon}`).then(r => r.ok ? r.json() : null), e = j && j.elevation && j.elevation[0]; const q = store.get('place', null);
+    if (isFinite(e) && q && q.lat === p.lat && q.lon === p.lon && q.elev == null) store.set('place', Object.assign({}, q, { elev: Math.round(e) })); } catch (e) { placeElev.k = ''; } }
+setTimeout(() => placeElev(), 4000);
 const favs = () => store.get('favs', []);
 const isFav = p => favs().some(f => Math.abs(f.lat - p.lat) < 1e-4 && Math.abs(f.lon - p.lon) < 1e-4);
 function toggleFav(p) { let f = favs(); if (isFav(p)) f = f.filter(x => !(Math.abs(x.lat - p.lat) < 1e-4 && Math.abs(x.lon - p.lon) < 1e-4)); else f.push(p); store.set('favs', f); }
@@ -8258,11 +8330,11 @@ function mapFull(box, on, again) {
   box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : ''; document.body.classList.toggle('mfon', !!on); document.documentElement.style.overscrollBehavior = on ? 'none' : '';
   globeFull(box, on); mfDock(box, on);
   if (on) { const m = mfMedia(box);
-    if (!box.querySelector(':scope > .mftop')) box.insertAdjacentHTML('beforeend', `<div class="mftop"></div><div class="mflist" role="listbox"></div><div class="mfleg" data-mfleg="1"></div>${m && m.id === 'globeCv' ? '' : '<div class="mfz"><button data-mfz="1.6" aria-label="Ingrandisci">+</button><button data-mfz="0.625" aria-label="Riduci">−</button><button data-mfz="0" aria-label="Vista iniziale">⟲</button></div>'}`);
+    if (!box.querySelector(':scope > .mftop')) box.insertAdjacentHTML('beforeend', `<div class="mftop"></div><div class="mflist" role="listbox"></div><div class="mfleg" data-mfleg="1"></div><div class="mfz"><button data-mfshare="1" aria-label="Condividi la mappa" title="Condividi la mappa">${SHARE_ICO}</button>${m && m.id === 'globeCv' ? '' : '<button data-mfz="1.6" aria-label="Ingrandisci">+</button><button data-mfz="0.625" aria-label="Riduci">−</button><button data-mfz="0" aria-label="Vista iniziale">⟲</button>'}</div>`);
     box.classList.toggle('mch', !!box.querySelector(':scope > .mchips button'));   // on the risk map the risk chooser replaces the 'what' chip
     if (!box._mfv && m && !MFN[m.id]) box._mfv = mfView(box); else if (box._mfv) box._mfv.m.classList.add('mfv');
     mfFit(box); }
-  else { if (box._mfv) { box._mfv.off(); box._mfv = null; } box.querySelectorAll(':scope > .mftop, :scope > .mflist, :scope > .mfleg, :scope > .mfz').forEach(e => e.remove()); box.style.removeProperty('--mfbg'); }
+  else { if (box._mfv) { box._mfv.off(); box._mfv = null; } box.querySelectorAll(':scope > .mftop, :scope > .mflist, :scope > .mfleg, :scope > .mfz, :scope > .mfsay').forEach(e => e.remove()); MFS.ready = null; box.style.removeProperty('--mfbg'); }
   MF.idx = on ? [...document.querySelectorAll('#main .mfull')].map(b => b.parentElement).indexOf(box) : -1;
   const after = () => { window.dispatchEvent(new Event('resize')); try { if (box.querySelector('#adsCv')) adsDraw(); } catch (e) {} setTimeout(() => mfFit(box), 150); setTimeout(() => mfFit(box), 600); };
   if (again) { setTimeout(after, 60); return; }
@@ -8275,6 +8347,7 @@ window.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = do
 window.addEventListener('resize', () => { const b = document.querySelector('.mapfull'); if (b) { clearTimeout(MF.t); MF.t = setTimeout(() => mfFit(b), 120); } });
 document.addEventListener('input', () => { const b = document.querySelector('.mapfull'); if (b) setTimeout(() => mfInfo(b), 60); }, true);
 document.addEventListener('click', e => { const b = document.querySelector('.mapfull'); if (!b) return; const T = e.target, l = b.querySelector(':scope > .mflist');
+  const sb = T.closest('[data-mfshare]'); if (sb) { e.stopPropagation(); mfShare(b, sb); return; }
   const z = T.closest('[data-mfz]'); if (z) { const f = +z.dataset.mfz, m = mfMedia(b); e.stopPropagation();
     if (b._mfv) b._mfv.zoom(f); else if (m && m.id === 'rkCv') rkZoom(f); else if (m && m.id === 'pmCv') { if (!f) PMZ.reset(); else PMZ.zoom(f); } return; }
   if (T.closest('[data-mfleg]')) { T.closest('[data-mfleg]').classList.toggle('open'); return; }
@@ -8358,7 +8431,8 @@ function mapsLayout() {
   const mt = ub.querySelector('.mtseg button.on'), extra = mlWhatSel(card), what = extra && extra.selectedOptions[0] ? extra.selectedOptions[0].text : mt ? mt.textContent.trim() : '🗺 Mappa', ws = mlWhereSels(ub, card), norm = t => t.replace(/[^\p{L}\p{N}]/gu, ''),
     where = ws.map(q => q.selectedOptions[0] ? q.selectedOptions[0].text.replace(/^↳\s*/, '') : '').filter((t, i, A) => t && A.findIndex(u => norm(u) === norm(t)) === i).slice(0, 2).join(' · ');
   ws.concat(extra ? [extra] : []).forEach(q => { const w = q.closest('.ddw'); if (w) w.classList.add('mlw'); });
-  const h = `<button data-mchip="what" aria-haspopup="dialog">${what} ⌄</button>` + (where ? `<button data-mchip="where" aria-haspopup="dialog">${where} ⌄</button>` : '');
+  const fixed = store.get('mapMode', 'deep') === 'rischi' ? '🇮🇹 Italia' : store.get('mapMode', 'deep') === 'prem' && PM.st ? ((PSEC.find(q => q[2].includes(PM.st.m)) || [])[1] || '') : '';   // maps with one area only: shown, not a choice
+  const h = `<button data-mchip="what" aria-haspopup="dialog">${what} ⌄</button>` + (where ? `<button data-mchip="where" aria-haspopup="dialog">${where} ⌄</button>` : fixed ? `<button data-mchip="fixed" tabindex="-1" aria-disabled="true">${fixed}</button>` : '');
   let onmap = map.querySelector(':scope > .mchips'); if (!onmap) { onmap = document.createElement('div'); onmap.className = 'mchips'; map.appendChild(onmap); }
   [card.querySelector(':scope > .mlbar .mchips'), onmap].forEach(ch => { if (ch && ch._h !== h) { ch._h = h; ch.innerHTML = h; } });
   const sm = card.querySelector('details.mopt > summary small'); if (sm) { const t = [...card.querySelectorAll('details.mopt select')].filter(q => !ws.includes(q) && q !== extra).map(q => q.selectedOptions[0] ? q.selectedOptions[0].text : '').filter(Boolean).slice(0, 3).join(' · '); if (sm.textContent !== t) sm.textContent = t; }
@@ -8366,7 +8440,9 @@ function mapsLayout() {
 }
 // the select that says WHICH map inside a type (risk kind, premium map), if the card has one
 function mlWhatSel(card) { return card.querySelector('select.psel') || [...card.querySelectorAll('details.mopt select.dd')].find(q => /^(Mappa|Map)$/i.test(mlSelName(q).trim())) || null; }
-function mlWhereSels(ub, card) { return [...ub.querySelectorAll(':scope > .ctl select'), ...card.querySelectorAll('details.mopt select')].filter(q => /area|zona|zone|gruppo|group/i.test(mlSelName(q)) && q.options.length > 1); }
+// The area selects of THIS map. The top bar keeps the area of the 3-day maps also while a risk or a Premium map is open (same period tab): that
+// area is not theirs (the risk maps are Italy, each Premium map has its own place), so there only the selects of the map's own card count.
+function mlWhereSels(ub, card) { const own = ['prem', 'rischi'].includes(store.get('mapMode', 'deep')); return [...(own ? [] : ub.querySelectorAll(':scope > .ctl select')), ...card.querySelectorAll('details.mopt select')].filter(q => /area|zona|zone|gruppo|group/i.test(mlSelName(q)) && q.options.length > 1); }
 function mlSheet(kind) { const ub = document.querySelector('#main > .ubar'), card = mlMapCard(); if (!ub || !card) return; ML.pick = []; const row = (txt, on, dis, why, act) => { ML.pick.push(act); return `<button data-mspick="${ML.pick.length - 1}" class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}><span>${txt}${why ? `<small style="display:block;font-weight:400;color:var(--mute);font-size:11.5px">${why}</small>` : ''}</span><span>${on ? '✓' : ''}</span></button>`; };
   let h = '';
   if (kind === 'what') { h = '<h3>Che cosa mostrare</h3><div class="list">' + [...ub.querySelectorAll('.mtseg button')].map(b => row(b.textContent.trim(), b.classList.contains('on'), b.disabled, b.disabled ? 'Non disponibile per questo periodo o questa area' : '', () => b.click())).join('') + '</div>';
@@ -8396,7 +8472,7 @@ function mlAhead(im) { const c = navigator.connection || {}; if (c.saveData || /
     else if (im.id === 'i2img') { const m = src.match(/_([^_/]+)\.png/), L = d3List(), k = m && L.findIndex(q => q.k === m[1]); if (m && k >= 0) next = L.slice(k + 1, k + 5).map(q => src.replace('_' + m[1] + '.png', '_' + q.k + '.png')); } } catch (e) {}
   next = next.filter(u => u !== im.src && !(ML.pre || (ML.pre = new Set())).has(u)); if (!next.length) return;
   (window.requestIdleCallback || (f => setTimeout(f, 600)))(() => next.forEach(u => { ML.pre.add(u); const p = new Image(); p.decoding = 'async'; p.src = u; }), { timeout: 3000 }); }
-document.addEventListener('click', e => { const T = e.target, c = T.closest('[data-mchip]'); if (c) { e.stopPropagation(); const fb = c.closest('.mapfull');
+document.addEventListener('click', e => { const T = e.target, c = T.closest('[data-mchip]'); if (c) { e.stopPropagation(); if (c.dataset.mchip === 'fixed') return; const fb = c.closest('.mapfull');
     if (fb && c.dataset.mchip === 'what' && fb.querySelector('#rkCv')) { const l = fb.querySelector(':scope > .mflist'); if (l.classList.toggle('on')) l.innerHTML = rkList(); return; }   // on the whole screen the risk list opens in place
     mlSheet(c.dataset.mchip); return; }
   if (T.closest('[data-mlshare]')) { const o = T.closest('.card').querySelector('.mlmap > .mshare'); if (o) o.click(); return; }
@@ -8437,16 +8513,22 @@ function mapShareInfo(kind) {
 }
 // legend blocks read from what is on screen: colour bars, gradients and swatches
 function domLegend(card) {
-  const out = [], sw = new Map();
-  card.querySelectorAll('.lg, [style*="linear-gradient"], .legend').forEach(el => {
-    if (el.closest('table, .maptip, .chips')) return;
-    if (el.classList.contains('lg')) { const lab = el.nextElementSibling; out.push({ type: 'bar', cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: lab && lab.classList.contains('lgl') ? [...lab.children].map(s => s.textContent) : [] }); return; }
-    if (el.classList.contains('legend')) { [...el.children].forEach(s => { const q = s.querySelector('.sq'); if (s.querySelector('[style*="linear-gradient"]')) return; const t = s.textContent.trim(); if (!t) return; const c = q ? getComputedStyle(q).backgroundColor : '-' + t; sw.set(c, t); }); return; }
+  const out = [], sw = new Map(), seen = new Set(), labs = el => { const n = el.nextElementSibling; return n && n.children.length >= 2 && !n.querySelector('button, select, input') ? [...n.children].map(q => q.textContent.trim()) : null; };
+  // the name written just above a scale ("Pioggia (mm in un'ora)"): it goes with it in the picture
+  const nameOf = el => { const p = el.previousElementSibling; if (!p || p.children.length > 1) return ''; const t = p.textContent.replace(/\s+/g, ' ').trim(); return t.length > 2 && t.length < 70 && p.matches('small, .note, b, span, p') ? t : ''; };
+  card.querySelectorAll('.lg, .i2leg, [style*="linear-gradient"], .legend').forEach(el => {
+    if (el.closest('table, .maptip, .chips, .mfleg, .mltime, .tbar, .tstep, .sq') || el.classList.contains('sq') || seen.has(el)) return; seen.add(el);
+    if (el.parentElement && el.parentElement.querySelector(':scope > input[type=range], :scope > .tstep')) return;   // the coloured line of a time slider is not a legend
+    if (el.classList.contains('i2leg') && el.children.length) { const L = (labs(el) || []), keep = L.filter(Boolean); if (!keep.length) return; out.push({ type: 'bar', name: nameOf(el), cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: keep.length > 7 ? keep.filter((q, i) => i % Math.ceil(keep.length / 7) === 0) : keep }); return; }
+    if (el.classList.contains('lg')) { const lab = el.nextElementSibling, L = lab && lab.classList.contains('lgl') ? [...lab.children].map(s => s.textContent) : []; if (!L.length) return; out.push({ type: 'bar', name: nameOf(el), cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: L }); return; }
+    if (el.classList.contains('legend')) { [...el.children].forEach(s => { const q = s.querySelector('.sq'); if (s.querySelector('[style*="linear-gradient"]:not(.sq)')) return; const t = s.textContent.trim(); if (!t) return; const cs = q ? getComputedStyle(q) : null, img = cs && cs.backgroundImage && cs.backgroundImage !== 'none' ? cs.backgroundImage : ''; sw.set(t, q ? (img || cs.backgroundColor) : null); }); return; }
     const bg = el.style.background || el.style.backgroundImage, stops = [...bg.matchAll(/(rgba?\([^)]*\)|#[0-9a-f]{3,8})\s+([\d.]+)%/gi)].map(m => [+m[2] / 100, m[1]]); if (stops.length < 2) return;
     const gs = el.nextElementSibling && el.nextElementSibling.classList.contains('gscale') ? el.nextElementSibling : el.parentElement.querySelector('.gscale');
-    out.push({ type: 'grad', stops, labels: gs ? [...gs.children].map(s => s.textContent.trim()) : [] });
+    const key = JSON.stringify(stops); if (seen.has(key)) return; seen.add(key);   // the same scale written twice (card and its copy) counts once
+    const L = gs ? [...gs.children].map(s => s.textContent.trim()) : (labs(el) || []).filter(Boolean); if (!L.length) return;   // a colour bar with no numbers says nothing: left out
+    out.push({ type: 'grad', name: nameOf(el), stops, labels: L });
   });
-  if (sw.size) out.push({ type: 'sw', items: [...sw].map(([c, t]) => [c[0] === '-' ? null : c, t]) });
+  if (sw.size) out.push({ type: 'sw', items: [...sw].map(([t, c]) => [c, t]) });
   return out;
 }
 function cvWrap(x, txt, X, Y, w, lh, max, draw = true) {
@@ -8459,6 +8541,7 @@ function cvLegend(x, blocks, X, Y, w, F, draw) {
   let y = Y; const ink = '#1c2430', mute = '#677284';
   for (const b of blocks) {
     if (b.type === 'bar' || b.type === 'grad') {
+      if (b.name) { y += 28; if (draw) { x.font = F(600, 24); x.fillStyle = ink; x.fillText(b.name, X, y - 4); } y += 6; }
       if (draw) { x.save(); x.beginPath(); x.roundRect(X, y, w, 26, 8); x.clip();
         if (b.type === 'bar') b.cols.forEach((c, i) => { x.fillStyle = c; x.fillRect(X + i * w / b.cols.length, y, w / b.cols.length + 1, 26); });
         else { const g = x.createLinearGradient(X, 0, X + w, 0); b.stops.forEach(([o, c]) => g.addColorStop(Math.max(0, Math.min(1, o)), c)); x.fillStyle = g; x.fillRect(X, y, w, 26); }
@@ -8470,46 +8553,107 @@ function cvLegend(x, blocks, X, Y, w, F, draw) {
     } else if (b.type === 'sw') {
       x.font = F(500, 24); let cx = X; y += 4;
       for (const [c, t] of b.items) { const iw = (c ? 34 : 0) + x.measureText(t).width + 28; if (cx > X && cx + iw > X + w) { cx = X; y += 38; }
-        if (draw) { if (c) { x.fillStyle = c; x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.fill(); x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 1; x.stroke(); } x.fillStyle = c ? ink : mute; x.fillText(t, cx + (c ? 34 : 0), y + 20); }
+        if (draw) { if (c) { const hc = /gradient/.test(c) ? (c.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi) || []) : null; x.fillStyle = hc ? (hc[1] || hc[0] || '#bbb') : c; x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.fill();
+            if (hc && hc[0]) { x.save(); x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.clip(); x.strokeStyle = hc[0]; x.lineWidth = 3; for (let d = -24; d < 28; d += 7) { x.beginPath(); x.moveTo(cx + d, y + 24); x.lineTo(cx + d + 24, y); x.stroke(); } x.restore(); }   // a hatched swatch (low clouds) drawn hatched
+            x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 1; x.stroke(); } x.fillStyle = c ? ink : mute; x.fillText(t, cx + (c ? 34 : 0), y + 20); }
         cx += iw; }
       y += 24 + 18;
     }
   }
   return y - Y;
 }
+// ================= Sharing a map as a picture =================
+// One picture for every map, from the card and from the full screen: 1080 px wide, portrait. Top band with the logo and the name, then the
+// title of the map, its area, day and hour; the map; the legend of what is shown, the source, "forecast, not an official alert" (or
+// "observations"); a bottom band with foreclime.com in large type, so the name survives the compression of messaging apps and is never cut.
+// The info area is always light with dark blue bands (legible in both themes); the map is what is on screen.
+const SH_SITE = 'https://foreclime.com/', SITE_NAME = 'foreclime.com';
+const SHARE_KIND = { fc: 'Previsione del modello, non è un\'allerta ufficiale', obs: 'Osservazioni: stazioni e radar, non una previsione', rean: 'Ricostruzione del modello (rianalisi), non una misura' };
+async function sharePic(I) {
+  const W = 1080, M = 44, cw = W - 2 * M, F = (w, s) => `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`, ms = document.createElement('canvas').getContext('2d');
+  const leg = I.leg || [], line2 = [I.area, I.when].filter(Boolean).join(' · '), kind = trText(SHARE_KIND[I.kind || 'fc']);
+  ms.font = F(800, 48); const tH = cvWrap(ms, I.title, 0, 0, cw, 56, 2, false); ms.font = F(600, 32); const sH = line2 ? cvWrap(ms, line2, 0, 0, cw, 40, 2, false) : 0;
+  ms.font = F(400, 24); const srcH = I.src ? cvWrap(ms, I.src, 0, 0, cw, 31, 2, false) : 0, legH = leg.length ? cvLegend(ms, leg, M, 0, cw, F, false) : 0;
+  const topH = 140, headH = 30 + tH + sH + 14, mapH = Math.round(I.mapH), noteH = 22 + legH + srcH + 44 + 14, footH = 124, H = topH + headH + mapH + noteH + footH;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.fillStyle = '#f5f6f8'; x.fillRect(0, 0, W, H);
+  // top band: logo and name
+  x.fillStyle = '#1b2f4e'; x.fillRect(0, 0, W, topH); const ico = await loadImg('icons/icon-192.png').catch(() => null);
+  if (ico) { x.save(); x.beginPath(); x.roundRect(M, 24, 92, 92, 22); x.clip(); x.drawImage(ico, M, 24, 92, 92); x.restore(); }
+  const tx = ico ? M + 114 : M; x.fillStyle = '#fff'; x.font = F(800, 56); x.fillText(CFG.name, tx, 78); x.fillStyle = '#c8d6e6'; x.font = F(500, 28); x.fillText(SITE_NAME, tx, 116);
+  // title, area, day and hour
+  let y = topH + 30 + 44; x.fillStyle = '#1c2430'; x.font = F(800, 48); y += cvWrap(x, I.title, M, y, cw, 56, 2); x.fillStyle = '#33415a'; x.font = F(600, 32); if (line2) cvWrap(x, line2, M, y - 10, cw, 40, 2);
+  // the map, edge to edge
+  const my = topH + headH; x.save(); x.beginPath(); x.rect(0, my, W, mapH); x.clip(); x.fillStyle = I.paper || '#dfe9f1'; x.fillRect(0, my, W, mapH); x.imageSmoothingQuality = 'high'; await I.paint(x, 0, my, W, mapH); x.restore();
+  // legend, source, what kind of map it is
+  y = my + mapH + 22; if (leg.length) y += cvLegend(x, leg, M, y, cw, F, true);
+  if (I.src) { x.font = F(400, 24); x.fillStyle = '#566173'; y += cvWrap(x, I.src, M, y + 22, cw, 31, 2); }
+  x.font = F(700, 26); x.fillStyle = '#1c2430'; cvWrap(x, kind, M, y + 34, cw, 32, 1);
+  // bottom band: the address of the site, large
+  x.fillStyle = '#1b2f4e'; x.fillRect(0, H - footH, W, footH); x.fillStyle = '#fff'; x.font = F(800, 60); x.fillText(SITE_NAME, M, H - footH / 2 + 21);
+  x.textAlign = 'right'; x.font = F(500, 25); x.fillStyle = '#c8d6e6'; x.fillText(new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }), W - M, H - footH / 2 + 10); x.textAlign = 'left';
+  let blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+  for (const q of [0.92, 0.85, 0.75]) { if (blob && blob.size < 14e5) break; blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); }   // under 1.5 MB: PNG when it fits, else JPEG
+  return blob;
+}
+// the link that opens the same map (the hour is not in it: the app has no address for it yet)
+function shareLink() { if (page !== 'mappe') return SH_SITE + '#' + page; if (store.get('mapMode', 'deep') === 'mare') return SH_SITE + '#mare'; const m = store.get('mapMode', 'deep'), k = m === 'prem' && PM.st ? PM.st.m : m === 'rischi' && RK.st ? RK.st.k : m === 'now' ? ADS.k : ''; return SH_SITE + '?mappa=' + m + (k ? '.' + encodeURIComponent(k) : ''); }
+// 'shared' | 'saved' (no share sheet: the picture is downloaded and the link copied) | 'again' (the system wants a fresh tap: iPhone)
+async function shareSend(P) {
+  const name = `foreclime-${new Date().toISOString().slice(0, 10)}.${P.blob.type === 'image/png' ? 'png' : 'jpg'}`, file = new File([P.blob], name, { type: P.blob.type }), text = [P.title, P.when].filter(Boolean).join(' · ') + '\n' + P.url;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: P.title, text }); return 'shared'; } catch (e) { return e && e.name === 'AbortError' ? 'shared' : e && e.name === 'NotAllowedError' ? 'again' : 'saved'; } }
+  const a = document.createElement('a'), u = URL.createObjectURL(P.blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  try { await navigator.clipboard.writeText(P.url); } catch (e) {} return 'saved';
+}
+const shareSrc = card => { const t = [...card.querySelectorAll('p.note, small.note, .note')].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(t => t.length > 12 && t.length < 230 && /Fonte|Fonti|Source|ICON|ECMWF|GFS|ERA5|Copernicus|NOAA|MV Model|MV Deep|radar/i.test(t)).sort((a, b) => a.length - b.length)[0] || '', u = D && D.updated ? new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) : '';
+  const run = /\d{1,2}:\d\d/.test(t) ? '' : page === 'mappe' && store.get('mapMode') === 'prem' && PM.d && PM.d.updated ? ' · ' + trText('corsa del') + ' ' + new Date(PM.d.updated.replace('Z', ':00Z').replace(/:00:00Z$/, ':00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : u ? ' · ' + trText('dati aggiornati il') + ' ' + u : ''; return (t || CFG.name) + run; };
+// "gio 24 dic · ore 11:00": the hour of the stations (or of the radar frame) of the map "Adesso"
+function adsWhen() { let t = ADS.obs && ADS.obs.t ? new Date(ADS.obs.t) : new Date(); if (isNaN(t)) t = new Date(); return t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (LANG === 'it' ? 'ore ' : '') + t.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); }
+// ---- from the full screen: exactly what is on the screen (same zoom, place, layers, hour), without the buttons
+const MFS = { ready: null, busy: false };
+const MFS_DRAW = { pmCv: () => drawPrem(), rkCv: () => drawRisk(), adsCv: () => adsDraw(), mapCv: () => drawMap(), seaCv: () => drawSea() };   // maps that can draw themselves again, sharper, for the picture
+function mfsSay(box, t, cls) { let e = box.querySelector(':scope > .mfsay'); if (!t) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'mfsay'; e.setAttribute('role', 'status'); box.appendChild(e); } e.className = 'mfsay ' + (cls || ''); e.textContent = trText(t); clearTimeout(e._t); if (cls !== 'keep') e._t = setTimeout(() => e.remove(), 4500); }
+async function mfsBuild(box) {
+  const card = box.closest('.card') || document.body, m = mfMedia(box), [fw, fh] = mfFree(box), W = 1080, k = W / fw; let vh = Math.min(fh, fw * 1.5), vy = (fh - vh) / 2;
+  // never a blank or half-drawn map: wait for the layer of this hour (loading bar gone, pictures complete)
+  for (let n = 0; n < 40; n++) { const busy = box.querySelector('.mload, .skel') || [...box.querySelectorAll('img')].some(i => !i.complete) || (m && m.tagName === 'CANVAS' && !m.width); if (!busy) break; if (n === 39) throw new Error('loading'); await new Promise(ok => setTimeout(ok, 150)); }
+  const txt = e => e ? e.textContent.replace(/\s*⌄\s*$/, '').trim() : '', ttl = box.querySelector(':scope > .mftop .mfttl'), when = txt(ttl && ttl.querySelector('span'));
+  const what = txt(box.querySelector(':scope > .mchips [data-mchip=what]')) || txt(box.querySelector(':scope > .mftop .mfpick')) || (ttl ? ttl.textContent.replace(when, '').replace(/\s*·\s*$/, '').trim() : '') || (m && m.id === 'globeCv' ? (mapShareInfo('globe') || {}).title : '') || txt(card.querySelector('h2')) || CFG.name;
+  const area = txt(box.querySelector(':scope > .mchips [data-mchip=where], :scope > .mchips [data-mchip=fixed]'));
+  // a sharper drawing for the picture where the map can draw itself again: the canvas gets the pixels of the picture, then goes back as it was
+  const redo = m && MFS_DRAW[m.id], r0 = m ? m.getBoundingClientRect() : null, dpr0 = window.devicePixelRatio || 1; let hi = false;
+  if (redo && r0 && m.clientWidth) { const want = Math.min(W * (r0.width / fw) / m.clientWidth, 4096 / m.clientWidth, 4096 / Math.max(1, m.clientHeight)); if (want > dpr0 * 1.05) { try { Object.defineProperty(window, 'devicePixelRatio', { value: want, configurable: true }); hi = true; await redo(); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); } catch (e) { } } }
+  let blob = null;
+  try {
+    const L = [...box.querySelectorAll('canvas, img')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('.mfdock, .mfleg, .mftop, .mchips, .mfz, .mflist, button, .maptip'); });
+    const src = await Promise.all(L.map(e => e.tagName === 'CANVAS' ? (e.width ? e : null) : new Promise(ok => { const q = new Image(); q.crossOrigin = 'anonymous'; q.onload = () => ok(q); q.onerror = () => ok(null); setTimeout(() => ok(null), 5000); q.src = e.currentSrc || e.src; })));
+    if (!src.some(Boolean)) throw new Error('empty');
+    { let t = Infinity, b2 = -Infinity; L.forEach((e, i) => { if (!src[i]) return; const r = e.getBoundingClientRect(); t = Math.min(t, r.top); b2 = Math.max(b2, r.bottom); }); t = Math.max(0, t); b2 = Math.min(fh, b2);
+      if (b2 - t < vh - 2) { const h2 = Math.max(b2 - t, Math.min(fw * 0.5, vh)), c = (t + b2) / 2; vh = h2; vy = Math.max(0, Math.min(fh - h2, c - h2 / 2)); } else if (t > vy || b2 < vy + vh) vy = Math.max(0, Math.min(fh - vh, (t + b2) / 2 - vh / 2)); }   // a map that does not fill the screen: the picture is cut to it (never lower than half its width)
+    const paint = (x, X, Y, w, h) => { L.forEach((e, i) => { if (!src[i]) return; const r = e.getBoundingClientRect(), op = +getComputedStyle(e).opacity; x.globalAlpha = isNaN(op) ? 1 : op; x.drawImage(src[i], X + r.left * k, Y + (r.top - vy) * k, r.width * k, r.height * k); }); x.globalAlpha = 1; };
+    const obs = m && m.id === 'adsCv', when2 = when || (obs ? adsWhen() : '');   // a map of now says when "now" was
+    const I = { title: what, area, when: when2, leg: domLegend(card), src: shareSrc(card), kind: m && m.id === 'adsCv' ? 'obs' : m && m.id === 'ryCv' ? 'rean' : 'fc', mapH: vh * k, paper: getComputedStyle(box).getPropertyValue('--mfbg').trim() || (m ? mfPaper(m) : ''), paint };
+    blob = await sharePic(I); return { blob, title: what, when: [area, when2].filter(Boolean).join(' · '), url: shareLink() };
+  } finally { if (hi) { try { delete window.devicePixelRatio; } catch (e) { } try { await redo(); } catch (e) { } } }
+}
+async function mfShare(box, btn) {
+  if (MFS.ready && MFS.ready.box === box) { const P = MFS.ready.P; const r = await shareSend(P); if (r !== 'again') { MFS.ready = null; btn.classList.remove('ready'); mfsSay(box, r === 'saved' ? 'Immagine scaricata e link copiato' : ''); } return; }   // the picture is ready: the share sheet opens inside this very tap
+  if (MFS.busy) return; MFS.busy = true; btn.classList.add('busy'); mfsSay(box, 'Preparo l\'immagine…', 'keep');
+  try { const P = await mfsBuild(box); MFS.ready = { box, P }; btn.classList.remove('busy'); btn.classList.add('ready');
+    const r = await shareSend(P); if (r === 'again') mfsSay(box, 'Immagine pronta: tocca di nuovo per condividere', 'keep'); else { MFS.ready = null; btn.classList.remove('ready'); mfsSay(box, r === 'saved' ? 'Immagine scaricata e link copiato' : ''); } }
+  catch (e) { mfsSay(box, e && e.message === 'loading' ? 'La mappa sta ancora caricando: riprova tra un momento' : 'Immagine non riuscita: riprova'); console.warn('mfShare', e); }
+  finally { MFS.busy = false; btn.classList.remove('busy'); }
+}
+// anything that changes the map makes the prepared picture old
+['pointerdown', 'wheel', 'input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (MFS.ready && !(e.target.closest && e.target.closest('[data-mfshare]'))) { const b = MFS.ready.box.querySelector('[data-mfshare]'); if (b) b.classList.remove('ready'); mfsSay(MFS.ready.box, ''); MFS.ready = null; } }, true));
+// ---- from the card: the whole map of the card, same picture
 async function shareMap(kind, btn) {
   if (btn) btn.disabled = true; const I = kind === 'box' ? await boxShareInfo(btn).catch(() => null) : mapShareInfo(kind); if (btn) btn.disabled = false;
-  if (!I || !I.cv || !I.cv.width) { if (navigator.share) navigator.share({ title: CFG.name, url: location.href }).catch(() => {}); return; } if (btn) btn.disabled = true;
+  if (!I || !I.cv || !I.cv.width) { if (navigator.share) navigator.share({ title: CFG.name, url: shareLink() }).catch(() => {}); return; } if (btn) btn.disabled = true;
   try {
-    const W = 1080, H = 1350, M = 56, cw = W - 2 * M, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-    const F = (w, s) => `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`, leg = I.leg || domLegend(I.cv.closest('.card') || document.body);
-    x.fillStyle = '#f5f6f8'; x.fillRect(0, 0, W, H);
-    // header
-    x.fillStyle = '#1b2f4e'; x.fillRect(0, 0, W, 156);
-    const ico = await loadImg('icons/icon-192.png').catch(() => null);
-    if (ico) { x.save(); x.beginPath(); x.roundRect(M, 30, 96, 96, 22); x.clip(); x.drawImage(ico, M, 30, 96, 96); x.restore(); }
-    const tx = ico ? M + 120 : M; x.fillStyle = '#fff'; x.font = F(700, 50); x.fillText(CFG.name, tx, 82); x.fillStyle = '#c8d6e6'; x.font = F(400, 26); x.fillText('Developed by ' + CFG.author, tx, 120);
-    // title and period
-    let y = 156 + 64; x.fillStyle = '#1c2430'; x.font = F(700, 46); y += cvWrap(x, I.title, M, y, cw, 54, 2);
-    x.fillStyle = '#4a5568'; x.font = F(500, 29); y += cvWrap(x, I.sub, M, y - 8, cw, 38, 2) - 2;
-    // legend and footer first, so the map gets all the space left
-    x.font = F(400, 22); const capH = I.cap ? cvWrap(x, I.cap, M, 0, cw, 30, 2, false) + 16 : 0, legH = cvLegend(x, leg, M, 0, cw, F, false) + capH, footH = 96;
-    const top = y + 4, bot = H - footH - legH - 26, ar = I.cv.width / I.cv.height; let mw = cw - 24, mh = mw / ar; if (mh > bot - top) { mh = bot - top; mw = mh * ar; }
-    const pw = Math.min(cw, mw + 24), ph = mh + 24, px = (W - pw) / 2, py = top + Math.max(0, (bot - top - mh) / 2) - 12;
-    x.save(); x.shadowColor = 'rgba(20,30,50,.14)'; x.shadowBlur = 18; x.shadowOffsetY = 4; x.beginPath(); x.roundRect(px, py, pw, ph, 22);
-    if (I.dark) { const g = x.createRadialGradient(W / 2, py + ph * 0.3, 10, W / 2, py + ph / 2, ph * 0.75); g.addColorStop(0, '#1c3a63'); g.addColorStop(1, '#0a1626'); x.fillStyle = g; } else x.fillStyle = '#fff';
-    x.fill(); x.restore();
-    x.save(); x.beginPath(); x.roundRect(px + (pw - mw) / 2, py + 12, mw, mh, 14); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(I.cv, px + (pw - mw) / 2, py + 12, mw, mh); x.restore();
-    // legend
-    let ly = py + ph + 26; ly += cvLegend(x, leg, M, ly, cw, F, true);
-    if (I.cap) { x.font = F(400, 22); x.fillStyle = '#677284'; cvWrap(x, I.cap, M, ly + 20, cw, 30, 2); }
-    // footer
-    x.fillStyle = '#1b2f4e'; x.fillRect(0, H - footH + 20, W, 6); x.font = F(500, 23); x.fillStyle = '#4a5568';
-    const now = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }), upd = D && D.updated ? new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : '';
-    x.fillText(`${now}${upd ? ' · dati aggiornati il ' + upd : ''}`, M, H - 26); x.textAlign = 'right'; x.font = F(400, 21); x.fillStyle = '#677284'; x.fillText(CFG.url.replace(/^https?:\/\//, '').replace(/index\.html$/, '').replace(/\/$/, ''), W - M, H - 26); x.textAlign = 'left';
-    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), name = `foreclime-${kind}-${new Date().toISOString().slice(0, 10)}.png`, file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: I.title, text: `${I.title} · ${CFG.name} ${CFG.url}` }); } catch (e) {} }
-    else { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+    const card = I.cv.closest ? I.cv.closest('.card') || document.body : document.body, ar = I.cv.width / I.cv.height, mapH = Math.min(1080 / ar, 1500), mw = Math.min(1080, mapH * ar);
+    const parts = String(I.sub || '').split(' · ').concat(I.cv.id === 'adsCv' && !/\d{1,2}:\d\d/.test(I.sub || '') ? [adsWhen()] : []), obs = I.cv.id === 'adsCv' ? 'obs' : I.cv.id === 'ryCv' ? 'rean' : 'fc';
+    const blob = await sharePic({ title: I.title, area: '', when: parts.join(' · '), leg: I.leg || domLegend(card), src: [I.cap, shareSrc(card)].filter(Boolean).join(' · '), kind: obs, mapH, paper: I.dark ? '#0b1320' : mfPaper(I.cv), paint: (x, X, Y, w, h) => x.drawImage(I.cv, X + (w - mw) / 2, Y, mw, mapH) });
+    await shareSend({ blob, title: I.title, when: I.sub, url: shareLink() });
   } catch (e) { console.warn('shareMap', e); }
   finally { if (btn) btn.disabled = false; }
 }
@@ -8711,6 +8855,11 @@ const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 
 const TOP_OF = { viaggio: 'outdoor', indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', surf: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe' };
 let page = location.hash.slice(1) || 'home';
 // opened from the share sheet of another app (share_target in the manifest): the shared place becomes the arrival of "Meteo in viaggio"
+// a shared link: ?mappa=prem.ase, ?mappa=rischi.<kind>, ?mappa=now.t, ?mappa=sin ... opens that map
+try { const mp = new URLSearchParams(location.search).get('mappa'); if (mp) { const [m, k] = mp.split('.'); if (['now', 'deep', 'rischi', 'prem', 'sin', 'meteo', 'rean'].includes(m)) { store.set('mapMode', m); page = 'mappe'; history.replaceState(null, '', location.pathname + '#mappe');
+  try { if (m === 'prem' && k && PMAPS[k]) store.set('prem1', Object.assign({}, store.get('prem1', {}), { sec: (PSEC.find(x => x[2].includes(k)) || PSEC[0])[0], ty: '', m: k, i: 0, ex: false })); } catch (e) {}
+  try { if (m === 'rischi' && k && /^[a-z0-9_]+$/i.test(k)) store.set('risk2', Object.assign({}, store.get('risk2', {}), { k })); } catch (e) {}
+  try { if (m === 'now' && k && 'tpgr'.includes(k)) ADS.k = k; } catch (e) {} } } } catch (e) {}
 try { const q = new URLSearchParams(location.search); if (q.has('text') || q.has('url') || q.has('title')) { TV.shared = tvShared(q.get('title'), q.get('text'), q.get('url')) || {}; page = 'viaggio'; history.replaceState(null, '', location.pathname + '#viaggio'); } } catch (e) {}
 function navHtml() {
   document.body.dataset.page = page;
@@ -8742,7 +8891,7 @@ function render() {
   if (page === 'chiedi') fillAsk();
   if (page !== 'mappe') { SYN.k3 = null; SEA.fromOut = false; }
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
-  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); fillAurCity(getPlace()); fillHot($('#cHot'), getPlace()); }
+  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); fillAurCity(getPlace()); fillHot($('#cHot'), getPlace()); offAlerts('#cOff', true); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
   if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
@@ -9031,11 +9180,21 @@ async function toggleNotify(on) {
 // what the main pages wait for: loaded once, during the opening screen (each loader keeps its result in memory)
 async function warmUp() {
   const p = getPlace(), cn = navigator.connection || {}, slow = cn.saveData || /2g|3g/.test(cn.effectiveType || ''), quiet = f => { try { return Promise.resolve(f()).catch(() => null); } catch (e) { return Promise.resolve(null); } };
-  const jobs = [() => synIndex('deep'), () => synIndex('mv'), () => synIndex('gfs'), () => synIndex('mvw'), () => fcst(p), () => hourly(p), () => riskFc(p), () => suscOf(p), heatData, ensureComuni, seaData, beachData, riskDailyData, land50,
-    () => mapImgs(adsHome()), () => grid('static', adsHome(), 'x'), adsObs, ...(slow ? [] : [mntData, ensureWorld, ...(MVD && MVD.spag ? [MVD.spag.t8, MVD.spag.pr, MVD.spag].filter(Boolean).map(x => () => spagImg(x.file)) : [])])];
+  // What the opening screen waits for is only what Home shows at once: the forecast of the place and the small indexes (about 400 kB compressed).
+  // The files of the other pages (sea, beaches, mountains, world cities, land outlines, day-by-day risks, stations, the charts of Tendenze: over 2 MB)
+  // used to be awaited too, and on a phone line the opening screen stayed for its whole 5 seconds. Now they are fetched after it has gone, two at a
+  // time, so that they never take the line from what is on screen; a page opened before they arrive asks for its own file itself, as it always could.
+  // Opened on another page (a link to a map), everything is awaited as before: that page may need any of them.
+  const first = [() => fcst(p), () => hourly(p)], idx = [() => riskFc(p), () => suscOf(p), heatData, () => synIndex('deep'), () => synIndex('mv'), () => synIndex('gfs'), () => synIndex('mvw'), ensureComuni];   // idx: the indexes of the map pages and the list of towns, small but not shown on Home
+  const later = [...(page === 'home' ? idx : []), seaData, beachData, riskDailyData, land50, () => mapImgs(adsHome()), () => grid('static', adsHome(), 'x'), adsObs, ...(slow ? [] : [mntData, ensureWorld, ...(MVD && MVD.spag ? [MVD.spag.t8, MVD.spag.pr, MVD.spag].filter(Boolean).map(x => () => spagImg(x.file)) : [])])];
+  const home = page === 'home', jobs = home ? first : first.concat(idx, later);
   let n = 0; const T = jobs.length, step = () => splash01(0.4 + 0.45 * ++n / T, n > T / 3 ? 1 : 0);
   await Promise.all(jobs.map(f => quiet(f).then(step)));
+  if (home) { afterSplash(() => setTimeout(async () => { let k = 0; const run = async () => { while (k < later.length) await quiet(later[k++]); }; await Promise.all([run(), run()]); if (!slow) warmMaps(); }, 1200)); return; }
   if (slow) return;
+  await warmMaps();
+}
+async function warmMaps() {
   // the first picture of each map period, found in the pages themselves
   const U = new Set(), m0 = localStorage.getItem('mapMode'), pg = page, g0 = MG.open;
   for (const m of ['deep', 'sin']) { try { store.set('mapMode', m); const t = document.createElement('template'); t.innerHTML = PAGES.mappe(); t.content.querySelectorAll('img[src]').forEach(i => U.add(i.getAttribute('src') + '|' + (i.getAttribute('crossorigin') || ''))); } catch (e) {} }

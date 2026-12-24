@@ -30,7 +30,7 @@ async function grid(k, r, p) { const im = await loadImg(`grid/${k}_${r}_${p}.png
   const B = $('#body'); let html = '';
   if (!isFinite(lat) || !isFinite(lon)) { B.innerHTML = '<div class="sec"><p class="note">Località non indicata.</p></div>'; return; }
   if (on('days')) try {
-    const d = (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}${elev ? '&elevation=' + elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&timezone=auto&forecast_days=7`).then(r => r.json())).daily;
+    const d = (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+lat).toFixed(2)}&longitude=${(+lon).toFixed(2)}${elev ? '&elevation=' + elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&timezone=auto&forecast_days=7`).then(r => r.json())).daily;
     html += `<div class="sec"><h4>Prossimi 7 giorni</h4><div class="days">${d.time.map((t, i) => `<div class="d">${day(t, i)}<span style="font-size:20px;display:block">${ICON(d.weather_code[i])}</span><b class="mx">${Math.round(d.temperature_2m_max[i])}°</b><span class="mn">${Math.round(d.temperature_2m_min[i])}°</span>${d.snowfall_sum[i] >= 0.5 ? `<div>❄ ${Math.round(d.snowfall_sum[i])}cm</div>` : d.precipitation_sum[i] >= 1 ? `<div>${Math.round(d.precipitation_sum[i])}mm</div>` : '<div>&nbsp;</div>'}</div>`).join('')}</div></div>`;
   } catch (e) {}
   if (on('trend')) try {

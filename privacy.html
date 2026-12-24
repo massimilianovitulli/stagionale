@@ -25,7 +25,7 @@
 <p>Città preferite, impostazioni, lingua, profili e livello scelti restano nella memoria del browser o dell'app sul tuo dispositivo. Non li riceviamo noi. Se disinstalli l'app o cancelli i dati del browser, vengono cancellati.</p>
 
 <h2>Posizione</h2>
-<p>La posizione del telefono viene letta solo quando la chiedi tu (per esempio con il pulsante "usa la mia posizione") e serve a mostrarti il meteo del posto in cui sei. Non viene salvata sui nostri server, con una sola eccezione: se invii una segnalazione del tempo, la posizione viene arrotondata a circa 2 km e la segnalazione resta visibile a tutti per 24 ore, senza nessun dato che ti identifichi.</p>
+<p>La posizione del telefono viene letta solo quando la chiedi tu (per esempio con il pulsante "usa la mia posizione") e serve a mostrarti il meteo del posto in cui sei. Non viene salvata sui nostri server, con una sola eccezione: se invii una segnalazione del tempo, la posizione viene arrotondata a circa 2 km e l'app la mostra a tutti per 6 ore e dopo 24 ore non è più leggibile da nessuno, senza nessun dato che ti identifichi.</p>
 
 <h2>Statistiche anonime</h2>
 <p>Se non le disattivi nelle Impostazioni, contiamo quante volte viene aperta ogni sezione, insieme a lingua, paese scelto, profili, livello e se l'app è installata. Nei nostri dati non salviamo nome, posizione, indirizzo IP né identificativi del dispositivo, e non usiamo cookie: nessuno può risalire a te. Servono solo a capire quali sezioni sono utili.</p>
@@ -36,10 +36,16 @@
 <p>Se attivi le notifiche, il browser ci dà un indirizzo tecnico per recapitarle (non contiene il tuo nome né il tuo numero). Lo conserviamo solo finché le notifiche restano attive.</p>
 
 <h2>Servizi esterni</h2>
-<p>Per mostrarti previsioni e mappe, l'app scarica dati da servizi esterni. Questi servizi ricevono, come per qualunque sito, l'indirizzo IP del dispositivo, ma nessun dato personale da parte nostra:</p>
+<p>Per mostrarti previsioni e mappe, l'app chiede dati ad altri servizi. Ognuno riceve, come per qualunque sito, l'indirizzo IP del dispositivo, e solo quello che serve alla richiesta. L'app non carica font, script o pubblicità da altri siti.</p>
 <ul>
-  <li>Open-Meteo (previsioni), GitHub (pubblicazione dell'app e delle mappe), Supabase (statistiche anonime, segnalazioni e notifiche);</li>
-  <li>servizi meteorologici pubblici e dati aperti elencati nella sezione "Fonti" dell'app.</li>
+  <li><b>Open-Meteo</b> (previsioni, qualità dell'aria, mare): le coordinate dei luoghi che guardi, arrotondate a circa 1 km; per un viaggio, i punti lungo la strada con una precisione di circa 100 m e la loro altitudine.</li>
+  <li><b>GitHub</b> (pubblicazione dell'app, mappe, radar, osservazioni): solo i file chiesti, nessun tuo dato.</li>
+  <li><b>Supabase</b> (statistiche anonime, segnalazioni, notifiche, questionario ed email lasciate): quello che è descritto nei paragrafi sopra.</li>
+  <li><b>Meteo in viaggio</b>: per cercare un indirizzo, quello che scrivi va a Photon (Komoot) e, se serve, a Nominatim (OpenStreetMap); per calcolare il percorso, partenza, arrivo e tappe vanno a OSRM con la precisione di una via; la mappa di sfondo viene da OpenFreeMap e, per la vista da satellite, da EOX, che ricevono solo la zona guardata.</li>
+  <li><b>Overpass</b> (OpenStreetMap): sentieri e rifugi vicino a un luogo, con le sue coordinate a circa 100 m.</li>
+  <li><b>Wikimedia Commons</b>: il nome della foto di cui mostriamo autore e licenza.</li>
+  <li>Se tocchi «Apri in Google Maps», «Apple Mappe» o «Waze», il percorso passa a quell'app: prima del tocco non ricevono nulla.</li>
+  <li>Servizi meteorologici pubblici e dati aperti elencati nella sezione "Fonti" dell'app: li leggiamo noi sui nostri server, il tuo telefono non li contatta.</li>
 </ul>
 
 <h2>Minori</h2>
@@ -55,7 +61,7 @@
 <h2>What stays on your phone</h2>
 <p>Favourite places, settings, language, profiles and level are kept in the browser or app storage on your device. We never receive them.</p>
 <h2>Location</h2>
-<p>Your phone's location is read only when you ask for it, to show the weather where you are. It is not stored on our servers, except when you send a weather report: the position is rounded to about 2 km and the report is visible to everyone for 24 hours, with nothing that identifies you.</p>
+<p>Your phone's location is read only when you ask for it, to show the weather where you are. It is not stored on our servers, except when you send a weather report: the position is rounded to about 2 km and the app shows the report to everyone for 6 hours and after 24 hours nobody can read it any more, with nothing that identifies you.</p>
 <h2>Anonymous statistics</h2>
 <p>Unless you turn them off in Settings, we count how often each section is opened, with language, chosen country, profiles, level and whether the app is installed. We store no name, location, IP address or device identifier, and use no cookies.</p>
 <h2>Questionnaire, “Notify me” and bookings</h2>
@@ -63,7 +69,17 @@
 <h2>Notifications</h2>
 <p>If you turn notifications on, your browser gives us a technical address to deliver them. We keep it only while notifications are on.</p>
 <h2>External services</h2>
-<p>Forecasts and maps are downloaded from Open-Meteo, GitHub, Supabase and the public weather services listed under "Sources" in the app. Like any website, they see your device's IP address, but receive no personal data from us.</p>
+<p>To show forecasts and maps, the app asks other services for data. Like any website, each sees your device's IP address, and only what the request needs. The app loads no fonts, scripts or adverts from other sites.</p>
+<ul>
+  <li><b>Open-Meteo</b> (forecasts, air quality, sea): the coordinates of the places you look at, rounded to about 1 km; for a trip, the points along the road to about 100 m, and their height.</li>
+  <li><b>GitHub</b> (hosting of the app, maps, radar, observations): only the files requested, none of your data.</li>
+  <li><b>Supabase</b> (anonymous statistics, weather reports, notifications, questionnaire and emails you leave): what the paragraphs above describe.</li>
+  <li><b>Weather on the road</b>: to find an address, what you type goes to Photon (Komoot) and, if needed, to Nominatim (OpenStreetMap); to work out the route, start, destination and stops go to OSRM with street precision; the background map comes from OpenFreeMap and, for the satellite view, from EOX, which receive only the area you look at.</li>
+  <li><b>Overpass</b> (OpenStreetMap): paths and huts near a place, with its coordinates to about 100 m.</li>
+  <li><b>Wikimedia Commons</b>: the name of the photo whose author and licence we show.</li>
+  <li>If you tap “Open in Google Maps”, “Apple Maps” or “Waze”, the route is passed to that app; before the tap they receive nothing.</li>
+  <li>Public weather services and open data listed under "Sources" in the app: we read them on our servers; your phone does not contact them.</li>
+</ul>
 <h2>Contact</h2>
 <p>For any question, write to <a href="mailto:foreclime.app@gmail.com">foreclime.app@gmail.com</a> or use "Report a problem" in the app.</p>
 
@@ -74,13 +90,13 @@
 <h2>Was nur auf deinem Handy bleibt</h2>
 <p>Lieblingsorte, Einstellungen, Sprache, Profile und Niveau werden im Speicher des Browsers oder der App auf deinem Gerät abgelegt. Wir erhalten sie nie.</p>
 <h2>Standort</h2>
-<p>Der Standort wird nur gelesen, wenn du danach fragst, um dir das Wetter dort zu zeigen, wo du bist. Er wird nicht auf unseren Servern gespeichert, außer wenn du eine Wettermeldung sendest: Dann wird die Position auf etwa 2 km gerundet und die Meldung ist 24 Stunden lang für alle sichtbar, ohne Angaben, die dich identifizieren.</p>
+<p>Der Standort wird nur gelesen, wenn du danach fragst, um dir das Wetter dort zu zeigen, wo du bist. Er wird nicht auf unseren Servern gespeichert, außer wenn du eine Wettermeldung sendest: Dann wird die Position auf etwa 2 km gerundet und die App zeigt die Meldung 6 Stunden lang allen und nach 24 Stunden kann sie niemand mehr lesen, ohne Angaben, die dich identifizieren.</p>
 <h2>Anonyme Statistiken</h2>
 <p>Wenn du sie in den Einstellungen nicht abschaltest, zählen wir, wie oft jeder Bereich geöffnet wird, zusammen mit Sprache, gewähltem Land, Profilen, Niveau und ob die App installiert ist. Wir speichern keinen Namen, keinen Standort, keine IP-Adresse und keine Gerätekennung und verwenden keine Cookies.</p>
 <h2>Benachrichtigungen</h2>
 <p>Wenn du Benachrichtigungen einschaltest, gibt uns der Browser eine technische Adresse, um sie zuzustellen. Wir bewahren sie nur auf, solange die Benachrichtigungen aktiv sind.</p>
 <h2>Externe Dienste</h2>
-<p>Vorhersagen und Karten werden von Open-Meteo, GitHub, Supabase und den öffentlichen Wetterdiensten geladen, die in der App unter „Quellen“ aufgeführt sind. Wie jede Website sehen sie die IP-Adresse deines Geräts, erhalten von uns aber keine persönlichen Daten.</p>
+<p>Für Vorhersagen und Karten fragt die App andere Dienste. Wie jede Website sieht jeder die IP-Adresse deines Geräts und nur, was die Anfrage braucht. Die App lädt keine Schriften, Skripte oder Werbung von anderen Seiten. <b>Open-Meteo</b> (Vorhersagen, Luft, Meer): die Koordinaten der angesehenen Orte, auf etwa 1 km gerundet; bei einer Fahrt die Punkte entlang der Straße auf etwa 100 m und ihre Höhe. <b>GitHub</b> (App, Karten, Radar, Beobachtungen): nur die angefragten Dateien. <b>Supabase</b>: anonyme Statistiken, Wettermeldungen, Benachrichtigungen, Fragebogen und hinterlassene E-Mail-Adressen. <b>Wetter unterwegs</b>: Was du als Adresse eintippst, geht an Photon (Komoot) und bei Bedarf an Nominatim (OpenStreetMap); Start, Ziel und Zwischenstopps gehen straßengenau an OSRM; die Hintergrundkarte kommt von OpenFreeMap, die Satellitenansicht von EOX, die nur den betrachteten Ausschnitt erhalten. <b>Overpass</b> (OpenStreetMap): Wege und Hütten nahe einem Ort, mit dessen Koordinaten auf etwa 100 m. <b>Wikimedia Commons</b>: der Name des Fotos, dessen Urheber und Lizenz wir zeigen. Tippst du auf „In Google Maps öffnen“, „Apple Karten“ oder „Waze“, geht die Route an diese App; vorher erhalten sie nichts. Die öffentlichen Wetterdienste unter „Quellen“ lesen wir auf unseren Servern: Dein Handy kontaktiert sie nicht.</p>
 <h2>Kontakt</h2>
 <p>Bei Fragen schreib an <a href="mailto:foreclime.app@gmail.com">foreclime.app@gmail.com</a> oder nutze „Problem melden“ in der App.</p>
 
@@ -91,13 +107,13 @@
 <h2>Ce qui reste sur votre téléphone</h2>
 <p>Lieux favoris, réglages, langue, profils et niveau sont conservés dans la mémoire du navigateur ou de l’application sur votre appareil. Nous ne les recevons jamais.</p>
 <h2>Position</h2>
-<p>La position n’est lue que lorsque vous la demandez, pour afficher la météo là où vous êtes. Elle n’est pas enregistrée sur nos serveurs, sauf si vous envoyez un signalement météo : la position est alors arrondie à environ 2 km et le signalement reste visible par tous pendant 24 heures, sans rien qui vous identifie.</p>
+<p>La position n’est lue que lorsque vous la demandez, pour afficher la météo là où vous êtes. Elle n’est pas enregistrée sur nos serveurs, sauf si vous envoyez un signalement météo : la position est alors arrondie à environ 2 km et l’application montre le signalement à tous pendant 6 heures et, après 24 heures, plus personne ne peut le lire, sans rien qui vous identifie.</p>
 <h2>Statistiques anonymes</h2>
 <p>Sauf si vous les désactivez dans les Réglages, nous comptons combien de fois chaque section est ouverte, avec la langue, le pays choisi, les profils, le niveau et si l’application est installée. Nous n’enregistrons ni nom, ni position, ni adresse IP, ni identifiant de l’appareil, et n’utilisons pas de cookies.</p>
 <h2>Notifications</h2>
 <p>Si vous activez les notifications, votre navigateur nous fournit une adresse technique pour les envoyer. Nous la conservons uniquement tant que les notifications sont actives.</p>
 <h2>Services externes</h2>
-<p>Les prévisions et les cartes sont téléchargées depuis Open-Meteo, GitHub, Supabase et les services météo publics indiqués dans « Sources » dans l’application. Comme tout site web, ils voient l’adresse IP de votre appareil, mais ne reçoivent aucune donnée personnelle de notre part.</p>
+<p>Pour les prévisions et les cartes, l’application interroge d’autres services. Comme pour tout site web, chacun voit l’adresse IP de votre appareil et seulement ce que la demande exige. L’application ne charge ni polices, ni scripts, ni publicité depuis d’autres sites. <b>Open-Meteo</b> (prévisions, air, mer) : les coordonnées des lieux consultés, arrondies à environ 1 km ; pour un trajet, les points le long de la route à environ 100 m et leur altitude. <b>GitHub</b> (application, cartes, radar, observations) : seulement les fichiers demandés. <b>Supabase</b> : statistiques anonymes, signalements, notifications, questionnaire et e-mails laissés. <b>Météo en route</b> : l’adresse que vous tapez va à Photon (Komoot) et, si besoin, à Nominatim (OpenStreetMap) ; départ, arrivée et étapes vont à OSRM avec la précision d’une rue ; le fond de carte vient d’OpenFreeMap et la vue satellite d’EOX, qui ne reçoivent que la zone regardée. <b>Overpass</b> (OpenStreetMap) : sentiers et refuges près d’un lieu, avec ses coordonnées à environ 100 m. <b>Wikimedia Commons</b> : le nom de la photo dont nous indiquons l’auteur et la licence. Si vous touchez « Ouvrir dans Google Maps », « Plans » ou « Waze », l’itinéraire passe à cette application ; avant, elles ne reçoivent rien. Les services météo publics indiqués dans « Sources » sont lus par nos serveurs : votre téléphone ne les contacte pas.</p>
 <h2>Contact</h2>
 <p>Pour toute question, écrivez à <a href="mailto:foreclime.app@gmail.com">foreclime.app@gmail.com</a> ou utilisez « Signaler un problème » dans l’application.</p>
 
@@ -108,13 +124,13 @@
 <h2>Lo que se queda en tu móvil</h2>
 <p>Lugares favoritos, ajustes, idioma, perfiles y nivel se guardan en la memoria del navegador o de la app en tu dispositivo. Nunca los recibimos.</p>
 <h2>Ubicación</h2>
-<p>La ubicación solo se lee cuando la pides, para mostrarte el tiempo donde estás. No se guarda en nuestros servidores, salvo si envías un aviso del tiempo: la posición se redondea a unos 2 km y el aviso queda visible para todos durante 24 horas, sin nada que te identifique.</p>
+<p>La ubicación solo se lee cuando la pides, para mostrarte el tiempo donde estás. No se guarda en nuestros servidores, salvo si envías un aviso del tiempo: la posición se redondea a unos 2 km y la app muestra el aviso a todos durante 6 horas y, pasadas 24 horas, ya nadie puede leerlo, sin nada que te identifique.</p>
 <h2>Estadísticas anónimas</h2>
 <p>Si no las desactivas en Ajustes, contamos cuántas veces se abre cada sección, con idioma, país elegido, perfiles, nivel y si la app está instalada. No guardamos nombre, ubicación, dirección IP ni identificadores del dispositivo, y no usamos cookies.</p>
 <h2>Notificaciones</h2>
 <p>Si activas las notificaciones, tu navegador nos da una dirección técnica para enviarlas. La conservamos solo mientras las notificaciones estén activas.</p>
 <h2>Servicios externos</h2>
-<p>Las previsiones y los mapas se descargan de Open-Meteo, GitHub, Supabase y los servicios meteorológicos públicos indicados en «Fuentes» dentro de la app. Como cualquier web, ven la dirección IP de tu dispositivo, pero no reciben ningún dato personal de nuestra parte.</p>
+<p>Para las previsiones y los mapas, la app pregunta a otros servicios. Como cualquier web, cada uno ve la dirección IP de tu dispositivo y solo lo que la petición necesita. La app no carga fuentes, scripts ni publicidad de otros sitios. <b>Open-Meteo</b> (previsiones, aire, mar): las coordenadas de los lugares que miras, redondeadas a 1 km aproximadamente; en un viaje, los puntos de la carretera a unos 100 m y su altitud. <b>GitHub</b> (app, mapas, radar, observaciones): solo los archivos pedidos. <b>Supabase</b>: estadísticas anónimas, avisos del tiempo, notificaciones, cuestionario y correos que dejes. <b>Tiempo en ruta</b>: la dirección que escribes va a Photon (Komoot) y, si hace falta, a Nominatim (OpenStreetMap); salida, destino y paradas van a OSRM con la precisión de una calle; el mapa de fondo viene de OpenFreeMap y la vista de satélite de EOX, que solo reciben la zona que miras. <b>Overpass</b> (OpenStreetMap): senderos y refugios cerca de un lugar, con sus coordenadas a unos 100 m. <b>Wikimedia Commons</b>: el nombre de la foto de la que mostramos autor y licencia. Si tocas «Abrir en Google Maps», «Apple Mapas» o «Waze», la ruta pasa a esa app; antes no reciben nada. Los servicios meteorológicos públicos de «Fuentes» los leemos en nuestros servidores: tu móvil no los contacta.</p>
 <h2>Contacto</h2>
 <p>Para cualquier duda, escribe a <a href="mailto:foreclime.app@gmail.com">foreclime.app@gmail.com</a> o usa «Informar de un problema» en la app.</p>
 
@@ -125,13 +141,13 @@
 <h2>O que fica só no teu telemóvel</h2>
 <p>Locais favoritos, definições, idioma, perfis e nível ficam guardados na memória do navegador ou da app no teu dispositivo. Nunca os recebemos.</p>
 <h2>Localização</h2>
-<p>A localização só é lida quando a pedes, para te mostrar o tempo onde estás. Não é guardada nos nossos servidores, exceto se enviares um relato do tempo: a posição é arredondada a cerca de 2 km e o relato fica visível para todos durante 24 horas, sem nada que te identifique.</p>
+<p>A localização só é lida quando a pedes, para te mostrar o tempo onde estás. Não é guardada nos nossos servidores, exceto se enviares um relato do tempo: a posição é arredondada a cerca de 2 km e a app mostra o relato a todos durante 6 horas e, passadas 24 horas, já ninguém o pode ler, sem nada que te identifique.</p>
 <h2>Estatísticas anónimas</h2>
 <p>Se não as desativares nas Definições, contamos quantas vezes cada secção é aberta, com idioma, país escolhido, perfis, nível e se a app está instalada. Não guardamos nome, localização, endereço IP nem identificadores do dispositivo, e não usamos cookies.</p>
 <h2>Notificações</h2>
 <p>Se ativares as notificações, o navegador dá-nos um endereço técnico para as entregar. Guardamo-lo apenas enquanto as notificações estiverem ativas.</p>
 <h2>Serviços externos</h2>
-<p>As previsões e os mapas são descarregados do Open-Meteo, GitHub, Supabase e dos serviços meteorológicos públicos indicados em «Fontes» na app. Como qualquer site, veem o endereço IP do teu dispositivo, mas não recebem dados pessoais da nossa parte.</p>
+<p>Para as previsões e os mapas, a app pergunta a outros serviços. Como qualquer site, cada um vê o endereço IP do teu dispositivo e só o que o pedido precisa. A app não carrega tipos de letra, scripts nem publicidade de outros sites. <b>Open-Meteo</b> (previsões, ar, mar): as coordenadas dos locais que vês, arredondadas a cerca de 1 km; numa viagem, os pontos da estrada a cerca de 100 m e a sua altitude. <b>GitHub</b> (app, mapas, radar, observações): só os ficheiros pedidos. <b>Supabase</b>: estatísticas anónimas, relatos do tempo, notificações, questionário e emails que deixares. <b>Tempo em viagem</b>: a morada que escreves vai para o Photon (Komoot) e, se preciso, para o Nominatim (OpenStreetMap); partida, destino e paragens vão para o OSRM com a precisão de uma rua; o mapa de fundo vem do OpenFreeMap e a vista de satélite da EOX, que só recebem a zona que vês. <b>Overpass</b> (OpenStreetMap): trilhos e refúgios perto de um local, com as suas coordenadas a cerca de 100 m. <b>Wikimedia Commons</b>: o nome da foto de que mostramos autor e licença. Se tocares em «Abrir no Google Maps», «Apple Mapas» ou «Waze», o percurso passa para essa app; antes não recebem nada. Os serviços meteorológicos públicos de «Fontes» são lidos nos nossos servidores: o teu telemóvel não os contacta.</p>
 <h2>Contacto</h2>
 <p>Para qualquer questão, escreve para <a href="mailto:foreclime.app@gmail.com">foreclime.app@gmail.com</a> ou usa «Comunicar um problema» na app.</p>
 </body>
