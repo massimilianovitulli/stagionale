@@ -15,6 +15,7 @@ create table if not exists public.trip_subs (
   pts jsonb not null,                                                   -- [[lat, lon, secondi dalla partenza, km, nome del paese], ...]
   dep timestamptz not null,                                             -- partenza prevista
   started timestamptz,                                                  -- "Sono partito ora": da quel momento valgono questi orari
+  shift_min integer not null default 0 check (shift_min between -180 and 720),   -- ritardo (o anticipo) in minuti rispetto a quegli orari, mandato dal telefono: mai la posizione
   dur integer not null check (dur between 60 and 86400),                -- durata di guida prevista, in secondi
   veh text not null default 'auto' check (veh in ('auto','moto','camper','furgone')),
   lang text not null default 'it' check (lang in ('it','en','fr','es','de','pt','nl','pl')),
@@ -23,6 +24,7 @@ create table if not exists public.trip_subs (
   created_at timestamptz not null default now(),
   expires_at timestamptz not null                                       -- cancellazione automatica: calcolata qui sotto, mai dal dispositivo
 );
+alter table public.trip_subs add column if not exists shift_min integer not null default 0 check (shift_min between -180 and 720);   -- per le tabelle create prima di questa colonna
 create index if not exists trip_subs_exp on public.trip_subs (expires_at);
 create index if not exists trip_subs_ep on public.trip_subs (endpoint);
 
@@ -62,9 +64,21 @@ end $$;
 create or replace function public.trip_started(trip uuid, token text) returns boolean language plpgsql security definer set search_path = public as $$
 declare n integer;
 begin
-  update trip_subs set started = now(), expires_at = least(expires_at + interval '6 hours', trip_expiry(now(), dur, tz))
+  update trip_subs set started = now(), shift_min = 0, expires_at = least(expires_at + interval '6 hours', trip_expiry(now(), dur, tz))
     where id = trip and token_hash = encode(sha256(convert_to(token, 'UTF8')), 'hex');
   get diagnostics n = row_count; return n > 0;
+end $$;
+
+-- Correzione degli orari con la posizione, fatta SUL TELEFONO: qui arriva solo il ritardo in minuti rispetto agli orari previsti (negativo = in anticipo).
+-- Il valore è limitato tra -180 e +720 minuti; chiamarla due volte con lo stesso valore lascia tutto com'è. La scadenza segue il ritardo
+-- (2 ore dopo il nuovo arrivo previsto) ma resta dentro il limite promesso: mai oltre 24 ore dopo la fine del giorno di partenza. Serve il codice segreto del dispositivo.
+create or replace function public.trip_shift(trip uuid, token text, minutes integer) returns integer language plpgsql security definer set search_path = public as $$
+declare m integer := greatest(-180, least(720, coalesce(minutes, 0))); n integer;
+begin
+  update trip_subs set shift_min = m,
+         expires_at = greatest(now() + interval '10 minutes', least(trip_expiry(coalesce(started, dep) + make_interval(mins => m), dur, tz), trip_expiry(coalesce(started, dep), 86400, tz)))
+    where id = trip and token_hash = encode(sha256(convert_to(token, 'UTF8')), 'hex') and expires_at > now();
+  get diagnostics n = row_count; if n = 0 then return null; end if; return m;
 end $$;
 
 -- "Elimina adesso": cancella il viaggio. Serve il codice segreto del dispositivo; senza, non si cancella nulla.
@@ -82,10 +96,12 @@ begin delete from trip_subs where expires_at < now(); get diagnostics n = row_co
 
 revoke execute on function public.trip_save(text, text, jsonb, jsonb, timestamptz, integer, text, text, text) from public;
 revoke execute on function public.trip_started(uuid, text) from public;
+revoke execute on function public.trip_shift(uuid, text, integer) from public;
 revoke execute on function public.trip_delete(uuid, text) from public;
 revoke execute on function public.trip_purge() from public;
 grant execute on function public.trip_save(text, text, jsonb, jsonb, timestamptz, integer, text, text, text) to anon;
 grant execute on function public.trip_started(uuid, text) to anon;
+grant execute on function public.trip_shift(uuid, text, integer) to anon;
 grant execute on function public.trip_delete(uuid, text) to anon;
 grant execute on function public.trip_purge() to service_role;
 

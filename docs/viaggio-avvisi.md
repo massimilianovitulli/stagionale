@@ -25,16 +25,29 @@ Chi cambia una soglia nell'app la cambia anche negli avvisi, senza copiare nulla
 - L'ora di partenza prevista, il mezzo, la lingua, il fuso orario, l'indirizzo tecnico delle notifiche del dispositivo.
 - Nessun nome, nessun account, nessuna posizione in tempo reale. Sul telefono restano l'identificativo del viaggio e un codice casuale;
   nell'archivio c'è solo l'impronta (SHA-256) del codice: senza il codice nessuno può spostare o cancellare quel viaggio, e dall'app nessuno può leggere i viaggi.
+- Solo se è attiva la correzione con la posizione: il ritardo in minuti rispetto agli orari previsti (un numero; mai la posizione). La cancellazione segue allora il nuovo arrivo previsto, sempre dentro il limite qui sotto.
 - Cancellazione automatica: 2 ore dopo l'arrivo previsto, e comunque entro 24 ore dalla fine del giorno di partenza. "Elimina adesso" cancella subito.
 - Un viaggio con avvisi per dispositivo nell'app (l'archivio ne accetta al massimo 3 per dispositivo).
 
 ## Limiti da dire sempre
 
-- Gli orari di passaggio sono stimati dalla partenza prevista, **non dal GPS**. Con un ritardo sono sbagliati: per questo c'è "Sono partito ora".
+- Gli orari di passaggio sono stimati dalla partenza prevista. Con un ritardo sono sbagliati: per questo c'è "Sono partito ora" e, per chi lo vuole, la correzione con la posizione (qui sotto), che però lavora solo con l'app aperta.
 - I controlli partono ogni 10 minuti, e GitHub a volte li fa partire in ritardo (di solito 5–15 minuti, nelle ore di punta anche di più).
   Le finestre (45–75 minuti prima della partenza, 30–60 minuti prima del pericolo) reggono un ritardo di circa 20 minuti; oltre, un messaggio può saltare.
 - Sono previsioni dei modelli, non condizioni reali della strada. Le allerte ufficiali non sono ancora dentro questi messaggi.
 - Su iPhone le notifiche funzionano solo con l'app aggiunta alla schermata Home (iOS 16.4 o più recente).
+
+## Correzione degli orari con la posizione (facoltativa)
+
+Chi la attiva (una casella nel foglio del consenso, spenta in partenza, oppure il tasto "📍 Correggi gli orari con la posizione" nella riga del viaggio) dà due permessi distinti: il nostro e quello del browser per la posizione.
+
+- **Quando legge la posizione.** Solo con l'app aperta e in vista: alla pressione di "Avvia il viaggio", dopo "Sono partito ora", quando l'app torna in vista durante il viaggio (da 30 minuti prima della partenza a un'ora dopo l'arrivo previsto) e, finché resta in vista, mentre il telefono si muove (al massimo una correzione ogni 5 minuti). Con l'app chiusa o in secondo piano non legge nulla.
+- **Cosa fa.** Sul telefono confronta la posizione con il percorso salvato (una linea con un punto ogni 2 km, che resta nel telefono) e calcola di quanti minuti si è in ritardo o in anticipo rispetto agli orari previsti.
+- **Cosa manda.** Un solo numero: i minuti, con la funzione `trip_shift(trip, token, minutes)`. Il valore è limitato tra -180 e +720 sia sul telefono sia nel database; mandarlo due volte uguale non cambia nulla. **La posizione non viene mai mandata né salvata.**
+- **Quando non cambia nulla.** A più di 5 km dal percorso (lo dice: "Sei a circa N km dal percorso salvato: non ho corretto gli orari"); con una posizione nota solo entro 2 km o peggio; alla partenza prima dell'ora prevista; per variazioni sotto i 3 minuti.
+- **Quando finisce.** Entro 1,5 km dall'arrivo si spegne da sola. Si può spegnere in ogni momento dallo stesso tasto.
+- **Limite da dire.** Se l'app non viene riaperta durante il viaggio, gli orari restano quelli previsti (o quelli di "Sono partito ora"): un sito web non può leggere la posizione ad app chiusa.
+- **Per chi ha già eseguito `docs/viaggi.sql`:** va eseguito di nuovo tutto il file (aggiunge la colonna `shift_min` e la funzione `trip_shift`; il resto resta com'è).
 
 ## Quanto costa (previsioni chieste al servizio meteo)
 
@@ -78,7 +91,7 @@ ed è per uso non commerciale: prima di far pagare la funzione va verificato il 
 ## File
 
 - `index.html`: interfaccia (`tvPushRow`, `tvPushSheet`, `tvPushSave`, `tvPushDelete`, `tvPushStarted`) e regole condivise tra i due segni `@trip-core`.
-- `docs/viaggi.sql`: tabella `trip_subs`, funzioni `trip_save`, `trip_started`, `trip_delete`, `trip_purge`.
+- `docs/viaggi.sql`: tabella `trip_subs`, funzioni `trip_save`, `trip_started`, `trip_shift`, `trip_delete`, `trip_purge`.
 - `tools/trip_push.mjs`: il controllo che invia; `tools/trip_push_test.mjs`: le prove con orologio finto e ricevitore finto (`node tools/trip_push_test.mjs`).
 - `.github/workflows/trip_push.yml`: il controllo periodico, oggi solo a mano.
 - `sw.js`: non cambia; mostra già le notifiche che arrivano.

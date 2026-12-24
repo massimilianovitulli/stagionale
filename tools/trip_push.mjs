@@ -62,7 +62,7 @@ export async function runOnce(A) {
   for (const row of await db.list()) {
     const S = Object.assign({ n: 0, tags: [], hz: [] }, row.sent || {}), tz = zone(row.tz), lang = LANGS.includes(row.lang) ? row.lang : 'it', M = MSG[lang], pts = row.pts || [];
     if (S.n >= LIMITS.max || pts.length < 2) { out.skipped++; continue; }
-    const dep = Date.parse(row.dep), t0 = row.started ? Date.parse(row.started) : dep, end = t0 + row.dur * 1000, lead = t0 - now, ln = local(now, tz), ld = local(dep, tz);
+    const dep = Date.parse(row.dep), sh = Math.max(-180, Math.min(720, +row.shift_min || 0)) * 6e4, t0 = (row.started ? Date.parse(row.started) : dep) + sh,   /* sh: the delay in minutes sent by the phone when the app is open (never the position) */ end = t0 + row.dur * 1000, lead = t0 - now, ln = local(now, tz), ld = local(dep, tz);
     let stage = null;
     if (!row.started && !S.tags.includes('eve') && nextDay(ln.day) === ld.day && ln.h >= LIMITS.eve[0] && ln.h < LIMITS.eve[1] && lead > LIMITS.minLeadEve) stage = 'eve';
     else if (!row.started && !S.tags.includes('pre') && lead >= LIMITS.pre[0] * 6e4 && lead <= LIMITS.pre[1] * 6e4) stage = 'pre';
@@ -105,7 +105,7 @@ async function main() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), core = loadCore(html), words = makeWords(html, path.join(ROOT, 'data', 'i18n'));
   const H = { apikey: KEY, 'Content-Type': 'application/json', ...(KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + KEY } : {}) };
   const rest = async (p, method = 'GET', body, extra) => { const r = await fetch(`${URL_}/rest/v1/${p}`, { method, headers: { ...H, ...(extra || {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); if (!r.ok) throw new Error('db ' + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; };
-  const db = { list: () => rest('trip_subs?select=id,sub,pts,dep,started,dur,veh,lang,tz,sent'), patch: (id, f) => rest('trip_subs?id=eq.' + id, 'PATCH', f, { Prefer: 'return=minimal' }), remove: id => rest('trip_subs?id=eq.' + id, 'DELETE'),
+  const db = { list: () => rest('trip_subs?select=id,sub,pts,dep,started,shift_min,dur,veh,lang,tz,sent'), patch: (id, f) => rest('trip_subs?id=eq.' + id, 'PATCH', f, { Prefer: 'return=minimal' }), remove: id => rest('trip_subs?id=eq.' + id, 'DELETE'),
     purge: async iso => { const r = await rest('trip_subs?expires_at=lt.' + encodeURIComponent(iso), 'DELETE', undefined, { Prefer: 'return=representation' }); return (r || []).length; } };
   const wx = async P => { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${P.map(p => p[0]).join(',')}&longitude=${P.map(p => p[1]).join(',')}&${core.TV_WXQ}&forecast_days=3`); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : [j]; };
   const webpush = (await import('web-push')).default; webpush.setVapidDetails('mailto:noreply@github.com', cfg.vapidPublic, VPRIV);

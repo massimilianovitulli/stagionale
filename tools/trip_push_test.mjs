@@ -90,4 +90,14 @@ console.log('== 8. a better hour of departure');
   const A = await run('2027-01-10T11:00:00+01:00'), B = await run('2027-01-10T20:00:00+01:00'); show(A); show(B);
   chk(/temporale verso Toritto intorno alle 09:40\. Partendo verso le 10:00 lo eviti\./.test(A.inbox[0].body), 'the storm ends at 11: leaving at 10:00 the passage (10:40, forecast hour 11) is clear: "Partendo verso le 10:00 lo eviti."');
   chk(/temporale verso Toritto/.test(B.inbox[0].body) && !/Partendo/.test(B.inbox[0].body), 'a storm that lasts all day: no better hour is promised'); }
+console.log('== 9. the delay sent by the phone (trip_shift): the passage times move with it');
+{ // Matera - Bari leaving 09:00; a storm at Toritto (40 minutes after the departure) between 10:30 and 12:00. On time the car passes at 09:40, before the storm: nothing in the trip.
+  // 70 minutes late (shift_min set at 09:50, while the car is still near the start) it passes at 10:50, inside the storm: the warning must come, with the new hour
+  const HZ9 = [{ at: [41.00, 16.68], from: '2027-01-10T10:30:00+01:00', to: '2027-01-10T12:00:00+01:00', kind: 'storm' }], only = R => R.inbox.filter(m => m.tag !== 'eve' && m.tag !== 'pre');
+  const A = await play(makeDb([trip('ontime', MB, '2027-01-10T09:00:00+01:00', { sent: { n: 0, tags: ['eve', 'pre'], hz: [] } })]), makeWx(HZ9), '2027-01-10T08:50:00+01:00', '2027-01-10T12:30:00+01:00');
+  const B = await play(makeDb([trip('late70', MB, '2027-01-10T09:00:00+01:00', { sent: { n: 0, tags: ['eve', 'pre'], hz: [] } })]), makeWx(HZ9), '2027-01-10T08:50:00+01:00', '2027-01-10T12:30:00+01:00', async (clock, db) => { if (clock === T('2027-01-10T09:50:00+01:00') && db.rows[0]) db.rows[0].shift_min = 70; }); show(B);
+  chk(only(A).length === 0, 'on time: the car is past Toritto before the storm, no message in the trip');
+  chk(only(B).length === 1 && /temporale/.test(only(B)[0].body) && /Toritto/.test(only(B)[0].body) && /Tra circa 40 min/.test(only(B)[0].body) && at(only(B)[0]).endsWith('10:10'), '70 minutes late (the number sent by the phone): at 10:10 the storm at Toritto is announced 40 minutes ahead (passage at 10:50): "' + (only(B)[0] || {}).body + '"');
+  const C = await play(makeDb([trip('wild', MB, '2027-01-10T09:00:00+01:00', { shift_min: 99999, sent: { n: 0, tags: ['eve', 'pre'], hz: [] } })]), makeWx(HZ9), '2027-01-10T08:50:00+01:00', '2027-01-10T12:30:00+01:00');
+  chk(only(C).length === 0, 'a value out of range in the row is cut to 12 hours by the sender too (no message in this window)'); }
 console.log(fails ? `\n${fails} FAILED` : '\nALL OK'); process.exit(fails ? 1 : 0);
