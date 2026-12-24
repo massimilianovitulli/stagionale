@@ -140,6 +140,24 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .mapfull>#rkCv,.mapfull>#pmCv{position:absolute;left:0;top:0;width:100vw!important}
 .mapfull .mfdock{touch-action:pan-x pan-y}
 .mfz,.mftop,.mfleg,.mflist{display:none}
+/* Maps section, one structure for every period: tabs in one line, the map first and wide, what/where chips on it, time under it, legend, plain words, then Options */
+.ubar.mlu{padding:6px 8px;margin-bottom:8px}.ubar.mlu .useg{display:flex;flex-wrap:nowrap;margin:0}.ubar.mlu .useg button{flex:1 1 auto;padding:9px 2px;font-size:13px;white-space:nowrap;min-width:0}
+.mlhide{display:none!important}
+.card.mlay{padding-top:2px;overflow:hidden}.card.mlay>.mlmap:not(.mapfull){margin:0 -14px 10px!important;border-radius:0!important;max-width:none!important;width:auto!important;position:relative}
+.card.mlay>.mlmap img,.card.mlay>.mlmap canvas{border-radius:0!important}
+.card.mlay .tbar{position:static!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}.card.mlay .tbar input[type=range],.card.mlay .mltime input[type=range]{width:100%}
+.card.mlay .mltime{margin-top:6px!important;width:100%!important;max-width:none!important}.card.mlay .mltime .tstep{flex:1;width:100%}.card.mlay .mltime>div{min-width:0}.card.mlay .mltime b,.card.mlay .pmt b{font-size:17px}.card.mlay>.pmt,.card.mlay>p.pmt{font-size:14px;margin:2px 0}
+.card.mlay details.plain:not([open])>*:not(summary){display:none}
+.mchips{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:3;max-width:calc(100% - 64px)}.mlmap:not(.mapfull)>.mchips,.mlmap:not(.mapfull)>.mshare{display:none!important}.mlbar{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 0}.mlbar .mchips{position:static;flex:1;min-width:0;max-width:none}.mlbar .mchips button{box-shadow:none;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:none;flex:0 1 auto;min-width:0}.mlbar .mlsh{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}body.mfon .sheet-bg{z-index:10010}body.mfon .sheet{z-index:10011}.mapfull .mfdock .mlw{display:none!important}
+.mchips button{border:0;min-height:36px;border-radius:18px;padding:6px 11px;font-size:13px;font-weight:700;background:rgba(255,255,255,.95);color:#13202f;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw;cursor:pointer}
+.mlmap>.zbtn,.mlmap>[data-zwrap]{left:auto!important;right:8px!important;top:8px!important}
+.mapfull>.mchips{position:fixed;left:10px;top:max(12px,env(safe-area-inset-top));z-index:10002;max-width:calc(100vw - 80px)}.mapfull.mch>.mftop{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}.mapfull.mch>.mflist.on{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
+details.mopt{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}details.mopt>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:14px}details.mopt>summary::-webkit-details-marker{display:none}details.mopt>summary small{font-weight:400;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}details.mopt>summary::after{content:'›';font-size:18px;color:var(--mute)}details.mopt[open]>summary::after{content:'⌄'}
+details.mopt>*:not(summary){margin-top:8px}
+.msh h3{margin:0 0 8px}.msh h4{margin:12px 0 4px;font-size:12.5px;color:var(--mute);font-weight:600}.msh input[type=search]{width:100%;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
+.msh .list button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;min-height:46px;padding:10px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:15px;cursor:pointer}.msh .list button.on{font-weight:700}.msh .list button:disabled{color:var(--mute);cursor:default}
+.mload{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(27,47,78,.15);z-index:4;overflow:hidden}.mload i{display:block;height:100%;width:8%;background:#f5a524;transition:width .35s ease}
+.mlerr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:4;text-align:center;font-size:13.5px}.mlerr button{margin-top:8px}
 .mapfull>.mfz{display:flex;flex-direction:column;gap:6px;position:fixed;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 54px);z-index:10002}
 .mfz button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#13202f;font-size:20px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;padding:0}
 .mapfull>.mftop{display:flex;flex-wrap:wrap;align-items:center;gap:6px;position:fixed;left:10px;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 80px);z-index:10002;pointer-events:none}
@@ -371,6 +389,7 @@ const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
  "Avvisi non disponibili adesso": "Warnings not available right now", "Avvisi già visti": "Warnings already seen", "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ No severe weather expected for 3 days",
  "Viaggio": "Travel", "Tutte le sezioni": "All sections", "📝 Questionario": "📝 Questionnaire", "♛ In arrivo": "♛ Coming soon", "Chiedi a Foreclime…": "Ask Foreclime…", "1 altro": "1 more", "altri {n}": "{n} more", "✓ Nessun avviso nei prossimi 3 giorni": "✓ No alerts in the next 3 days", "Avvisi per te": "Alerts for you", "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 useful · 👎 not for me: this is how the thresholds adapt to you.",
+ "⚙ Opzioni": "⚙ Options", "Che cosa mostrare": "What to show", "Dove": "Where", "Altri tipi di mappa": "Other map types", "Cerca un'area": "Search an area", "La mappa non si è caricata.": "The map did not load.", "❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri": "❄ snow level · ◦ graupel · 🧊 freezing level, in metres",
  "Del tempo dei giorni passati non ho i dati: guardo solo avanti.": "I have no data on the weather of past days: I only look ahead.", "Così lontano non lo so: le previsioni giorno per giorno arrivano a circa 14 giorni.": "That far ahead I don't know: day-by-day forecasts reach about 14 days.", "Per le settimane e i mesi dopo ci sono le tendenze.": "For the weeks and months after that there are the trends.", "Apri Tendenze": "Open Trends", "{g} meglio {a}: {why}.": "{g} {a} is better: {why}.", "meno pioggia": "less rain", "più sole": "more sun", "meno vento": "less wind", "pioggia meno probabile": "rain less likely",
  "Quale intendi?": "Which one do you mean?",
  " e con il sole": " and sunny", ", e l'ombrello": ", and an umbrella", ", meglio se antivento": ", ideally windproof", "Adesso non riesco a leggere le previsioni: riprova tra poco.": "I can't read the forecast right now: try again in a moment.", "Al limite: {g} a {c} minima di {t}°, brina possibile.": "Borderline: {g} in {c} a low of {t}°, frost on the ground is possible.", "Apri Meteo in viaggio": "Open Travel weather", "Apri i dettagli": "Open the details", "Apri il meteo di {c}": "Open the weather for {c}", "Così lontano non lo so: le mie previsioni arrivano a 14 giorni.": "That far ahead I don't know: my forecasts reach 14 days.", "Da dove parti per {b}?": "Where do you leave from for {b}?", "Da {c}": "From {c}", "Dove vuoi andare? Scrivimi partenza e arrivo, per esempio «da Matera a Roma sabato».": "Where do you want to go? Write start and arrival, for example “from Matera to Roma on Saturday”.", "Forse: {g} a {c} qualche goccia è possibile.": "Maybe: {g} in {c} a few drops are possible.", "Foschia possibile {g} a {c}, niente nebbia fitta.": "Mist is possible {g} in {c}, no dense fog.", "Il giorno migliore a {c} è {d}: asciutto{s}.": "The best day in {c} is {d}: dry{s}.", "Il meno peggio è {d}.": "The least bad is {d}.", "In parte: {g} a {c} un po' di sole tra le nuvole.": "Partly: {g} in {c} some sun between the clouds.", "In tutto circa {mm} mm, soprattutto tra le {a} e le {b} · probabilità fino al {pp}%.": "About {mm} mm in all, mostly between {a} and {b} · probability up to {pp}%.", "Le ore migliori {g} a {c}: dalle {a} alle {b}.": "The best hours {g} in {c}: from {a} to {b}.", "Lo scelgo in Meteo in viaggio": "I'll choose it in Travel weather", "Lì vedi il meteo lungo la strada, il consiglio e l'ora migliore per partire. Non avvio niente da solo.": "There you see the weather along the road, the advice and the best time to leave. I don't start anything by myself.", "Nei prossimi 7 giorni a {c} non c'è un giorno davvero buono: piove spesso.": "In the next 7 days in {c} there is no really good day: it rains often.", "No, {g} a {c} cielo in prevalenza coperto.": "No, {g} in {c} the sky is mostly overcast.", "No, {g} a {c} l'ombrello non serve.": "No, {g} in {c} you don't need an umbrella.", "No, {g} a {c} la visibilità resta buona.": "No, {g} in {c} visibility stays good.", "No, {g} a {c} mare mosso: onde fino a {v} m.": "No, {g} in {c} the sea is rough: waves up to {v} m.", "No, {g} a {c} niente gelo: minima di {t}°.": "No, {g} in {c} no frost: low of {t}°.", "No, {g} a {c} niente neve.": "No, {g} in {c} no snow.", "No, {g} a {c} non sono previsti temporali.": "No, {g} in {c} no thunderstorms are expected.", "No, {g} a {c} non è prevista pioggia.": "No, {g} in {c} no rain is expected.", "No, {g} a {c} vento debole: raffiche al massimo a {v} km/h.": "No, {g} in {c} light wind: gusts of at most {v} km/h.", "Non trovo «{x}» tra i miei luoghi. Quale intendi?": "I can't find “{x}” among my places. Which one do you mean?", "Per il mare di {c} non ho dati: prova con un comune sulla costa.": "I have no sea data for {c}: try a town on the coast.", "Per le settimane dopo posso dirti solo la tendenza.": "For the weeks after that I can only tell you the trend.", "Per quel momento non ho ancora previsioni.": "I have no forecast for that time yet.", "Percepiti da {a0}° a {a1}°.": "Feels like {a0}° to {a1}°.", "Probabilità di pioggia al massimo {pp}%.": "Chance of rain at most {pp}%.", "Qualche fiocco è possibile {g} a {c}, senza accumulo.": "A few flakes are possible {g} in {c}, without settling.", "Raffiche fino a {v} km/h.": "Gusts up to {v} km/h.", "Sì, prendi l'ombrello: {g} a {c} piove.": "Yes, take an umbrella: {g} in {c} it rains.", "Sì, {g} a {c} mare calmo: onde fino a {v} m.": "Yes, {g} in {c} the sea is calm: waves up to {v} m.", "Sì, {g} a {c} nebbia: visibilità fino a {v} m, soprattutto verso le {h}.": "Yes, {g} in {c} fog: visibility down to {v} m, mostly around {h}.", "Sì, {g} a {c} nevica: circa {cm} cm.": "Yes, {g} in {c} it snows: about {cm} cm.", "Sì, {g} a {c} piove.": "Yes, {g} in {c} it rains.", "Sì, {g} a {c} si scende a {t}°: gelo e ghiaccio possibili.": "Yes, {g} in {c} it drops to {t}°: frost and ice are possible.", "Sì, {g} a {c} sole per gran parte del giorno.": "Yes, {g} in {c} sun for most of the day.", "Sì, {g} a {c} sono possibili temporali, soprattutto verso le {h}.": "Yes, {g} in {c} thunderstorms are possible, mostly around {h}.", "Sì, {g} a {c} vento forte: raffiche fino a {v} km/h.": "Yes, {g} in {c} strong wind: gusts up to {v} km/h.", "Temperature da {t0}° a {t1}°.": "Temperatures from {t0}° to {t1}°.", "Ti preparo Meteo in viaggio: {a} → {b}{g}{v}.": "I'll set up Travel weather for you: {a} → {b}{g}{v}.", "Tienilo a portata di mano: {g} a {c} qualche goccia è possibile.": "Keep one handy: {g} in {c} a few drops are possible.", "Un po' di vento {g} a {c}: raffiche fino a {v} km/h.": "Some wind {g} in {c}: gusts up to {v} km/h.", "Usa {c}": "Use {c}", "Va bene anche {d}.": "{d} is fine too.", "giacca leggera o felpa": "a light jacket or a sweatshirt", "giacca pesante": "a heavy jacket", "giaccone pesante, sciarpa e guanti": "a heavy coat, scarf and gloves", "maglia leggera e uno strato in più per la sera": "a light top and one more layer for the evening", "maglietta e abiti leggeri": "a T-shirt and light clothes", "in camper": "by camper", "in furgone": "by van", "in moto": "by motorbike", "in auto": "by car", "nel weekend": "at the weekend", "pioggia {mm} mm": "rain {mm} mm", "{g} a {c} mare poco mosso: onde fino a {v} m.": "{g} in {c} the sea is slight: waves up to {v} m.", "{g} a {c} non ci sono ore davvero buone: pioggia o vento quasi sempre.": "{g} in {c} there are no really good hours: rain or wind almost all the time.", "{g} a {c}: da {t0}° a {t1}°.": "{g} in {c}: from {t0}° to {t1}°.", "{g} a {c}: {sky}, da {t0}° a {t1}°.": "{g} in {c}: {sky}, from {t0}° to {t1}°.", "{g} a {c}: {w}{u}.": "{g} in {c}: {w}{u}.", "{g} meglio {a}.": "{g} {a} is better.", "{g} più o meno uguale tra {a} e {b}.": "{g} about the same in {a} and {b}.", "{g} tra le {a} e le {b}": "{g} between {a} and {b}", "stanotte": "tonight", "stasera": "this evening", "stamattina": "this morning", "mattina": "morning", "pomeriggio": "afternoon", "sera": "evening", "notte": "night", "dopodomani": "the day after tomorrow",
@@ -2489,6 +2508,22 @@ function topoDecode(T, obj) { // minimal TopoJSON -> array of {props, rings:[[lo
   const geoms = (T.objects[obj] || Object.values(T.objects)[0]).geometries;
   return geoms.map(g => ({ props: g.properties || {}, rings: g.type === 'Polygon' ? g.arcs.map(ring) : g.type === 'MultiPolygon' ? g.arcs.flatMap(p => p.map(ring)) : [] }));
 }
+// ---- outlines as fine as the comuni: built from the comuni themselves. In their topology every piece of border (arc) belongs to one comune (then it is
+// coast or state border) or to two; when the two are in different regions it is a region border. The old regional file had 761 points for all Italy and
+// ran in long straight segments beside comuni drawn with 53,000 points
+const PROV_REG = { PIE: 'TO VC NO CN AT AL BI VB', VDA: 'AO', LOM: 'VA CO SO MI BG BS PV CR MN LC LO MB', TAA: 'BZ TN', VEN: 'VR VI BL TV VE PD RO', FVG: 'UD GO TS PN', LIG: 'IM SV GE SP', EMR: 'PC PR RE MO BO FE RA FC RN',
+  TOS: 'MS LU PT FI LI PI AR SI GR PO', UMB: 'PG TR', MAR: 'PU AN MC AP FM', LAZ: 'VT RI RM LT FR', ABR: 'AQ TE PE CH', MOL: 'CB IS', CAM: 'CE BN NA AV SA', PUG: 'FG BA TA BR LE BT', BAS: 'PZ MT', CAL: 'CS CZ RC KR VV',
+  SIC: 'TP PA ME AG CL EN CT RG SR', SAR: 'SS NU CA OR OT OG VS CI SU' };
+function rkOutlines(T) { const R = {}; Object.entries(PROV_REG).forEach(([r, L]) => L.split(' ').forEach(p => { R[p] = r; })); const b = GM.regions.it, tr = T.transform, own = new Map();
+  const G = (T.objects.comuni || Object.values(T.objects)[0]).geometries, add = (a, r) => { const k = a < 0 ? ~a : a, o = own.get(k); if (o) o.push(r); else own.set(k, [r]); }, walk = (A, r) => A.forEach(q => typeof q === 'number' ? add(q, r) : walk(q, r));
+  G.forEach(g => walk(g.arcs || [], R[g.properties.prov_acr] || g.properties.prov_acr));
+  const coast = new Path2D(), reg = new Path2D(), line = (path, a) => { let x = 0, y = 0; a.forEach(([dx, dy], i) => { x += dx; y += dy; const [X, Y] = lonlatToPx(b, x * tr.scale[0] + tr.translate[0], y * tr.scale[1] + tr.translate[1]); i ? path.lineTo(X, Y) : path.moveTo(X, Y); }); };
+  own.forEach((o, k) => { if (o.length === 1) line(coast, T.arcs[k]); else if (o[0] !== o[1]) line(reg, T.arcs[k]); }); return { coast, reg }; }
+// states inside Italy (San Marino, Vatican City): holes among the comuni, painted as neighbouring land with their own thin border (the coast path draws it)
+const RK_ENCL = [[12.39, 12.53, 43.88, 44.0], [12.44, 12.46, 41.9, 41.91]];
+function rkEnclaves(x, b) { x.save(); x.globalAlpha = 1; x.fillStyle = '#e9ebe6'; RK_ENCL.forEach(([a, c, d, e]) => { const [x0, y1] = lonlatToPx(b, a, d), [x1, y0] = lonlatToPx(b, c, e); x.fillRect(x0, y0, x1 - x0, y1 - y0); }); x.restore(); }
+function rkBorders(x, sc, z) { const O = RK.out; if (!O) { x.lineWidth = 1.1 / sc; x.strokeStyle = '#4a5568'; RK.reg.forEach(f => x.stroke(f.path)); return; }
+  x.lineJoin = 'round'; x.lineWidth = 1 / sc; x.strokeStyle = '#4a5568'; x.stroke(O.reg); x.lineWidth = 1.15 / sc; x.strokeStyle = '#34404f'; x.stroke(O.coast); }   // the same width on the screen at any zoom
 async function riskGeo() {
   if (RK.geo) return RK.geo;
   const [c, r] = await Promise.all([fetch('data/geo/comuni.topo.json').then(x => x.ok ? x.json() : null), fetch('data/geo/regioni.topo.json').then(x => x.ok ? x.json() : null)]);
@@ -2497,7 +2532,7 @@ async function riskGeo() {
   const mk = list => list.map(f => { const path = new Path2D(); let sx = 0, sy = 0, n = 0;
     f.rings.forEach(rg => { rg.forEach((q, i) => { const [x, y] = P(q); i ? path.lineTo(x, y) : path.moveTo(x, y); if (rg === f.rings[0]) { sx += q[0]; sy += q[1]; n++; } }); path.closePath(); });
     return { path, name: f.props.name, prov: f.props.prov_acr, istat: f.props.com_istat_code, lon: sx / n, lat: sy / n }; });
-  RK.topo = c; RK.geo = mk(topoDecode(c)); RK.reg = r ? mk(topoDecode(r)) : []; return RK.geo;
+  RK.topo = c; RK.geo = mk(topoDecode(c)); RK.reg = r ? mk(topoDecode(r)) : []; try { RK.out = rkOutlines(c); } catch (e) { RK.out = null; } return RK.geo;
 }
 // ---- day by day for the first 16 days (live/risk_daily.json: Open-Meteo daily weather on ~1,500 cells with comuni), then the weekly tendency
 const RD = { d: null, lv: {}, idx: null };
@@ -2559,7 +2594,7 @@ function rkG(cv) { const b = GM.regions.it, box = cv.parentElement, full = !!(bo
   const [cw, ch] = mfFree(box), s0 = Math.min(cw / b.w, ch / b.h) * (cw < ch ? 0.99 : 0.94); return { b, cw, ch, s0, fx: (cw - b.w * s0) / 2, fy: (ch - b.h * s0) / 2 + (cw < ch ? 14 : 0), full }; }
 // outside the picture of Italy (whole-screen view): the neighbouring lands in a pale grey (Natural Earth), under the same veil as the picture
 async function rkAround(x, G, al) { const b = G.b, L = await land50(); if (!L) return; const V = RK.view, inv = (X, Y) => pxToLonlat(b, ((X - V.ox) / V.z - G.fx) / G.s0, ((Y - V.oy) / V.z - G.fy) / G.s0), [w, n] = inv(0, 0), [e, s_] = inv(G.cw, G.ch);
-  x.save(); x.beginPath(); x.rect(-1e5, -1e5, 2e5, 2e5); x.rect(4, 4, b.w - 8, b.h - 8); x.clip('evenodd'); x.globalAlpha = al + 0.25; x.fillStyle = '#e9ebe6';
+  x.save(); x.globalAlpha = 1; x.fillStyle = '#e6e7df';
   L.forEach(rg => { if (!rg.bb) { let a = 999, c = -999, d = 999, f = -999; rg.forEach(([lo, la]) => { a = Math.min(a, lo); c = Math.max(c, lo); d = Math.min(d, la); f = Math.max(f, la); }); rg.bb = [a, c, d, f]; }
     if (rg.bb[1] < w || rg.bb[0] > e || rg.bb[3] < s_ || rg.bb[2] > n) return; x.beginPath(); rg.forEach(([lo, la], k) => { const [X, Y] = lonlatToPx(b, lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.fill(); });
   x.restore(); }
@@ -2571,14 +2606,13 @@ function rkZoom(f, mx, my) { const cv = $('#rkCv'); if (!cv) return; if (!f) RK.
 async function drawMareg(cv, geo) {
   const st = RK.st, M = await maregLevels(st.d ?? 3), [base] = await mapImgs('it'); if (!cv.isConnected) return;
   const G = rkG(cv), b = G.b, V = RK.view, x = cv.getContext('2d'); x.save(); const sc = rkBase(cv, x, G, '#cfe0ee');
-  if (G.full) await rkAround(x, G, 0.35);
-  x.globalAlpha = 0.35; rkPic(x, base, b, G.full); x.globalAlpha = 1;
+  if (G.full) await rkAround(x, G, 0.35); else { x.globalAlpha = 0.35; rkPic(x, base, b, false); x.globalAlpha = 1; }
   const px = 1 / sc, cnt = [0, 0, 0, 0];
   if (M) { x.lineJoin = 'round'; for (const lv of [1, 2, 3]) { x.lineWidth = (4 + lv) * px * 1.6; x.strokeStyle = MGL[lv - 1][1];   // thick strokes first: the land fill below hides the inland half
     geo.forEach(f => { const m = M.byKey[f.name + '|' + f.prov]; if (m && m.l === lv) { x.stroke(f.path); cnt[lv]++; } }); } }
   x.fillStyle = '#f3f1ea'; x.strokeStyle = '#f3f1ea'; x.lineWidth = 1.2 * px; geo.forEach(f => { x.fill(f.path); const m = M && M.byKey[f.name + '|' + f.prov]; if (!m || !m.l) x.stroke(f.path); });   // close the hairline gaps between inland comuni
   if (V.z > 2.2) { x.lineWidth = 0.6 * px; x.strokeStyle = 'rgba(120,120,110,.35)'; geo.forEach(f => x.stroke(f.path)); }
-  x.lineWidth = 1.1 * px; x.strokeStyle = '#4a5568'; RK.reg.forEach(f => x.stroke(f.path));
+  rkEnclaves(x, b); rkBorders(x, sc, V.z);
   if (RK.tip) { x.lineWidth = 2.2 * px; x.strokeStyle = '#111'; x.stroke(RK.tip.path); }
   x.restore();
   const el = $('#rkCount'); if (el) el.innerHTML = M ? [3, 2, 1].map(i => `<span><span class="sq" style="background:${MGL[i - 1][1]}"></span>${MGL[i - 1][2]}: <b>${cnt[i]}</b> comuni</span>`).join('') : '<span>Dati del mare non disponibili al momento.</span>';
@@ -2590,11 +2624,11 @@ async function drawRisk() {
   if (RK.st.k === 'mareg') return drawMareg(cv, geo);
   const st = RK.st; await riskDailyData(); const L = await riskLevelsFrame(rkFrame()), [base] = await mapImgs('it'); if (!cv.isConnected) return;
   const G = rkG(cv), b = G.b, V = RK.view, x = cv.getContext('2d'); x.save(); const sc = rkBase(cv, x, G, '#dfe8ef');
-  if (G.full) { await rkAround(x, G, 0.55); if (!cv.isConnected) return; }
-  x.globalAlpha = 0.55; rkPic(x, base, b, G.full); x.globalAlpha = 1;
+  if (G.full) { await rkAround(x, G, 0.55); if (!cv.isConnected) return; } else { x.globalAlpha = 0.55; rkPic(x, base, b, false); x.globalAlpha = 1; }   // whole screen: one tint of sea and land everywhere, no rectangle of the picture
+  rkEnclaves(x, b);
   const isC = !!CONT[st.k]; geo.forEach((f, i) => { const l = L[i]; if (!l) return; x.fillStyle = isC ? (st.k === 'qneve' && l.elev >= l.qneve ? '#ffffff' : contCol(st.k, l[st.k])) : LVC[l[st.k]]; x.fill(f.path); });
-  if (V.z > 2.2) { x.lineWidth = 0.45 / sc; x.strokeStyle = 'rgba(255,255,255,.7)'; geo.forEach(f => x.stroke(f.path)); }   // lines keep the same width on the screen at any zoom
-  x.lineWidth = 1.1 / sc; x.strokeStyle = '#4a5568'; RK.reg.forEach(f => x.stroke(f.path));
+  if (V.z > 1.8) { x.lineWidth = 0.45 / sc; x.strokeStyle = `rgba(255,255,255,${(0.7 * Math.min(1, (V.z - 1.8) / 1.2)).toFixed(2)})`; geo.forEach(f => x.stroke(f.path)); }   // comune borders come in with the zoom
+  rkBorders(x, sc, V.z);
   if (RK.tip) { x.lineWidth = 2.2 / sc; x.strokeStyle = '#111'; x.stroke(RK.tip.path); }
   x.restore();
   if (isC) { const el = $('#rkCount'); if (el) { const S = CONT[st.k].stops; el.innerHTML = `<div style="width:100%"><div style="height:10px;border-radius:5px;background:linear-gradient(90deg,${S.map(([v, c], i) => `${c} ${i / (S.length - 1) * 100}%`).join(',')})"></div><div class="gscale"><span>${S[0][0]}${CONT[st.k].u}</span><span>${S[S.length - 1][0]}${CONT[st.k].u}</span></div>${st.k === 'qneve' ? '<span><span class="sq" style="background:#fff;border:1px solid #ccc"></span>comune sopra la quota neve</span>' : ''}</div>`; } return; }
@@ -3908,7 +3942,7 @@ async function drawPrem() {
   const sx = cw / (px1 - px0), sy = ch / (py1 - py0), P = (lo, la) => { const [px, py] = lonlatToPx(b, lo, la); return [(px - px0) * sx, (py - py0) * sy]; };
   x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch);
   const land = () => { if (!geo) return; x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.fillStyle = '#efeadf'; geo.forEach(f => x.fill(f.path)); x.restore(); };
-  const borders = () => { if (!geo) return; x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.lineWidth = 0.5 / sx; x.strokeStyle = 'rgba(110,100,90,.28)'; geo.forEach(f => x.stroke(f.path)); x.lineWidth = 1.3 / sx; x.strokeStyle = '#6b7684'; (RK.reg || []).forEach(f => x.stroke(f.path)); x.restore(); };
+  const borders = () => { if (!geo) return; x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.lineWidth = 0.5 / sx; x.strokeStyle = 'rgba(110,100,90,.28)'; geo.forEach(f => x.stroke(f.path)); x.lineWidth = 1.3 / sx; x.strokeStyle = '#6b7684'; if (RK.out) { x.lineJoin = 'round'; x.lineWidth = 1.1 / sx; x.stroke(RK.out.reg); x.strokeStyle = '#55606e'; x.stroke(RK.out.coast); } else (RK.reg || []).forEach(f => x.stroke(f.path)); x.restore(); };   // region and coast lines as fine as the comuni
   // ASE intensity on the sea: drawn before the land, which then covers the land cells
   if (st.m === 'ase' && M.asei && (!HP || ly.a)) { x.globalAlpha = HP ? 0.55 : 1; const ac = v => v < 12 ? null : `rgba(${v < 35 ? '120,200,235' : v < 55 ? '70,120,230' : v < 75 ? '120,60,210' : '200,40,170'},${(0.45 + v / 220).toFixed(2)})`; const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
     M.asei[i].forEach((v, k) => { const c = ac(v); if (c) { ox.fillStyle = c; ox.fillRect(k % B.nx, Math.floor(k / B.nx), 1, 1); } });
@@ -3958,7 +3992,7 @@ async function drawPrem() {
     { const named = cw >= 620 || (PM.vw && PM.vw.z >= 1.5);   // a town under a button or outside the view gets no label (they used to pile up at the edge, without their town); the name with the height when zoomed or on a wide screen
       (PM.hd.towns || []).forEach(([n, lo, la], k) => { const T = (HD.tw || [])[k], [X, Y] = P(lo, la); dot(X, Y); if (!T || T[1] == null || !pmVis(X, Y, cw, ch)) return; const wet = T[2] > 0.1 || T[3] > 0.05, t = `${named ? n + ' ' : ''}${wet && T[0] != null ? `❄${T[0]} ` : ''}🧊${T[1]}`, bg = T[3] > 0.1 ? 'rgba(220,235,255,.95)' : null; lab(X, Y - 13, t, bg) || lab(X, Y + 14, t, bg); }); }   // above the dot, or below it when a mark or a core is in the way
     const nb = (HD.bands || []).filter(q => q.k === 'band').length, nc = act ? (HD.bands || []).filter(q => q.k === 'corr').length : 0, fl = HD.flow || {};
-    leg = `${lyChips(ly)}<div style="max-width:340px"><small class="note">Pioggia (mm in un'ora)</small>${legRamp(aseRain(), ['0,2', '1', '3', '6', '10', '20', '40', '70', '150'])}<small class="note">Neve e neve tonda (cm in un'ora, circa)</small>${legRamp(aseSnow(), ['0,2', '1', '3', '10', '150'])}</div>
+    leg = `${lyChips(ly)}${PM.hd.pts ? '<div class="legend" style="margin:0 0 6px"><span>❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri</span></div>' : ''}<div style="max-width:340px"><small class="note">Pioggia (mm in un'ora)</small>${legRamp(aseRain(), ['0,2', '1', '3', '6', '10', '20', '40', '70', '150'])}<small class="note">Neve e neve tonda (cm in un'ora, circa)</small>${legRamp(aseSnow(), ['0,2', '1', '3', '10', '150'])}</div>
       <div class="legend" style="margin-top:6px"><span><span class="sq" style="background:repeating-linear-gradient(45deg,#96886f 0 3px,#bfb5a3 3px 5px)"></span>nubi basse (a righe)</span><span><span class="sq" style="background:#aab6cc"></span>nubi medie</span><span><span class="sq" style="background:#eceff6;border:1px solid #c5cbd6"></span>nubi alte</span><span><span class="sq" style="background:rgba(255,150,40,.45);border:2px solid #7a1e0a"></span>⚡ cumulonembi previsti dal modello</span></div>
       <div class="legend" style="margin-top:4px"><span><span class="sq" style="background:rgba(120,200,235,.95)"></span>banda debole: meno di 1 mm/h</span><span><span class="sq" style="background:rgba(70,120,230,.95)"></span>moderata: da 1 a 4</span><span><span class="sq" style="background:rgba(120,60,210,.95)"></span>forte: da 4 a 10</span><span><span class="sq" style="background:rgba(200,40,170,.95)"></span>molto forte: oltre 10</span></div>
       <p class="note" style="margin:4px 0 0"><span>In quest'ora:</span> <b>${nb}</b> <span>bande nel modello</span>${nc ? ` · <b>${nc}</b> <span>corridoi possibili (tratteggiati)</span>` : ''}${fl.sp != null ? ` · <span>vento nei bassi strati da</span> <b>${['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round((fl.dir || 0) / 45) % 8]}</b>, <b>${Math.round(fl.sp * 3.6)} km/h</b>` : ''}.</p>
@@ -4138,14 +4172,15 @@ const pmVis = (X, Y, cw, ch) => X >= 3 && Y >= 3 && X <= cw - 3 && Y <= ch - 3 &
 // gives none); grey where it is not precipitating (the levels are "if it precipitated"). The main towns first; the others come in with the zoom. Then the
 // notable points: where the showers pull the snow level down locally, joined to their cumulonimbus core
 const lvTxt = L => `❄${L[0] == null ? '–' : L[0]} ◦${L[1] == null ? '–' : L[1]} 🧊${L[2] == null ? '–' : L[2]}`;
-function asePoints(x, fr, P, cw, ch, lab, dot) { const PT = PM.hd.pts, z = (PM.vw && PM.vw.z) || 1, wide = cw >= 620, minR = z >= 2.2 || (wide && z >= 1.4) ? 1 : z >= 1.3 || wide ? 2 : 3, named = z >= 2.6 || (wide && z >= 1.6), tw = t => LANG === 'it' ? t : trText(t), hit = PM.lvHit = [];
+function asePoints(x, fr, P, cw, ch, lab, dot) { const PT = PM.hd.pts, z = (PM.vw && PM.vw.z) || 1, wide = cw >= 620, minR = z >= 2.2 || (wide && z >= 1.4) ? 1 : z >= 1.3 || wide ? 2 : 3, full3 = z >= 2 || (wide && z >= 1.3), tw = t => LANG === 'it' ? t : trText(t), hit = PM.lvHit = [];
   // notable points first: they are few and they are the news of the hour
   (fr.nt || []).forEach(q => { const [X, Y] = P(q.lon, q.lat); if (!pmVis(X, Y, cw, ch)) return;
     if (q.core) { const [cx, cy] = P(q.core[0], q.core[1]); x.save(); x.setLineDash([3, 3]); x.strokeStyle = 'rgba(122,30,10,.9)'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(cx, cy); x.lineTo(X, Y); x.stroke(); x.restore(); }
     x.fillStyle = '#7a1e0a'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(X, Y, 7, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = '700 10px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⬇', X, Y + .5); x.textAlign = 'start'; x.textBaseline = 'alphabetic';
     const t = wide || z >= 2 ? `⬇ ${tw('neve fino a')} ${q.sl} m · −${q.drop} m` : `⬇ ❄${q.sl} · −${q.drop} m`, bg = 'rgba(255,226,214,.97)'; lab(X, Y - 17, t, bg) || lab(X, Y + 18, t, bg); PM.placed.push([X, Y, 18]); hit.push([X, Y, { nt: q }]); });
   PT.map((p, k) => [p, k]).filter(([p]) => p[4] >= minR).sort((a, b) => b[0][4] - a[0][4]).forEach(([p, k]) => { const L = (fr.lv || [])[k], [X, Y] = P(p[1], p[2]); if (!L || !pmVis(X, Y, cw, ch)) return;
-    const t = (named ? p[0] + ' ' : '') + lvTxt(L), bg = !L[3] ? 'rgba(226,230,236,.8)' : L[0] != null && p[3] >= L[0] ? 'rgba(214,232,255,.97)' : null;
+    if (!full3 && (p[4] < 3 || hit.filter(q => q[2].k != null).length >= 6)) { if (p[4] >= 3) dot(X, Y); return; }   // home view: at most six main towns
+    const t = full3 ? (p[4] >= 2 ? p[0] + ' ' : '') + lvTxt(L) : `${p[0]} ❄${L[0] == null ? '–' : L[0]}`, bg = !L[3] ? 'rgba(226,230,236,.8)' : L[0] != null && p[3] >= L[0] ? 'rgba(214,232,255,.97)' : null;
     if (lab(X, Y - 13, t, bg) || lab(X, Y + 14, t, bg)) { dot(X, Y); hit.push([X, Y, { k }]); } else if (p[4] >= 3) dot(X, Y); }); }
 // a tap on a fixed point (or its label) or on a notable point: name, ground height, the three levels and what falls there
 function aseTap(e) { const cv = e.currentTarget, H = PM.lvHit; if (!H || !H.length || !PM.hd || !PM.hr) return; const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top; let b = null, bd = 26;
@@ -7742,7 +7777,7 @@ function mapPage() {
     ${legendHtml(st.k)}
     <p class="note">Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
 }
-function setMap(ch) { Object.assign(MV.st, ch); store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
+function setMap(ch) { if (!MV.st) MV.st = mapState(); /* also before the seasonal map was ever opened: a period tab pressed from another period */ Object.assign(MV.st, ch);  store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(dd) {
   dd = Math.max(0, Math.min(dd, lrMax())); const { parts } = lrParts(dd), p = parts.reduce((a, b) => b[1] > a[1] ? b : a, parts[0])[0];
   setMap({ dd, p }); const r = $('#perRange'); if (r) r.value = dd; $('#perLab') && ($('#perLab').textContent = lrName(dd));
@@ -7949,10 +7984,10 @@ const MF = { idx: -1 };
 function mfDock(box, on) {
   if (!on) { const d = box.querySelector(':scope > .mfdock'); if (d) { [...d.children].forEach(el => { const ph = el._mfHome; if (ph && ph.isConnected) ph.replaceWith(el); else el.remove(); }); d.remove(); } box.classList.remove('mfd'); box.style.removeProperty('--mfh'); return; }
   if (box.querySelector('#globeCv')) return; const card = box.closest('.card'); if (!card || box.querySelector(':scope > .mfdock')) return;
-  const pick = [...card.querySelectorAll('.ctl, .seg, .tbar, .pmt, input[type=range]')].filter(el => !box.contains(el) && !el.closest('.useg, details, .mfdock') && el.closest('.card') === card)
+  const pick = [...card.querySelectorAll('.ctl, .seg, .tbar, .pmt, input[type=range]')].filter(el => !box.contains(el) && !el.closest('.useg, .mfdock, .mlbar') && (!el.closest('details') || el.closest('details.mopt')) && !el.classList.contains('mlhide') && el.closest('.card') === card)
     .map(el => el.matches('input[type=range]') && !el.closest('.tbar') ? (el.closest('.row') && el.closest('.row').closest('.card') === card ? el.closest('.row') : el) : el)
     .filter((el, i, A) => A.indexOf(el) === i && !A.some(o => o !== el && o.contains(el)));
-  const ub = document.querySelector('#main .ubar .mtseg'); if (ub && !card.classList.contains('ubar')) pick.unshift(ub);   // the map types of the top bar come along too
+  const ub = document.querySelector('#main .ubar .mtseg'); if (ub && !card.classList.contains('ubar') && !ub.classList.contains('mlhide')) pick.unshift(ub);   // the map types of the top bar come along too
   if (!pick.length) return;
   const d = document.createElement('div'); d.className = 'mfdock';
   pick.forEach(el => { const ph = document.createElement('span'); ph.hidden = true; el.before(ph); el._mfHome = ph; d.appendChild(el); });
@@ -8008,9 +8043,11 @@ function mfInfo(box) { if (!box || !box.classList.contains('mapfull')) return; c
   const risk = m && m.id === 'rkCv', sel = [...box.querySelectorAll('.mfdock select.dd')].find(e => /Mappa|Map/.test((e.closest('.ddw') || e).textContent)) || null;
   const name = risk ? '' : txt(card.querySelector('.pmttl')) || (sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '') || txt(box.querySelector('.mfdock .mtseg button.on')) || txt(card.querySelector('h2'));
   const dayEl = [...box.querySelectorAll('.mfdock b[id$="Lab"], .mfdock .pmt b')].concat([...card.querySelectorAll('b[id$="Lab"], .pmt b')]).find(e => txt(e)), day = dayEl ? txt(dayEl) : risk && RK.st.k === 'mareg' ? txt((box.querySelector('.mfdock select.dd') || {}).selectedOptions ? box.querySelector('.mfdock select.dd').selectedOptions[0] : null) : '';
-  const cur = risk ? rkAll().find(r => r[0] === RK.st.k) : null, h = (risk ? `<button class="mfpick" data-mfpick="1" aria-haspopup="listbox" aria-label="Scegli la mappa di rischio">${cur ? cur[1] : ''} ⌄</button>` : '') + (name || day ? `<div class="mfttl">${name}${name && day ? ' · ' : ''}<span>${day}</span></div>` : '');
+  const cur = risk ? rkAll().find(r => r[0] === RK.st.k) : null, chips = !!box.querySelector(':scope > .mchips button'), nm = chips ? '' : name, h = (risk && !chips ? `<button class="mfpick" data-mfpick="1" aria-haspopup="listbox" aria-label="Scegli la mappa di rischio">${cur ? cur[1] : ''} ⌄</button>` : '') + (nm || day ? `<div class="mfttl">${nm}${nm && day ? ' · ' : ''}<span>${day}</span></div>` : '');
+  if (risk && chips) { const wb = box.querySelector(':scope > .mchips [data-mchip=what]'), t = (cur ? cur[1] : '') + ' ⌄'; if (wb && wb.textContent !== t) wb.textContent = t; }
   if (top._h !== h) { top._h = h; top.innerHTML = h; }
   if (leg) { const all = [...card.querySelectorAll('.legend')].filter(e => !e.closest('.mfleg, details') && txt(e)), cnt = risk ? all.find(e => e.id === 'rkCount') : null, src = cnt ? [cnt] : all, lh = src.map(e => e.innerHTML).join(''); if (leg._h !== lh) { leg._h = lh; leg.innerHTML = lh; } leg.style.display = lh ? '' : 'none'; } }
+const rkList = () => rkAll().map(([k, n, why]) => `<button role="option" data-mfrk="${k}" class="${k === RK.st.k ? 'on' : ''}" aria-selected="${k === RK.st.k}"${k === 'qneve' ? ' disabled' : ''}><span>${k === RK.st.k ? '✓ ' : ''}${n}${why ? `<small>${why}</small>` : ''}</span></button>`).join('');
 function mfFit(box) { if (!box || !box.classList.contains('mapfull')) return; const m = mfMedia(box); if (box._mfv) box._mfv.fit(); if (m) box.style.setProperty('--mfbg', mfPaper(m)); mfInfo(box); }
 // back exactly where the page was: the maps are drawn again at the size of the card a moment later, so the place is set again until the page has its height back
 function mfBack() { if (MF.y == null) return; const y = MF.y, top = MF.top, i0 = MF.i0; MF.y = null; let n = 0;
@@ -8020,10 +8057,11 @@ function mfBack() { if (MF.y == null) return; const y = MF.y, top = MF.top, i0 =
   go(); [90, 220, 400, 700].forEach(t => setTimeout(go, t)); }
 function mapFull(box, on, again) {
   if (!box) return; const was = box.classList.contains('mapfull'); if (on && !was && !again) { MF.y = window.scrollY; MF.top = box.getBoundingClientRect().top; MF.i0 = [...document.querySelectorAll('#main .mfull')].map(q => q.parentElement).indexOf(box); }
-  box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : ''; document.documentElement.style.overscrollBehavior = on ? 'none' : '';
+  box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : ''; document.body.classList.toggle('mfon', !!on); document.documentElement.style.overscrollBehavior = on ? 'none' : '';
   globeFull(box, on); mfDock(box, on);
   if (on) { const m = mfMedia(box);
     if (!box.querySelector(':scope > .mftop')) box.insertAdjacentHTML('beforeend', `<div class="mftop"></div><div class="mflist" role="listbox"></div><div class="mfleg" data-mfleg="1"></div>${m && m.id === 'globeCv' ? '' : '<div class="mfz"><button data-mfz="1.6" aria-label="Ingrandisci">+</button><button data-mfz="0.625" aria-label="Riduci">−</button><button data-mfz="0" aria-label="Vista iniziale">⟲</button></div>'}`);
+    box.classList.toggle('mch', !!box.querySelector(':scope > .mchips button'));   // on the risk map the risk chooser replaces the 'what' chip
     if (!box._mfv && m && !MFN[m.id]) box._mfv = mfView(box); else if (box._mfv) box._mfv.m.classList.add('mfv');
     mfFit(box); }
   else { if (box._mfv) { box._mfv.off(); box._mfv = null; } box.querySelectorAll(':scope > .mftop, :scope > .mflist, :scope > .mfleg, :scope > .mfz').forEach(e => e.remove()); box.style.removeProperty('--mfbg'); }
@@ -8042,7 +8080,7 @@ document.addEventListener('click', e => { const b = document.querySelector('.map
   const z = T.closest('[data-mfz]'); if (z) { const f = +z.dataset.mfz, m = mfMedia(b); e.stopPropagation();
     if (b._mfv) b._mfv.zoom(f); else if (m && m.id === 'rkCv') rkZoom(f); else if (m && m.id === 'pmCv') { if (!f) PMZ.reset(); else PMZ.zoom(f); } return; }
   if (T.closest('[data-mfleg]')) { T.closest('[data-mfleg]').classList.toggle('open'); return; }
-  if (T.closest('[data-mfpick]')) { e.stopPropagation(); if (l.classList.toggle('on')) l.innerHTML = rkAll().map(([k, n, why]) => `<button role="option" data-mfrk="${k}" class="${k === RK.st.k ? 'on' : ''}" aria-selected="${k === RK.st.k}"${k === 'qneve' ? ' disabled' : ''}><span>${k === RK.st.k ? '✓ ' : ''}${n}${why ? `<small>${why}</small>` : ''}</span></button>`).join(''); return; }
+  if (T.closest('[data-mfpick]')) { e.stopPropagation(); if (l.classList.toggle('on')) l.innerHTML = rkList(); return; }
   const r = T.closest('[data-mfrk]'); if (r) { e.stopPropagation(); l.classList.remove('on'); if (r.dataset.mfrk !== RK.st.k) { RK.st.k = r.dataset.mfrk; store.set('risk2', RK.st); render(); } return; }   // the map changes in place: zoom, position and day stay
   if (l && l.classList.contains('on') && !T.closest('.mflist')) l.classList.remove('on');
   setTimeout(() => mfInfo(document.querySelector('.mapfull')), 80); }, true);
@@ -8093,6 +8131,63 @@ async function boxShareInfo(btn) {
   const top = [...document.querySelectorAll('.ubar select.dd')].map(e => e.options[e.selectedIndex] && e.options[e.selectedIndex].text).filter(Boolean);
   return { cv, leg: domLegend(card), title: (h ? h.textContent.replace(/\s*i$/, '').trim() : '') || top[0] || 'Mappa', sub: [...top, ...sel, when ? when.textContent : ''].filter(Boolean).slice(0, 5).join(' · ') };
 }
+// ================= Maps section: one layout for every period =================
+// The pages of the five periods are built as before; this pass, run after every draw of the section, puts their pieces in one order:
+//   period tabs (one line) · the MAP, as wide as the screen, with the chips "what" and "where" on it · day/hour and the time slider · legend ·
+//   "In parole semplici" (closed) · "⚙ Opzioni" with every other control (model, step, layers, groups, notes, sources), their values on the button.
+// Nothing is removed: the controls are the same elements, moved; the chips open a sheet whose rows press the original buttons and selects.
+const ML = { open: false };
+function mlSelName(sel) { const w = sel.closest('.ddw'); return ((w && w.querySelector('span')) || {}).textContent || sel.getAttribute('aria-label') || ''; }
+function mlMapCard() { return [...document.querySelectorAll('#main > .card:not(.ubar):not(#soonCard), #main > div > .card')].find(c => c.querySelector('.mapbox, .zbox, #synImg, :scope > div > img, :scope > div > canvas')); }
+function mapsLayout() {
+  if (page !== 'mappe' || document.querySelector('.mapfull')) return; const ub = document.querySelector('#main > .ubar'), card = mlMapCard(); if (!ub || !card) return;
+  ub.classList.add('mlu'); ub.querySelectorAll(':scope > .ctl, :scope > .mtseg').forEach(e => e.classList.add('mlhide'));   // area and map types: reached from the chips above the map
+  const kids = [...card.children], map = card.querySelector(':scope > .mlmap') || kids.find(k => !k.matches('button, details, .mlbar') && k.querySelector('canvas, img') && (k.matches('.mapbox, .zbox') || k.querySelector(':scope > img, :scope > canvas'))); if (!map) return;
+  if (!card.dataset.ml) { card.dataset.ml = 1; card.classList.add('mlay'); map.classList.add('mlmap'); if (getComputedStyle(map).position === 'static') map.style.position = 'relative';
+    const isTime = k => k.matches('.tbar, .ry2') || (k.matches('.row, div') && !k.matches('.ctl') && k.querySelector('input[type=range]') && !k.querySelector('select')), isDay = k => k.matches('.pmt, .i2lab') && !k.querySelector('select, button'),
+      isLeg = k => k.matches('.legend, .i2leg, .lg, .lgl, #adsLeg, #pmLeg, #ryLeg, #rkCount') , isPlain = k => k.matches('details.plain, #rkPlain, #lrPlain') || (k.tagName === 'DIV' && !k.className && !k.id && k.querySelector(':scope > details.plain, :scope > .plainbox'));
+    const time = kids.filter(k => k !== map && (isTime(k) || isDay(k))), leg = kids.filter(isLeg), plain = kids.filter(isPlain), rest = kids.filter(k => k !== map && !time.includes(k) && !leg.includes(k) && !plain.includes(k));
+    const opt = document.createElement('details'); opt.className = 'mopt'; opt.open = ML.open; opt.innerHTML = '<summary><span>⚙ Opzioni</span><small></small></summary>'; opt.addEventListener('toggle', () => { ML.open = opt.open; });
+    const bar = document.createElement('div'); bar.className = 'mlbar'; bar.innerHTML = '<div class="mchips"></div><button class="mlsh" data-mlshare="1" aria-label="Condividi la mappa" title="Condividi la mappa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-4M8.6 13.3l6.8 4"/></svg></button>';
+    time.forEach(k => k.classList.add('mltime'));
+    [bar, map, ...time, ...leg, ...plain].forEach(k => card.appendChild(k)); rest.forEach(k => opt.appendChild(k));
+    // cards of the page that hold only controls (the area of the 10-day maps of the world): their controls go in Options too, so the choice of the area is never lost
+    document.querySelectorAll('#main > .card:not(.ubar):not(#soonCard)').forEach(c => { if (c !== card && !c.querySelector('canvas, img, svg, .skel, h2') && c.querySelector('select')) { [...c.children].forEach(k => opt.appendChild(k)); c.classList.add('mlhide'); } });
+    card.appendChild(opt);
+    const soon = document.querySelector('#main > #soonCard'); if (soon && soon.compareDocumentPosition(card) & 4) card.after(soon); }   // the map first: the card of the coming features goes under it
+  card.querySelectorAll('details.plain').forEach(d => { if (!d.dataset.mlp) { d.dataset.mlp = 1; d.dataset.lv = 1; d.open = false; } });   // "In parole semplici" starts as one line (also when it is filled in later)
+  // the row above the map: what is shown and where (never over the map); the same two chips sit on the map when it is on the whole screen
+  const mt = ub.querySelector('.mtseg button.on'), extra = mlWhatSel(card), what = extra && extra.selectedOptions[0] ? extra.selectedOptions[0].text : mt ? mt.textContent.trim() : '🗺 Mappa', ws = mlWhereSels(ub, card), norm = t => t.replace(/[^\p{L}\p{N}]/gu, ''),
+    where = ws.map(q => q.selectedOptions[0] ? q.selectedOptions[0].text.replace(/^↳\s*/, '') : '').filter((t, i, A) => t && A.findIndex(u => norm(u) === norm(t)) === i).slice(0, 2).join(' · ');
+  ws.concat(extra ? [extra] : []).forEach(q => { const w = q.closest('.ddw'); if (w) w.classList.add('mlw'); });
+  const h = `<button data-mchip="what" aria-haspopup="dialog">${what} ⌄</button>` + (where ? `<button data-mchip="where" aria-haspopup="dialog">${where} ⌄</button>` : '');
+  let onmap = map.querySelector(':scope > .mchips'); if (!onmap) { onmap = document.createElement('div'); onmap.className = 'mchips'; map.appendChild(onmap); }
+  [card.querySelector(':scope > .mlbar .mchips'), onmap].forEach(ch => { if (ch && ch._h !== h) { ch._h = h; ch.innerHTML = h; } });
+  const sm = card.querySelector('details.mopt > summary small'); if (sm) { const t = [...card.querySelectorAll('details.mopt select')].filter(q => !ws.includes(q) && q !== extra).map(q => q.selectedOptions[0] ? q.selectedOptions[0].text : '').filter(Boolean).slice(0, 3).join(' · '); if (sm.textContent !== t) sm.textContent = t; }
+  mapWait(map);
+}
+// the select that says WHICH map inside a type (risk kind, premium map), if the card has one
+function mlWhatSel(card) { return card.querySelector('select.psel') || [...card.querySelectorAll('details.mopt select.dd')].find(q => /^(Mappa|Map)$/i.test(mlSelName(q).trim())) || null; }
+function mlWhereSels(ub, card) { return [...ub.querySelectorAll(':scope > .ctl select'), ...card.querySelectorAll('details.mopt select')].filter(q => /area|zona|zone|gruppo|group/i.test(mlSelName(q)) && q.options.length > 1); }
+function mlSheet(kind) { const ub = document.querySelector('#main > .ubar'), card = mlMapCard(); if (!ub || !card) return; ML.pick = []; const row = (txt, on, dis, why, act) => { ML.pick.push(act); return `<button data-mspick="${ML.pick.length - 1}" class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}><span>${txt}${why ? `<small style="display:block;font-weight:400;color:var(--mute);font-size:11.5px">${why}</small>` : ''}</span><span>${on ? '✓' : ''}</span></button>`; };
+  let h = '';
+  if (kind === 'what') { h = '<h3>Che cosa mostrare</h3><div class="list">' + [...ub.querySelectorAll('.mtseg button')].map(b => row(b.textContent.trim(), b.classList.contains('on'), b.disabled, b.disabled ? 'Non disponibile per questo periodo o questa area' : '', () => b.click())).join('') + '</div>';
+    const ex = mlWhatSel(card); if (ex) h = `<h3>Che cosa mostrare</h3><h4>${ub.querySelector('.mtseg button.on') ? ub.querySelector('.mtseg button.on').textContent.trim() : ''}</h4><div class="list">` + [...ex.options].map(o => row(o.text, o.selected, false, '', () => { ex.value = o.value; ex.dispatchEvent(new Event('change', { bubbles: true })); })).join('') + '</div><h4>Altri tipi di mappa</h4><div class="list">' + [...ub.querySelectorAll('.mtseg button:not(.on)')].map(b => row(b.textContent.trim(), false, b.disabled, b.disabled ? 'Non disponibile per questo periodo o questa area' : '', () => b.click())).join('') + '</div>'; }
+  else { const S = mlWhereSels(ub, card), n = S.reduce((a, q) => a + q.options.length, 0); h = '<h3>Dove</h3>' + (n > 8 ? '<input type="search" data-msfind="1" placeholder="Cerca un\'area" aria-label="Cerca un\'area">' : '') + S.map(q => `<h4>${mlSelName(q)}</h4><div class="list">` + [...q.options].map(o => row(o.text, o.selected, o.disabled, '', () => { q.value = o.value; q.dispatchEvent(new Event('change', { bubbles: true })); })).join('') + '</div>').join(''); }
+  openSheet(`<div class="msh">${h}</div>`); }
+// loading: a slim bar over the map while its picture is on the way (shown only if it takes more than 200 ms), "Riprova" if it fails
+function mapWait(map) { const im = map.querySelector(':scope > img, :scope img#i2img, :scope img#synImg'); if (!im || im._ml === im.src) return; im._ml = im.src; map.querySelectorAll('.mload, .mlerr').forEach(e => e.remove()); if (im.complete && im.naturalWidth) return;
+  let bar = null, p = 8; const src = im.src, tick = setInterval(() => { if (bar && p < 85) { p += (90 - p) * 0.12; bar.firstChild.style.width = p + '%'; } }, 300), done = () => { clearInterval(tick); clearTimeout(t0); if (bar) { bar.firstChild.style.width = '100%'; setTimeout(() => bar && bar.remove(), 250); } };
+  const t0 = setTimeout(() => { if (im.src !== src || (im.complete && im.naturalWidth)) return; bar = document.createElement('div'); bar.className = 'mload'; bar.innerHTML = '<i></i>'; map.appendChild(bar); if (!map.style.minHeight && !im.naturalWidth && map.clientHeight < 80) map.style.minHeight = Math.round(map.clientWidth * 0.9) + 'px'; }, 200);
+  im.addEventListener('load', () => { if (im.src === src) { done(); map.style.minHeight = ''; } }, { once: true });
+  im.addEventListener('error', () => { if (im.src !== src) return; done(); const e = document.createElement('div'); e.className = 'mlerr'; e.innerHTML = '<span>La mappa non si è caricata.</span><br><button class="chip" data-mlretry="1">Riprova</button>'; map.appendChild(e); e.querySelector('button').onclick = ev => { ev.stopPropagation(); e.remove(); im._ml = ''; im.src = src.replace(/([?&])_r=\d+/, '') + (src.includes('?') ? '&' : '?') + '_r=' + Date.now(); mapWait(map); }; }, { once: true }); }
+document.addEventListener('click', e => { const T = e.target, c = T.closest('[data-mchip]'); if (c) { e.stopPropagation(); const fb = c.closest('.mapfull');
+    if (fb && c.dataset.mchip === 'what' && fb.querySelector('#rkCv')) { const l = fb.querySelector(':scope > .mflist'); if (l.classList.toggle('on')) l.innerHTML = rkList(); return; }   // on the whole screen the risk list opens in place
+    mlSheet(c.dataset.mchip); return; }
+  if (T.closest('[data-mlshare]')) { const o = T.closest('.card').querySelector('.mlmap > .mshare'); if (o) o.click(); return; }
+  const pk = T.closest('[data-mspick]'); if (pk && ML.pick) { const f = ML.pick[+pk.dataset.mspick]; closeSheet(); if (f && !pk.disabled && !pk.classList.contains('on')) setTimeout(f, 30); } }, true);
+document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-msfind]')) return; const q = e.target.value.trim().toLowerCase(); e.target.closest('.msh').querySelectorAll('.list button').forEach(b => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
+{ let t = 0; new MutationObserver(() => { if (page !== 'mappe') return; clearTimeout(t); t = setTimeout(mapsLayout, 30); }).observe(document.getElementById('main'), { childList: true, subtree: true }); }
 function addShareBtns() {   // a share button on every map of the page that has none yet, and on every chart drawn after the page (spaghetti, graphs)
   document.querySelectorAll('#main .card').forEach(card => {
     const h = card.querySelector(':scope > h2, :scope > .row > h2'); if (!h || h.querySelector('[data-share]')) return;
@@ -8419,7 +8514,7 @@ function render() {
   if (page !== 'mappe' && MV.timer) { clearInterval(MV.timer); MV.timer = null; }
   $('#main').classList.toggle('wide', page === 'citta' || page === 'mv'); $('#main').classList.toggle('mappe', page === 'mappe');
   $('#main').innerHTML = PAGES[page]();
-  navHtml(); decorate($('#main')); applyTheme(); addShareBtns(); setTimeout(addShareBtns, 1500);
+  navHtml(); decorate($('#main')); applyTheme(); addShareBtns(); setTimeout(addShareBtns, 1500); try { mapsLayout(); } catch (e) {}
   if (MF.idx >= 0) { if (page !== 'mappe' && !(history.state && history.state.mf)) { MF.idx = -1; document.body.style.overflow = ''; } else { const bx = [...document.querySelectorAll('#main .mfull')].map(b => b.parentElement)[MF.idx]; if (bx) mapFull(bx, true, true); else { MF.idx = -1; document.body.style.overflow = ''; } } }   // a control changed inside the fullscreen map: the page was redrawn, the map stays fullscreen
   if (page === 'mappe') { const mm0 = store.get('mapMode', 'deep'); if (mm0 === 'prem') drawPrem(); else if (mm0 === 'rischi') setupRisk(); else if (mm0 === 'mare') { if (seaState().l === 'beach') setupBeach(); else setupSea(); } else if (mm0 !== 'sin' && mm0 !== 'deep') setupMap(); }
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'mare') && SEA.timer) { clearInterval(SEA.timer); SEA.timer = null; }

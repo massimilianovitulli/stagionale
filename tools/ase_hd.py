@@ -258,7 +258,9 @@ def static_masks(G, H, FR):
 #   zero   = HZEROCL, the model's height of the 0 degC isotherm;
 #   snow   = SNOWLMT, the model's snowfall limit. In ICON it is the height at which the WET-BULB temperature is +1.3 degC (DWD, ICON database reference
 #            manual, "SNOWLMT"): the model itself has already worked through its temperature and humidity profile, including the cooling by melting and
-#            evaporation inside showers, so no profile is rebuilt here. Where the model gives no value (missing: the limit is below the ground or the
+#            evaporation inside showers, so no profile is rebuilt here. (The +1.3 degC definition is from memory of the DWD documentation and not confirmed;
+#            the first real run, 23 Dec 2026, has the limit 250-410 m below the freezing level where it precipitates, as a wet-bulb limit would be;
+#            missing code 9999, valid over 87-98 % of the box.) Where the model gives no value (missing: the limit is below the ground or the
 #            column is everywhere warmer) the point shows "-": nothing is guessed;
 #   graupel ("nevischio") = snow limit - 450 m. Graupel is denser than snow and falls 3-5 m/s against about 1 m/s, so it crosses the melting layer in a
 #            third of the time and reaches the ground with wet-bulb temperatures up to about +4/+4.5 degC (e.g. Rasmussen & Heymsfield 1987, J. Atmos.
@@ -325,7 +327,9 @@ def notable(G, F, ST, most=6):
         i, j = np.unravel_index(np.argmax(np.where(m, drop, -1)), m.shape); lo, la = G.ll(i, j); sl = float(A[i, j])
         c = min(cores, key=lambda c: np.hypot((c[0] - lo) * 0.74, c[1] - la)) if cores else None
         if c is not None and np.hypot((c[0] - lo) * 0.74, c[1] - la) * 111 > 30: c = None
-        out.append(dict(lon=round(lo, 3), lat=round(la, 3), sl=int(round(sl / 50) * 50), gl=int(round(max(0, sl - 450) / 50) * 50), drop=int(round(float(drop[i, j]) / 50) * 50), bg=int(round(float(bg[i, j]) / 50) * 50),
+        slr, bgr = int(round(sl / 50) * 50), int(round(float(bg[i, j]) / 50) * 50)      # the drop is the difference of the two rounded heights that are shown, so the numbers add up
+        if bgr - slr < 150: continue
+        out.append(dict(lon=round(lo, 3), lat=round(la, 3), sl=slr, gl=int(round(max(0, sl - 450) / 50) * 50), drop=bgr - slr, bg=bgr,
                         h=int(round(float(ST['H'][i, j]))), mm=round(float(P[i, j]), 1), name=comune(lo, la), core=[c[0], c[1]] if c is not None else None))
     return sorted(out, key=lambda q: -q['drop'])[:most]
 def match_nt(prev, cur, nid):
