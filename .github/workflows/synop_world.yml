@@ -1,7 +1,7 @@
 name: Carte MV a 10 giorni del mondo (Africa, Medio Oriente, Asia)
 on:
   schedule:
-    - cron: '17 11,23 * * *'   # ECMWF ENS open data of the 00/12 runs: after the busy release hour the download is 5x faster
+    - cron: '53 13,1 * * *'   # after the Europe run (10:47/22:47 UTC, at most 180 minutes): the two never ask the same ECMWF servers at the same time
   workflow_dispatch:
     inputs:
       steps: { description: 'solo questi passi (prova), es. 6,12', required: false, default: '' }
@@ -11,7 +11,7 @@ concurrency: synopmvw
 jobs:
   mv:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

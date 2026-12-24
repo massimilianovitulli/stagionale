@@ -23,9 +23,11 @@ class Gone(Exception): pass               # the file is not there (404...): no p
 # The maps of a step do not depend on each other: draw() and draw_polar() here only queue the map for a small pool of forked processes, and jobs_wait() at the
 # end of the step waits for them. Everything that depends on the order (the families and their names, the frames, the index) stays in this process.
 # MV_DRAW_WORKERS: number of processes (default: the cores of the machine, at most 4); 1 = draw at once in this process, as before.
-JOBS = dict(pool=None, pend=[], n=None)
+JOBS = dict(pool=None, pend=[], n=None, used=False)
+MAP_MAX = float(os.environ.get('MV_MAP_SEC', 240))      # seconds allowed for one map: past this the drawing process is taken for stuck
 def _job(kind, a, k):
     (_draw if kind == 'd' else _draw_polar)(*a, **k)
+def _fname(a): return next((x for x in a if isinstance(x, str) and x.endswith('.png')), '?')     # draw() and draw_polar() have the file name in different positions
 def _jobs_pool():
     if JOBS['n'] is None:
         JOBS['n'] = max(1, int(os.environ.get('MV_DRAW_WORKERS') or min(4, os.cpu_count() or 1)))
@@ -33,23 +35,49 @@ def _jobs_pool():
             try:
                 import multiprocessing as mp, synop
                 synop.dem_eu(); synop.dem_world()        # the relief is read once here, before the fork: the processes share it instead of loading a copy each
-                JOBS['pool'] = cf.ProcessPoolExecutor(JOBS['n'], mp_context=mp.get_context('fork')); log('disegno in parallelo:', JOBS['n'], 'processi')
+                JOBS['pool'] = cf.ProcessPoolExecutor(JOBS['n'], mp_context=mp.get_context('fork')); JOBS['used'] = True; log('disegno in parallelo:', JOBS['n'], 'processi')
             except Exception as e: log('disegno in parallelo non disponibile', repr(e)[:120]); JOBS['n'] = 1
     return JOBS['pool']
+def _jobs_kill():
+    """stop the drawing processes at once (one of them is stuck, or the run is over): from here on the maps are drawn in this process"""
+    pool, JOBS['pool'] = JOBS['pool'], None; JOBS['n'] = 1
+    if pool is None: return
+    for pr in list((getattr(pool, '_processes', None) or {}).values()):
+        try: pr.kill()
+        except Exception: pass
+    try: pool.shutdown(wait=False, cancel_futures=True)
+    except Exception: pass
+def _serial(kind, a, k):
+    """one map in this process, with an alarm: a map that cannot be drawn in MAP_MAX seconds is given up, the run goes on"""
+    import signal, threading
+    guard = threading.current_thread() is threading.main_thread() and hasattr(signal, 'SIGALRM')
+    def late(*_): raise TimeoutError(f'oltre {MAP_MAX:.0f} s')
+    if guard: old = signal.signal(signal.SIGALRM, late); signal.alarm(int(max(1, MAP_MAX)))
+    try: _job(kind, a, k)
+    finally:
+        if guard: signal.alarm(0); signal.signal(signal.SIGALRM, old)
 def _submit(kind, a, k):
     a = (dict(a[0]),) + tuple(a[1:])               # the fields as they are now: the caller may add a field to the same dict for the next map
     pool = _jobs_pool()
     if pool is not None:
-        try: JOBS['pend'].append((a[3], pool.submit(_job, kind, a, k))); return
-        except Exception as e: log('disegno in parallelo interrotto', repr(e)[:120]); JOBS['pool'] = None
-    _job(kind, a, k)
+        try: JOBS['pend'].append((_fname(a), pool.submit(_job, kind, a, k), kind, a, k)); return
+        except Exception as e: log('disegno in parallelo interrotto', repr(e)[:120]); _jobs_kill()
+    try: _serial(kind, a, k)
+    except Exception as e: log('mappa non disegnata', os.path.basename(_fname(a)), repr(e)[:150])
 def draw(*a, **k): _submit('d', a, k)
 def draw_polar(*a, **k): _submit('p', a, k)
 def jobs_wait():
-    """wait for the maps queued so far; one that fails is logged with its file name and does not stop the others"""
-    pend, JOBS['pend'] = JOBS['pend'], []
-    for fn, fu in pend:
-        try: fu.result(timeout=900)
+    """wait for the maps queued so far. One that fails is logged with its file name and does not stop the others. If a process does not answer within
+    MAP_MAX seconds per map, or the pool breaks, the processes are killed and the maps still missing are drawn here, one by one (each with its own alarm)"""
+    pend, JOBS['pend'] = JOBS['pend'], []; redo = []; broken = False; t_end = time.time() + MAP_MAX
+    for fn, fu, kind, a, k in pend:
+        if broken: redo.append((fn, kind, a, k)) if not (fu.done() and not fu.cancelled() and fu.exception() is None) else None; continue
+        try: fu.result(timeout=max(1.0, t_end - time.time())); t_end = time.time() + MAP_MAX      # the clock restarts at every map that comes back
+        except (cf.TimeoutError, cf.process.BrokenProcessPool, cf.CancelledError) as e:
+            log('disegno in parallelo fermo o interrotto:', type(e).__name__, '· mappe ridisegnate una alla volta'); broken = True; redo.append((fn, kind, a, k)); _jobs_kill()
+        except Exception as e: log('mappa non disegnata', os.path.basename(str(fn)), repr(e)[:150])
+    for fn, kind, a, k in redo:
+        try: _serial(kind, a, k)
         except Exception as e: log('mappa non disegnata', os.path.basename(str(fn)), repr(e)[:150])
 def log(*a): print('[mv]', *a, flush=True)
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/synopmv'; TEST = '--test' in sys.argv
@@ -97,28 +125,75 @@ GEFS_URL_HI = 'https://noaa-gefs-pds.s3.amazonaws.com/gefs.{d}/{h}/atmos/pgrb2sp
 GV = [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('t850', ('TMP:850 mb',)), ('z500', ('HGT:500 mb',)), ('t2m', ('TMP:2 m above ground',))]
 GV_HI = [('apcp', ('APCP:surface',)), ('crain', ('CRAIN:surface',)), ('csnow', ('CSNOW:surface',)), ('cfrzr', ('CFRZR:surface',)), ('cicep', ('CICEP:surface',))]
 GV_LO = GV + GV_HI
-def get(url, rng=None, tries=5):
-    """download (a byte range of) a file. Missing or forbidden (400, 401, 403, 404, 410, 416): Gone at once, another try would give the same.
-    Busy server (429, 503), other errors and time-outs: wait what the server asks (Retry-After, at most 30 s) or 1.5, 3, 6, 12 s plus a random bit, then again"""
+class Limiter:
+    """How many requests may run at the same time towards one server, for all the threads together. It starts gentle and adapts:
+    at every 503/429 the number is halved and everybody waits for what the server asks (Retry-After, at most 30 s) or 1-2.5 s;
+    after a few answers in a row without trouble it grows by one, up to `top`."""
+    def __init__(self, start=2, top=6):
+        import threading
+        self.cur = float(start); self.top = top; self.active = 0; self.pause = 0.0; self.streak = 0; self.cv = threading.Condition(); self.busy = 0; self.ok = 0; self.low = start
+    def enter(self):
+        with self.cv:
+            while True:
+                now = time.time()
+                if now < self.pause: self.cv.wait(min(1.0, self.pause - now)); continue
+                if self.active < max(1, int(self.cur)): self.active += 1; return
+                self.cv.wait(0.5)
+    def leave(self, how, retry_after=None):
+        with self.cv:
+            self.active -= 1
+            if how == 'busy':
+                self.busy += 1; self.streak = 0; self.cur = max(1.0, self.cur / 2); self.low = min(self.low, self.cur)
+                self.pause = max(self.pause, time.time() + (min(30.0, retry_after) if retry_after else random.uniform(1.0, 2.5)))
+            elif how == 'ok':
+                self.ok += 1; self.streak += 1
+                if self.streak >= max(3, int(self.cur) * 2) and self.cur < self.top: self.cur += 1; self.streak = 0
+            self.cv.notify_all()
+LIMS = {}
+LIM_TOP = {'noaa-gefs-pds.s3.amazonaws.com': (12, 31), 'ecmwf-forecasts.s3.eu-central-1.amazonaws.com': (2, 6), 'data.ecmwf.int': (2, 4), 'storage.googleapis.com': (2, 6)}   # (requests at once at the start, at most)
+def limiter(url):
+    import urllib.parse
+    h = urllib.parse.urlsplit(url).netloc
+    if h not in LIMS: a, b = LIM_TOP.get(h, (2, 6)); LIMS.setdefault(h, Limiter(int(os.environ.get('MV_CONC_START', a)), int(os.environ.get('MV_CONC_TOP', b))))
+    return LIMS[h]
+def get(url, rng=None, tries=5, timeout=None):
+    """download (a byte range of) a file. Missing or forbidden (400, 401, 403, 404, 409, 410, 416): Gone at once, another try would give the same.
+    Busy server (429, 503): the limiter of that server slows everybody down and pauses; then again, up to `tries` times. Other errors and time-outs:
+    1.5, 3, 6, 12 s plus a random bit, then again"""
     import urllib.error
+    lim = limiter(url)
     for k in range(tries):
-        wait = min(30.0, 1.5 * 2 ** k) + random.uniform(0, 0.8); NET['richieste'] += 1
+        wait = min(30.0, 1.5 * 2 ** k) + random.uniform(0, 0.8); NET['richieste'] += 1; how = 'err'; ra = None; lim.enter()
         try:
             h = dict(UA); h.update({'Range': f'bytes={rng[0]}-{rng[1]}'} if rng else {})
-            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30 if rng and rng[1] != '' and rng[1] - rng[0] > 4e6 else 20) as r: d = r.read(); NET['byte'] += len(d); return d
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout or (30 if rng and rng[1] != '' and rng[1] - rng[0] > 4e6 else 20)) as r: d = r.read(); NET['byte'] += len(d); how = 'ok'; return d
         except urllib.error.HTTPError as e:
-            if e.code in (400, 401, 403, 404, 410, 416): NET['assenti'] += 1; raise Gone(f'HTTP {e.code}')
+            if e.code in (400, 401, 403, 404, 409, 410, 416): NET['assenti'] += 1; how = 'gone'; raise Gone(f'HTTP {e.code}')
             err = e; NET[f'HTTP {e.code}'] += 1
-            try: wait = max(wait, min(30.0, float(e.headers.get('Retry-After'))))
-            except Exception: pass
-        except ValueError: raise                       # not a usable address: asking again cannot help
+            if e.code in (429, 503):
+                how = 'busy'; wait = 0.0
+                try: ra = float(e.headers.get('Retry-After'))
+                except Exception: ra = None
+        except ValueError: how = 'gone'; raise           # not a usable address: asking again cannot help
         except Exception as e: err = e; NET['errori di rete'] += 1
+        finally: lim.leave(how, ra)
         if k == tries - 1: raise err
-        NET['riprovi'] += 1; time.sleep(wait)
+        NET['riprovi'] += 1; time.sleep(wait)             # after a 503 the pause is the limiter's, for everybody: no private sleep on top
+def rain6(prev, key, tot, f):
+    """mm/h over the last 6 hours from a total since the start of the run. prev[key] = (total, step) of the last step seen for that member.
+    The value exists only if the total of the step just before (f - 6) is there, or at the very first step (+6 h, total from zero).
+    A member that lost a step has NO rain value here (None): never zero, and never 12 or 18 hours of rain passed off as 6."""
+    last = prev.get(key); prev[key] = (tot, f)
+    if f == 6: return np.maximum(tot, 0) / 6
+    if last is not None and last[1] == f - 6: return np.maximum(tot - last[0], 0) / 6
+    return None
+def no_rain(like): return np.full(like.shape, np.nan, np.float32)
+def has_rain(m): return not m.get('nr')
+STEP = collections.Counter()              # what happened in the step being downloaded: members complete and partial, fields recovered, lost (one log line per step)
 def gefs_member(cyc, m, f):
     o = {}
     try: gefs_fields(GEFS_URL_HI.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f), GV_HI, m, o)
-    except Exception as e: log('GEFS 0,25° manca', m, f, str(e)[:60])
+    except Exception as e: STEP['GEFS 0,25° mancante'] += 1
     gefs_fields(GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=m, f=f), GV if 'apcp' in o else GV_LO, m, o)
     return o
 def gefs_fields(url, fields, m, o, get=get):
@@ -138,7 +213,7 @@ def gefs_step(cyc, f, prev):
         fut = {ex.submit(gefs_member, cyc, m, f): m for m in names}
         for fu in cf.as_completed(fut):
             try: R[fut[fu]] = fu.result()
-            except Exception as e: log('GEFS manca', fut[fu], f, str(e)[:80])
+            except Exception as e: STEP['GEFS membri non scaricati'] += 1
     out = []
     for m in names:
         oo = R.get(m)
@@ -151,18 +226,23 @@ def gefs_step(cyc, f, prev):
     return out
 def gefs_one(o, m, f, prev):
     if True:
-        ap = o.get('apcp'); d = o.get('apcp_desc', '')
-        if ap is not None and d.startswith('0-') and f > 6:                 # accumulated from the start: subtract the previous step
-            pa = prev.get(m); ap = np.maximum(ap - pa, 0) if pa is not None else None
-        if ap is not None and d.startswith('0-'): prev[m] = o['apcp']
-        pr = np.nan_to_num(ap) / 6 if ap is not None else np.zeros_like(o['msl'])
-        fl = lambda k: np.nan_to_num(o[k]) if o.get(k) is not None else np.zeros_like(pr)
+        ap = o.get('apcp'); d = o.get('apcp_desc', ''); pr = None
+        try: a_, b_ = (int(x) for x in d.split(' ')[0].split('-'))          # '6-12 hour acc fcst' or '0-12 hour acc fcst'
+        except Exception: a_ = b_ = None
+        if ap is not None and b_ == f:
+            if b_ - a_ == 6:
+                pr = np.nan_to_num(ap) / 6                                     # the file's own 6-hour bucket
+                if a_ == 0: prev[m] = (np.nan_to_num(ap), f)                   # it is also the total since the start, should the next file give a total
+            elif a_ == 0: pr = rain6(prev, m, np.nan_to_num(o['apcp']), f)   # total from the start: needs the step just before
+        nr = pr is None                                                      # no 6-hour amount for this member at this step: no rain value (not zero)
+        if nr: pr = no_rain(o['msl'])
+        fl = lambda k: np.nan_to_num(o[k]) if o.get(k) is not None else np.zeros(o['msl'].shape, np.float32)
         rain, snow, fz, ip = fl('crain'), fl('csnow'), fl('cfrzr'), fl('cicep')
         pt = np.select([fz > 0.5, (ip > 0.5) | ((rain > 0.5) & (snow > 0.5)), snow > 0.5, rain > 0.5], [4, 3, 2, 1], 1 if True else 0).astype(np.int8)
         pt = np.where((pt == 1) & (rain < 0.5) & (o['t850'] - 273.15 < -2), 2, pt)          # no flag at all: decide from 850 hPa
         z5 = o['z500'] / 10 if o.get('z500') is not None else np.full_like(o['msl'], np.nan)      # dam
         t2 = o['t2m'] - 273.15 if o.get('t2m') is not None else np.full_like(o['msl'], np.nan)
-        return dict(sys='gefs', id='GEFS ' + m.replace('_p', '').replace('_g', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5, t2=t2)
+        return dict(sys='gefs', id='GEFS ' + m.replace('_p', '').replace('_g', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5, t2=t2, nr=nr)
 
 # ---------------- ECMWF ENS open data
 def ens_ptype(t8, t2):
@@ -170,29 +250,50 @@ def ens_ptype(t8, t2):
     fzr = (t8 > 1) & (t2 < -0.5)
     rain = (t2 >= 3) | (t8 >= 1.5)
     return np.select([fzr, snow, rain], [4, 2, 1], 3).astype(np.int8)
-ENS_BASES = ['https://ai4edataeuwest.blob.core.windows.net/ecmwf', 'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://data.ecmwf.int/forecasts']
+ENS_BASES = ['https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://data.ecmwf.int/forecasts', 'https://storage.googleapis.com/ecmwf-open-data', 'https://ai4edataeuwest.blob.core.windows.net/ecmwf']
 ENS_BASE = [None]
 def ens_url(base, cyc, f, ext, kind='ifs'):
     d = cyc.strftime('%Y%m%d'); h = cyc.strftime('%H')
     return f'{base}/{d}/{h}z/ifs/0p25/enfo/{d}{h}0000-{f}h-enfo-ef.{ext}' if kind == 'ifs' else f'{base}/{d}/{h}z/aifs-ens/0p25/enfo/{d}{h}0000-{f}h-enfo-pf.{ext}'
+MIRRORS = {}       # kind -> the servers that carry this run (checked with the index file of one step: the same bytes on all of them)
+def mirrors(kind, cyc, f):
+    """the servers that have the files of this run, checked once: each must answer with the index of the step, and with the same index as the first one that answered"""
+    if kind not in MIRRORS:
+        ok = []; ref = None
+        for b in ENS_BASES:
+            try:
+                t = time.time(); x = get(ens_url(b, cyc, f, 'index', kind), tries=2)
+                if ref is None: ref = x
+                if x != ref: log('mirror ECMWF', kind, b, 'ha un indice diverso: non lo uso'); continue
+                ok.append(b); log('ECMWF' if kind == 'ifs' else 'AIFS', 'da', b, f'{time.time() - t:.1f} s')
+            except Exception as e: log('mirror', 'ECMWF' if kind == 'ifs' else 'AIFS', b, 'non disponibile:', str(e)[:60])
+        MIRRORS[kind] = ok
+    return MIRRORS[kind]
 def ens_pick(cyc):
-    for b in ENS_BASES:
-        try: t = time.time(); get(ens_url(b, cyc, 240, 'index'), tries=2); ENS_BASE[0] = b; log('ECMWF da', b, f'{time.time() - t:.1f} s'); return True
-        except Exception as e: log('mirror ECMWF', b, str(e)[:80])
-    return False
+    MIRRORS.pop('ifs', None); B = mirrors('ifs', cyc, 240)
+    if B: ENS_BASE[0] = B[0]
+    else: MIRRORS.pop('ifs', None)
+    return bool(B)
 WANT = {('sfc', 'msl', ''), ('sfc', '2t', ''), ('sfc', 'tp', ''), ('pl', 't', '850'), ('pl', 'gh', '500'), ('pl', 'z', '500')}
 AIFS_BASE = []; ECMWF_OWN = 'https://data.ecmwf.int/forecasts'
 def ens_bases(kind, cyc, f):
-    """where to ask for a step: the mirror chosen for the run, then ECMWF's own server. For the AI ensemble the mirror is chosen at its first step among
-    those that answer the index of that step (not every mirror carries it)"""
-    own = ECMWF_OWN
-    if kind == 'ifs': return [ENS_BASE[0]] + ([own] if ENS_BASE[0] != own else [])
-    if not AIFS_BASE:
-        for b in ENS_BASES:
-            try: t = time.time(); get(ens_url(b, cyc, f, 'index', kind), tries=1); AIFS_BASE.append(b); log('AIFS da', b, f'{time.time() - t:.1f} s'); break
-            except Exception as e: log('mirror AIFS', b, str(e)[:60])
-        if not AIFS_BASE: AIFS_BASE.append(own)
-    return [AIFS_BASE[0]] + ([own] if AIFS_BASE[0] != own else [])
+    """where to ask for a step: the servers that carry the run, the least busy first (free room in its limiter, not paused)"""
+    B = mirrors(kind, cyc, f) or [ECMWF_OWN]
+    def load(b): l = limiter(b + '/'); return (time.time() < l.pause, l.active / max(1, int(l.cur)), random.random())
+    return sorted(B, key=load)
+def ens_get(cyc, f, kind, ext, rng=None, rounds=2, until=None):
+    """one file or byte range of a step from any of the servers: a server that is busy or fails passes the request to the next one at once (one try each),
+    then a second round. A server that does not have the file is skipped."""
+    err = Gone('nessun server ECMWF'); want = rng[1] - rng[0] + 1 if rng else None
+    for r in range(rounds):
+        for b in ens_bases(kind, cyc, f):
+            if until and time.time() > until: raise TimeoutError('tempo del passo finito')
+            try:
+                d = get(ens_url(b, cyc, f, ext, kind), rng, tries=1)
+                if want is not None and len(d) != want: raise ValueError(f'{len(d)} byte invece di {want}')
+                return d
+            except Exception as e: err = e
+    raise err
 def ens_groups(L, gap=int(os.environ.get('MV_GAP', 262144)), cap=24 << 20):
     """messages that follow each other in the file (holes up to 256 kB) joined into one request, at most 24 MB each: tens of requests instead of hundreds"""
     G = []
@@ -200,47 +301,52 @@ def ens_groups(L, gap=int(os.environ.get('MV_GAP', 262144)), cap=24 << 20):
         if G and x['_offset'] - (G[-1][-1]['_offset'] + G[-1][-1]['_length']) <= gap and x['_offset'] + x['_length'] - G[-1][0]['_offset'] <= cap: G[-1].append(x)
         else: G.append([x])
     return G
+STEP_MAX = float(os.environ.get('MV_STEP_SEC', 300))      # seconds allowed for the downloads of one system at one step: what is missing then stays missing
 def ens_step(cyc, f, prev, kind='ifs'):
     """50 perturbed members of ECMWF ENS (kind 'ifs', physics) or of the ECMWF AI ensemble AIFS ENS (kind 'aifs'):
-    only the needed messages, by byte ranges from the index, neighbouring messages in one request, 8 requests at a time"""
-    L = None
-    for base in ens_bases(kind, cyc, f):
-        try: L = [json.loads(l) for l in get(ens_url(base, cyc, f, 'index', kind)).decode().strip().split('\n')]; break
-        except Exception as e: err = e
-    if L is None: raise err
+    only the needed messages, by byte ranges from the index, neighbouring messages in one request. Every request can go to any of the servers;
+    at the end the messages still missing are asked again one by one. A member is kept when it has pressure and 850 hPa temperature: without
+    the 2 m temperature it has no t2 and its precipitation type comes from 850 hPa only; without the total precipitation (now or at the step before) it has no rain value."""
+    until = time.time() + STEP_MAX; tag = 'ENS' if kind == 'ifs' else 'AIFS'
+    L = [json.loads(l) for l in ens_get(cyc, f, kind, 'index', rounds=3).decode().strip().split('\n')]
     L = [x for x in L if x.get('type') == 'pf' and (x.get('levtype'), x.get('param'), x.get('levelist', '')) in WANT]
-    url = ens_url(base, cyc, f, 'grib2', kind); R = {}
+    R = {}
     def dec(x, g):
-        tmp = f"/tmp/ens_{f}_{x['number']}_{x['param']}.grb"; open(tmp, 'wb').write(g)
+        tmp = f"/tmp/ens_{kind}_{f}_{x['number']}_{x['param']}.grb"; open(tmp, 'wb').write(g)
         try: return int(x['number']), x['param'], next(grib_fields(tmp))[1]
         finally: os.remove(tmp)
-    def one(x): return dec(x, get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)))
     def group(G):
-        if len(G) > 1:
-            try:
-                a = G[0]['_offset']; b = G[-1]['_offset'] + G[-1]['_length'] - 1; blob = get(url, (a, b), tries=3)
-                if len(blob) != b - a + 1: raise ValueError(f'{len(blob)} byte invece di {b - a + 1}')
-                return [dec(x, blob[x['_offset'] - a: x['_offset'] - a + x['_length']]) for x in G]
-            except Exception as e: NET['gruppi rifatti a pezzi'] += 1; log('  richiesta unita non riuscita, rifaccio campo per campo:', str(e)[:60])
-        out = []
-        for x in G:      # the path of before: one request per message
-            try: out.append(one(x))
-            except Exception as e: log('ENS campo mancante', f, str(e)[:80])
-        return out
-    GR = ens_groups(L); NET['messaggi ECMWF'] += len(L); NET['richieste unite ECMWF'] += len(GR)
-    with cf.ThreadPoolExecutor(8) as ex:
-        for res in ex.map(group, GR):
-            for n, p, a in res: R.setdefault(n, {})[p] = a
+        try:
+            a = G[0]['_offset']; b = G[-1]['_offset'] + G[-1]['_length'] - 1; blob = ens_get(cyc, f, kind, 'grib2', (a, b), until=until)
+            return [dec(x, blob[x['_offset'] - a: x['_offset'] - a + x['_length']]) for x in G], []
+        except Exception as e: return [], G
+    def one(x):
+        try: return [dec(x, ens_get(cyc, f, kind, 'grib2', (x['_offset'], x['_offset'] + x['_length'] - 1), rounds=3, until=until))], []
+        except Exception as e: return [], [x]
+    GR = ens_groups(L); NET['messaggi ECMWF'] += len(L); NET['richieste unite ECMWF'] += len(GR); miss = []
+    with cf.ThreadPoolExecutor(12) as ex:                     # the threads only wait: how many requests really run at once is decided by the limiter of each server
+        for res, bad in ex.map(group, GR):
+            miss += bad
+            for n, p_, a in res: R.setdefault(n, {})[p_] = a
+        lost = 0
+        if miss:                                              # second pass: only the messages still missing, one by one
+            for res, bad in ex.map(one, miss):
+                lost += len(bad)
+                for n, p_, a in res: R.setdefault(n, {})[p_] = a
+    STEP[tag + ' campi recuperati'] += len(miss) - lost; STEP[tag + ' campi persi'] += lost
     out = []
     for n, oo in sorted(R.items()):
-        if not all(k in oo for k in ('msl', '2t', 'tp', 't')): continue
+        if not all(k in oo for k in ('msl', 't')): STEP[tag + ' membri senza pressione o T850'] += 1; continue
+        full = all(k in oo for k in ('2t', 'tp')) and ('gh' in oo or 'z' in oo); STEP[tag + (' completi' if full else ' parziali')] += 1
         both = []
         for g in (0, 1, 2):
             o = {k: v[g] for k, v in oo.items()}; pk = (kind, n, g)
-            tp = o['tp'] * (1000 if kind == 'ifs' else 1); pr = np.maximum(tp - prev.get(pk, 0), 0) / 6; prev[pk] = tp     # ENS: metres; AIFS: already mm (kg m-2), both from the start of the run
-            t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
+            pr = rain6(prev, pk, o['tp'] * (1000 if kind == 'ifs' else 1), f) if 'tp' in o else None      # ENS: metres; AIFS: already mm (kg m-2), both from the start of the run
+            nr = pr is None; pr = no_rain(o['msl']) if nr else pr
+            t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15 if '2t' in o else np.full_like(o['msl'], np.nan)
+            pt = ens_ptype(t8, t2) if '2t' in o else np.where(t8 < -1, 2, 1).astype(np.int8)
             z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)   # geopotential height in dam (AIFS gives geopotential)
-            both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5, t2=t2))
+            both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=pt, z500=z5, t2=t2, nr=nr))
         both[0]['P'] = both[1]; both[0]['G'] = both[2]; out.append(both[0])
     return out
 
@@ -273,28 +379,31 @@ def consensus(M, sl, f, LAT=LAT):
     out = []
     for x in fams:
         w = W[x] / W[x].sum(); F = lambda k: np.tensordot(w, np.stack([M[i][k][sl] for i in x]), 1)
-        msl, t8, pm = F('msl'), F('t850'), F('pr')
+        xr = [i for i in x if has_rain(M[i])]; wr = w if len(xr) == len(x) else np.array([w[j] for j, i in enumerate(x) if has_rain(M[i])]); wr = wr if len(xr) == len(x) or not len(xr) else wr / wr.sum()   # rain: only the members that have a value, and the weights are shared among them
+        msl, t8 = F('msl'), F('t850'); pm = np.tensordot(wr, np.stack([M[i]['pr'][sl] for i in xr]), 1) if xr else np.full(msl.shape, np.nan, np.float32)
         Zs = np.stack([M[i].get('z500', np.full_like(M[i]['msl'], np.nan))[sl] for i in x]); okz = np.isfinite(Zs); wz = (w[:, None, None] * okz).sum(0)
         z5 = np.where(wz > 0.5, (np.nan_to_num(Zs) * w[:, None, None]).sum(0) / np.maximum(wz, 1e-6), np.nan)
         T2s = np.stack([M[i].get('t2', np.full_like(M[i]['msl'], np.nan))[sl] for i in x]); ok2 = np.isfinite(T2s); w2 = (w[:, None, None] * ok2).sum(0)
         t2 = np.where(w2 > 0.3, (np.nan_to_num(T2s) * w[:, None, None]).sum(0) / np.maximum(w2, 1e-6), np.nan)
-        pool = np.sort(np.concatenate([np.nan_to_num(M[i]['pr'][sl]).ravel() for i in x]))[::-1]
-        G = pm.size; pick = pool[(np.arange(G) * len(x) + len(x) // 2).clip(0, pool.size - 1)]
+        pool = np.sort(np.concatenate([np.nan_to_num(M[i]['pr'][sl]).ravel() for i in xr]))[::-1] if xr else np.zeros(1, np.float32)
+        G = pm.size; pick = pool[(np.arange(G) * max(1, len(xr)) + len(xr) // 2).clip(0, pool.size - 1)]
         pmm = np.empty(G, np.float32); pmm[np.argsort(-np.nan_to_num(pm).ravel(), kind='stable')] = pick; pmm = pmm.reshape(pm.shape)
         votes = np.zeros((5,) + pm.shape, np.float32)
-        for i, wi in zip(x, w):
+        for i, wi in zip(xr, wr):
             wet = np.nan_to_num(M[i]['pr'][sl]) >= 0.1; t = M[i]['pt'][sl]
             for c in (1, 2, 3, 4): votes[c] += wi * (wet & (t == c))
         typ = votes[1:].argmax(0) + 1; typ = np.where(votes[1:].sum(0) > 0, typ, np.where(t8 > 0, 1, 2))
         spread = float(np.sqrt((np.average((np.stack([np.nan_to_num(M[i]['msl'][sl]) for i in x]) - np.nan_to_num(msl)) ** 2, 0, w) * cw).sum()))
         out.append(dict(msl=msl, t850=t8, z500=z5, t2=t2, prate=pmm, crain=(typ == 1) * 1.0, csnow=(typ == 2) * 1.0, cicep=(typ == 3) * 1.0, cfrzr=(typ == 4) * 1.0,
-                        w=float(W[x].sum() / W[idx].sum()), n=len(x), spread=spread))
+                        w=float(W[x].sum() / W[idx].sum()), n=len(x), nrain=len(xr), spread=spread))
+        if not xr: out[-1]['prate'] = np.full(pm.shape, np.nan, np.float32)      # nobody in the family has a rain value: the map has no precipitation, and says so
     allspread = float(np.sqrt((np.average((Xf[idx] - np.average(Xf[idx], 0, W[idx])) ** 2, 0, W[idx]) * cw).sum()))
     return out, dict(n=n, ex=int(n - len(idx)), spread=round(allspread, 1), agr=int(round(100 * np.exp(-allspread / 5))), sys=sysn)
 
 CREDIT = 'dati aperti NOAA GEFS, ECMWF ENS, ECMWF AIFS'
 SYSNAME = {'GEFS': 'NOAA GEFS', 'ENS': 'ECMWF ENS', 'AIFS': 'ECMWF AIFS ENS'}
 def member_credit(mid): return f'membro {mid} · {SYSNAME.get(mid.split()[0], mid.split()[0])} (dati aperti)'
+def rain_note(D): return '' if np.isfinite(D['prate']).any() else ' · precipitazione non disponibile a questo passo'     # a single member that has no rain value here: the map shows none, and says why
 def sl_of(b):
     lo0, lo1, la0, la1 = b; rows = slice(np.searchsorted(LAT, la0), np.searchsorted(LAT, la1, 'right'))
     if lo1 > 180:   # across the date line: the eastern columns, then the western ones (drawn as lon + 360)
@@ -437,7 +546,7 @@ def save_members(M, f):
             D_[k] = np.stack([m['G'][k2] if 'G' in m else np.full((len(LATG), len(LONG)), np.nan, np.float32) for m in M]).astype(np.float16)
         np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), **D_); return
     sl = sl_of(DOM['eu'])
-    st = lambda k, dt_: np.stack([np.nan_to_num(m[k][sl]) for m in M]).astype(dt_)
+    st = lambda k, dt_: np.stack([m[k][sl] if k == 'pr' else np.nan_to_num(m[k][sl]) for m in M]).astype(dt_)      # the rain of a member that has none stays NaN (not zero)
     z5 = np.stack([m.get('z500', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
     t2 = np.stack([m.get('t2', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
     G = lambda k: np.stack([m['G'][k] if 'G' in m else np.full((len(LATG), len(LONG)), np.nan, np.float32) for m in M]).astype(np.float16)   # globe at 2°, for the indices
@@ -475,6 +584,7 @@ def hemi_indices(files, ids, cyc, nh=True, sh=False, trop=None):
         if 'gmsl' not in z.files: return None
         pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
         P, Z, R_ = (z[k][ix].astype(np.float32) for k in ('gmsl', 'gz5', 'gpr'))
+        if np.isnan(R_).any() and np.isfinite(R_).any(): R_ = np.where(np.isfinite(R_), R_, np.nanmean(R_, 0))     # a member without a rain value takes the mean of the others (neutral for the indices), not zero
         if np.isnan(P).mean() > 0.2: return None
         I = {}
         if nh:
@@ -604,17 +714,19 @@ def draw_scenarios(cyc, steps, SC):
         for f in steps:
             fn = os.path.join(SCEN, f'f{f:03d}.npz')
             if not os.path.exists(fn): continue
-            day = (cyc + dt.timedelta(hours=f - 3 + 1)).strftime('%Y-%m-%d'); D = fields(fn, S['id']); a = days.setdefault(day, {'r': {z: 0.0 for z in ZB}, 'p': [], 't': []})
-            for z, b in bxs.items(): a['r'][z] += float(np.nanmean(D['prate'][b])) * 6
+            day = (cyc + dt.timedelta(hours=f - 3 + 1)).strftime('%Y-%m-%d'); D = fields(fn, S['id']); a = days.setdefault(day, {'r': {z: 0.0 for z in ZB}, 'p': [], 't': [], 'nr': 0})
+            if np.isfinite(D['prate']).any():
+                for z, b in bxs.items(): a['r'][z] += float(np.nanmean(D['prate'][b])) * 6
+            else: a['nr'] += 1                                   # this member has no rain value for these 6 hours: the day's total is of the other steps only, and the count goes with it
             a['p'].append(float(np.nanmean(np.concatenate([D['msl'][b].ravel() for b in bxs.values()])))); a['t'].append(float(np.nanmean(np.concatenate([D['t850'][b].ravel() for b in bxs.values()]))))
-        S['days'] = [[d, {z: round(v, 1) for z, v in a['r'].items()}, round(float(np.mean(a['p'])), 1), round(float(np.mean(a['t'])), 1)] for d, a in sorted(days.items()) if len(a['p']) >= 3]
+        S['days'] = [[d, {z: round(v, 1) for z, v in a['r'].items()}, round(float(np.mean(a['p'])), 1), round(float(np.mean(a['t'])), 1)] + ([a['nr']] if a['nr'] else []) for d, a in sorted(days.items()) if len(a['p']) >= 3]   # a fifth value, when present: the 6-hour steps of that day without a rain value
     for f in steps:
         fn = os.path.join(SCEN, f'f{f:03d}.npz')
         if not os.path.exists(fn): continue
         valid = cyc + dt.timedelta(hours=f)
         for j, S in enumerate(SC):
             D = fields(fn, S['id']); title = head(valid, cyc, f, f'MV Standard · {S["name"]}', acc=6)
-            cr = member_credit(S['id'])
+            cr = member_credit(S['id']) + rain_note(D)
             for a in ('eu', 'it', 'med', 'naf'):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), mode='t850', smooth=1.0 if a == 'it' else 1.4, credit=cr)
@@ -678,7 +790,9 @@ def scenarios_world(cyc, steps):
         for fn in files:
             z = np.load(fn); pos = {v: i for i, v in enumerate(z['ids'].tolist())}; ix = [pos[v] for v in ids]
             for k in keys:
-                X = (np.nan_to_num(z[k][ix].astype(np.float32)) * np.sqrt(cw)[None]).reshape(n, -1)
+                A_ = z[k][ix].astype(np.float32)
+                if k == 'gpr' and np.isnan(A_).any() and np.isfinite(A_).any(): A_ = np.where(np.isfinite(A_), A_, np.nanmean(A_, 0))   # no rain value: the mean of the others, so that it does not count as a dry member
+                X = (np.nan_to_num(A_) * np.sqrt(cw)[None]).reshape(n, -1)
                 Gm = X @ X.T; q = np.diag(Gm); d = np.sqrt(np.maximum(q[:, None] + q[None, :] - 2 * Gm, 0))
                 Dt += d / max(np.median(d[np.triu_indices(n, 1)]), 1e-6)
         m0 = int(np.argmin((Dt * w).sum(1))); d0 = Dt[:, m0]; q1, q3 = np.percentile(d0, [25, 75]); ok = np.where(d0 <= q3 + 1.5 * (q3 - q1))[0]
@@ -700,18 +814,20 @@ def member_fields(cyc, f, mid, prev):
     if sys_ == 'GEFS':
         o = gefs_member(cyc, num, f); oo = {k: (v[0] if isinstance(v, tuple) else v) for k, v in o.items()}
         return gefs_one(oo, num, f, prev) if 'msl' in oo and 't850' in oo else None
-    kind = 'ifs' if sys_ == 'ENS' else 'aifs'; base = ENS_BASE[0] if kind == 'ifs' else 'https://data.ecmwf.int/forecasts'
-    L = [json.loads(l) for l in get(ens_url(base, cyc, f, 'index', kind)).decode().strip().split('\n')]
+    kind = 'ifs' if sys_ == 'ENS' else 'aifs'
+    L = [json.loads(l) for l in ens_get(cyc, f, kind, 'index', rounds=3).decode().strip().split('\n')]
     L = [x for x in L if x.get('type') == 'pf' and str(x.get('number')) == num and (x.get('levtype'), x.get('param'), x.get('levelist', '')) in WANT]
-    url = ens_url(base, cyc, f, 'grib2', kind); o = {}
+    o = {}
     for x in L:
-        g = get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)); tmp = f"/tmp/ensm_{f}_{num}_{x['param']}.grb"; open(tmp, 'wb').write(g)
+        try: g = ens_get(cyc, f, kind, 'grib2', (x['_offset'], x['_offset'] + x['_length'] - 1), rounds=3)
+        except Exception: continue
+        tmp = f"/tmp/ensm_{f}_{num}_{x['param']}.grb"; open(tmp, 'wb').write(g)
         o[x['param']] = next(grib_fields(tmp))[1][0]; os.remove(tmp)
-    if not all(k in o for k in ('msl', '2t', 'tp', 't')): return None
-    tp = o['tp'] * (1000 if kind == 'ifs' else 1); pr = np.maximum(tp - prev.get('tp', 0), 0) / 6; prev['tp'] = tp
+    if not all(k in o for k in ('msl', '2t', 't')): return None
+    pr = rain6(prev, 'tp', o['tp'] * (1000 if kind == 'ifs' else 1), f) if 'tp' in o else None; nr = pr is None; pr = no_rain(o['msl']) if nr else pr
     t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
     z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)
-    return dict(msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5)
+    return dict(msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5, nr=nr)
 def draw_scenarios_world(cyc, steps, SCW):
     """second pass: the chosen members are downloaded again step by step and drawn for every area of their group"""
     want = sorted({S['id'] for SC in SCW.values() for S in SC}); prev = {m: {} for m in want}
@@ -732,7 +848,7 @@ def draw_scenarios_world(cyc, steps, SCW):
                     sl = sl_of(DOM[a]); pt = Mf['pt'][sl]
                     D = dict(lat=LAT[sl[0]], lon=lon_of(sl), msl=Mf['msl'][sl], t850=Mf['t850'][sl], prate=Mf['pr'][sl], z500=Mf['z500'][sl],
                              crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
-                    title = head(valid, cyc, f, f'MV Standard · {S["name"]}', acc=6); cr = member_credit(S['id'])
+                    title = head(valid, cyc, f, f'MV Standard · {S["name"]}', acc=6); cr = member_credit(S['id']) + rain_note(D)
                     if AREAS[a].get('polar'):
                         draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), credit=cr, south=True)
                         draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), credit=cr, mode='t850', south=True); continue
@@ -772,7 +888,7 @@ def get_soft(url, rng=None, until=None, tries=3):
         log('  riprovo tra', round(wait), 's:', str(err)[:60]); time.sleep(wait)
 def off_bases(kind):
     """ECMWF mirrors to try, the one that worked last first (AIFS ENS: ECMWF's own server first, as in the main run)"""
-    B = [ENS_BASE[0]] + [b for b in ENS_BASES if b != ENS_BASE[0]] if kind == 'ifs' and ENS_BASE[0] else ENS_BASES[::-1] if kind == 'aifs' else list(ENS_BASES)
+    B = list(MIRRORS.get(kind) or ENS_BASES)        # the servers found to carry this run, when the main part has checked them
     k = OFF.get('base_' + kind); return ([k] if k else []) + [b for b in B if b != k]
 def off_ens(cyc, kind, num, f, want, get):
     """the fields `want` of one ECMWF member at one step: {param: field on the main grid}"""
@@ -903,7 +1019,7 @@ def mem_step(S, M, f):
     prev = S['liq'] if S['liq_f'] == f - 6 else {}; liq_now = {}
     for m in M:
         k = pos.get(m.get('id'))
-        if k is None: continue
+        if k is None or not has_rain(m): continue             # no rain value at this step: the member is listed among the missing ones, never counted as dry
         here.add(k); mm = np.nan_to_num(m['pr'][sl])[::-1] * 6; pt = m['pt'][sl][::-1]; liquid = ((pt == 1) | (pt == 4)) & (mm >= 0.3); liq_now[k] = liquid
         bits['s'][k] = ((pt == 2) & (mm >= 0.5)) | ((pt == 3) & (mm >= 1.0)); bits['f'][k] = (pt == 4) & (mm >= 0.3); bits['r'][k] = ((pt == 1) | (pt == 4)) & (mm >= 10.0)
         t2 = m.get('t2')
@@ -933,6 +1049,27 @@ def times():
     log('rete:', ' · '.join(f'{k} {v / 1e6:.0f} MB' if k == 'byte' else f'{k} {v}' for k, v in NET.items()) or 'nessuna richiesta')
 def write_index(I):
     tmp = os.path.join(OUT, 'index.json.tmp'); json.dump(I, open(tmp, 'w')); os.replace(tmp, os.path.join(OUT, 'index.json'))
+START = time.time(); SOFT = float(os.environ.get('MV_SOFT_MIN', 90)); HARD = float(os.environ.get('MV_HARD_MIN', 150)); RESERVE = float(os.environ.get('MV_RESERVE_MIN', 20)); STOPPED = []
+EXPECT = {'GEFS': 31, 'ENS': 50, 'AIFS': 50}; LOW = {}; NORAIN = {}
+def note_step(f, M):
+    """members used at this step, by system. Under 60 % of the 131 expected it goes into index.json (key "low"), so that the app can say it; so do the members without a rain value (key "norain")"""
+    n = collections.Counter(m['id'].split()[0] for m in M if m.get('id')); tot = sum(n.values())
+    if tot < 0.6 * sum(EXPECT.values()): LOW[str(f)] = {'n': tot, 'of': sum(EXPECT.values()), 'sys': {k: n.get(k, 0) for k in EXPECT}}
+    nr = sum(1 for m in M if m.get('nr'))
+    if nr: NORAIN[str(f)] = nr
+def step_line(f, M, secs, b0):
+    """everything about the downloads of one step in ONE line: members by system, complete and partial, fields recovered at the second pass and lost, 503/429 by server"""
+    n = collections.Counter(m['id'].split()[0] for m in M if m.get('id')); nr = sum(1 for m in M if m.get('nr'))
+    part = STEP['ENS parziali'] + STEP['AIFS parziali']; rec = STEP['ENS campi recuperati'] + STEP['AIFS campi recuperati']; lost = STEP['ENS campi persi'] + STEP['AIFS campi persi']
+    busy = ', '.join(f"{h.split('.')[0]} {l.busy - b0.get(h, 0)} (ora {int(l.cur)} insieme)" for h, l in LIMS.items() if l.busy - b0.get(h, 0)) or 'nessuno'
+    other = ', '.join(f'{k} {v}' for k, v in STEP.items() if not k.startswith(('ENS completi', 'AIFS completi', 'ENS parziali', 'AIFS parziali', 'ENS campi', 'AIFS campi')))
+    return (f"  + {f} h: {len(M)} membri (GEFS {n.get('GEFS', 0)}, ENS {n.get('ENS', 0)}, AIFS {n.get('AIFS', 0)}) · parziali {part} · senza pioggia {nr} · campi recuperati {rec}, persi {lost} · 503/429: {busy}"
+            + (f' · {other}' if other else '') + f' · scarico {secs:.0f} s')
+def index_notes(I):
+    if LOW: I['low'] = LOW
+    if NORAIN: I['norain'] = NORAIN
+    if STOPPED: I['stopped'] = {'at': STOPPED[0], 'why': 'time'}
+    return I
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
@@ -978,15 +1115,14 @@ def main():
     CYC[0] = cyc
     frames, pg, pe, pa = [], {}, {}, {}; MEM = None if WORLD else mem_new(cyc)
     for f in STEPS:
-        t0 = time.time(); M = []
-        try: M += gefs_step(cyc, f, pg); log(f'  GEFS {len(M)} membri, {time.time() - t0:.0f} s')
-        except Exception as e: log('GEFS errore', f, str(e)[:150])
-        try: M += ens_step(cyc, f, pe); log(f'  +ENS {len(M)} membri, {time.time() - t0:.0f} s')
-        except Exception as e: log('ENS errore', f, str(e)[:150])
-        try: M += ens_step(cyc, f, pa, 'aifs'); log(f'  +AIFS {len(M)} membri, {time.time() - t0:.0f} s')
-        except Exception as e: log('AIFS errore', f, str(e)[:150])
-        t1 = time.time(); T['scarico'] += t1 - t0
-        if len(M) < 20: log('troppi pochi membri a', f, len(M)); continue
+        if time.time() - START > HARD * 60 - RESERVE * 60:      # the time is over: publish what is complete (scenarios and index still need a few minutes)
+            log(f'tempo massimo ({HARD:.0f} min) vicino: mi fermo a + {frames[-1][0] if frames else 0} h e pubblico i passi completi'); STOPPED.append(f); break
+        t0 = time.time(); M = []; STEP.clear(); b0 = {h: l.busy for h, l in LIMS.items()}
+        for name, fn in (('GEFS', lambda: gefs_step(cyc, f, pg)), ('ENS', lambda: ens_step(cyc, f, pe)), ('AIFS', lambda: ens_step(cyc, f, pa, 'aifs'))):
+            try: M += fn()
+            except Exception as e: STEP[name + ' non scaricato: ' + str(e)[:50]] += 1
+        t1 = time.time(); T['scarico'] += t1 - t0; note_step(f, M)
+        if len(M) < 20: log(step_line(f, M, t1 - t0, b0), '· troppi pochi membri: passo saltato'); continue
         c0 = T['consenso']; render(M, f, cyc, frames); t2 = time.time(); T['disegno'] += t2 - t1 - (T['consenso'] - c0)
         try: save_members(M, f)
         except Exception as e: log('scenari: membri non salvati', f, str(e)[:120])
@@ -994,14 +1130,15 @@ def main():
         if MEM is not None:
             try: t3 = time.time(); mem_step(MEM, M, f); T['pericoli per membro'] += time.time() - t3
             except Exception as e: log('pericoli per membro non scritti', f, repr(e)[:150])
-        log(f'  {len(M)} membri, {time.time() - t0:.0f} s (scarico {t1 - t0:.0f}, consenso e disegno {t2 - t1:.0f})')
+        log(step_line(f, M, t1 - t0, b0), f'· consenso e disegno {t2 - t1:.0f} s')
+    if time.time() - START > SOFT * 60: log(f'tempo: {(time.time() - START) / 60:.0f} min per i passi (obiettivo {SOFT:.0f} min per tutta la corsa)')
     scen = []; t0 = time.time()
     if WORLD:
         try: scen = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames]))
         except Exception as e: log('scenari non fatti', repr(e)[:200])
         jobs_wait(); T['scenari'] += time.time() - t0
-        json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True, 't2': True,
-                   'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b'], 'polar': bool(AREAS[a].get('polar'))} for a in WAREAS}}, open(os.path.join(OUT, 'index.json'), 'w'))
+        json.dump(index_notes({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True, 't2': True,
+                   'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b'], 'polar': bool(AREAS[a].get('polar'))} for a in WAREAS}}), open(os.path.join(OUT, 'index.json'), 'w'))
         log('fatto (mondo)', len(frames), 'passi'); times(); return
     try: SC_ = scenarios(cyc, [fr[0] for fr in frames]); T['scenari: scelta'] += time.time() - t0; t0 = time.time(); scen = draw_scenarios(cyc, [fr[0] for fr in frames], SC_)
     except Exception as e: log('scenari non fatti', repr(e)[:200])
@@ -1011,15 +1148,24 @@ def main():
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
     T['regimi'] += time.time() - t0
     I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
-    write_index(I); log('fatto', len(frames), 'passi')
+    write_index(index_notes(I)); log('fatto', len(frames), 'passi')
     try:   # hazards member by member: an extra, added to the index that is already complete
         mi = mem_index(MEM)
         if mi: I['mem'] = mi; write_index(I); log('pericoli per membro:', len(mi['frames']), 'passi,', len(MEM['seen']), 'membri,', round(mi['bytes'] / 1e6, 1), 'MB')
     except Exception as e: I.pop('mem', None); log('pericoli per membro: indice non scritto', repr(e)[:200])
     t0 = time.time()
     try:   # the official member to the end of its run: an extra, the index above is already complete without it
-        off = official_long(cyc, frames) if scen and scen[0].get('name') == 'Membro ufficiale MV' else None
+        off = official_long(cyc, frames) if scen and scen[0].get('name') == 'Membro ufficiale MV' and time.time() - START < HARD * 60 - 120 else None   # never past the time limit of the run
         if off: write_index(dict(I, off=off))
     except Exception as e: log('membro ufficiale: la parte lunga non è stata fatta', repr(e)[:200])
     T['membro ufficiale lungo'] += time.time() - t0; times()
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    code = 0
+    try: main()
+    except SystemExit as e: code = e.code if isinstance(e.code, int) else 0
+    except BaseException:
+        import traceback; traceback.print_exc(); code = 1
+    # the index is written: nothing may keep the interpreter alive (a drawing process that does not answer, a thread waiting on the network)
+    try: _jobs_kill()
+    except Exception: pass
+    sys.stdout.flush(); sys.stderr.flush(); os._exit(code)
