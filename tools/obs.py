@@ -30,6 +30,9 @@ def add(name, lat, lon, el, T, gust, wind, src, t, maxm=180, rain=None):
     if not (-90 <= lat <= 90 and -180 <= lon <= 180): return   # the whole world: each region goes to its own file at the end
     m = mins(t)
     if m > maxm: return
+    try: el = None if el is None else float(el)
+    except (TypeError, ValueError): el = None
+    if el is not None and not (-450 < el < 6500): el = None   # a date or a missing code in the height column is not a height
     name = re.sub(r'[<>`]', '', str(name).replace('&', '+').replace('"', '’').replace("'", '’'))   # names come from third parties (also amateur networks): never markup
     S.append([name[:40], round(lat, 4), round(lon, 4), None if el is None else round(el), round(T, 1), None if gust is None else round(gust), None if wind is None else round(wind), src, m, None if rain is None or not (0 <= rain < 900) else round(rain, 1)])
 
@@ -594,7 +597,7 @@ def imgw():   # Poland, IMGW synoptic stations (hourly); coordinates from the NO
     for ln in (get('https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv', 120) or b'').decode('latin-1').splitlines()[1:]:
         p_ = [x.strip('"') for x in ln.split('","')]
         if len(p_) > 10 and p_[0].startswith('12') and p_[6] and p_[7]:
-            try: co[p_[0][:5]] = (float(p_[6]), float(p_[7]), float(p_[9] or 0))
+            try: co[p_[0][:5]] = (float(p_[6]), float(p_[7]), float(p_[8]) if p_[8] else None)
             except Exception: pass
     n = 0
     for s in S:
