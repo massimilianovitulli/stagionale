@@ -369,7 +369,7 @@ function splash01(v, t) { if (!document.getElementById('splBar')) return; splG =
 // the bar glides towards what is really loaded and, while waiting for the next step, creeps on a little; 100% only at the end
 const splTick = setInterval(() => { if (!splEnd) { const lim = Math.min(0.97, splG + 0.1); splV = Math.min(0.99, splV + (splV < splG ? Math.max(0.003, (splG - splV) * 0.16) : Math.max(0, lim - splV) * 0.012)); } if (!splDraw()) clearInterval(splTick); }, 50);
 splash01(0.06, 0);
-function hideSplash() { const e = document.getElementById('splash'); if (!e || e.dataset.end) return; e.dataset.end = 1; setTimeout(() => { splEnd = 1; splash01(1, 2); splDraw(); setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); window.SPL_OUT = 1; document.dispatchEvent(new Event('splashout')); }, 650); }, 380); }, Math.max(0, 2000 - (Date.now() - window.SPL0))); }
+function hideSplash() { const e = document.getElementById('splash'); if (!e || e.dataset.end) return; e.dataset.end = 1; setTimeout(() => { splEnd = 1; splash01(1, 2); splDraw(); setTimeout(() => { e.classList.add('out'); setTimeout(() => { e.remove(); window.SPL_OUT = 1; document.dispatchEvent(new Event('splashout')); }, 400); }, 160); }, Math.max(0, 1500 - (Date.now() - window.SPL0))); }   // on screen at least 1.5 s (it was 2), then out in about half a second (it was one)
 // what must not show under the opening screen (language choice, first steps) waits for it to be gone
 function afterSplash(f) { if (window.SPL_OUT || !document.getElementById('splash')) f(); else document.addEventListener('splashout', f, { once: true }); }
 setTimeout(hideSplash, 14000);</script>
@@ -2373,7 +2373,7 @@ async function fillHot(el, pl) {
   el.innerHTML = `<div class="card"><h2>⚡ Da tenere d'occhio</h2><p class="sub">${pl ? `Fenomeni locali attesi vicino a ${pl.name} nei prossimi 3 giorni` : `Fenomeni locali attesi ${myReg() === 'it' ? 'in Italia' : 'nella tua zona (' + MYREG.find(x => x[0] === myReg())[2] + ')'} nei prossimi 3 giorni`}</p>${L.map((h, hi) => `<button class="vstrip${!pl && hi >= 2 ? ' hx' : ''}" data-hot="${h.k}" style="margin:6px 0 0"><b style="font-size:18px">${HOT_IC[h.k]}</b><span style="color:inherit;font-size:14px"><b>${PMAPS[h.k][0]}</b>${h.l >= 3 ? ' <b style="color:var(--red)">forte</b>' : ''} · ${when(h.t)}${h.where ? ` · ${h.where}` : ''}</span><span>›</span></button>`).join('')}${!pl && L.length > 2 ? `<button type="button" class="hmoreb notr" data-hotmore="1">＋ ${tvT(L.length === 3 ? '1 altro' : 'altri {n}', { n: L.length - 2 })}</button>` : ''}</div>`;
 }
 async function fillHome() {
-  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); offAlerts(); alertBanner(); fillProf(p); fillReports();
+  const p = getPlace(); fillToday(p); favRow(); cityPhoto(p, 'hHero'); setupGlobe(); homeShortcuts(); afterSplash(() => { if (page === 'home') offAlerts(); }); alertBanner(); fillProf(p); fillReports();
   const S = await pointSeries(p.lat, p.lon), tr = $('#hWeeks'); if (!tr) return;
   tr.innerHTML = S ? weeksStrip(S) : '<p class="note">Località fuori dall\'area coperta.</p>'; decorate($('#main'));
 }
@@ -9180,11 +9180,21 @@ async function toggleNotify(on) {
 // what the main pages wait for: loaded once, during the opening screen (each loader keeps its result in memory)
 async function warmUp() {
   const p = getPlace(), cn = navigator.connection || {}, slow = cn.saveData || /2g|3g/.test(cn.effectiveType || ''), quiet = f => { try { return Promise.resolve(f()).catch(() => null); } catch (e) { return Promise.resolve(null); } };
-  const jobs = [() => synIndex('deep'), () => synIndex('mv'), () => synIndex('gfs'), () => synIndex('mvw'), () => fcst(p), () => hourly(p), () => riskFc(p), () => suscOf(p), heatData, ensureComuni, seaData, beachData, riskDailyData, land50,
-    () => mapImgs(adsHome()), () => grid('static', adsHome(), 'x'), adsObs, ...(slow ? [] : [mntData, ensureWorld, ...(MVD && MVD.spag ? [MVD.spag.t8, MVD.spag.pr, MVD.spag].filter(Boolean).map(x => () => spagImg(x.file)) : [])])];
+  // What the opening screen waits for is only what Home shows at once: the forecast of the place and the small indexes (about 400 kB compressed).
+  // The files of the other pages (sea, beaches, mountains, world cities, land outlines, day-by-day risks, stations, the charts of Tendenze: over 2 MB)
+  // used to be awaited too, and on a phone line the opening screen stayed for its whole 5 seconds. Now they are fetched after it has gone, two at a
+  // time, so that they never take the line from what is on screen; a page opened before they arrive asks for its own file itself, as it always could.
+  // Opened on another page (a link to a map), everything is awaited as before: that page may need any of them.
+  const first = [() => fcst(p), () => hourly(p)], idx = [() => riskFc(p), () => suscOf(p), heatData, () => synIndex('deep'), () => synIndex('mv'), () => synIndex('gfs'), () => synIndex('mvw'), ensureComuni];   // idx: the indexes of the map pages and the list of towns, small but not shown on Home
+  const later = [...(page === 'home' ? idx : []), seaData, beachData, riskDailyData, land50, () => mapImgs(adsHome()), () => grid('static', adsHome(), 'x'), adsObs, ...(slow ? [] : [mntData, ensureWorld, ...(MVD && MVD.spag ? [MVD.spag.t8, MVD.spag.pr, MVD.spag].filter(Boolean).map(x => () => spagImg(x.file)) : [])])];
+  const home = page === 'home', jobs = home ? first : first.concat(idx, later);
   let n = 0; const T = jobs.length, step = () => splash01(0.4 + 0.45 * ++n / T, n > T / 3 ? 1 : 0);
   await Promise.all(jobs.map(f => quiet(f).then(step)));
+  if (home) { afterSplash(() => setTimeout(async () => { let k = 0; const run = async () => { while (k < later.length) await quiet(later[k++]); }; await Promise.all([run(), run()]); if (!slow) warmMaps(); }, 1200)); return; }
   if (slow) return;
+  await warmMaps();
+}
+async function warmMaps() {
   // the first picture of each map period, found in the pages themselves
   const U = new Set(), m0 = localStorage.getItem('mapMode'), pg = page, g0 = MG.open;
   for (const m of ['deep', 'sin']) { try { store.set('mapMode', m); const t = document.createElement('template'); t.innerHTML = PAGES.mappe(); t.content.querySelectorAll('img[src]').forEach(i => U.add(i.getAttribute('src') + '|' + (i.getAttribute('crossorigin') || ''))); } catch (e) {} }
