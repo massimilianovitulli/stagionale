@@ -55,7 +55,7 @@ def get(u, timeout=120, tries=3):
 GLAT = np.arange(90, -90.01, -0.25); GLON = np.arange(0, 360, 0.25)        # the 0.25° grid: north first, from Greenwich eastwards
 def gfs_url(run, f):
     return ('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + run.strftime('%Y%m%d') + '%2F' + run.strftime('%H') + '%2Fatmos'
-            f'&file=gfs.t{run:%H}z.pgrb2.0p25.f{f:03d}&var_TMP=on&var_GUST=on&var_APCP=on&var_HGT=on&lev_2_m_above_ground=on&lev_surface=on')
+            f'&file=gfs.t{run:%H}z.pgrb2.0p25.f{f:03d}&var_TMP=on&var_GUST=on&var_APCP=on&var_HGT=on&var_UGRD=on&var_VGRD=on&lev_2_m_above_ground=on&lev_10_m_above_ground=on&lev_surface=on')
 def gfs_decode(raw):
     """GRIB2 bytes -> {'t': 2 m temperature °C, 'g': gusts km/h, 'z': model height m, 'acc': rain from the start of the run mm} on the 0.25° grid.
     The rain total is the message that starts at hour 0 ('0-7 hour acc'), not the 6-hour bucket ('6-7 hour acc') that the same file carries."""
@@ -67,7 +67,8 @@ def gfs_decode(raw):
             if g is None: break
             try:
                 key = (eccodes.codes_get(g, 'discipline'), eccodes.codes_get(g, 'parameterCategory'), eccodes.codes_get(g, 'parameterNumber')); lev = eccodes.codes_get_long(g, 'typeOfFirstFixedSurface')
-                nm = {(0, 0, 0): 't', (0, 2, 22): 'g', (0, 3, 5): 'z', (0, 1, 8): 'acc'}.get(key)
+                nm = {(0, 0, 0): 't', (0, 2, 22): 'g', (0, 3, 5): 'z', (0, 1, 8): 'acc', (0, 2, 2): 'u', (0, 2, 3): 'v'}.get(key)
+                if nm in ('u', 'v') and (lev != 103 or eccodes.codes_get_long(g, 'scaledValueOfFirstFixedSurface') != 10): continue      # the wind at 10 m only
                 if nm is None or (nm == 't' and lev != 103) or (nm in ('g', 'z', 'acc') and lev != 1): continue
                 if nm == 'acc' and not str(eccodes.codes_get(g, 'stepRange')).startswith('0-'): continue
                 ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj')
@@ -227,6 +228,25 @@ def icon_fields(r, now):
     log(f"{ICON[r][0]} corsa {D['run']:%d %HZ}: {len(D['T'])} ore messe da parte, celle coperte {np.isfinite(out[0]).mean() * 100:.0f}%")
     return out
 
+# ---------------------------------------------------------------- wind at 10 m for the radar map (layer "Vento")
+# One small picture per radar area, from the same GFS file as the rest (two more fields in the same request: no other download).
+# wind_<area>.png: RGB, north at the top; R = u (towards east), G = v (towards north), both as round(m/s * 2) + 128; B = 255 where there is no value.
+# It is MODEL wind of the valid hour, and the app says so. Boxes: west, east, south, north, step (degrees), a little wider than the radar maps.
+WIND = {'it': (5.5, 20.0, 35.5, 48.0, 0.25), 'dach': (5.0, 18.0, 45.0, 55.5, 0.25), 'ukie': (-11.5, 3.0, 49.0, 61.5, 0.25), 'europa': (-12.5, 36.5, 34.0, 72.0, 0.25), 'na': (-140.0, -52.0, 24.0, 72.0, 0.5), 'hawaii': (-161.0, -154.5, 18.5, 23.0, 0.25)}
+def wind_files(d, now, R):
+    from PIL import Image
+    out = {}
+    if 'u' not in d or 'v' not in d: log('vento a 10 m assente nel file GFS: niente file del vento'); return out
+    for a, (w, e, so, no, st) in WIND.items():
+        la = so + np.arange(int(round((no - so) / st)) + 1) * st; lo = w + np.arange(int(round((e - w) / st)) + 1) * st
+        U = sample(d['u'], la[::-1], lo); V = sample(d['v'], la[::-1], lo)      # north first
+        img = np.zeros((la.size, lo.size, 3), np.uint8); ok = np.isfinite(U) & np.isfinite(V)
+        img[..., 0] = np.clip(np.round(np.nan_to_num(U) * 2) + 128, 0, 255); img[..., 1] = np.clip(np.round(np.nan_to_num(V) * 2) + 128, 0, 255); img[..., 2] = np.where(ok, 0, 255)
+        fn = os.path.join(OUT, f'wind_{a}.png'); Image.fromarray(img, 'RGB').save(fn, optimize=True)
+        out[a] = {'model': 'GFS 0.25°', 'run': R.strftime('%Y-%m-%dT%HZ'), 'time': now.strftime('%Y-%m-%dT%H:00Z'), 'lat1': so, 'lon1': w, 'st': st, 'nx': int(lo.size), 'ny': int(la.size), 'bytes': os.path.getsize(fn)}
+    log('vento a 10 m per il radar:', ' '.join(f"{a} {v['bytes'] / 1024:.1f} kB" for a, v in out.items()))
+    return out
+
 # ---------------------------------------------------------------- the region
 def sample(F, la, lo, st=0.25):
     """bilinear value of a world field (north first, from 0° east, step st) at the nodes la x lo"""
@@ -310,6 +330,7 @@ def region(r, now, R, d):
     if chk: I['check'] = chk
     log(f"{r}: {lo.size}x{la.size}, {I['bytes'] / 1024:.1f} kB, T {np.nanmin(T):.1f}..{np.nanmax(T):.1f} °C, raffiche fino a {np.nanmax(G):.0f} km/h, pioggia fino a {np.nanmax(np.nan_to_num(P)):.1f} mm ({pm}), ore di pioggia mancanti {miss}, temperatura {mt}, raffiche {mg}")
     return I
+WIND_IDX = {}
 def main(now=None):
     now = now or (dt.datetime.strptime(os.environ['NOW'], '%Y%m%d%H').replace(tzinfo=UTC) if os.environ.get('NOW') else dt.datetime.now(UTC).replace(minute=0, second=0, microsecond=0))
     os.makedirs(OUT, exist_ok=True); R = latest_run(now)
@@ -321,10 +342,13 @@ def main(now=None):
     regs = dict(old.get('regions', {}))
     def save(): json.dump({'v': 1, 'updated': dt.datetime.now(UTC).strftime('%Y-%m-%dT%H:%MZ'), 'credit': 'NOAA GFS · ICON-2I ItaliaMeteo-ARPAE (CC BY 4.0) · ICON-EU Deutscher Wetterdienst (CC BY 4.0)',
                'enc': 'PNG RGB, north at the top, height 2*ny. Top: 256*R+G = round((T+90)*10) °C at sea level (0 none), B = gusts km/h (255 none). Bottom: 256*R+G = round(mm*10) since local midnight, B 255 = none',
-               'regions': regs}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+               'regions': regs, 'wind': dict(WIND_IDX) or old.get('wind') or {}}, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     for r in sorted(REG, key=lambda q: (q == 'it', q == 'eu')):      # the regions that need only GFS first, Italy last: its ICON-2I file is the large download, and the index is written after every region
         try: regs[r] = region(r, now, R, d); save()
         except Exception as e: log(r, 'non scritto, resta il file di prima:', repr(e)[:200])
+    try: W_ = wind_files(d, now, R)
+    except Exception as e: log('vento non scritto:', repr(e)[:160]); W_ = None
+    if W_: WIND_IDX.clear(); WIND_IDX.update(W_)
     save()
     for f in glob.glob(os.path.join(OUT, 'cache', '*.npz')):      # the cache keeps 30 hours
         try:
@@ -361,6 +385,7 @@ def test():
             if run > dt.datetime(2026, 7, 15, 6, tzinfo=UTC): return None                       # the 12 UTC run is not out yet
             acc = sum(RATE(run + dt.timedelta(hours=k)) for k in range(1, f + 1)); b = msg(0, 0, 103, 2, T0 - 0.0065 * Z + 273.15, f=f, run=run) + msg(0, 0, 1, 0, T0 * 0 + 300, f=f, run=run)   # 2 m, and the skin temperature that must be ignored
             b += msg(2, 22, 1, 0, np.full(Z.shape, 10.0) + (LA > 0) * 5, f=f, run=run) + msg(3, 5, 1, 0, Z, f=f, run=run)
+            b += msg(2, 2, 103, 10, np.full(Z.shape, 5.0), f=f, run=run) + msg(2, 3, 103, 10, np.full(Z.shape, -3.0) + (LO > 180) * 10, f=f, run=run) + msg(2, 2, 103, 80, np.full(Z.shape, 40.0), f=f, run=run)   # wind at 10 m (u 5, v -3 east of Greenwich, +7 west); the wind at 80 m must be ignored
             if f: b += msg(1, 8, 1, 0, np.full(Z.shape, 99.0), step=(f - 1) // 6 * 6, f=f, run=run) if f > 6 else b''      # the 6-hour bucket: must be ignored
             if f: b += msg(1, 8, 1, 0, np.full(Z.shape, acc), step=0, f=f, run=run)
             return b
@@ -372,6 +397,8 @@ def test():
         return None
     FETCH = fake; ICON['it'] = ('ICON-2I', lambda now: None); ICON['eu'] = ('ICON-EU', lambda now: None)      # first without ICON temperature: everything from GFS
     chk('run completes', main(now)); I = json.load(open(os.path.join(OUT, 'index.json')))
+    wi = I.get('wind', {}); im = np.asarray(Image.open(os.path.join(OUT, 'wind_it.png'))).astype(float); im2 = np.asarray(Image.open(os.path.join(OUT, 'wind_na.png'))).astype(float)
+    chk(f"wind for the six radar areas ({' '.join(f'{k} {v["bytes"] // 1024} kB' for k, v in wi.items())}), Italy u 5 v -3 m/s at 10 m (the 80 m wind ignored), America v +7", sorted(wi) == sorted(WIND) and np.allclose((im[..., 0] - 128) / 2, 5) and np.allclose((im[..., 1] - 128) / 2, -3) and np.allclose((im2[..., 1] - 128) / 2, 7) and im.shape[:2] == (wi['it']['ny'], wi['it']['nx']) and wi['it']['time'] == '2026-07-15T14:00Z')
     chk('all nine regions written', sorted(I['regions']) == sorted(REG)); chk('latest run is 06 UTC (12 UTC not out), valid 14 UTC', I['regions']['it']['run'] == '2026-07-15T06Z' and I['regions']['it']['time'] == '2026-07-15T14:00Z')
     sz = {r: I['regions'][r]['bytes'] for r in REG}; chk('every file under 60 kB: ' + ' '.join(f'{r} {v / 1024:.0f}' for r, v in sz.items()), max(sz.values()) < 60000)
     def rd(r): J = I['regions'][r]; T, G, P = decode(np.asarray(Image.open(os.path.join(OUT, r + '.png')))); la = J['lat1'] + np.arange(J['ny']) * J['st']; lo = J['lon1'] + np.arange(J['nx']) * J['st']; return T, G, P, la, lo

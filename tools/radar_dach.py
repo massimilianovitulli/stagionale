@@ -202,6 +202,13 @@ for t in want:
     name = f'{t:%Y%m%d%H%M}.png'; NS['palette_png'](F, os.path.join(LIVE, 'radar', name))
     cov = float(np.isfinite(F).mean()); mx = float(np.nanmax(F)) if cov else 0.0
     frames.append({'t': ms, 'f': name, 'max': round(mx, 1), 'ns': len(got)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}, fonti {len(got)}/{full}')
+# A source that is a few minutes behind (MeteoSwiss answers 403 for a file it has not published yet) is not an error: the frame goes out with the
+# sources that came and is built again at the next round ('ns' below the full number keeps it out of 'have'). It becomes a problem, and is logged
+# as one, only for frames older than 20 minutes that still miss a source.
+_late = [f for f in frames if f.get('ns', full) < full]
+if _late:
+    _old = [f for f in _late if time.time() * 1000 - f['t'] > 20 * 60_000]
+    log(f"{len(_late)} immagini con una fonte ancora mancante: {len(_late) - len(_old)} recenti (si richiedono al prossimo giro, non è un errore)" + (f", {len(_old)} più vecchie di 20 minuti: PROBLEMA, la fonte manca davvero ({', '.join(f['f'][8:12] for f in _old[:6])})" if _old else ''))
 now_ms = int(time.time() * 1000)   # what is already published is never replaced by less: recent frames stay when a source answers badly
 seen = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and now_ms - f['t'] < 3 * 3600_000 and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}; seen.update({f['t']: f for f in frames})
 frames = [seen[t] for t in sorted(seen)][-N:]
@@ -214,5 +221,5 @@ keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
 json.dump({'v': 3, 'rmax': NS['RMAX'], 'src': SRC, 'lev': NS['LEV'],
-           'col': ['#%02x%02x%02x' % c[:3] for c in NS['COL']], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
+           'col': ['#%02x%02x%02x' % c[:3] for c in NS['COL']], 'w': W, 'h': H, **NS['lt_split'](frames, LIVE), 'frames': frames}, open(meta_p, 'w'))
 log('fotogrammi', len(frames))

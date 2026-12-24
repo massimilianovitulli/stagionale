@@ -109,17 +109,36 @@ def model_rain():
             return None
         return at
     except Exception as e: log('pioggia MV Deep non disponibile', str(e)[:120]); return None
+LT = {'st': 'none'}   # state of the lightning of this round (see lightning())
+def lt_split(frames, folder):
+    """The lightning leaves radar.json (Europe alone was 618 kB of points that every phone downloaded, wanted or not) and goes to radar_lt.json,
+    which the app asks for only when the lightning layer is on. Each frame keeps 'ln', its number of strikes. Returns the fields for radar.json.
+    radar_lt.json: {"lt": {frame file: [lon*100, lat*100, age, lon*100, lat*100, age, ...]}}, age 0 = last 5 minutes, 1 = 5-15, 2 = 15-30."""
+    out = {}
+    for f in frames:
+        P = f.pop('lt', None) or []; f['ln'] = len(P)
+        if P: out[f['f']] = [int(round(v * 100)) if i < 2 else int(v) for q in P for i, v in enumerate(q)]
+    tmp = os.path.join(folder, 'radar_lt.json.tmp')
+    with open(tmp, 'w') as fh: json.dump({'v': 1, 'st': LT['st'], 'lt': out}, fh, separators=(',', ':'))
+    os.replace(tmp, os.path.join(folder, 'radar_lt.json')); log('fulmini:', LT['st'], sum(f['ln'] for f in frames), 'punti in', len(out), 'immagini,', os.path.getsize(os.path.join(folder, 'radar_lt.json')) // 1024, 'kB')
+    return {'lt': LT['st']}
 MOT = {}   # motion of the last nowcast (pixels per 5 minutes), for the lightning carried along
 def lightning(frames, box):
     """lightning of the Lightning Imager (LIVE/../lightning.json) on the frames: each past frame gets the strikes of its 5 minutes,
     each forecast frame the strikes of the last 15 minutes moved along the rain motion (where storms are heading)"""
-    lon0, lat0, lon1, lat1 = box
+    lon0, lat0, lon1, lat1 = box; LT['st'] = 'none'
     for base in (LIVE, os.path.dirname(LIVE)):
         p_ = os.path.join(base, 'lightning.json')
         if os.path.exists(p_): break
     else: return
-    try: L = {int(k): np.array(v, np.float32).reshape(-1, 2) for k, v in json.load(open(p_))['pts'].items()}
+    try: J = json.load(open(p_)); L = {int(k): np.array(v, np.float32).reshape(-1, 2) for k, v in J['pts'].items()}
     except Exception as e: log('fulmini illeggibili', e); return
+    # what the app may say: 'ok' = the satellite was read up to the last image (no dot then means no lightning); 'old' = its last step is more than
+    # 40 minutes before our last image; 'nocover' = this area is outside what the satellite sees (the Americas, Hawaii); 'none' = not read
+    bx = J.get('box')
+    if bx and (lon1 < bx[0] or lon0 > bx[2] or lat0 < bx[1] or lat1 > bx[3]): LT['st'] = 'nocover'; return
+    last = max((f['t'] for f in frames if not f.get('fc')), default=0)
+    LT['st'] = 'ok' if L and last - max(L) <= 40 * 60000 else 'old'
     inb = lambda P: P[(P[:, 0] >= lon0) & (P[:, 0] <= lon1) & (P[:, 1] >= lat1) & (P[:, 1] <= lat0)] if len(P) else P
     past = [f for f in frames if not f.get('fc')]
     for f in past:   # the strikes of the last 30 minutes before the image, with their age: 0 = last 5 min, 1 = 5-15 min, 2 = 15-30 min
@@ -205,5 +224,5 @@ except Exception as e: log('fulmini non aggiunti', repr(e)[:200])
 keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
-json.dump({'v': 3, 'rmax': RMAX, 'src': 'Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0)', 'lev': LEV, 'col': ['#%02x%02x%02x' % c[:3] for c in COL], 'w': W, 'h': H, 'frames': frames}, open(meta_p, 'w'))
+json.dump({'v': 3, 'rmax': RMAX, 'src': 'Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0)', 'lev': LEV, 'col': ['#%02x%02x%02x' % c[:3] for c in COL], 'w': W, 'h': H, **lt_split(frames, LIVE), 'frames': frames}, open(meta_p, 'w'))
 log('fotogrammi', len(frames))
