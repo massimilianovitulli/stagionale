@@ -1229,7 +1229,11 @@
   "meno pioggia": "weniger Regen",
   "più sole": "mehr Sonne",
   "meno vento": "weniger Wind",
-  "pioggia meno probabile": "Regen weniger wahrscheinlich"
+  "pioggia meno probabile": "Regen weniger wahrscheinlich",
+  "· previsione del giorno": "· Tagesvorhersage",
+  "· tendenza della settimana": "· Wochentrend",
+  "La mappa tarda ad arrivare.": "Die Karte braucht lange.",
+  "Caricamento della mappa": "Karte wird geladen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2461,7 +2465,11 @@
   "meno pioggia": "menos chuva",
   "più sole": "mais sol",
   "meno vento": "menos vento",
-  "pioggia meno probabile": "chuva menos provável"
+  "pioggia meno probabile": "chuva menos provável",
+  "· previsione del giorno": "· previsão do dia",
+  "· tendenza della settimana": "· tendência da semana",
+  "La mappa tarda ad arrivare.": "O mapa está a demorar.",
+  "Caricamento della mappa": "A carregar o mapa"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3520,7 +3528,11 @@
   "meno pioggia": "moins de pluie",
   "più sole": "plus de soleil",
   "meno vento": "moins de vent",
-  "pioggia meno probabile": "pluie moins probable"
+  "pioggia meno probabile": "pluie moins probable",
+  "· previsione del giorno": "· prévision du jour",
+  "· tendenza della settimana": "· tendance de la semaine",
+  "La mappa tarda ad arrivare.": "La carte tarde à arriver.",
+  "Caricamento della mappa": "Chargement de la carte"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4575,7 +4587,11 @@
   "meno pioggia": "menos lluvia",
   "più sole": "más sol",
   "meno vento": "menos viento",
-  "pioggia meno probabile": "lluvia menos probable"
+  "pioggia meno probabile": "lluvia menos probable",
+  "· previsione del giorno": "· previsión del día",
+  "· tendenza della settimana": "· tendencia de la semana",
+  "La mappa tarda ad arrivare.": "El mapa tarda en llegar.",
+  "Caricamento della mappa": "Cargando el mapa"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5206,7 +5222,11 @@
   "meno pioggia": "minder regen",
   "più sole": "meer zon",
   "meno vento": "minder wind",
-  "pioggia meno probabile": "regen minder waarschijnlijk"
+  "pioggia meno probabile": "regen minder waarschijnlijk",
+  "· previsione del giorno": "· dagverwachting",
+  "· tendenza della settimana": "· weektrend",
+  "La mappa tarda ad arrivare.": "De kaart laat op zich wachten.",
+  "Caricamento della mappa": "Kaart laden"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -5837,6 +5857,10 @@
   "meno pioggia": "mniej deszczu",
   "più sole": "więcej słońca",
   "meno vento": "mniej wiatru",
-  "pioggia meno probabile": "deszcz mniej prawdopodobny"
+  "pioggia meno probabile": "deszcz mniej prawdopodobny",
+  "· previsione del giorno": "· prognoza dzienna",
+  "· tendenza della settimana": "· tendencja tygodnia",
+  "La mappa tarda ad arrivare.": "Mapa długo się wczytuje.",
+  "Caricamento della mappa": "Wczytywanie mapy"
  }
 }
