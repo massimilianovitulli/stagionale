@@ -1242,7 +1242,11 @@
   "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nützlich · 👎 brauche ich nicht: So passen sich die Schwellen an dich an.",
   "Avvisi non disponibili adesso": "Warnungen derzeit nicht verfügbar",
   "Avvisi già visti": "Warnungen bereits gesehen",
-  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ 3 Tage lang kein Unwetter erwartet"
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ 3 Tage lang kein Unwetter erwartet",
+  "· previsione del giorno": "· Tagesvorhersage",
+  "· tendenza della settimana": "· Wochentrend",
+  "La mappa tarda ad arrivare.": "Die Karte braucht lange.",
+  "Caricamento della mappa": "Karte wird geladen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2487,7 +2491,11 @@
   "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 não me serve: assim os limites adaptam-se a ti.",
   "Avvisi non disponibili adesso": "Avisos indisponíveis de momento",
   "Avvisi già visti": "Avisos já vistos",
-  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Sem fenómenos fortes previstos em 3 dias"
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Sem fenómenos fortes previstos em 3 dias",
+  "· previsione del giorno": "· previsão do dia",
+  "· tendenza della settimana": "· tendência da semana",
+  "La mappa tarda ad arrivare.": "O mapa está a demorar.",
+  "Caricamento della mappa": "A carregar o mapa"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3559,7 +3567,11 @@
   "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 utile · 👎 pas pour moi : c'est ainsi que les seuils s'adaptent à toi.",
   "Avvisi non disponibili adesso": "Avertissements indisponibles pour le moment",
   "Avvisi già visti": "Avertissements déjà vus",
-  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Aucun phénomène fort prévu sur 3 jours"
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Aucun phénomène fort prévu sur 3 jours",
+  "· previsione del giorno": "· prévision du jour",
+  "· tendenza della settimana": "· tendance de la semaine",
+  "La mappa tarda ad arrivare.": "La carte tarde à arriver.",
+  "Caricamento della mappa": "Chargement de la carte"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4627,7 +4639,11 @@
   "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 no me sirve: así los umbrales se adaptan a ti.",
   "Avvisi non disponibili adesso": "Avisos no disponibles ahora",
   "Avvisi già visti": "Avisos ya vistos",
-  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Sin fenómenos fuertes previstos en 3 días"
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Sin fenómenos fuertes previstos en 3 días",
+  "· previsione del giorno": "· previsión del día",
+  "· tendenza della settimana": "· tendencia de la semana",
+  "La mappa tarda ad arrivare.": "El mapa tarda en llegar.",
+  "Caricamento della mappa": "Cargando el mapa"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5271,7 +5287,11 @@
   "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nuttig · 👎 niet voor mij: zo passen de drempels zich aan jou aan.",
   "Avvisi non disponibili adesso": "Waarschuwingen nu niet beschikbaar",
   "Avvisi già visti": "Waarschuwingen al gezien",
-  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ 3 dagen geen zwaar weer verwacht"
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ 3 dagen geen zwaar weer verwacht",
+  "· previsione del giorno": "· dagverwachting",
+  "· tendenza della settimana": "· weektrend",
+  "La mappa tarda ad arrivare.": "De kaart laat op zich wachten.",
+  "Caricamento della mappa": "Kaart laden"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -5915,6 +5935,10 @@
   "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 przydatne · 👎 nie dla mnie: tak progi dopasowują się do ciebie.",
   "Avvisi non disponibili adesso": "Ostrzeżenia chwilowo niedostępne",
   "Avvisi già visti": "Ostrzeżenia już widziane",
-  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Przez 3 dni bez gwałtownych zjawisk"
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Przez 3 dni bez gwałtownych zjawisk",
+  "· previsione del giorno": "· prognoza dzienna",
+  "· tendenza della settimana": "· tendencja tygodnia",
+  "La mappa tarda ad arrivare.": "Mapa długo się wczytuje.",
+  "Caricamento della mappa": "Wczytywanie mapy"
  }
 }
