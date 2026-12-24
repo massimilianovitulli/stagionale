@@ -6314,6 +6314,27 @@ async function adsObs() {
   const r = o || { s: [], n: {} }; X.forEach(n => { if (n) { r.s = r.s.concat(n.s || []); r.n = Object.assign({}, r.n, n.n); } });
   r.at = Date.now(); r.rg = want; return ADS.obs = r;
 }
+// The same fields prepared once an hour by our server (tools/adesso_grid.py, branch 'adesso'): one small PNG per region instead of hundreds of
+// points asked to Open-Meteo by every phone. Returns the same object as adsModel (plus src and model), or null when our file is missing or its
+// hour is more than 3 hours old; then the copy kept by the browser is used if it is less than 6 hours old. Order for the caller:
+// adsServer(r) -> (its own cached copy) -> adsModel(r). Temperature at sea level, gusts in km/h, rain since local midnight in mm.
+// PNG: RGB, north at the top, height 2*ny; top 256*R+G = round((T+90)*10) (0 none), B gusts (255 none); bottom 256*R+G = round(mm*10), B 255 none.
+const ADS_SRV = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/adesso/';
+async function adsServer(r) {
+  const C = window.caches ? await caches.open('adesso-v1').catch(() => null) : null, t = Math.floor(Date.now() / 6e5);
+  const net = async u => { const q = await fetch(u + '?t=' + t, { cache: 'no-store' }); if (!q.ok) throw q.status; if (C) C.put(u, q.clone()).catch(() => { }); return q; };
+  const read = async from => { const I = await (await from(ADS_SRV + 'index.json')).json(), J = I && I.regions && I.regions[r]; if (!J || !J.time) return null;
+    const age = Date.now() - Date.parse(J.time); if (!(age < (from === net ? 108e5 : 216e5))) return null;
+    const bm = await createImageBitmap(await (await from(ADS_SRV + r + '.png')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (bm.width !== J.nx || bm.height !== 2 * J.ny) return null;
+    const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0); const d = x.getImageData(0, 0, bm.width, bm.height).data;
+    const n = J.nx * J.ny, T = new Array(n), G = new Array(n), P = new Array(n);
+    for (let i = 0; i < J.ny; i++) for (let j = 0; j < J.nx; j++) { const k = i * J.nx + j, a = ((J.ny - 1 - i) * J.nx + j) * 4, b = ((2 * J.ny - 1 - i) * J.nx + j) * 4, tv = d[a] * 256 + d[a + 1];   // our rows start from the north, the app's grid from the south
+      T[k] = tv ? Math.round(tv - 900) / 10 : null; G[k] = d[a + 2] < 255 ? d[a + 2] : null; P[k] = d[b + 2] < 255 ? (d[b] * 256 + d[b + 1]) / 10 : null; }
+    return { at: Date.now(), time: J.time.slice(0, 16), lat1: J.lat1, lon1: J.lon1, st: J.st, nx: J.nx, ny: J.ny, T, G, P, src: from === net ? 'server' : 'cache', model: J.model, run: J.run, mid: J.mid }; };
+  try { const m = await read(net); if (m) return m; } catch (e) { }
+  if (C) try { return await read(async u => { const q = await C.match(u); if (!q) throw 0; return q; }); } catch (e) { }
+  return null;
+}
 async function adsModel(r, fresh) {
   const key = 'adsMod6_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
   // an older copy (up to 6 hours) is drawn at once while the new one loads in the background: the page never waits on the model
