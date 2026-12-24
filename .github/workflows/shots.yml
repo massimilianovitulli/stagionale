@@ -1,0 +1,36 @@
+name: Immagini per gli store e giro del sito vero (solo a mano)
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: 'shots = le 8 immagini per gli store · check = giro di tutte le pagine del sito vero con rapporto', default: 'shots' }
+      url: { description: 'indirizzo del sito', default: 'https://foreclime.com/' }
+      place: { description: 'città delle immagini: nome,provincia,lat,lon,quota', default: 'Bologna,BO,44.4949,11.3426,54' }
+      from: { description: 'partenza del viaggio: nome,lat,lon', default: 'Milano,45.4642,9.19' }
+      to: { description: 'arrivo del viaggio: nome,lat,lon', default: 'Bologna,44.4949,11.3426' }
+permissions:
+  contents: write      # only to push its own branch 'shots' (one commit, no history); nothing else in the repository is touched
+concurrency: { group: shots, cancel-in-progress: false }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q playwright && python -m playwright install --with-deps chromium
+      # one browser, statistics off, no form sent, no notification asked: see the top of tools/store_shots.py
+      - name: Immagini o giro del sito
+        run: |
+          mkdir -p /tmp/out
+          python -u tools/store_shots.py --mode "${{ inputs.mode }}" --url "${{ inputs.url }}" --out "/tmp/out/${{ inputs.mode }}" --place "${{ inputs.place }}" --from "${{ inputs.from }}" --to "${{ inputs.to }}" || echo 'non tutto è riuscito: si pubblica quello che c è'
+          test -f /tmp/out/check/report.md && cat /tmp/out/check/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Pubblica sul ramo shots (un solo commit; resta anche l'altra cartella, se c'era)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git clone -q --depth 1 -b shots "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/old 2>/dev/null || mkdir -p /tmp/old
+          for d in shots check; do test -d "/tmp/out/$d" || { test -d "/tmp/old/$d" && cp -r "/tmp/old/$d" "/tmp/out/$d"; } || true; done
+          cd /tmp/out && ls -R | head -40 && git init -q -b shots
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Immagini e giro del sito $(date -u +%Y-%m-%d_%H%M) (${{ inputs.mode }})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" shots

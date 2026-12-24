@@ -11,7 +11,12 @@ ap = argparse.ArgumentParser(); ap.add_argument('--url', default='http://localho
 PAGES = ['home', 'citta', 'mappe', 'outdoor', 'mv', 'indici', 'altro', 'preferiti', 'cambiato', 'condividi', 'impostazioni', 'fiumi', 'montagna', 'percorso', 'viaggio', 'agricoltura', 'sport', 'surf', 'adesso', 'radar', 'chiedi', 'widget', 'bollettino', 'sci', 'segnala', 'mare', 'rischi', 'bolletta', 'fonti', 'incert', 'info']
 MAPM = ['now', 'deep', 'sin', 'meteo', 'rean', 'prem', 'rischi']
 IT = set('il lo la gli le di del della dello dei delle degli che per con una uno non più è sono nel nella nei nelle sul sulla sui sulle tra fra oggi domani ieri anche come quando dove ogni tutti tutte questo questa quello quella alla alle allo agli dal dalla dai dalle ore giorni settimana settimane pioggia neve vento caldo freddo mare tempo previsione previsioni mappa mappe rischio città scegli tocca apri mostra cerca vicino prossimi prossime ultimi ultime nessun nessuna molto poco meno fino dopo prima senza solo qui ora adesso passato cosa indossare corsa bici fiumi montagna sentieri oppure acqua radici muta marea aperto risponde segnala spiegazioni fonti frane alluvioni regimi meteorologici europei da'.split())
-OTHER = {'en': set('the of and to in is for on with at by from this that are as it be or an not you your all more most next last days day weeks week rain snow wind sea weather forecast map maps risk city choose tap open show search near no very less until after before without only here now past what when where how'.split())}
+OTHER = {'en': set('the of and to in is for on with at by from this that are as it be or an not you your all more most next last days day weeks week rain snow wind sea weather forecast map maps risk city choose tap open show search near no very less until after before without only here now past what when where how'.split()),
+         'de': set('der die das und in ist für auf mit von dem den des ein eine nicht du dein alle mehr tage tag wochen woche regen schnee wind meer wetter vorhersage karte karten risiko stadt wähle tippe öffnen zeigen suche nähe kein sehr weniger bis nach vor ohne nur hier jetzt was wann wo wie zu am im um bei aus oder'.split()),
+         'fr': set('le la les de du des et en est pour sur avec par ce cette sont un une ne pas vous votre tous plus jours jour semaines semaine pluie neige vent mer météo prévision carte cartes risque ville choisir touchez ouvrir afficher chercher près aucun très moins jusqu après avant sans seulement ici maintenant quoi quand où comment au aux ou à'.split()),
+         'es': set('el la los las de del y en es para sobre con por este esta son un una no tu todos más días día semanas semana lluvia nieve viento mar tiempo previsión mapa mapas riesgo ciudad elige toca abrir mostrar buscar cerca ningún muy menos hasta después antes sin solo aquí ahora qué cuándo dónde cómo al o a'.split())}
+# words that Italian shares with another language say nothing there
+SHARED = {'fr': set('la le non come solo mare a da per'.split()), 'es': set('la le lo con una uno non come solo mare tempo previsione meno fino ora cosa corsa a da'.split()), 'de': set('die da'.split()), 'en': set()}
 JS = """() => { const out = [], vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.replace(/\\s+/g, ' ').trim(), p = n.parentElement; if (t.length < 3 || !p || p.closest('script, style, noscript, [data-notr], .notr, option') || !vis(p)) continue; out.push(['text', t]); }
   document.querySelectorAll('[aria-label], [title], [placeholder]').forEach(e => { if (!vis(e)) return; ['aria-label', 'title', 'placeholder'].forEach(a => { const t = (e.getAttribute(a) || '').trim(); if (t.length >= 3) out.push([a, t]); }); });
@@ -20,10 +25,10 @@ JS = """() => { const out = [], vis = e => { const r = e.getBoundingClientRect()
 def italian(t, lang):
     w = re.findall(r"[a-zàèéìòùA-ZÀÈÉÌÒÙ']+", t.lower()); w = [x.strip("'") for x in w]
     if not w: return False
-    it = sum(1 for x in w if x in IT and x not in OTHER.get(lang, ())); ot = sum(1 for x in w if x in OTHER.get(lang, ()))
+    sh = SHARED.get(lang, set()); it = sum(1 for x in w if x in IT and x not in OTHER.get(lang, ()) and x not in sh); ot = sum(1 for x in w if x in OTHER.get(lang, ()))
     acc = bool(re.search(r'[àèìòù]\b', t.lower()))                      # a final accented vowel: almost only Italian among the app's languages
-    if len(w) == 1: return (w[0] in IT and w[0] not in OTHER.get(lang, ()) and len(w[0]) > 3) or acc
-    return (it >= 1 and ot == 0 and it / len(w) >= 0.2) or (acc and ot == 0)
+    if len(w) == 1: return (w[0] in IT and w[0] not in OTHER.get(lang, ()) and w[0] not in sh and len(w[0]) > 3) or (acc and lang not in ('fr', 'es'))
+    return (it >= 1 and ot == 0 and it / len(w) >= 0.2) or (acc and ot == 0 and lang not in ('fr', 'es'))
 async def main():
     from playwright.async_api import async_playwright
     seen = collections.OrderedDict()
