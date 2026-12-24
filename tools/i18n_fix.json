@@ -1079,7 +1079,11 @@
   "{n} punti · nessun problema": "{n} Punkte · keine Probleme",
   "{n} punti · 1 da tenere d'occhio": "{n} Punkte · 1 im Auge behalten",
   "{n} punti · {m} da tenere d'occhio": "{n} Punkte · {m} im Auge behalten",
-  "Altri {n} percorsi": "{n} weitere Routen"
+  "Altri {n} percorsi": "{n} weitere Routen",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Öffnet sich in der Karte „Schneefallgrenze“ der nächsten 3 Tage",
+  "Solo oggi e i due giorni successivi": "Nur heute und die zwei folgenden Tage",
+  "Scegli la mappa di rischio": "Risikokarte wählen",
+  "Vista iniziale": "Ausgangsansicht"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2161,7 +2165,11 @@
   "{n} punti · nessun problema": "{n} pontos · sem problemas",
   "{n} punti · 1 da tenere d'occhio": "{n} pontos · 1 a vigiar",
   "{n} punti · {m} da tenere d'occhio": "{n} pontos · {m} a vigiar",
-  "Altri {n} percorsi": "Mais {n} percursos"
+  "Altri {n} percorsi": "Mais {n} percursos",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Abre no mapa «Cota de neve» dos próximos 3 dias",
+  "Solo oggi e i due giorni successivi": "Só hoje e os dois dias seguintes",
+  "Scegli la mappa di rischio": "Escolher o mapa de risco",
+  "Vista iniziale": "Vista inicial"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3070,7 +3078,11 @@
   "{n} punti · nessun problema": "{n} points · aucun problème",
   "{n} punti · 1 da tenere d'occhio": "{n} points · 1 à surveiller",
   "{n} punti · {m} da tenere d'occhio": "{n} points · {m} à surveiller",
-  "Altri {n} percorsi": "{n} autres itinéraires"
+  "Altri {n} percorsi": "{n} autres itinéraires",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "S'ouvre dans la carte « Limite pluie-neige » des 3 prochains jours",
+  "Solo oggi e i due giorni successivi": "Seulement aujourd'hui et les deux jours suivants",
+  "Scegli la mappa di rischio": "Choisir la carte de risque",
+  "Vista iniziale": "Vue initiale"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -3975,7 +3987,11 @@
   "{n} punti · nessun problema": "{n} puntos · sin problemas",
   "{n} punti · 1 da tenere d'occhio": "{n} puntos · 1 a vigilar",
   "{n} punti · {m} da tenere d'occhio": "{n} puntos · {m} a vigilar",
-  "Altri {n} percorsi": "Otras {n} rutas"
+  "Altri {n} percorsi": "Otras {n} rutas",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Se abre en el mapa «Cota de nieve» de los próximos 3 días",
+  "Solo oggi e i due giorni successivi": "Solo hoy y los dos días siguientes",
+  "Scegli la mappa di rischio": "Elegir el mapa de riesgo",
+  "Vista iniziale": "Vista inicial"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -4456,7 +4472,11 @@
   "{n} punti · nessun problema": "{n} punten · geen problemen",
   "{n} punti · 1 da tenere d'occhio": "{n} punten · 1 om op te letten",
   "{n} punti · {m} da tenere d'occhio": "{n} punten · {m} om op te letten",
-  "Altri {n} percorsi": "Nog {n} routes"
+  "Altri {n} percorsi": "Nog {n} routes",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Opent in de kaart ‘Sneeuwgrens’ van de komende 3 dagen",
+  "Solo oggi e i due giorni successivi": "Alleen vandaag en de twee volgende dagen",
+  "Scegli la mappa di rischio": "Kies de risicokaart",
+  "Vista iniziale": "Beginweergave"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -4937,6 +4957,10 @@
   "{n} punti · nessun problema": "{n} punktów · bez problemów",
   "{n} punti · 1 da tenere d'occhio": "{n} punktów · 1 do obserwacji",
   "{n} punti · {m} da tenere d'occhio": "{n} punktów · {m} do obserwacji",
-  "Altri {n} percorsi": "Jeszcze {n} trasy"
+  "Altri {n} percorsi": "Jeszcze {n} trasy",
+  "Si apre nella mappa «Quota neve» dei prossimi 3 giorni": "Otwiera się na mapie „Granica śniegu” na najbliższe 3 dni",
+  "Solo oggi e i due giorni successivi": "Tylko dziś i dwa kolejne dni",
+  "Scegli la mappa di rischio": "Wybierz mapę ryzyka",
+  "Vista iniziale": "Widok początkowy"
  }
 }
