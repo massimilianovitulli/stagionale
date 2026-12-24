@@ -10,7 +10,7 @@ VA = 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitatio
 VB = 'cape,lifted_index,freezing_level_height,wind_speed_10m,wind_speed_500hPa,precipitation,temperature_2m'
 BOX = {'sar': (7.6, 10.4, 38.6, 43.3), 'fvg': (11.9, 15.4, 43.4, 46.7), 'nw': (6.6, 10.2, 43.6, 46.75), 'adr': (11.4, 19.1, 39.2, 44.6), 'emi': (9.2, 12.9, 43.6, 45.2)}
 VR = {'sar': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
-      'fvg': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m',
+      'fvg': 'wind_direction_10m,wind_gusts_10m,wind_speed_10m,cloud_cover,precipitation,temperature_2m,snowfall,rain,cape,temperature_850hPa',   # the last four: what the bora brings (bora_extra)
       'nw': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
       'emi': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,snowfall_height,wind_speed_850hPa,wind_speed_10m,rain',
       'adr': 'temperature_2m,dew_point_2m,wind_direction_10m,wind_gusts_10m,precipitation,snowfall,freezing_level_height,temperature_850hPa,wind_direction_850hPa,cloud_cover,snowfall_height,temperature_500hPa,wind_speed_850hPa,cape,wind_speed_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high'}
@@ -339,6 +339,68 @@ def dust_maps(out, TP, start, only=None):
         log(name, len(keep), 'punti · polvere max', int(np.nanmax(DU)) if np.isfinite(DU).any() else None, 'µg/m³')
 def r1(a): return [None if not np.isfinite(v) else round(float(v), 1) for v in a]
 
+def bora_extra(xs, ys, times, bo, D10, U10, V10, W10, Gu, T, PR, RA, SN, CAPE, T85, LAND, sst):
+    """What the bora brings with it, cell by cell and step by step, from the same ICON-2I fields as the wind map (grid of STEP degrees).
+    All inputs are (points, steps), points row-major from north; winds in km/h except U10, V10 (m/s), T in °C, PR and RA in mm per 3 h, SN in cm per 3 h.
+    Returns one dict per step, with only the things present: lists of cell indices.
+      ts / ts2  summer thunderstorm set off by the bora: possible / with rain falling. The cold, dense bora air runs under the warm moist air of
+                the northern Adriatic and the plain and lifts it along its front (a density current: Pucillo et al. 2019, Meteorol. Appl. 27,
+                doi 10.1002/met.1868, for the Friuli plain; Ricchi et al. on 10 July 2019 for continental cold air over the Adriatic). Looked for
+                only from May to September, where three things meet: bora air within two cells, 10 m wind convergence, unstable air (CAPE).
+                The numbers (convergence 1e-4 1/s, which on this grid is 1.5 m/s less wind across a cell; CAPE 400 J/kg as the highest value
+                in the 3 x 3 cells; 1 mm in 3 h) are working values of ours, NOT taken from those papers, and wait for a check on real cases.
+      fr        front of the bora air: the 2 m temperature fell 2.5 °C or more in 3 h with wind from ENE of 15 km/h or more (our value).
+      rn / sn   dark bora (Jurčec 1981; Grisogono & Belušić 2009, Tellus A 61, 1-16): rain / snow falling where the bora blows.
+      ice       freezing spray, [cell, class 1-3]: Overland 1990 (Wea. Forecasting 5, 62-77), PPR = Va (Tf - Ta) / (1 + 0.3 (Tw - Tf)) with the
+                mean wind in m/s; light below 22.4, moderate to 53.3, heavy above (his "extreme", above 83, counts as heavy here). Tf = -2.0 °C
+                (sea water of the Adriatic, about 38 psu), Tw the sea surface of the northern Adriatic, wind of 9 m/s or more, sea cells and
+                the land cells next to them. The method was made for ships in near-freezing seas: on a sea of 8-10 °C it gives mostly "light",
+                while the ice on the piers of Trieste comes from spray freezing on cold stone. Read it as "spray can freeze", not as a rate.
+      sea       storm gusts over the sea: 90 km/h or more (our value; force 10 starts at 89 km/h of mean wind).
+      ase       1 when the same cold air can give snow showers further down the Adriatic (map 'ase'): November-March, moderate bora over the
+                sea, and sea at least 13 °C warmer than the air at 850 hPa (the lake-effect rule: Holroyd 1971; Niziol 1987)."""
+    ny, nx = len(ys), len(xs); nt = bo.shape[1]; R = lambda a: np.asarray(a, float).reshape(ny, nx, nt)
+    def near(m, n=1):   # true where any cell within n cells is true
+        m = m.copy()
+        for _ in range(n):
+            q = m.copy(); q[1:] |= m[:-1]; q[:-1] |= m[1:]; q[:, 1:] |= m[:, :-1]; q[:, :-1] |= m[:, 1:]; q[1:, 1:] |= m[:-1, :-1]; q[:-1, :-1] |= m[1:, 1:]; q[1:, :-1] |= m[:-1, 1:]; q[:-1, 1:] |= m[1:, :-1]; m = q
+        return m
+    def nmax(a):        # highest value in the 3 x 3 cells
+        b = np.full((ny + 2, nx + 2) + a.shape[2:], -np.inf); b[1:-1, 1:-1] = np.where(np.isfinite(a), a, -np.inf)
+        return np.max([b[i:i + ny, j:j + nx] for i in range(3) for j in range(3)], 0)
+    bo, D10, U, V, W10, Gu, T, PR, RA, SN, CAPE, T85 = (R(a) for a in (bo, D10, U10, V10, W10, Gu, T, PR, RA, SN, CAPE, T85)); land = np.asarray(LAND, float).reshape(ny, nx) > 0.5
+    lat = np.asarray(ys, float)[::-1]; dx = (STEP * 111.2e3 * np.cos(np.radians(lat)))[:, None, None]; dy = STEP * 111.2e3
+    with np.errstate(all='ignore'):
+        conv = -(np.gradient(np.nan_to_num(U), axis=1) / dx - np.gradient(np.nan_to_num(V), axis=0) / dy)      # rows run southwards: d/dy = -d/drow
+        blow = bo >= 0.25; air = dirin(D10, 20, 110) & (W10 >= 15)
+        dT = np.full_like(T, np.nan); dT[:, :, 1:] = T[:, :, 1:] - T[:, :, :-1]
+        front = air & (dT <= -2.5)
+        coast = land & near(~land); wet = ~land | coast
+        Tf = -2.0; Tw = sst if sst is not None and np.isfinite(sst) else np.nan
+        ppr = (W10 / 3.6) * (Tf - T) / (1 + 0.3 * (Tw - Tf)); icy = blow & wet[:, :, None] & (W10 / 3.6 >= 9) & (ppr > 0)
+        icl = np.where(ppr >= 53.3, 3, np.where(ppr >= 22.4, 2, 1))
+    out = []
+    for t in range(nt):
+        mo = int(times[t][5:7]) if t < len(times) else 0; d = {}
+        idx = lambda m: [int(k) for k in np.flatnonzero(m)]
+        if 5 <= mo <= 9:
+            pos = near(air[:, :, t], 2) & (conv[:, :, t] >= 1e-4) & (nmax(CAPE[:, :, t:t + 1])[:, :, 0] >= 400)
+            on = pos & (PR[:, :, t] >= 1.0)
+            if on.any(): d['ts2'] = idx(on)
+            if (pos & ~on).any(): d['ts'] = idx(pos & ~on)
+        if front[:, :, t].any(): d['fr'] = idx(front[:, :, t])
+        sn = blow[:, :, t] & (SN[:, :, t] >= 0.2); rn = blow[:, :, t] & (RA[:, :, t] >= 0.5) & ~sn
+        if rn.any(): d['rn'] = idx(rn)
+        if sn.any(): d['sn'] = idx(sn)
+        if icy[:, :, t].any(): d['ice'] = [[int(k), int(icl[:, :, t].flat[k])] for k in np.flatnonzero(icy[:, :, t])]
+        st = ~land & (Gu[:, :, t] >= 90)
+        if st.any(): d['sea'] = idx(st)
+        if mo in (11, 12, 1, 2, 3) and np.isfinite(Tw):
+            cold = (~land & (bo[:, :, t] >= 0.5)); t85 = np.nanmean(np.where(~land, T85[:, :, t], np.nan)) if (~land).any() else np.nan
+            if cold.any() and np.isfinite(t85) and Tw - t85 >= 13: d['ase'] = 1
+        out.append(d)
+    return out
+
 def run(today, start=None, only=None):
     """start: past date for an example case (historical forecasts); only: keep only these maps"""
     FCU = 'https://historical-forecast-api.open-meteo.com/v1/forecast' if start else FC
@@ -399,6 +461,10 @@ def run(today, start=None, only=None):
             bo = dirin(D10, 20, 110) * (0.45 * cl((Gu - 30) / 70) + 0.2 * cl((W10 - 20) / 50) + 0.35 * cl((dP_bora[None, :] - 1) / 8))
             dark = ((CC >= 60) | (PR >= 0.2)).astype(int)
             out['maps']['bora'] = dict(box=box, u10=qi(U10), v10=qi(V10), lev=lev(bo).T.tolist(), dark=dark.T.tolist(), g=np.round(np.nan_to_num(Gu)).astype(int).T.tolist(), towns=[[n, x, y] for n, x, y, i in towns])
+            try:   # what the bora brings: summer thunderstorms on its front, rain and snow of the dark bora, freezing spray, storm gusts at sea, link to the Adriatic snow
+                sst_n = float(np.nanmean(arr(sst[-1], 'sea_surface_temperature')))          # northern Adriatic (13.0 E, 44.6 N)
+                out['maps']['bora']['ph'] = bora_extra(xs, ys, times, bo, D10, U10, V10, W10, Gu, T, PR, RA, SN, CAPE, T85, LAND, sst_n); out['maps']['bora']['sst_n'] = round(sst_n, 1)
+            except Exception as e: log('bora: fenomeni non calcolati:', str(e)[:160])
         else:
             ga = dirin(D10, 200, 280) * (0.35 * cl((Gu - 20) / 45) + 0.35 * cl((60 - RH) / 35) + 0.3 * cl((dP_app[None, :] - 1) / 5))
             ADR = adriatic_side(pts)[:, None]

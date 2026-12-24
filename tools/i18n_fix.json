@@ -1246,7 +1246,16 @@
   "· previsione del giorno": "· Tagesvorhersage",
   "· tendenza della settimana": "· Wochentrend",
   "La mappa tarda ad arrivare.": "Die Karte braucht lange.",
-  "Caricamento della mappa": "Karte wird geladen"
+  "Caricamento della mappa": "Karte wird geladen",
+  "temporale da bora in atto": "Bora-Gewitter im Gang",
+  "temporale da bora possibile": "Bora-Gewitter möglich",
+  "fronte dell'aria fredda": "Front der Kaltluft",
+  "neve con la bora": "Schnee bei Bora",
+  "pioggia con la bora": "Regen bei Bora",
+  "spruzzi che gelano": "gefrierende Gischt",
+  "raffiche di burrasca in mare": "Sturmböen auf See",
+  "❄ La stessa aria fredda può dare neve sull'Adriatico ›": "❄ Dieselbe Kaltluft kann Schnee an der Adria bringen ›",
+  "Compaiono anche i fenomeni che la bora porta con sé, solo quando il modello li vede: d'estate i temporali innescati dalla sua aria fredda, d'inverno neve, pioggia, spruzzi che gelano e burrasca in mare.": "Es erscheinen auch die Begleiterscheinungen der Bora, nur wenn das Modell sie zeigt: im Sommer die von ihrer Kaltluft ausgelösten Gewitter, im Winter Schnee, Regen, gefrierende Gischt und Sturm auf See."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2495,7 +2504,16 @@
   "· previsione del giorno": "· previsão do dia",
   "· tendenza della settimana": "· tendência da semana",
   "La mappa tarda ad arrivare.": "O mapa está a demorar.",
-  "Caricamento della mappa": "A carregar o mapa"
+  "Caricamento della mappa": "A carregar o mapa",
+  "temporale da bora in atto": "trovoada de bora em curso",
+  "temporale da bora possibile": "trovoada de bora possível",
+  "fronte dell'aria fredda": "frente do ar frio",
+  "neve con la bora": "neve com a bora",
+  "pioggia con la bora": "chuva com a bora",
+  "spruzzi che gelano": "salpicos que gelam",
+  "raffiche di burrasca in mare": "rajadas de temporal no mar",
+  "❄ La stessa aria fredda può dare neve sull'Adriatico ›": "❄ O mesmo ar frio pode dar neve no Adriático ›",
+  "Compaiono anche i fenomeni che la bora porta con sé, solo quando il modello li vede: d'estate i temporali innescati dalla sua aria fredda, d'inverno neve, pioggia, spruzzi che gelano e burrasca in mare.": "Aparecem também os fenómenos que a bora traz consigo, só quando o modelo os vê: no verão as trovoadas desencadeadas pelo seu ar frio, no inverno neve, chuva, salpicos que gelam e temporal no mar."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3571,7 +3589,16 @@
   "· previsione del giorno": "· prévision du jour",
   "· tendenza della settimana": "· tendance de la semaine",
   "La mappa tarda ad arrivare.": "La carte tarde à arriver.",
-  "Caricamento della mappa": "Chargement de la carte"
+  "Caricamento della mappa": "Chargement de la carte",
+  "temporale da bora in atto": "orage de bora en cours",
+  "temporale da bora possibile": "orage de bora possible",
+  "fronte dell'aria fredda": "front de l'air froid",
+  "neve con la bora": "neige avec la bora",
+  "pioggia con la bora": "pluie avec la bora",
+  "spruzzi che gelano": "embruns givrants",
+  "raffiche di burrasca in mare": "rafales de tempête en mer",
+  "❄ La stessa aria fredda può dare neve sull'Adriatico ›": "❄ Le même air froid peut donner de la neige sur l'Adriatique ›",
+  "Compaiono anche i fenomeni che la bora porta con sé, solo quando il modello li vede: d'estate i temporali innescati dalla sua aria fredda, d'inverno neve, pioggia, spruzzi che gelano e burrasca in mare.": "Les phénomènes que la bora apporte apparaissent aussi, seulement quand le modèle les voit : en été les orages déclenchés par son air froid, en hiver neige, pluie, embruns givrants et tempête en mer."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4643,7 +4670,16 @@
   "· previsione del giorno": "· previsión del día",
   "· tendenza della settimana": "· tendencia de la semana",
   "La mappa tarda ad arrivare.": "El mapa tarda en llegar.",
-  "Caricamento della mappa": "Cargando el mapa"
+  "Caricamento della mappa": "Cargando el mapa",
+  "temporale da bora in atto": "tormenta de bora en curso",
+  "temporale da bora possibile": "tormenta de bora posible",
+  "fronte dell'aria fredda": "frente del aire frío",
+  "neve con la bora": "nieve con la bora",
+  "pioggia con la bora": "lluvia con la bora",
+  "spruzzi che gelano": "rociones que se hielan",
+  "raffiche di burrasca in mare": "rachas de temporal en el mar",
+  "❄ La stessa aria fredda può dare neve sull'Adriatico ›": "❄ El mismo aire frío puede dar nieve en el Adriático ›",
+  "Compaiono anche i fenomeni che la bora porta con sé, solo quando il modello li vede: d'estate i temporali innescati dalla sua aria fredda, d'inverno neve, pioggia, spruzzi che gelano e burrasca in mare.": "También aparecen los fenómenos que trae la bora, solo cuando el modelo los ve: en verano las tormentas que desencadena su aire frío, en invierno nieve, lluvia, rociones que se hielan y temporal en el mar."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5291,7 +5327,16 @@
   "· previsione del giorno": "· dagverwachting",
   "· tendenza della settimana": "· weektrend",
   "La mappa tarda ad arrivare.": "De kaart laat op zich wachten.",
-  "Caricamento della mappa": "Kaart laden"
+  "Caricamento della mappa": "Kaart laden",
+  "temporale da bora in atto": "bora-onweer aan de gang",
+  "temporale da bora possibile": "bora-onweer mogelijk",
+  "fronte dell'aria fredda": "front van de koude lucht",
+  "neve con la bora": "sneeuw bij bora",
+  "pioggia con la bora": "regen bij bora",
+  "spruzzi che gelano": "bevriezend buiswater",
+  "raffiche di burrasca in mare": "stormvlagen op zee",
+  "❄ La stessa aria fredda può dare neve sull'Adriatico ›": "❄ Dezelfde koude lucht kan sneeuw aan de Adriatische kust geven ›",
+  "Compaiono anche i fenomeni che la bora porta con sé, solo quando il modello li vede: d'estate i temporali innescati dalla sua aria fredda, d'inverno neve, pioggia, spruzzi che gelano e burrasca in mare.": "Ook de verschijnselen die de bora meebrengt verschijnen, alleen als het model ze ziet: 's zomers het onweer dat haar koude lucht op gang brengt, 's winters sneeuw, regen, bevriezend buiswater en storm op zee."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -5939,6 +5984,15 @@
   "· previsione del giorno": "· prognoza dzienna",
   "· tendenza della settimana": "· tendencja tygodnia",
   "La mappa tarda ad arrivare.": "Mapa długo się wczytuje.",
-  "Caricamento della mappa": "Wczytywanie mapy"
+  "Caricamento della mappa": "Wczytywanie mapy",
+  "temporale da bora in atto": "burza od bory w toku",
+  "temporale da bora possibile": "możliwa burza od bory",
+  "fronte dell'aria fredda": "czoło zimnego powietrza",
+  "neve con la bora": "śnieg przy borze",
+  "pioggia con la bora": "deszcz przy borze",
+  "spruzzi che gelano": "zamarzające bryzgi",
+  "raffiche di burrasca in mare": "sztormowe porywy na morzu",
+  "❄ La stessa aria fredda può dare neve sull'Adriatico ›": "❄ To samo zimne powietrze może dać śnieg nad Adriatykiem ›",
+  "Compaiono anche i fenomeni che la bora porta con sé, solo quando il modello li vede: d'estate i temporali innescati dalla sua aria fredda, d'inverno neve, pioggia, spruzzi che gelano e burrasca in mare.": "Pojawiają się też zjawiska, które bora przynosi ze sobą, tylko gdy model je widzi: latem burze wywołane przez jej zimne powietrze, zimą śnieg, deszcz, zamarzające bryzgi i sztorm na morzu."
  }
 }
