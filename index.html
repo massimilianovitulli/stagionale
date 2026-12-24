@@ -147,6 +147,10 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .card.mlay{padding-top:2px;overflow:hidden}.card.mlay>.mlmap:not(.mapfull){margin:0 -14px 10px!important;border-radius:0!important;max-width:none!important;width:auto!important;position:relative}
 .card.mlay>.mlmap img,.card.mlay>.mlmap canvas{border-radius:0!important}
 .card.mlay .tbar{position:static!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}.card.mlay .tbar input[type=range],.card.mlay .mltime input[type=range]{width:100%}
+/* touch: small round buttons, chips and the "In parole semplici" line keep their look but answer a finger on at least about 44 px (an unseen area around them) */
+@media(pointer:coarse){.tarr,.ib,.chip{position:relative}.tarr::after,.ib::after{content:'';position:absolute;inset:-8px}.chip::after{content:'';position:absolute;left:0;right:0;top:-7px;bottom:-7px}.plain>summary{padding:13px 0;margin:-13px 0}}
+.mapbox:has(>[data-zwrap])>.mshare{right:auto;left:8px}   /* the share button never sits on the zoom buttons (page "Adesso") */
+@media(max-width:380px){header .upd{font-size:10.5px}}   /* "Updated on 24 Dec · next 25 Dec" whole on small phones */
 .plabels span{white-space:nowrap}@media(max-width:600px){.card.mlay .mltime .tstep{padding-right:22px!important;box-sizing:border-box}.card.mlay .mltime .plabels{margin-right:22px}}   /* tick labels on one line; room on the right so the chat tab at the screen edge never sits on the "›" of the slider */
 .card.mlay .mltime{margin-top:6px!important;width:100%!important;max-width:none!important}.card.mlay .mltime .tstep{flex:1;width:100%}.card.mlay .mltime>div{min-width:0}.card.mlay .mltime b,.card.mlay .pmt b{font-size:17px}.card.mlay>.pmt,.card.mlay>p.pmt{font-size:14px;margin:2px 0}
 .card.mlay details.plain:not([open])>*:not(summary){display:none}
