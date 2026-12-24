@@ -149,7 +149,7 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .card.mlay .tbar{position:static!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}.card.mlay .tbar input[type=range],.card.mlay .mltime input[type=range]{width:100%}
 /* touch: small round buttons, chips and the "In parole semplici" line keep their look but answer a finger on at least about 44 px (an unseen area around them) */
 @media(pointer:coarse){.tarr,.ib,.chip{position:relative}.tarr::after,.ib::after{content:'';position:absolute;inset:-8px}.chip::after{content:'';position:absolute;left:0;right:0;top:-7px;bottom:-7px}.plain>summary{padding:13px 0;margin:-13px 0}}
-.mapbox:has(>[data-zwrap])>.mshare{right:auto;left:8px}   /* the share button never sits on the zoom buttons (page "Adesso") */
+.mapbox:has(>[data-zwrap][style*="right:"])>.mshare{right:auto;left:8px}   /* the share button never sits on the zoom buttons (page "Adesso") */
 @media(max-width:380px){header .upd{font-size:10.5px}}   /* "Updated on 24 Dec · next 25 Dec" whole on small phones */
 .plabels span{white-space:nowrap}@media(max-width:600px){.card.mlay .mltime .tstep{padding-right:22px!important;box-sizing:border-box}.card.mlay .mltime .plabels{margin-right:22px}}   /* tick labels on one line; room on the right so the chat tab at the screen edge never sits on the "›" of the slider */
 .card.mlay .mltime{margin-top:6px!important;width:100%!important;max-width:none!important}.card.mlay .mltime .tstep{flex:1;width:100%}.card.mlay .mltime>div{min-width:0}.card.mlay .mltime b,.card.mlay .pmt b{font-size:17px}.card.mlay>.pmt,.card.mlay>p.pmt{font-size:14px;margin:2px 0}
@@ -165,6 +165,9 @@ details.mopt>*:not(summary){margin-top:8px}
 .mload{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(27,47,78,.15);z-index:4;overflow:hidden}.mload i{display:block;height:100%;width:8%;background:#f5a524;transition:width .35s ease}.ubar{position:relative;overflow:hidden}.mload.ind{top:auto;bottom:0}.mload.ind i{width:34%;animation:mlind 1.1s ease-in-out infinite}@keyframes mlind{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
 .mlerr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:4;text-align:center;font-size:13.5px}.mlerr button{margin-top:8px}
 .mapfull>.mfz{display:flex;flex-direction:column;gap:6px;position:fixed;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 54px);z-index:10002}
+.mfz button[data-mfshare]{display:flex;align-items:center;justify-content:center}.mfz button[data-mfshare] svg{width:19px;height:19px}.mfz button.busy{animation:mfspin 1s linear infinite;opacity:.75}.mfz button.ready{background:#1b2f4e;color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 1px 6px rgba(0,0,0,.4)}@keyframes mfspin{to{transform:rotate(360deg)}}
+.mfsay{position:fixed;right:64px;top:calc(max(12px,env(safe-area-inset-top)) + 102px);z-index:10003;max-width:min(260px,calc(100vw - 84px));background:rgba(19,32,47,.94);color:#fff;font-size:13px;font-weight:600;line-height:1.3;padding:8px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.mchips button[data-mchip=what]{flex:0 1 auto;max-width:min(100%,74vw);white-space:normal;text-align:left;line-height:1.2;overflow:visible}.mchips button[data-mchip=where],.mchips button[data-mchip=fixed]{flex:0 2 auto;min-width:72px}.mchips button[data-mchip=fixed]{cursor:default}   /* the name of the map is never cut for the area next to it */
 .mfz button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#13202f;font-size:20px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;padding:0}
 .mapfull>.mftop{display:flex;flex-wrap:wrap;align-items:center;gap:6px;position:fixed;left:10px;top:max(12px,env(safe-area-inset-top));max-width:calc(100vw - 80px);z-index:10002;pointer-events:none}
 .mftop>*{pointer-events:auto}.mfttl{background:rgba(255,255,255,.95);color:#13202f;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -413,6 +416,7 @@ const EN = {
  "Manca la previsione per {n} km: per quel tratto non posso dire nulla.": "The forecast is missing for {n} km: I cannot say anything about that stretch.", "{n} punti": "{n} points", "{k} senza previsione": "{k} without a forecast", "previsione incompleta": "incomplete forecast", "previsione mancante": "forecast missing",
  "raffica massima dell'ora (modello)": "strongest gust of the hour (model)",
  "dove manca": "where missing", "corsa": "run", "valido alle": "valid at", "copia": "copy", "Pioggia caduta da mezzanotte (ora italiana).": "Rain fallen since midnight (Italian time).", "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Rain fallen since local solar midnight (UTC shifted by the longitude).", "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colours from the model, corrected near the stations with a rain gauge (dots).",
+ "Previsione del modello, non è un'allerta ufficiale": "Model forecast, not an official alert", "Osservazioni: stazioni e radar, non una previsione": "Observations: stations and radar, not a forecast", "Ricostruzione del modello (rianalisi), non una misura": "Model reconstruction (reanalysis), not a measurement", "Preparo l'immagine…": "Preparing the picture…", "Immagine pronta: tocca di nuovo per condividere": "Picture ready: tap again to share", "Immagine scaricata e link copiato": "Picture downloaded and link copied", "La mappa sta ancora caricando: riprova tra un momento": "The map is still loading: try again in a moment", "Immagine non riuscita: riprova": "Picture failed: try again", "corsa del": "run of", "dati aggiornati il": "data updated on",
  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colours from the stations alone, where they are dense. No colour: rain not known", "Solo stazioni: senza colore la pioggia non è nota": "Stations only: without colour the rain is not known",
  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Rain fallen since midnight (Italian time). Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Stazioni": "Stations", "Stazioni non raggiungibili": "Stations not reachable", "Stazioni in arrivo…": "Stations on the way…", "Modello non raggiungibile in questo momento": "Model not reachable at the moment", "colori in arrivo…": "colours on the way…", "Dati non raggiungibili in questo momento.": "Data not reachable at the moment.",
  "Osservato": "Observed", "Stima radar": "Radar estimate",
@@ -3142,7 +3146,10 @@ const PMAPS = { foehn: ['Föhn nord-ovest', 'Vento di caduta caldo e secco sul v
   sabbia: ['Tempeste di sabbia (Sahara e Medio Oriente)', 'Sabbia e polvere sollevate dal vento sul Sahara, sul Sahel e sul Medio Oriente: haboob in Sudan e nel Sahel (muri di sabbia davanti ai temporali), shamal tra Iraq e Golfo, khamsin in Egitto e harmattan verso il Golfo di Guinea. Concentrazione di polvere al suolo (µg/m³): oltre 1.000 la visibilità crolla, oltre 3.000 è tempesta di sabbia. Modello CAMS di Copernicus (circa 45 km); orari italiani.'],
   hail: ['Grandine', 'Rischio di grandine: energia convettiva (CAPE), instabilità (lifted index), differenza di vento tra suolo e 500 hPa e zero termico tra 2.300 e 4.300 m, con precipitazione in corso.'] };
 const PLV = ['rgba(0,0,0,0)', 'rgba(246,212,74,.78)', 'rgba(240,140,46,.85)', 'rgba(200,38,38,.9)'];
-async function premData() { if (!PM.d) { [PM.d, PM.ex, PM.cases] = await Promise.all(['data/premium.json', 'data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))); } return PM.d; }
+// The maps of the coming days. The examples and the past cases (8.6 MB more) are for the Premium page only: Home asks premData() for its
+// "Da tenere d'occhio" list and must not pull them too. premMore() fetches them once, when the Premium page opens.
+async function premData() { if (!PM.d) { if (!PM.dP) PM.dP = fetch('data/premium.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); const d = await PM.dP; if (!PM.d) PM.d = d; if (!d) PM.dP = null; } return PM.d; }
+function premMore() { if (!PM.moreP) PM.moreP = Promise.all(['data/premium_ex.json', 'data/premium_cases.json'].map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))).then(([a, b]) => { PM.ex = a; PM.cases = b; PM.more = true; }); return PM.moreP; }
 // national sections: a map can belong to more than one (the mistral is French and Sardinian, dust and waterspouts are Mediterranean)
 // ---- where the user is: the app puts that country's and continent's maps first (chosen at the first start, changeable in ⚙)
 const MYREG = [['it', '🇮🇹', 'Italia'], ['es', '🇪🇸', 'Spagna'], ['pt', '🇵🇹', 'Portogallo'], ['fr', '🇫🇷', 'Francia'], ['eu', '🇪🇺', 'Altri paesi europei'], ['na', '🇺🇸', 'Stati Uniti e Canada'],
@@ -3325,7 +3332,7 @@ function plainPrem(k, src) {
 }
 function premPage0() {
   PM.st = premState();
-  if (!PM.d && !PM.loaded) { PM.loaded = true; premData().then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
+  if ((!PM.d || !PM.more) && !PM.loaded) { PM.loaded = true; Promise.all([premData(), premMore()]).then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
   const st = PM.st = premState(), src = premSrc();
   const SEC = premSec(st), inSec = SEC[2].filter(k => PMAPS[k]);
   if (inSec.length && !inSec.includes(st.m)) { st.m = inSec[0]; st.i = 0; st.ex = false; }
@@ -8258,11 +8265,11 @@ function mapFull(box, on, again) {
   box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : ''; document.body.classList.toggle('mfon', !!on); document.documentElement.style.overscrollBehavior = on ? 'none' : '';
   globeFull(box, on); mfDock(box, on);
   if (on) { const m = mfMedia(box);
-    if (!box.querySelector(':scope > .mftop')) box.insertAdjacentHTML('beforeend', `<div class="mftop"></div><div class="mflist" role="listbox"></div><div class="mfleg" data-mfleg="1"></div>${m && m.id === 'globeCv' ? '' : '<div class="mfz"><button data-mfz="1.6" aria-label="Ingrandisci">+</button><button data-mfz="0.625" aria-label="Riduci">−</button><button data-mfz="0" aria-label="Vista iniziale">⟲</button></div>'}`);
+    if (!box.querySelector(':scope > .mftop')) box.insertAdjacentHTML('beforeend', `<div class="mftop"></div><div class="mflist" role="listbox"></div><div class="mfleg" data-mfleg="1"></div><div class="mfz"><button data-mfshare="1" aria-label="Condividi la mappa" title="Condividi la mappa">${SHARE_ICO}</button>${m && m.id === 'globeCv' ? '' : '<button data-mfz="1.6" aria-label="Ingrandisci">+</button><button data-mfz="0.625" aria-label="Riduci">−</button><button data-mfz="0" aria-label="Vista iniziale">⟲</button>'}</div>`);
     box.classList.toggle('mch', !!box.querySelector(':scope > .mchips button'));   // on the risk map the risk chooser replaces the 'what' chip
     if (!box._mfv && m && !MFN[m.id]) box._mfv = mfView(box); else if (box._mfv) box._mfv.m.classList.add('mfv');
     mfFit(box); }
-  else { if (box._mfv) { box._mfv.off(); box._mfv = null; } box.querySelectorAll(':scope > .mftop, :scope > .mflist, :scope > .mfleg, :scope > .mfz').forEach(e => e.remove()); box.style.removeProperty('--mfbg'); }
+  else { if (box._mfv) { box._mfv.off(); box._mfv = null; } box.querySelectorAll(':scope > .mftop, :scope > .mflist, :scope > .mfleg, :scope > .mfz, :scope > .mfsay').forEach(e => e.remove()); MFS.ready = null; box.style.removeProperty('--mfbg'); }
   MF.idx = on ? [...document.querySelectorAll('#main .mfull')].map(b => b.parentElement).indexOf(box) : -1;
   const after = () => { window.dispatchEvent(new Event('resize')); try { if (box.querySelector('#adsCv')) adsDraw(); } catch (e) {} setTimeout(() => mfFit(box), 150); setTimeout(() => mfFit(box), 600); };
   if (again) { setTimeout(after, 60); return; }
@@ -8275,6 +8282,7 @@ window.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = do
 window.addEventListener('resize', () => { const b = document.querySelector('.mapfull'); if (b) { clearTimeout(MF.t); MF.t = setTimeout(() => mfFit(b), 120); } });
 document.addEventListener('input', () => { const b = document.querySelector('.mapfull'); if (b) setTimeout(() => mfInfo(b), 60); }, true);
 document.addEventListener('click', e => { const b = document.querySelector('.mapfull'); if (!b) return; const T = e.target, l = b.querySelector(':scope > .mflist');
+  const sb = T.closest('[data-mfshare]'); if (sb) { e.stopPropagation(); mfShare(b, sb); return; }
   const z = T.closest('[data-mfz]'); if (z) { const f = +z.dataset.mfz, m = mfMedia(b); e.stopPropagation();
     if (b._mfv) b._mfv.zoom(f); else if (m && m.id === 'rkCv') rkZoom(f); else if (m && m.id === 'pmCv') { if (!f) PMZ.reset(); else PMZ.zoom(f); } return; }
   if (T.closest('[data-mfleg]')) { T.closest('[data-mfleg]').classList.toggle('open'); return; }
@@ -8358,7 +8366,8 @@ function mapsLayout() {
   const mt = ub.querySelector('.mtseg button.on'), extra = mlWhatSel(card), what = extra && extra.selectedOptions[0] ? extra.selectedOptions[0].text : mt ? mt.textContent.trim() : '🗺 Mappa', ws = mlWhereSels(ub, card), norm = t => t.replace(/[^\p{L}\p{N}]/gu, ''),
     where = ws.map(q => q.selectedOptions[0] ? q.selectedOptions[0].text.replace(/^↳\s*/, '') : '').filter((t, i, A) => t && A.findIndex(u => norm(u) === norm(t)) === i).slice(0, 2).join(' · ');
   ws.concat(extra ? [extra] : []).forEach(q => { const w = q.closest('.ddw'); if (w) w.classList.add('mlw'); });
-  const h = `<button data-mchip="what" aria-haspopup="dialog">${what} ⌄</button>` + (where ? `<button data-mchip="where" aria-haspopup="dialog">${where} ⌄</button>` : '');
+  const fixed = store.get('mapMode', 'deep') === 'rischi' ? '🇮🇹 Italia' : store.get('mapMode', 'deep') === 'prem' && PM.st ? ((PSEC.find(q => q[2].includes(PM.st.m)) || [])[1] || '') : '';   // maps with one area only: shown, not a choice
+  const h = `<button data-mchip="what" aria-haspopup="dialog">${what} ⌄</button>` + (where ? `<button data-mchip="where" aria-haspopup="dialog">${where} ⌄</button>` : fixed ? `<button data-mchip="fixed" tabindex="-1" aria-disabled="true">${fixed}</button>` : '');
   let onmap = map.querySelector(':scope > .mchips'); if (!onmap) { onmap = document.createElement('div'); onmap.className = 'mchips'; map.appendChild(onmap); }
   [card.querySelector(':scope > .mlbar .mchips'), onmap].forEach(ch => { if (ch && ch._h !== h) { ch._h = h; ch.innerHTML = h; } });
   const sm = card.querySelector('details.mopt > summary small'); if (sm) { const t = [...card.querySelectorAll('details.mopt select')].filter(q => !ws.includes(q) && q !== extra).map(q => q.selectedOptions[0] ? q.selectedOptions[0].text : '').filter(Boolean).slice(0, 3).join(' · '); if (sm.textContent !== t) sm.textContent = t; }
@@ -8366,7 +8375,9 @@ function mapsLayout() {
 }
 // the select that says WHICH map inside a type (risk kind, premium map), if the card has one
 function mlWhatSel(card) { return card.querySelector('select.psel') || [...card.querySelectorAll('details.mopt select.dd')].find(q => /^(Mappa|Map)$/i.test(mlSelName(q).trim())) || null; }
-function mlWhereSels(ub, card) { return [...ub.querySelectorAll(':scope > .ctl select'), ...card.querySelectorAll('details.mopt select')].filter(q => /area|zona|zone|gruppo|group/i.test(mlSelName(q)) && q.options.length > 1); }
+// The area selects of THIS map. The top bar keeps the area of the 3-day maps also while a risk or a Premium map is open (same period tab): that
+// area is not theirs (the risk maps are Italy, each Premium map has its own place), so there only the selects of the map's own card count.
+function mlWhereSels(ub, card) { const own = ['prem', 'rischi'].includes(store.get('mapMode', 'deep')); return [...(own ? [] : ub.querySelectorAll(':scope > .ctl select')), ...card.querySelectorAll('details.mopt select')].filter(q => /area|zona|zone|gruppo|group/i.test(mlSelName(q)) && q.options.length > 1); }
 function mlSheet(kind) { const ub = document.querySelector('#main > .ubar'), card = mlMapCard(); if (!ub || !card) return; ML.pick = []; const row = (txt, on, dis, why, act) => { ML.pick.push(act); return `<button data-mspick="${ML.pick.length - 1}" class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}><span>${txt}${why ? `<small style="display:block;font-weight:400;color:var(--mute);font-size:11.5px">${why}</small>` : ''}</span><span>${on ? '✓' : ''}</span></button>`; };
   let h = '';
   if (kind === 'what') { h = '<h3>Che cosa mostrare</h3><div class="list">' + [...ub.querySelectorAll('.mtseg button')].map(b => row(b.textContent.trim(), b.classList.contains('on'), b.disabled, b.disabled ? 'Non disponibile per questo periodo o questa area' : '', () => b.click())).join('') + '</div>';
@@ -8396,7 +8407,7 @@ function mlAhead(im) { const c = navigator.connection || {}; if (c.saveData || /
     else if (im.id === 'i2img') { const m = src.match(/_([^_/]+)\.png/), L = d3List(), k = m && L.findIndex(q => q.k === m[1]); if (m && k >= 0) next = L.slice(k + 1, k + 5).map(q => src.replace('_' + m[1] + '.png', '_' + q.k + '.png')); } } catch (e) {}
   next = next.filter(u => u !== im.src && !(ML.pre || (ML.pre = new Set())).has(u)); if (!next.length) return;
   (window.requestIdleCallback || (f => setTimeout(f, 600)))(() => next.forEach(u => { ML.pre.add(u); const p = new Image(); p.decoding = 'async'; p.src = u; }), { timeout: 3000 }); }
-document.addEventListener('click', e => { const T = e.target, c = T.closest('[data-mchip]'); if (c) { e.stopPropagation(); const fb = c.closest('.mapfull');
+document.addEventListener('click', e => { const T = e.target, c = T.closest('[data-mchip]'); if (c) { e.stopPropagation(); if (c.dataset.mchip === 'fixed') return; const fb = c.closest('.mapfull');
     if (fb && c.dataset.mchip === 'what' && fb.querySelector('#rkCv')) { const l = fb.querySelector(':scope > .mflist'); if (l.classList.toggle('on')) l.innerHTML = rkList(); return; }   // on the whole screen the risk list opens in place
     mlSheet(c.dataset.mchip); return; }
   if (T.closest('[data-mlshare]')) { const o = T.closest('.card').querySelector('.mlmap > .mshare'); if (o) o.click(); return; }
@@ -8438,13 +8449,16 @@ function mapShareInfo(kind) {
 // legend blocks read from what is on screen: colour bars, gradients and swatches
 function domLegend(card) {
   const out = [], sw = new Map();
-  card.querySelectorAll('.lg, [style*="linear-gradient"], .legend').forEach(el => {
-    if (el.closest('table, .maptip, .chips')) return;
+  const seen = new Set(), labs = el => { const n = el.nextElementSibling; return n && n.children.length >= 2 && !n.querySelector('button, select, input') ? [...n.children].map(q => q.textContent.trim()) : null; };
+  card.querySelectorAll('.lg, .i2leg, [style*="linear-gradient"], .legend').forEach(el => {
+    if (el.closest('table, .maptip, .chips, .mfleg') || seen.has(el)) return; seen.add(el);
+    if (el.classList.contains('i2leg') && el.children.length) { const L = (labs(el) || []), n = L.length, keep = L.map((t, i) => [t, i]).filter(q => q[0]); out.push({ type: 'bar', cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: keep.length > 7 ? keep.filter((q, i) => i % Math.ceil(keep.length / 7) === 0).map(q => q[0]) : keep.map(q => q[0]) }); return; }
     if (el.classList.contains('lg')) { const lab = el.nextElementSibling; out.push({ type: 'bar', cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: lab && lab.classList.contains('lgl') ? [...lab.children].map(s => s.textContent) : [] }); return; }
     if (el.classList.contains('legend')) { [...el.children].forEach(s => { const q = s.querySelector('.sq'); if (s.querySelector('[style*="linear-gradient"]')) return; const t = s.textContent.trim(); if (!t) return; const c = q ? getComputedStyle(q).backgroundColor : '-' + t; sw.set(c, t); }); return; }
     const bg = el.style.background || el.style.backgroundImage, stops = [...bg.matchAll(/(rgba?\([^)]*\)|#[0-9a-f]{3,8})\s+([\d.]+)%/gi)].map(m => [+m[2] / 100, m[1]]); if (stops.length < 2) return;
     const gs = el.nextElementSibling && el.nextElementSibling.classList.contains('gscale') ? el.nextElementSibling : el.parentElement.querySelector('.gscale');
-    out.push({ type: 'grad', stops, labels: gs ? [...gs.children].map(s => s.textContent.trim()) : [] });
+    const key = JSON.stringify(stops); if (seen.has(key)) return; seen.add(key);   // the same scale written twice (card and its copy) counts once
+    out.push({ type: 'grad', stops, labels: gs ? [...gs.children].map(s => s.textContent.trim()) : (labs(el) || []).filter(Boolean) });
   });
   if (sw.size) out.push({ type: 'sw', items: [...sw].map(([c, t]) => [c[0] === '-' ? null : c, t]) });
   return out;
@@ -8477,39 +8491,94 @@ function cvLegend(x, blocks, X, Y, w, F, draw) {
   }
   return y - Y;
 }
+// ================= Sharing a map as a picture =================
+// One picture for every map, from the card and from the full screen: 1080 px wide, portrait. Top band with the logo and the name, then the
+// title of the map, its area, day and hour; the map; the legend of what is shown, the source, "forecast, not an official alert" (or
+// "observations"); a bottom band with foreclime.com in large type, so the name survives the compression of messaging apps and is never cut.
+// The info area is always light with dark blue bands (legible in both themes); the map is what is on screen.
+const SH_SITE = 'https://foreclime.com/', SITE_NAME = 'foreclime.com';
+const SHARE_KIND = { fc: 'Previsione del modello, non è un\'allerta ufficiale', obs: 'Osservazioni: stazioni e radar, non una previsione', rean: 'Ricostruzione del modello (rianalisi), non una misura' };
+async function sharePic(I) {
+  const W = 1080, M = 44, cw = W - 2 * M, F = (w, s) => `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`, ms = document.createElement('canvas').getContext('2d');
+  const leg = I.leg || [], line2 = [I.area, I.when].filter(Boolean).join(' · '), kind = trText(SHARE_KIND[I.kind || 'fc']);
+  ms.font = F(800, 48); const tH = cvWrap(ms, I.title, 0, 0, cw, 56, 2, false); ms.font = F(600, 32); const sH = line2 ? cvWrap(ms, line2, 0, 0, cw, 40, 2, false) : 0;
+  ms.font = F(400, 24); const srcH = I.src ? cvWrap(ms, I.src, 0, 0, cw, 31, 2, false) : 0, legH = leg.length ? cvLegend(ms, leg, M, 0, cw, F, false) : 0;
+  const topH = 140, headH = 30 + tH + sH + 14, mapH = Math.round(I.mapH), noteH = 22 + legH + srcH + 44 + 14, footH = 124, H = topH + headH + mapH + noteH + footH;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.fillStyle = '#f5f6f8'; x.fillRect(0, 0, W, H);
+  // top band: logo and name
+  x.fillStyle = '#1b2f4e'; x.fillRect(0, 0, W, topH); const ico = await loadImg('icons/icon-192.png').catch(() => null);
+  if (ico) { x.save(); x.beginPath(); x.roundRect(M, 24, 92, 92, 22); x.clip(); x.drawImage(ico, M, 24, 92, 92); x.restore(); }
+  const tx = ico ? M + 114 : M; x.fillStyle = '#fff'; x.font = F(800, 56); x.fillText(CFG.name, tx, 78); x.fillStyle = '#c8d6e6'; x.font = F(500, 28); x.fillText(SITE_NAME, tx, 116);
+  // title, area, day and hour
+  let y = topH + 30 + 44; x.fillStyle = '#1c2430'; x.font = F(800, 48); y += cvWrap(x, I.title, M, y, cw, 56, 2); x.fillStyle = '#33415a'; x.font = F(600, 32); if (line2) cvWrap(x, line2, M, y - 10, cw, 40, 2);
+  // the map, edge to edge
+  const my = topH + headH; x.save(); x.beginPath(); x.rect(0, my, W, mapH); x.clip(); x.fillStyle = I.paper || '#dfe9f1'; x.fillRect(0, my, W, mapH); x.imageSmoothingQuality = 'high'; await I.paint(x, 0, my, W, mapH); x.restore();
+  // legend, source, what kind of map it is
+  y = my + mapH + 22; if (leg.length) y += cvLegend(x, leg, M, y, cw, F, true);
+  if (I.src) { x.font = F(400, 24); x.fillStyle = '#566173'; y += cvWrap(x, I.src, M, y + 22, cw, 31, 2); }
+  x.font = F(700, 26); x.fillStyle = '#1c2430'; cvWrap(x, kind, M, y + 34, cw, 32, 1);
+  // bottom band: the address of the site, large
+  x.fillStyle = '#1b2f4e'; x.fillRect(0, H - footH, W, footH); x.fillStyle = '#fff'; x.font = F(800, 60); x.fillText(SITE_NAME, M, H - footH / 2 + 21);
+  x.textAlign = 'right'; x.font = F(500, 25); x.fillStyle = '#c8d6e6'; x.fillText(new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: 'numeric' }), W - M, H - footH / 2 + 10); x.textAlign = 'left';
+  let blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+  for (const q of [0.92, 0.85, 0.75]) { if (blob && blob.size < 14e5) break; blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); }   // under 1.5 MB: PNG when it fits, else JPEG
+  return blob;
+}
+// the link that opens the same map (the hour is not in it: the app has no address for it yet)
+function shareLink() { if (page !== 'mappe') return SH_SITE + '#' + page; if (store.get('mapMode', 'deep') === 'mare') return SH_SITE + '#mare'; const m = store.get('mapMode', 'deep'), k = m === 'prem' && PM.st ? PM.st.m : m === 'rischi' && RK.st ? RK.st.k : m === 'now' ? ADS.k : ''; return SH_SITE + '?mappa=' + m + (k ? '.' + encodeURIComponent(k) : ''); }
+// 'shared' | 'saved' (no share sheet: the picture is downloaded and the link copied) | 'again' (the system wants a fresh tap: iPhone)
+async function shareSend(P) {
+  const name = `foreclime-${new Date().toISOString().slice(0, 10)}.${P.blob.type === 'image/png' ? 'png' : 'jpg'}`, file = new File([P.blob], name, { type: P.blob.type }), text = [P.title, P.when].filter(Boolean).join(' · ') + '\n' + P.url;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: P.title, text }); return 'shared'; } catch (e) { return e && e.name === 'AbortError' ? 'shared' : e && e.name === 'NotAllowedError' ? 'again' : 'saved'; } }
+  const a = document.createElement('a'), u = URL.createObjectURL(P.blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  try { await navigator.clipboard.writeText(P.url); } catch (e) {} return 'saved';
+}
+const shareSrc = card => { const t = [...card.querySelectorAll('p.note, small.note, .note')].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(t => t.length > 12 && t.length < 230 && /Fonte|Fonti|Source|ICON|ECMWF|GFS|ERA5|Copernicus|NOAA|MV Model|MV Deep|radar/i.test(t)).sort((a, b) => a.length - b.length)[0] || '', u = D && D.updated ? new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) : '';
+  const run = page === 'mappe' && store.get('mapMode') === 'prem' && PM.d && PM.d.updated ? ' · ' + trText('corsa del') + ' ' + new Date(PM.d.updated.replace('Z', ':00Z').replace(/:00:00Z$/, ':00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : u ? ' · ' + trText('dati aggiornati il') + ' ' + u : ''; return (t || CFG.name) + run; };
+// ---- from the full screen: exactly what is on the screen (same zoom, place, layers, hour), without the buttons
+const MFS = { ready: null, busy: false };
+const MFS_DRAW = { pmCv: () => drawPrem(), rkCv: () => drawRisk(), adsCv: () => adsDraw(), mapCv: () => drawMap(), seaCv: () => drawSea() };   // maps that can draw themselves again, sharper, for the picture
+function mfsSay(box, t, cls) { let e = box.querySelector(':scope > .mfsay'); if (!t) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'mfsay'; e.setAttribute('role', 'status'); box.appendChild(e); } e.className = 'mfsay ' + (cls || ''); e.textContent = trText(t); clearTimeout(e._t); if (cls !== 'keep') e._t = setTimeout(() => e.remove(), 4500); }
+async function mfsBuild(box) {
+  const card = box.closest('.card') || document.body, m = mfMedia(box), [fw, fh] = mfFree(box), W = 1080, k = W / fw, vh = Math.min(fh, fw * 1.5), vy = (fh - vh) / 2;
+  // never a blank or half-drawn map: wait for the layer of this hour (loading bar gone, pictures complete)
+  for (let n = 0; n < 40; n++) { const busy = box.querySelector('.mload, .skel') || [...box.querySelectorAll('img')].some(i => !i.complete) || (m && m.tagName === 'CANVAS' && !m.width); if (!busy) break; if (n === 39) throw new Error('loading'); await new Promise(ok => setTimeout(ok, 150)); }
+  const txt = e => e ? e.textContent.replace(/\s*⌄\s*$/, '').trim() : '', ttl = box.querySelector(':scope > .mftop .mfttl'), when = txt(ttl && ttl.querySelector('span'));
+  const what = txt(box.querySelector(':scope > .mchips [data-mchip=what]')) || txt(box.querySelector(':scope > .mftop .mfpick')) || (ttl ? ttl.textContent.replace(when, '').replace(/\s*·\s*$/, '').trim() : '') || (m && m.id === 'globeCv' ? (mapShareInfo('globe') || {}).title : '') || txt(card.querySelector('h2')) || CFG.name;
+  const area = txt(box.querySelector(':scope > .mchips [data-mchip=where], :scope > .mchips [data-mchip=fixed]'));
+  // a sharper drawing for the picture where the map can draw itself again: the canvas gets the pixels of the picture, then goes back as it was
+  const redo = m && MFS_DRAW[m.id], r0 = m ? m.getBoundingClientRect() : null, dpr0 = window.devicePixelRatio || 1; let hi = false;
+  if (redo && r0 && m.clientWidth) { const want = Math.min(W * (r0.width / fw) / m.clientWidth, 4096 / m.clientWidth, 4096 / Math.max(1, m.clientHeight)); if (want > dpr0 * 1.05) { try { Object.defineProperty(window, 'devicePixelRatio', { value: want, configurable: true }); hi = true; await redo(); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); } catch (e) { } } }
+  let blob = null;
+  try {
+    const L = [...box.querySelectorAll('canvas, img')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('.mfdock, .mfleg, .mftop, .mchips, .mfz, .mflist, button, .maptip'); });
+    const src = await Promise.all(L.map(e => e.tagName === 'CANVAS' ? (e.width ? e : null) : new Promise(ok => { const q = new Image(); q.crossOrigin = 'anonymous'; q.onload = () => ok(q); q.onerror = () => ok(null); setTimeout(() => ok(null), 5000); q.src = e.currentSrc || e.src; })));
+    if (!src.some(Boolean)) throw new Error('empty');
+    const paint = (x, X, Y, w, h) => { L.forEach((e, i) => { if (!src[i]) return; const r = e.getBoundingClientRect(), op = +getComputedStyle(e).opacity; x.globalAlpha = isNaN(op) ? 1 : op; x.drawImage(src[i], X + r.left * k, Y + (r.top - vy) * k, r.width * k, r.height * k); }); x.globalAlpha = 1; };
+    const obs = m && m.id === 'adsCv', when2 = when || (obs ? new Date().toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');   // a map of now says when "now" was
+    const I = { title: what, area, when: when2, leg: domLegend(card), src: shareSrc(card), kind: m && m.id === 'adsCv' ? 'obs' : m && m.id === 'ryCv' ? 'rean' : 'fc', mapH: vh * k, paper: getComputedStyle(box).getPropertyValue('--mfbg').trim() || (m ? mfPaper(m) : ''), paint };
+    blob = await sharePic(I); return { blob, title: what, when: [area, when2].filter(Boolean).join(' · '), url: shareLink() };
+  } finally { if (hi) { try { delete window.devicePixelRatio; } catch (e) { } try { await redo(); } catch (e) { } } }
+}
+async function mfShare(box, btn) {
+  if (MFS.ready && MFS.ready.box === box) { const P = MFS.ready.P; const r = await shareSend(P); if (r !== 'again') { MFS.ready = null; btn.classList.remove('ready'); mfsSay(box, r === 'saved' ? 'Immagine scaricata e link copiato' : ''); } return; }   // the picture is ready: the share sheet opens inside this very tap
+  if (MFS.busy) return; MFS.busy = true; btn.classList.add('busy'); mfsSay(box, 'Preparo l\'immagine…', 'keep');
+  try { const P = await mfsBuild(box); MFS.ready = { box, P }; btn.classList.remove('busy'); btn.classList.add('ready');
+    const r = await shareSend(P); if (r === 'again') mfsSay(box, 'Immagine pronta: tocca di nuovo per condividere', 'keep'); else { MFS.ready = null; btn.classList.remove('ready'); mfsSay(box, r === 'saved' ? 'Immagine scaricata e link copiato' : ''); } }
+  catch (e) { mfsSay(box, e && e.message === 'loading' ? 'La mappa sta ancora caricando: riprova tra un momento' : 'Immagine non riuscita: riprova'); console.warn('mfShare', e); }
+  finally { MFS.busy = false; btn.classList.remove('busy'); }
+}
+// anything that changes the map makes the prepared picture old
+['pointerdown', 'wheel', 'input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (MFS.ready && !(e.target.closest && e.target.closest('[data-mfshare]'))) { const b = MFS.ready.box.querySelector('[data-mfshare]'); if (b) b.classList.remove('ready'); mfsSay(MFS.ready.box, ''); MFS.ready = null; } }, true));
+// ---- from the card: the whole map of the card, same picture
 async function shareMap(kind, btn) {
   if (btn) btn.disabled = true; const I = kind === 'box' ? await boxShareInfo(btn).catch(() => null) : mapShareInfo(kind); if (btn) btn.disabled = false;
-  if (!I || !I.cv || !I.cv.width) { if (navigator.share) navigator.share({ title: CFG.name, url: location.href }).catch(() => {}); return; } if (btn) btn.disabled = true;
+  if (!I || !I.cv || !I.cv.width) { if (navigator.share) navigator.share({ title: CFG.name, url: shareLink() }).catch(() => {}); return; } if (btn) btn.disabled = true;
   try {
-    const W = 1080, H = 1350, M = 56, cw = W - 2 * M, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-    const F = (w, s) => `${w} ${s}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`, leg = I.leg || domLegend(I.cv.closest('.card') || document.body);
-    x.fillStyle = '#f5f6f8'; x.fillRect(0, 0, W, H);
-    // header
-    x.fillStyle = '#1b2f4e'; x.fillRect(0, 0, W, 156);
-    const ico = await loadImg('icons/icon-192.png').catch(() => null);
-    if (ico) { x.save(); x.beginPath(); x.roundRect(M, 30, 96, 96, 22); x.clip(); x.drawImage(ico, M, 30, 96, 96); x.restore(); }
-    const tx = ico ? M + 120 : M; x.fillStyle = '#fff'; x.font = F(700, 50); x.fillText(CFG.name, tx, 82); x.fillStyle = '#c8d6e6'; x.font = F(400, 26); x.fillText('Developed by ' + CFG.author, tx, 120);
-    // title and period
-    let y = 156 + 64; x.fillStyle = '#1c2430'; x.font = F(700, 46); y += cvWrap(x, I.title, M, y, cw, 54, 2);
-    x.fillStyle = '#4a5568'; x.font = F(500, 29); y += cvWrap(x, I.sub, M, y - 8, cw, 38, 2) - 2;
-    // legend and footer first, so the map gets all the space left
-    x.font = F(400, 22); const capH = I.cap ? cvWrap(x, I.cap, M, 0, cw, 30, 2, false) + 16 : 0, legH = cvLegend(x, leg, M, 0, cw, F, false) + capH, footH = 96;
-    const top = y + 4, bot = H - footH - legH - 26, ar = I.cv.width / I.cv.height; let mw = cw - 24, mh = mw / ar; if (mh > bot - top) { mh = bot - top; mw = mh * ar; }
-    const pw = Math.min(cw, mw + 24), ph = mh + 24, px = (W - pw) / 2, py = top + Math.max(0, (bot - top - mh) / 2) - 12;
-    x.save(); x.shadowColor = 'rgba(20,30,50,.14)'; x.shadowBlur = 18; x.shadowOffsetY = 4; x.beginPath(); x.roundRect(px, py, pw, ph, 22);
-    if (I.dark) { const g = x.createRadialGradient(W / 2, py + ph * 0.3, 10, W / 2, py + ph / 2, ph * 0.75); g.addColorStop(0, '#1c3a63'); g.addColorStop(1, '#0a1626'); x.fillStyle = g; } else x.fillStyle = '#fff';
-    x.fill(); x.restore();
-    x.save(); x.beginPath(); x.roundRect(px + (pw - mw) / 2, py + 12, mw, mh, 14); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(I.cv, px + (pw - mw) / 2, py + 12, mw, mh); x.restore();
-    // legend
-    let ly = py + ph + 26; ly += cvLegend(x, leg, M, ly, cw, F, true);
-    if (I.cap) { x.font = F(400, 22); x.fillStyle = '#677284'; cvWrap(x, I.cap, M, ly + 20, cw, 30, 2); }
-    // footer
-    x.fillStyle = '#1b2f4e'; x.fillRect(0, H - footH + 20, W, 6); x.font = F(500, 23); x.fillStyle = '#4a5568';
-    const now = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }), upd = D && D.updated ? new Date(D.updated).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : '';
-    x.fillText(`${now}${upd ? ' · dati aggiornati il ' + upd : ''}`, M, H - 26); x.textAlign = 'right'; x.font = F(400, 21); x.fillStyle = '#677284'; x.fillText(CFG.url.replace(/^https?:\/\//, '').replace(/index\.html$/, '').replace(/\/$/, ''), W - M, H - 26); x.textAlign = 'left';
-    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), name = `foreclime-${kind}-${new Date().toISOString().slice(0, 10)}.png`, file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: I.title, text: `${I.title} · ${CFG.name} ${CFG.url}` }); } catch (e) {} }
-    else { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+    const card = I.cv.closest ? I.cv.closest('.card') || document.body : document.body, ar = I.cv.width / I.cv.height, mapH = Math.min(1080 / ar, 1500), mw = Math.min(1080, mapH * ar);
+    const parts = String(I.sub || '').split(' · '), obs = I.cv.id === 'adsCv' ? 'obs' : I.cv.id === 'ryCv' ? 'rean' : 'fc';
+    const blob = await sharePic({ title: I.title, area: '', when: parts.join(' · '), leg: I.leg || domLegend(card), src: [I.cap, shareSrc(card)].filter(Boolean).join(' · '), kind: obs, mapH, paper: I.dark ? '#0b1320' : mfPaper(I.cv), paint: (x, X, Y, w, h) => x.drawImage(I.cv, X + (w - mw) / 2, Y, mw, mapH) });
+    await shareSend({ blob, title: I.title, when: I.sub, url: shareLink() });
   } catch (e) { console.warn('shareMap', e); }
   finally { if (btn) btn.disabled = false; }
 }
@@ -8711,6 +8780,11 @@ const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 
 const TOP_OF = { viaggio: 'outdoor', indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', surf: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe' };
 let page = location.hash.slice(1) || 'home';
 // opened from the share sheet of another app (share_target in the manifest): the shared place becomes the arrival of "Meteo in viaggio"
+// a shared link: ?mappa=prem.ase, ?mappa=rischi.<kind>, ?mappa=now.t, ?mappa=sin ... opens that map
+try { const mp = new URLSearchParams(location.search).get('mappa'); if (mp) { const [m, k] = mp.split('.'); if (['now', 'deep', 'rischi', 'prem', 'sin', 'meteo', 'rean'].includes(m)) { store.set('mapMode', m); page = 'mappe'; history.replaceState(null, '', location.pathname + '#mappe');
+  try { if (m === 'prem' && k && PMAPS[k]) store.set('prem1', Object.assign({}, store.get('prem1', {}), { sec: (PSEC.find(x => x[2].includes(k)) || PSEC[0])[0], ty: '', m: k, i: 0, ex: false })); } catch (e) {}
+  try { if (m === 'rischi' && k && /^[a-z0-9_]+$/i.test(k)) store.set('risk2', Object.assign({}, store.get('risk2', {}), { k })); } catch (e) {}
+  try { if (m === 'now' && k && 'tpgr'.includes(k)) ADS.k = k; } catch (e) {} } } } catch (e) {}
 try { const q = new URLSearchParams(location.search); if (q.has('text') || q.has('url') || q.has('title')) { TV.shared = tvShared(q.get('title'), q.get('text'), q.get('url')) || {}; page = 'viaggio'; history.replaceState(null, '', location.pathname + '#viaggio'); } } catch (e) {}
 function navHtml() {
   document.body.dataset.page = page;
