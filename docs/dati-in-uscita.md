@@ -5,8 +5,8 @@ Ogni servizio che l'app contatta direttamente dal telefono, quando lo fa e che c
 del dispositivo e i dati tecnici della richiesta (tipo di browser, lingua). L'app non usa cookie, non ha pubblicità e non carica
 script, font o fogli di stile da altri siti: sono tutti serviti da foreclime.com (cartella `vendor/`).
 
-Precisione dei luoghi (regola unica, in `netPriv()` di `index.html`): meteo, aria e mare 2 decimali (circa 1 km); nome di un punto
-toccato o della posizione 3 decimali (circa 100 m); sentieri e rifugi vicini 3 decimali; solo il calcolo del percorso 5 decimali (circa 1 m).
+Precisione dei luoghi (regola unica, in `netPriv()` di `index.html`): meteo, aria e mare 2 decimali (circa 1 km); meteo dei punti lungo una strada 3 decimali (circa 100 m), perché la temperatura viene corretta con la quota di quel punto; nome di un punto
+toccato o della posizione 3 decimali (circa 100 m); sentieri e rifugi vicini 3 decimali; l'altitudine dei punti di una strada o di un sentiero 4 decimali (circa 10 m), perché a 1 km di distanza la quota è un'altra; solo il calcolo del percorso 5 decimali (circa 1 m).
 
 | Servizio (host) | Quando | Che cosa riceve |
 |---|---|---|
@@ -38,7 +38,7 @@ toccato o della posizione 3 decimali (circa 100 m); sentieri e rifugi vicini 3 d
 
 ## Che cosa NON esce
 - Città preferite, impostazioni, profili, cronologia dei viaggi: restano nella memoria del browser.
-- La posizione GPS precisa: l'app la arrotonda prima di ogni richiesta, tranne che per il calcolo del percorso (OSRM).
+- La posizione GPS precisa: l'app la arrotonda prima di ogni richiesta, tranne che per il calcolo del percorso (OSRM) e per l'altitudine dei punti del percorso (Open-Meteo, circa 10 m).
 - Google Fonts, jsDelivr e altri CDN: non più contattati (font Inter, bandiere e MapLibre sono in `vendor/`).
 - GoatCounter: il codice c'è ma è spento (`goatcounter` vuoto in `data/config.json`).
 - `maps.mail.ru`: tolto dall'elenco dei server Overpass.
