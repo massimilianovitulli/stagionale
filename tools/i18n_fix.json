@@ -1280,7 +1280,15 @@
   "Eliminato: per questo viaggio non riceverai più nulla.": "Gelöscht: Für diese Fahrt bekommst du nichts mehr.",
   "Non sono riuscito a eliminarlo adesso: riprova tra poco.": "Ich konnte es gerade nicht löschen: Versuch es gleich noch einmal.",
   "Orari spostati: per gli avvisi sei partito adesso. Buon viaggio, e non toccare il telefono mentre guidi.": "Zeiten verschoben: Für die Hinweise bist du jetzt losgefahren. Gute Fahrt, und fass das Telefon beim Fahren nicht an.",
-  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Ich konnte die Zeiten nicht verschieben: Versuch es gleich noch einmal."
+  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Ich konnte die Zeiten nicht verschieben: Versuch es gleich noch einmal.",
+  "Dato non disponibile": "Keine Daten verfügbar",
+  "Apri questo punto nella lista": "Diesen Punkt in der Liste öffnen",
+  "Radar · stima": "Radar · Schätzung",
+  "Previsione": "Vorhersage",
+  "Nessun dato": "Keine Daten",
+  "Pioggia sulla mappa in questo momento:": "Regen auf der Karte in diesem Moment:",
+  "Osservato": "Beobachtet",
+  "Stima radar": "Radarschätzung"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2563,7 +2571,15 @@
   "Eliminato: per questo viaggio non riceverai più nulla.": "Eliminado: não receberás mais nada para esta viagem.",
   "Non sono riuscito a eliminarlo adesso: riprova tra poco.": "Não consegui eliminá-lo agora: tenta de novo daqui a pouco.",
   "Orari spostati: per gli avvisi sei partito adesso. Buon viaggio, e non toccare il telefono mentre guidi.": "Horas ajustadas: para os avisos partiste agora. Boa viagem, e não toques no telemóvel enquanto conduzes.",
-  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Não consegui ajustar as horas: tenta de novo daqui a pouco."
+  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Não consegui ajustar as horas: tenta de novo daqui a pouco.",
+  "Dato non disponibile": "Dado não disponível",
+  "Apri questo punto nella lista": "Abrir este ponto na lista",
+  "Radar · stima": "Radar · estimativa",
+  "Previsione": "Previsão",
+  "Nessun dato": "Sem dados",
+  "Pioggia sulla mappa in questo momento:": "Chuva no mapa neste momento:",
+  "Osservato": "Observado",
+  "Stima radar": "Estimativa radar"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3673,7 +3689,15 @@
   "Eliminato: per questo viaggio non riceverai più nulla.": "Supprimé : tu ne recevras plus rien pour ce trajet.",
   "Non sono riuscito a eliminarlo adesso: riprova tra poco.": "Je n'ai pas réussi à le supprimer pour l'instant : réessaie dans un moment.",
   "Orari spostati: per gli avvisi sei partito adesso. Buon viaggio, e non toccare il telefono mentre guidi.": "Horaires décalés : pour les alertes, tu viens de partir. Bonne route, et ne touche pas au téléphone en conduisant.",
-  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Je n'ai pas réussi à décaler les horaires : réessaie dans un moment."
+  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Je n'ai pas réussi à décaler les horaires : réessaie dans un moment.",
+  "Dato non disponibile": "Donnée non disponible",
+  "Apri questo punto nella lista": "Ouvrir ce point dans la liste",
+  "Radar · stima": "Radar · estimation",
+  "Previsione": "Prévision",
+  "Nessun dato": "Aucune donnée",
+  "Pioggia sulla mappa in questo momento:": "Pluie sur la carte en ce moment :",
+  "Osservato": "Observé",
+  "Stima radar": "Estimation radar"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4779,7 +4803,15 @@
   "Eliminato: per questo viaggio non riceverai più nulla.": "Eliminado: no recibirás nada más para este viaje.",
   "Non sono riuscito a eliminarlo adesso: riprova tra poco.": "No he conseguido eliminarlo ahora: inténtalo de nuevo en un momento.",
   "Orari spostati: per gli avvisi sei partito adesso. Buon viaggio, e non toccare il telefono mentre guidi.": "Horas ajustadas: para los avisos acabas de salir. Buen viaje, y no toques el teléfono mientras conduces.",
-  "Non sono riuscito a spostare gli orari: riprova tra poco.": "No he conseguido ajustar las horas: inténtalo de nuevo en un momento."
+  "Non sono riuscito a spostare gli orari: riprova tra poco.": "No he conseguido ajustar las horas: inténtalo de nuevo en un momento.",
+  "Dato non disponibile": "Dato no disponible",
+  "Apri questo punto nella lista": "Abrir este punto en la lista",
+  "Radar · stima": "Radar · estimación",
+  "Previsione": "Previsión",
+  "Nessun dato": "Sin datos",
+  "Pioggia sulla mappa in questo momento:": "Lluvia en el mapa en este momento:",
+  "Osservato": "Observado",
+  "Stima radar": "Estimación radar"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5461,7 +5493,15 @@
   "Eliminato: per questo viaggio non riceverai più nulla.": "Verwijderd: voor deze reis ontvang je niets meer.",
   "Non sono riuscito a eliminarlo adesso: riprova tra poco.": "Ik kon het nu niet verwijderen: probeer het zo nog eens.",
   "Orari spostati: per gli avvisi sei partito adesso. Buon viaggio, e non toccare il telefono mentre guidi.": "Tijden verschoven: voor de meldingen ben je nu vertrokken. Goede reis, en raak de telefoon niet aan tijdens het rijden.",
-  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Ik kon de tijden niet verschuiven: probeer het zo nog eens."
+  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Ik kon de tijden niet verschuiven: probeer het zo nog eens.",
+  "Dato non disponibile": "Gegevens niet beschikbaar",
+  "Apri questo punto nella lista": "Dit punt in de lijst openen",
+  "Radar · stima": "Radar · schatting",
+  "Previsione": "Verwachting",
+  "Nessun dato": "Geen gegevens",
+  "Pioggia sulla mappa in questo momento:": "Regen op de kaart op dit moment:",
+  "Osservato": "Waargenomen",
+  "Stima radar": "Radarschatting"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6143,6 +6183,14 @@
   "Eliminato: per questo viaggio non riceverai più nulla.": "Usunięto: dla tej podróży nic więcej nie dostaniesz.",
   "Non sono riuscito a eliminarlo adesso: riprova tra poco.": "Nie udało się teraz usunąć: spróbuj za chwilę.",
   "Orari spostati: per gli avvisi sei partito adesso. Buon viaggio, e non toccare il telefono mentre guidi.": "Godziny przesunięte: dla powiadomień wyjechałeś teraz. Dobrej drogi, i nie dotykaj telefonu podczas jazdy.",
-  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Nie udało się przesunąć godzin: spróbuj za chwilę."
+  "Non sono riuscito a spostare gli orari: riprova tra poco.": "Nie udało się przesunąć godzin: spróbuj za chwilę.",
+  "Dato non disponibile": "Brak danych",
+  "Apri questo punto nella lista": "Otwórz ten punkt na liście",
+  "Radar · stima": "Radar · szacunek",
+  "Previsione": "Prognoza",
+  "Nessun dato": "Brak danych",
+  "Pioggia sulla mappa in questo momento:": "Deszcz na mapie w tej chwili:",
+  "Osservato": "Obserwacja",
+  "Stima radar": "Szacunek radaru"
  }
 }
