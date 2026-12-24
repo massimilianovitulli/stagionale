@@ -393,6 +393,8 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colours from the stations alone, where they are dense. No colour: rain not known", "Solo stazioni: senza colore la pioggia non è nota": "Stations only: without colour the rain is not known",
+ "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Rain fallen since midnight (Italian time). Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Stazioni": "Stations", "Stazioni non raggiungibili": "Stations not reachable", "Stazioni in arrivo…": "Stations on the way…", "Modello non raggiungibile in questo momento": "Model not reachable at the moment", "colori in arrivo…": "colours on the way…", "Dati non raggiungibili in questo momento.": "Data not reachable at the moment.",
  "Osservato": "Observed", "Stima radar": "Radar estimate",
  "Dato non disponibile": "Data not available", "Apri questo punto nella lista": "Open this point in the list", "Radar · stima": "Radar · estimate", "Previsione": "Forecast", "Nessun dato": "No data", "Pioggia sulla mappa in questo momento:": "Rain on the map at this moment:",
  "Versione sperimentale: le soglie sono nostre e vanno ancora verificate su casi reali.": "Experimental version: the thresholds are ours and still have to be checked on real cases.",
@@ -6300,6 +6302,13 @@ function adsZones() {   // one fixed order: Europe with Italy under it, then the
 const adsHome = () => { const g = getPlace(), R = myReg(); if (R === 'it') return 'it'; if (R === 'na' || R === 'ca') return R;
   if (g.lon < -30) return g.lat < 12 ? 'sa' : g.lat < 24 ? 'ca' : 'na'; if (g.lat > 36 && g.lon < 45) return 'eu';
   if (g.lon > 110 && g.lat < -9) return 'oc'; if (g.lon > 60) return 'as'; if (g.lon > 24 && g.lat > 12) return 'me'; return g.lat < 36 && g.lon > -20 && g.lon < 55 ? 'af' : 'eu'; };
+// ---- one way to ask the network, for the whole app. Every request has a time limit (8 s unless said otherwise: it covers the body too), and Open-Meteo has a breaker:
+// after one 429 ("too many requests") nobody in the app asks it again for about ten minutes (or for as long as Retry-After says, up to an hour). Kept in the storage, so that a reload does not start again
+const netIsOM = u => /^https:\/\/[a-z0-9-]+\.open-meteo\.com\//i.test(String(u));
+const netOmPaused = () => Date.now() < (+store.get('omStop', 0) || 0);
+function netFetch(u, o) { const om = netIsOM(u), { ms, ...opt } = o || {}; if (om && netOmPaused()) return Promise.reject(Object.assign(new Error('Open-Meteo: paused after a 429'), { paused: true }));
+  const c = new AbortController(); setTimeout(() => c.abort(), ms || 8000); if (opt.signal) opt.signal.addEventListener('abort', () => c.abort());
+  return fetch(u, { ...opt, signal: c.signal }).then(r => { if (om && r.status === 429) { const ra = parseInt(r.headers.get('Retry-After'), 10); store.set('omStop', Date.now() + Math.min(36e5, Math.max(6e5, (ra > 0 ? ra : 0) * 1000))); } return r; }); }
 const ADS = { r: 'eu', k: 't', st: true, obs: null, mod: {}, sel: null }; setTimeout(() => { try { ADS.r = adsHome(); } catch (e) {} }, 0);
 const LIVE_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/', OBS_URL = LIVE_URL + 'obs.json';
 const GUST_STOPS = [[0, '#eef6fb'], [20, '#bde3f0'], [40, '#7cc0e0'], [60, '#f6c344'], [80, '#f08c2e'], [100, '#d7301f'], [130, '#7a0177']];
@@ -6309,10 +6318,11 @@ const adsCol = v => ADS.k === 't' ? rtCol(v) : ADS.k === 'p' ? stopCol(RAIN_STOP
 async function adsObs() {
   const g = getPlace(), want = [...(['na', 'ca', 'us', 'hawaii'].includes(ADS.r) || (g.lon < -50 && g.lat > 15) ? ['na'] : []), ...(g.lon < -30 && !(g.lon < -50 && g.lat > 15) ? ['am'] : []), ...((g.lon > 100 && g.lat <= -10) || g.lon < -150 ? ['oc'] : g.lon > 60 ? ['as'] : [])];   // North America, Latin America, Asia and Oceania in files of their own
   if (ADS.obs && Date.now() - ADS.obs.at < 6e5 && want.every(k => (ADS.obs.rg || []).includes(k))) return ADS.obs;
-  const t = Math.floor(Date.now() / 3e5), get = u => fetch(u + '?t=' + t, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const t = Math.floor(Date.now() / 3e5), get = u => netFetch(u + '?t=' + t, { cache: 'no-store', ms: 12000 }).then(r => r.ok ? r.json() : null).catch(() => null);
   const [o, ...X] = await Promise.all([get(OBS_URL), ...want.map(k => get(LIVE_URL + 'obs_' + k + '.json'))]);
   const r = o || { s: [], n: {} }; X.forEach(n => { if (n) { r.s = r.s.concat(n.s || []); r.n = Object.assign({}, r.n, n.n); } });
-  r.at = Date.now(); r.rg = want; return ADS.obs = r;
+  r.at = Date.now(); r.rg = want; if (!o && !X.some(Boolean)) return Object.assign(r, { fail: true });   // nothing arrived: not kept, the next call asks again
+  return ADS.obs = r;
 }
 // The same fields prepared once an hour by our server (tools/adesso_grid.py, branch 'adesso'): one small PNG per region instead of hundreds of
 // points asked to Open-Meteo by every phone. Returns the same object as adsModel (plus src and model), or null when our file is missing or its
@@ -6335,7 +6345,9 @@ async function adsServer(r) {
   if (C) try { return await read(async u => { const q = await C.match(u); if (!q) throw 0; return q; }); } catch (e) { }
   return null;
 }
-async function adsModel(r, fresh) {
+// one load of the model at a time for each region: two callers at the same moment share it
+function adsModel(r, fresh) { const P = ADS.modP || (ADS.modP = {}), k = r + (fresh ? '!' : ''); return P[k] || (P[k] = adsModel0(r, fresh).finally(() => { delete P[k]; })); }
+async function adsModel0(r, fresh) {
   const key = 'adsMod6_' + r, c = store.get(key, null); if (c && Date.now() - c.at < 18e5) return ADS.mod[r] = c;
   // an older copy (up to 6 hours) is drawn at once while the new one loads in the background: the page never waits on the model
   if (c && !fresh && Date.now() - c.at < 216e5) { if (!ADS.busy) { ADS.busy = 1; adsModel(r, 1).then(m => { ADS.busy = 0; if (m && m.time && $('#adsCv') && ADS.r === r) fillAds(); }).catch(() => { ADS.busy = 0; }); } return ADS.mod[r] = c; }
@@ -6346,15 +6358,18 @@ async function adsModel(r, fresh) {
   const T = new Float32Array(nx * ny).fill(NaN), G = new Float32Array(nx * ny).fill(NaN), PR = new Float32Array(nx * ny).fill(NaN); let time = null;
   // rain since local midnight: hourly values of the model from midnight to now (UTC strings compared with the local midnight in UTC)
   const mid = new Date(); mid.setHours(0, 0, 0, 0); const midS = mid.toISOString().slice(0, 13), nowS = new Date().toISOString().slice(0, 13);
-  const chunk = async ch => { for (let a = 0; a < 3; a++) { try { const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(p => p[2]).join(',')}&longitude=${ch.map(p => p[3]).join(',')}&current=temperature_2m,wind_gusts_10m&hourly=precipitation&past_hours=26&forecast_hours=1&wind_speed_unit=kmh&timezone=UTC`); if (!r.ok) throw r.status; let o = await r.json(); if (!Array.isArray(o)) o = [o];
+  // the model may take 12 seconds in all, and each request is tried once: the first 429 (or the breaker already open) stops every further request. What is missing after that stays missing: the map is drawn with the stations
+  const dead = Date.now() + 12000; let stop = false;
+  const chunk = async ch => { if (stop || Date.now() >= dead) return; try { const r = await netFetch(`https://api.open-meteo.com/v1/forecast?latitude=${ch.map(p => p[2]).join(',')}&longitude=${ch.map(p => p[3]).join(',')}&current=temperature_2m,wind_gusts_10m&hourly=precipitation&past_hours=26&forecast_hours=1&wind_speed_unit=kmh&timezone=UTC`, { ms: Math.max(500, Math.min(8000, dead - Date.now())) }); if (!r.ok) { if (r.status === 429) stop = true; return 'http'; } let o = await r.json(); if (!Array.isArray(o)) o = [o];
       o.forEach((q, k) => { if (q.current && q.current.temperature_2m != null) { const n = ch[k][0] * nx + ch[k][1]; T[n] = q.current.temperature_2m + 0.0065 * (q.elevation || 0); G[n] = q.current.wind_gusts_10m; time = q.current.time;
-        if (q.hourly && q.hourly.time) PR[n] = q.hourly.time.reduce((a, t, h) => t.slice(0, 13) > midS && t.slice(0, 13) <= nowS ? a + (q.hourly.precipitation[h] || 0) : a, 0); } }); return; } catch (e) { await new Promise(ok => setTimeout(ok, 800 * (a + 1))); } } };
+        if (q.hourly && q.hourly.time) PR[n] = q.hourly.time.reduce((a, t, h) => t.slice(0, 13) > midS && t.slice(0, 13) <= nowS ? a + (q.hourly.precipitation[h] || 0) : a, 0); } }); return 'ok'; } catch (e) { if (e && e.paused) stop = true; return 'net'; } };
   const CH = []; for (let i = 0; i < pts.length; i += 50) CH.push(pts.slice(i, i + 50));
   const okc = ch => ch.some(p => !isNaN(T[p[0] * nx + p[1]]));
-  { let q = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (q < CH.length) await chunk(CH[q++]); })); }   // 4 requests at a time instead of 2 by 2
-  for (const ch of CH.filter(c => !okc(c))) { await new Promise(ok => setTimeout(ok, 2500)); await chunk(ch); }   // second pass, slower (request limits)
+  { let q = 1; if (CH.length && await chunk(CH[0]) === 'net') stop = true; await Promise.all([0, 1, 2, 3].map(async () => { while (q < CH.length && !stop && Date.now() < dead) await chunk(CH[q++]); })); }   // one request first (a 429, or a service that does not answer, then costs one request and not four), then 4 at a time
+  { const L = CH.filter(c => !okc(c)); let q = 0; if (time) await Promise.all([0, 1].map(async () => { while (q < L.length && !stop && Date.now() < dead) await chunk(L[q++]); })); }   // the requests that failed for another reason (not a 429), once more, only if the service answers and there is time left
+  if (!time) return ADS.mod[r] = { at: Date.now(), time: null, stop };   // no answer at all: no model (the caller draws the stations and says so)
   // nodes still empty: the world NOAA GFS field of the last hour (reduced to sea level like the others where the height is known)
-  if (pts.some(p => isNaN(T[p[0] * nx + p[1]]))) { try { const g = await rtGrid('t2m'); pts.forEach(p => { const n = p[0] * nx + p[1]; if (!isNaN(T[n])) return; const v = gSample(g.f, p[3], p[2]); if (v != null) T[n] = v; }); if (!time) time = new Date().toISOString().slice(0, 16); } catch (e) {} }
+  if (pts.some(p => isNaN(T[p[0] * nx + p[1]]))) { try { const g = await Promise.race([rtGrid('t2m'), new Promise(ok => setTimeout(() => ok(null), 4000))]); if (g) pts.forEach(p => { const n = p[0] * nx + p[1]; if (!isNaN(T[n])) return; const v = gSample(g.f, p[3], p[2]); if (v != null) T[n] = v; }); if (!time) time = new Date().toISOString().slice(0, 16); } catch (e) {} }
   // fill the grid nodes still missing (failed requests, coasts) from the nearest available nodes
   let miss = 0; const T0 = T.slice(), G0 = G.slice();
   for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const n = i * nx + j; if (!isNaN(T0[n])) continue; let s1 = 0, s2 = 0, w = 0;
@@ -6438,28 +6453,47 @@ async function fillAds() {
   const cv = $('#adsCv'); if (!cv) return; const r = ADS.r, b = GM.regions[r];
   if (!b) { if (ADS_NEW.includes(r) && !ADS_NEW[r]) { setTimeout(fillAds, 700); return; } ADS.r = 'eu'; return fillAds(); }   // a continent whose base map is still loading (or not built yet)
   ['#adsStL', '#adsCred', '[data-adr="eu"]', '[data-adr="na"]', '[data-adr="ca"]'].forEach(q => { const e = $(q); if (e) e.style.display = ''; });
-  const [[base, lines], stat, obs, m] = await Promise.all([mapImgs(r), grid('static', r, 'x'), adsObs(), adsModel(r)]); if (!cv.isConnected) return;
-  const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c + 1] * 16 : 0; };
-  const res = ADS.k === 't' && m.time ? adsResid(m, obs, elevAt) : ADS.k === 'p' && m.P ? adsResidP(m, obs) : () => 0;
-  ADS.val = (la, lo, el) => { if (!m.time) return null; if (ADS.k === 'g') return adsBil(m, m.G, la, lo); if (ADS.k === 'p') { const p0 = m.P ? adsBil(m, m.P, la, lo) : null; return p0 == null ? null : Math.max(0, p0 + res(la, lo)); } const t0 = adsBil(m, m.T, la, lo); return t0 == null ? null : t0 - 0.0065 * (el != null ? el : elevAt(la, lo)) + res(la, lo); };
-  let off = null;
-  if (m.time) { off = document.createElement('canvas'); off.width = b.nx; off.height = b.ny; const ox = off.getContext('2d'), id = ox.createImageData(b.nx, b.ny);
-    for (let i = 0; i < b.ny; i++) for (let j = 0; j < b.nx; j++) { const n = i * b.nx + j; if (stat.d[n * 4] < 128) continue; const la = b.lat0 - (i + 0.5) * b.dlat, lo = b.lon0 + (j + 0.5) * b.dlon, v = ADS.val(la, lo, stat.d[n * 4 + 1] * 16); if (v == null || (ADS.k === 'p' && v < 0.2)) continue; const c = adsCol(v); id.data.set([c[0], c[1], c[2], 215], n * 4); }
-    coastFill(id.data, b.nx, b.ny, n => stat.d[n * 4] < 128); ox.putImageData(id, 0, 0); try { off = await landCompose(off, base, r, b); } catch (e) {} }
-  const kv = s => ADS.k === 't' ? s[4] : ADS.k === 'p' ? s[9] : s[5];
-  const S = (obs.s || []).filter(s => kv(s) != null).map(s => { const [X, Y] = lonlatToPx(b, s[2], s[1]); return { s, X, Y, v: kv(s) }; }).filter(o => o.X > 0 && o.Y > 0 && o.X < b.w && o.Y < b.h);
+  // three things arrive each in its own time: the base map (files of the app), the stations, the model. Nothing waits for the model: the map is drawn with what is there and redrawn, in the same view, when more arrives
+  const tok = ADS.tok = (ADS.tok || 0) + 1, kk = ADS.k, live = () => cv.isConnected && ADS.tok === tok && ADS.r === r && ADS.k === kk; cv.dataset.busy = '1'; cv.parentNode.querySelectorAll('.mlerr, .adsnote').forEach(e => e.remove());
+  const pObs = adsObs().catch(() => ({ s: [], n: {}, fail: true })), pMod = adsModel(r).catch(() => ({ time: null }));
+  let base, lines, stat; try { [[base, lines], stat] = await Promise.all([mapImgs(r), grid('static', r, 'x')]); } catch (e) { delete MV.imgs[r]; if (live()) { delete cv.dataset.busy; adsErr(cv, 'La mappa non si è caricata.'); } return; } if (!live()) return;
   if (!ADS.v || ADS.v.r !== r) ADS.v = { r, z: 1, x: 0, y: 0 };
-  ADS.draw = { base, lines, off, S, b, age: Math.max(0, Math.round((Date.now() - new Date(obs.t)) / 6e4)) }; adsDraw();
-  const SS = ADS.k === 't' ? RT_STOPS : ADS.k === 'p' ? RAIN_STOPS : GUST_STOPS, u = ADS.k === 't' ? '°C' : ADS.k === 'p' ? 'mm' : 'km/h';
-  $('#adsLeg').innerHTML = `<div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${SS.map(([v, c], i) => `${c} ${Math.round(i / (SS.length - 1) * 100)}%`).join(',')})"></div><div class="row note keep" data-tf="1" style="justify-content:space-between;margin:2px 0 0">${SS.filter((s, i) => i % 2 === 0).map(s => `<span>${s[0]}</span>`).join('')}<span>${u}</span></div><p class="note" style="margin:4px 0 0">${ADS.k === 'p' ? `Pioggia caduta da mezzanotte (ora italiana): colori dal modello Open-Meteo, corretti vicino alle ${(obs.s || []).filter(s => s[9] != null).length} stazioni con pluviometro (pallini). ` : ''}Ingrandisci con due dita o con + per leggere i valori di tutte le stazioni.</p>`;
-  const nS = (obs.s || []).length, hm = t => t ? new Date(t.endsWith('Z') ? t : t + 'Z').toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '—';
-  $('#adsSub').textContent = m.time ? `Modello delle ${hm(m.time)} · ${nS} stazioni (dati delle ${hm(obs.t)})` : `Modello non raggiungibile in questo momento · ${nS} stazioni`;
-  const it = (obs.s || []).filter(s => s[1] > 36 && s[1] < 47.2 && s[2] > 6.5 && s[2] < 18.6 && s[8] < (s[7] === 'l' ? 480 : 120) && kv(s) != null);
-  const top = ADS.k === 'p' ? [['🌧 Più pioggia da mezzanotte', it.slice().sort((a, b2) => b2[9] - a[9]).slice(0, 5)]] : ADS.k === 't' ? [['🔥 Più caldo ora', it.slice().sort((a, b2) => b2[4] - a[4]).slice(0, 3)], ['🧊 Più freddo ora', it.slice().sort((a, b2) => a[4] - b2[4]).slice(0, 3)]] : [['💨 Raffiche più forti', it.slice().sort((a, b2) => b2[5] - a[5]).slice(0, 5)]];
-  $('#adsTop').innerHTML = r === 'it' && it.length ? `<div class="card"><h2>Stazioni in Italia</h2>${top.map(([h, L]) => `<p class="note" style="margin:8px 0 2px"><b>${h}</b></p>${L.map(s => `<p class="arow" style="margin:2px 0">${ADS.k === 't' ? fmtN(s[4], 1) + ' °C' : ADS.k === 'p' ? fmtN(s[9], 1) + ' mm' : s[5] + ' km/h'} · ${s[0]}${s[3] != null ? ` (${s[3]} m)` : ''}</p>`).join('')}`).join('')}</div>` : '';
+  let obs = null, m = null, seq = 0; const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c + 1] * 16 : 0; }, kv = s => kk === 't' ? s[4] : kk === 'p' ? s[9] : s[5];
+  const hm = t => t ? new Date(t.endsWith('Z') ? t : t + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : '—';
+  const paint = async () => { const me = ++seq, O = obs || { s: [], n: {} }, M = m || {}, has = !!M.time, nS = (O.s || []).length;
+    const res = !has ? () => 0 : kk === 't' ? adsResid(M, O, elevAt) : kk === 'p' && M.P ? adsResidP(M, O) : () => 0;
+    ADS.val = (la, lo, el) => { if (!has) return null; if (kk === 'g') return adsBil(M, M.G, la, lo); if (kk === 'p') { const p0 = M.P ? adsBil(M, M.P, la, lo) : null; return p0 == null ? null : Math.max(0, p0 + res(la, lo)); } const t0 = adsBil(M, M.T, la, lo); return t0 == null ? null : t0 - 0.0065 * (el != null ? el : elevAt(la, lo)) + res(la, lo); };
+    // rain without the model: the stations alone make the colours, and only where they are dense (3 gauges within 30 km); elsewhere no colour, which here means "not known", not "dry"
+    const dense = !has && m && kk === 'p' && nS ? adsDense(O) : null; let off = null;
+    if (has || dense) { off = document.createElement('canvas'); off.width = b.nx; off.height = b.ny; const ox = off.getContext('2d'), id = ox.createImageData(b.nx, b.ny); let n1 = 0;
+      for (let i = 0; i < b.ny; i++) for (let j = 0; j < b.nx; j++) { const n = i * b.nx + j; if (stat.d[n * 4] < 128) continue; const la = b.lat0 - (i + 0.5) * b.dlat, lo = b.lon0 + (j + 0.5) * b.dlon, v = has ? ADS.val(la, lo, stat.d[n * 4 + 1] * 16) : dense(la, lo); if (v == null || (has && kk === 'p' && v < 0.2)) continue; const c = adsCol(v); id.data.set([c[0], c[1], c[2], 215], n * 4); n1++; }
+      if (has) coastFill(id.data, b.nx, b.ny, n => stat.d[n * 4] < 128); ox.putImageData(id, 0, 0); if (!n1) off = null; else try { off = await landCompose(off, base, r, b); } catch (e) {} if (me !== seq || !live()) return; }
+    const S = (O.s || []).filter(s => kv(s) != null).map(s => { const [X, Y] = lonlatToPx(b, s[2], s[1]); return { s, X, Y, v: kv(s) }; }).filter(o => o.X > 0 && o.Y > 0 && o.X < b.w && o.Y < b.h);
+    ADS.draw = { base, lines, off, S, b, age: O.t ? Math.max(0, Math.round((Date.now() - new Date(O.t)) / 6e4)) : 0 }; adsDraw(); if (obs) delete cv.dataset.busy;   // the loading bar goes when the stations are on the map (or are known to be missing)
+    const SS = kk === 't' ? RT_STOPS : kk === 'p' ? RAIN_STOPS : GUST_STOPS, u = kk === 't' ? '°C' : kk === 'p' ? 'mm' : 'km/h';
+    $('#adsLeg').innerHTML = `<div style="height:9px;border-radius:5px;background:linear-gradient(90deg,${SS.map(([v, c], i) => `${c} ${Math.round(i / (SS.length - 1) * 100)}%`).join(',')})"></div><div class="row note keep" data-tf="1" style="justify-content:space-between;margin:2px 0 0">${SS.filter((s, i) => i % 2 === 0).map(s => `<span>${s[0]}</span>`).join('')}<span>${u}</span></div><p class="note" style="margin:4px 0 0">${kk === 'p' && has ? `Pioggia caduta da mezzanotte (ora italiana): colori dal modello Open-Meteo, corretti vicino alle ${(O.s || []).filter(s => s[9] != null).length} stazioni con pluviometro (pallini). ` : ''}${kk === 'p' && !has && m ? '<span>Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c\'è colore la pioggia non è nota, non vuol dire che non è piovuto.</span> ' : ''}Ingrandisci con due dita o con + per leggere i valori di tutte le stazioni.</p>`;
+    // the line under the title says what is on the map now
+    const sub = $('#adsSub'), stz = nS ? `<span>Stazioni</span><span class="notr">: ${nS} (${hm(O.t)})</span>` : obs ? '<span>Stazioni non raggiungibili</span>' : '<span>Stazioni in arrivo…</span>';
+    const part = (has ? `<span>Modello</span><span class="notr"> ${hm(M.time)}</span>` : m ? '<span>Modello non raggiungibile in questo momento</span>' : '<span>colori in arrivo…</span>') + ' · ' + stz;
+    if (sub) { if (has && nS) sub.textContent = `Modello delle ${hm(M.time)} · ${nS} stazioni (dati delle ${hm(O.t)})`; else sub.innerHTML = part; }
+    // the same on the map itself, only while something is missing or on its way (the line above may be folded away in the options)
+    { const box = cv.parentNode; let nt = box.querySelector('.adsnote'); const tx = has && nS ? '' : !has ? (m ? '<span>Modello non raggiungibile in questo momento</span>' + (kk === 'p' && nS ? '<br>' + (off ? '<span>Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota</span>' : '<span>Solo stazioni: senza colore la pioggia non è nota</span>') : '') : '<span>colori in arrivo…</span>') : (obs ? '<span>Stazioni non raggiungibili</span>' : '<span>Stazioni in arrivo…</span>'); if (!tx) { if (nt) nt.remove(); } else { if (!nt) { nt = document.createElement('div'); nt.className = 'adsnote'; nt.setAttribute('role', 'status'); nt.style.cssText = 'position:absolute;left:6px;top:6px;max-width:calc(100% - 52px);background:rgba(27,47,78,.86);color:#fff;font-size:11px;font-weight:600;line-height:1.25;border-radius:10px;padding:4px 8px;pointer-events:none;z-index:3'; box.appendChild(nt); } if (nt.dataset.k !== tx) { nt.dataset.k = tx; nt.innerHTML = tx; trNode(nt); } } }
+    if (obs && m && !has && !nS) adsErr(cv, 'Dati non raggiungibili in questo momento.');
+    const it = (O.s || []).filter(s => s[1] > 36 && s[1] < 47.2 && s[2] > 6.5 && s[2] < 18.6 && s[8] < (s[7] === 'l' ? 480 : 120) && kv(s) != null);
+    const top = kk === 'p' ? [['🌧 Più pioggia da mezzanotte', it.slice().sort((a, b2) => b2[9] - a[9]).slice(0, 5)]] : kk === 't' ? [['🔥 Più caldo ora', it.slice().sort((a, b2) => b2[4] - a[4]).slice(0, 3)], ['🧊 Più freddo ora', it.slice().sort((a, b2) => a[4] - b2[4]).slice(0, 3)]] : [['💨 Raffiche più forti', it.slice().sort((a, b2) => b2[5] - a[5]).slice(0, 5)]];
+    $('#adsTop').innerHTML = r === 'it' && it.length ? `<div class="card"><h2>Stazioni in Italia</h2>${top.map(([h, L]) => `<p class="note" style="margin:8px 0 2px"><b>${h}</b></p>${L.map(s => `<p class="arow" style="margin:2px 0">${kk === 't' ? fmtN(s[4], 1) + ' °C' : kk === 'p' ? fmtN(s[9], 1) + ' mm' : s[5] + ' km/h'} · ${s[0]}${s[3] != null ? ` (${s[3]} m)` : ''}</p>`).join('')}`).join('')}</div>` : ''; };
+  await paint(); if (!live()) return;   // the base map, at once
+  pObs.then(o => { obs = o; if (live()) paint(); }); pMod.then(x => { m = x || { time: null }; if (live()) paint(); });
   adsGestures(cv);
 }
 // view: visible window of the base map (base pixel coordinates)
+// a message on the map with "Riprova" (nothing arrived)
+function adsErr(cv, msg) { const box = cv.parentNode; if (!box || box.querySelector('.mlerr')) return; const e = document.createElement('div'); e.className = 'mlerr'; e.setAttribute('role', 'alert'); e.innerHTML = `<span>${msg}</span><br><button class="chip">Riprova</button>`; e.querySelector('button').onclick = ev => { ev.stopPropagation(); ADS.obs = null; e.remove(); fillAds(); }; box.appendChild(e); trNode(e); }
+// rain from the gauges alone: the value at a place only if at least 3 gauges are within 30 km (weights falling with the distance); otherwise null
+function adsDense(obs) { const B = {}; (obs.s || []).forEach(s => { if (s[9] == null) return; const k = Math.floor(s[1] * 2) + ',' + Math.floor(s[2] * 2); (B[k] = B[k] || []).push(s); });
+  return (la, lo) => { let sum = 0, w = 0, n = 0; const cl = Math.cos(la * Math.PI / 180), bi = Math.floor(la * 2), bj = Math.floor(lo * 2), dj = cl > 0.55 ? 1 : 2;
+    for (let a = -1; a <= 1; a++) for (let b = -dj; b <= dj; b++) { const L = B[(bi + a) + ',' + (bj + b)]; if (!L) continue; for (const p of L) { const d2 = ((p[1] - la) * 111) ** 2 + ((p[2] - lo) * 111 * cl) ** 2; if (d2 > 900) continue; const ww = 1 / (d2 + 16); sum += ww * p[9]; w += ww; n++; } }
+    return n >= 3 ? sum / w : null; }; }
 function adsWin() { const b = ADS.draw.b, V = ADS.v || (ADS.v = { r: ADS.r, z: 1, x: 0, y: 0 }), w = b.w / V.z, h = b.h / V.z; V.x = Math.max(0, Math.min(b.w - w, V.x)); V.y = Math.max(0, Math.min(b.h - h, V.y)); return [V.x, V.y, w, h]; }
 function adsDraw() {
   const cv = $('#adsCv'); if (!cv || !ADS.draw) return; const { base, lines, off, S, b, age } = ADS.draw, [wx, wy, ww, wh] = adsWin(); { const w = $('#adsWait'); if (w) w.remove(); }
@@ -8319,7 +8353,7 @@ function mlSheet(kind) { const ub = document.querySelector('#main > .ubar'), car
 // still on the page). It has no invented percentage; it shows only after 200 ms, never blocks anything, and after 25 s offers "Riprova".
 function mlBusy() { if (page !== 'mappe') return false; const card = mlMapCard(), m = card && card.querySelector('.mlmap'); if (!card || !m) return !!document.querySelector('#main .skel');
   const im = m.querySelector(':scope > img, img#i2img, img#synImg'); if (im) return !(im.complete && im.naturalWidth) && !m.querySelector('.mlerr');
-  const cv = m.querySelector('canvas'); return !!cv && ((cv.width === 300 && cv.height === 150) || !!m.querySelector('.skel:not([style*="background:none"])')); }
+  const cv = m.querySelector('canvas'); return !!cv && ((cv.width === 300 && cv.height === 150) || cv.dataset.busy === '1' || !!m.querySelector('.skel:not([style*="background:none"])')); }
 function mlBar() { const ub = document.querySelector('#main > .ubar'); if (!ub) return; let bar = document.querySelector('#main .mload');
   if (!mlBusy()) { if (bar) bar.remove(); ML.since = 0; document.querySelectorAll('#main .mlerr.slow').forEach(e => e.remove()); return; }
   if (!ML.since) ML.since = Date.now(); const dt = Date.now() - ML.since;

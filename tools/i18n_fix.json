@@ -1288,7 +1288,18 @@
   "Nessun dato": "Keine Daten",
   "Pioggia sulla mappa in questo momento:": "Regen auf der Karte in diesem Moment:",
   "Osservato": "Beobachtet",
-  "Stima radar": "Radarschätzung"
+  "Stima radar": "Radarschätzung",
+  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Ohne das Modell kommen die Farben nur von den Stationen, und nur dort, wo sie dicht stehen: Ohne Farbe ist der Regen nicht bekannt, es heißt nicht, dass es nicht geregnet hat.",
+  "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Regen seit Mitternacht (italienische Zeit). Ohne das Modell kommen die Farben nur von den Stationen, und nur dort, wo sie dicht stehen: Ohne Farbe ist der Regen nicht bekannt, es heißt nicht, dass es nicht geregnet hat.",
+  "Stazioni": "Stationen",
+  "Stazioni non raggiungibili": "Stationen nicht erreichbar",
+  "Stazioni in arrivo…": "Stationen werden geladen…",
+  "Modello": "Modell",
+  "Modello non raggiungibile in questo momento": "Modell im Moment nicht erreichbar",
+  "colori in arrivo…": "Farben werden geladen…",
+  "Dati non raggiungibili in questo momento.": "Daten im Moment nicht erreichbar.",
+  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Farben nur von den Stationen, wo sie dicht stehen. Ohne Farbe: Regen nicht bekannt",
+  "Solo stazioni: senza colore la pioggia non è nota": "Nur Stationen: ohne Farbe ist der Regen nicht bekannt"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2579,7 +2590,18 @@
   "Nessun dato": "Sem dados",
   "Pioggia sulla mappa in questo momento:": "Chuva no mapa neste momento:",
   "Osservato": "Observado",
-  "Stima radar": "Estimativa radar"
+  "Stima radar": "Estimativa radar",
+  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Sem o modelo as cores vêm só das estações, e só onde são densas: onde não há cor a chuva não é conhecida, não quer dizer que não choveu.",
+  "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Chuva caída desde a meia-noite (hora italiana). Sem o modelo as cores vêm só das estações, e só onde são densas: onde não há cor a chuva não é conhecida, não quer dizer que não choveu.",
+  "Stazioni": "Estações",
+  "Stazioni non raggiungibili": "Estações inacessíveis",
+  "Stazioni in arrivo…": "Estações a caminho…",
+  "Modello": "Modelo",
+  "Modello non raggiungibile in questo momento": "Modelo inacessível neste momento",
+  "colori in arrivo…": "cores a caminho…",
+  "Dati non raggiungibili in questo momento.": "Dados inacessíveis neste momento.",
+  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Cores só das estações, onde são densas. Sem cor: chuva não conhecida",
+  "Solo stazioni: senza colore la pioggia non è nota": "Só estações: sem cor a chuva não é conhecida"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3697,7 +3719,18 @@
   "Nessun dato": "Aucune donnée",
   "Pioggia sulla mappa in questo momento:": "Pluie sur la carte en ce moment :",
   "Osservato": "Observé",
-  "Stima radar": "Estimation radar"
+  "Stima radar": "Estimation radar",
+  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Sans le modèle, les couleurs viennent des seules stations, et seulement là où elles sont denses : sans couleur, la pluie n'est pas connue, cela ne veut pas dire qu'il n'a pas plu.",
+  "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Pluie tombée depuis minuit (heure italienne). Sans le modèle, les couleurs viennent des seules stations, et seulement là où elles sont denses : sans couleur, la pluie n'est pas connue, cela ne veut pas dire qu'il n'a pas plu.",
+  "Stazioni": "Stations",
+  "Stazioni non raggiungibili": "Stations injoignables",
+  "Stazioni in arrivo…": "Stations en cours…",
+  "Modello": "Modèle",
+  "Modello non raggiungibile in questo momento": "Modèle injoignable pour le moment",
+  "colori in arrivo…": "couleurs en cours…",
+  "Dati non raggiungibili in questo momento.": "Données injoignables pour le moment.",
+  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Couleurs des seules stations, là où elles sont denses. Sans couleur : pluie non connue",
+  "Solo stazioni: senza colore la pioggia non è nota": "Stations seules : sans couleur, la pluie n'est pas connue"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4811,7 +4844,18 @@
   "Nessun dato": "Sin datos",
   "Pioggia sulla mappa in questo momento:": "Lluvia en el mapa en este momento:",
   "Osservato": "Observado",
-  "Stima radar": "Estimación radar"
+  "Stima radar": "Estimación radar",
+  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Sin el modelo los colores vienen solo de las estaciones, y solo donde son densas: donde no hay color la lluvia no se conoce, no significa que no haya llovido.",
+  "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Lluvia caída desde medianoche (hora italiana). Sin el modelo los colores vienen solo de las estaciones, y solo donde son densas: donde no hay color la lluvia no se conoce, no significa que no haya llovido.",
+  "Stazioni": "Estaciones",
+  "Stazioni non raggiungibili": "Estaciones no accesibles",
+  "Stazioni in arrivo…": "Estaciones en camino…",
+  "Modello": "Modelo",
+  "Modello non raggiungibile in questo momento": "Modelo no accesible en este momento",
+  "colori in arrivo…": "colores en camino…",
+  "Dati non raggiungibili in questo momento.": "Datos no accesibles en este momento.",
+  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colores solo de las estaciones, donde son densas. Sin color: lluvia no conocida",
+  "Solo stazioni: senza colore la pioggia non è nota": "Solo estaciones: sin color la lluvia no se conoce"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5501,7 +5545,18 @@
   "Nessun dato": "Geen gegevens",
   "Pioggia sulla mappa in questo momento:": "Regen op de kaart op dit moment:",
   "Osservato": "Waargenomen",
-  "Stima radar": "Radarschatting"
+  "Stima radar": "Radarschatting",
+  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Zonder het model komen de kleuren alleen van de stations, en alleen waar die dicht bij elkaar staan: zonder kleur is de regen niet bekend, het betekent niet dat het niet geregend heeft.",
+  "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Regen sinds middernacht (Italiaanse tijd). Zonder het model komen de kleuren alleen van de stations, en alleen waar die dicht bij elkaar staan: zonder kleur is de regen niet bekend, het betekent niet dat het niet geregend heeft.",
+  "Stazioni": "Stations",
+  "Stazioni non raggiungibili": "Stations niet bereikbaar",
+  "Stazioni in arrivo…": "Stations onderweg…",
+  "Modello": "Model",
+  "Modello non raggiungibile in questo momento": "Model op dit moment niet bereikbaar",
+  "colori in arrivo…": "kleuren onderweg…",
+  "Dati non raggiungibili in questo momento.": "Gegevens op dit moment niet bereikbaar.",
+  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Kleuren alleen van de stations, waar ze dicht staan. Geen kleur: regen niet bekend",
+  "Solo stazioni: senza colore la pioggia non è nota": "Alleen stations: zonder kleur is de regen niet bekend"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6191,6 +6246,17 @@
   "Nessun dato": "Brak danych",
   "Pioggia sulla mappa in questo momento:": "Deszcz na mapie w tej chwili:",
   "Osservato": "Obserwacja",
-  "Stima radar": "Szacunek radaru"
+  "Stima radar": "Szacunek radaru",
+  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Bez modelu kolory pochodzą tylko ze stacji i tylko tam, gdzie są gęsto rozmieszczone: brak koloru oznacza, że opad nie jest znany, a nie że nie padało.",
+  "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Opad od północy (czasu włoskiego). Bez modelu kolory pochodzą tylko ze stacji i tylko tam, gdzie są gęsto rozmieszczone: brak koloru oznacza, że opad nie jest znany, a nie że nie padało.",
+  "Stazioni": "Stacje",
+  "Stazioni non raggiungibili": "Stacje niedostępne",
+  "Stazioni in arrivo…": "Stacje w drodze…",
+  "Modello": "Model",
+  "Modello non raggiungibile in questo momento": "Model chwilowo niedostępny",
+  "colori in arrivo…": "kolory w drodze…",
+  "Dati non raggiungibili in questo momento.": "Dane chwilowo niedostępne.",
+  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Kolory tylko ze stacji, tam gdzie są gęste. Brak koloru: opad nieznany",
+  "Solo stazioni: senza colore la pioggia non è nota": "Tylko stacje: bez koloru opad nie jest znany"
  }
 }
