@@ -175,7 +175,11 @@ os.makedirs(os.path.join(LIVE, 'radar'), exist_ok=True)
 meta_p = os.path.join(LIVE, 'radar.json'); meta = json.load(open(meta_p)) if os.path.exists(meta_p) else {'frames': []}
 try: last = find_ms(json.loads(req(API + 'findLastProductByType?type=SRI')))
 except Exception as e: log('errore ultimo prodotto', e); last = None
-if not last: log('nessun prodotto disponibile'); sys.exit(0)
+NOW = int(time.time() * 1000); old = [f for f in meta['frames'] if not f.get('fc') and NOW - f['t'] < 3 * 3600_000]
+# The service sometimes names a product of days ago as the latest (24 Dec 2026, for an hour: 15 Dec). A latest that is old, or older than what we
+# already have, is not believed: we ask for the times of the last half hour by the clock, and what is already published is never replaced by less.
+if not last or NOW - last > 25 * 60_000 or (old and last < old[-1]['t']):
+    log('ultimo prodotto non credibile', last and dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc)); last = NOW // 300_000 * 300_000 - 300_000
 log('ultimo SRI', dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc))
 step = 300_000; want = [last - k * step for k in range(24)][::-1]
 have = {f['t']: f for f in meta['frames'] if not f.get('fc') and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f'])) and meta.get('v') == 3}
@@ -191,6 +195,9 @@ for t in want:
         mx, cov = render('/tmp/sri.tif', os.path.join(LIVE, 'radar', name))
         frames.append({'t': t, 'f': name, 'max': round(mx, 1)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}', f'{len(raw) // 1024} kB')
     except Exception as e: log('errore fotogramma', t, repr(e)[:200])
+seen = {f['t']: f for f in old if os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}; seen.update({f['t']: f for f in frames})
+frames = [seen[t] for t in sorted(seen)][-24:]
+if not frames: log('nessun fotogramma nuovo e nessuno recente: resta quello che è pubblicato'); sys.exit(0)
 try: frames += nowcast(frames)
 except Exception as e: log('previsione non fatta', repr(e)[:200])
 try: lightning(frames, (B['lon0'], B['lat0'], B['lon0'] + B['nx'] * B['dlon'], B['lat0'] - B['ny'] * B['dlat']))

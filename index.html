@@ -6748,14 +6748,16 @@ async function radVal(f) { RAD.val = RAD.val || {}; if (!RAD.val[f.f]) RAD.val[f
       const q = ramp(RAD_S, Math.expm1((v - 1) / 253 * rm)); if (!q) continue; o.data[k] = q[0]; o.data[k + 1] = q[1]; o.data[k + 2] = q[2]; o.data[k + 3] = q[3]; }
     x.putImageData(o, 0, 0); return c; }); return RAD.val[f.f]; }
 async function fillRadar() {
-  const cv = $('#adsCv'); if (!cv) return; if (!RAD.cities) ensureComuni().then(C => { RAD.cities = (C || []).filter(c => c[5] >= 20000 || c[6]).sort((a, z) => (z[6] - a[6]) || (z[5] - a[5])); if (ADS.k === 'r') adsDraw(); }); const rr = radReg(), b = GM.regions[rr], [base, lines] = await mapImgs(rr);
-  if (!RAD.d || Date.now() - RAD.at > 3e5) { try { RAD.d = await fetch(radURL() + 'radar.json?t=' + Math.floor(Date.now() / 6e4), { cache: 'no-store' }).then(r => r.json()); RAD.at = Date.now(); RAD.val = {}; RAD.img = {}; const F0 = RAD.d.frames || []; RAD.i = F0.filter(f => !f.fc).length - 1; } catch (e) { RAD.d = { frames: [] }; } }
+  const cv = $('#adsCv'); if (!cv) return; if (!RAD.cities) ensureComuni().then(C => { RAD.cities = (C || []).filter(c => c[5] >= 20000 || c[6]).sort((a, z) => (z[6] - a[6]) || (z[5] - a[5])); if (ADS.k === 'r') adsDraw(); }); const rr = radReg(), b = GM.regions[rr], [base, lines] = await mapImgs(rr), ok = () => cv.isConnected && ADS.k === 'r' && radReg() === rr; if (!ok()) return;
+  // the answer of an area is used only if that area is still the one shown (a slow answer for Germany must not end on Italy); a failed answer is not kept: it is asked again
+  if (!RAD.d || RAD.dr !== rr || !(Date.now() - RAD.at <= 3e5)) { const u = radURL() + 'radar.json?t=' + Math.floor(Date.now() / 6e4); let j = null; for (let n = 0; n < 2 && !j; n++) { try { const q = await fetch(u, { cache: 'no-store' }); j = q.ok ? await q.json() : null; } catch (e) { } if (!ok()) return; if (!j && !n) await new Promise(z => setTimeout(z, 1500)); if (!ok()) return; }
+    if (j && (j.frames || []).length) { RAD.d = j; RAD.dr = rr; RAD.at = Date.now(); RAD.val = {}; RAD.img = {}; RAD.i = j.frames.filter(f => !f.fc).length - 1; } else if (!RAD.d || RAD.dr !== rr) { RAD.d = { frames: [] }; RAD.dr = rr; RAD.at = 0; clearTimeout(RAD.again); RAD.again = setTimeout(() => { if (ok()) fillRadar(); }, 3e4); } }
   ['#adsStL', '#adsCred', '[data-adr="eu"]', '[data-adr="na"]', '[data-adr="ca"]'].forEach(q => { const e = $(q); if (e) e.style.display = 'none'; });
   const F = RAD.d.frames || [], hm = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), sty = store.get('radSty', 'int'), nPast = F.filter(f => !f.fc).length;
   if (!F.length) { ADS.draw = { base, lines, off: null, S: [], b, age: 0 }; adsDraw(); $('#adsSub').textContent = 'Il radar si è preso una pausa tè: riprova tra qualche minuto.'; return; }
   if (RAD.i < 0 || RAD.i >= F.length) RAD.i = nPast - 1; const f = F[RAD.i];
   RAD.img = RAD.img || {};
-  const off = await (sty === 'int' && RAD.d.v >= 3 ? radVal(f) : (RAD.img[f.f] || (RAD.img[f.f] = loadImg(radURL() + 'radar/' + f.f + '?v=' + f.t)))).catch(() => null); if (!cv.isConnected) return;
+  const off = await (sty === 'int' && RAD.d.v >= 3 ? radVal(f) : (RAD.img[f.f] || (RAD.img[f.f] = loadImg(radURL() + 'radar/' + f.f + '?v=' + f.t)))).catch(() => null); if (!ok()) return;
   if (!ADS.v || ADS.v.r !== rr) ADS.v = { r: rr, z: 1, x: 0, y: 0 };
   ADS.draw = { base, lines, off, S: [], b, age: 0, pix: sty !== 'int', lt: f.lt || [], ltfc: !!f.fc }; adsDraw(); adsGestures(cv);
   const lead = f.fc ? Math.round((f.t - F[nPast - 1].t) / 6e4) : 0;

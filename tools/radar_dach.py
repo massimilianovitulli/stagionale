@@ -202,6 +202,10 @@ for t in want:
     name = f'{t:%Y%m%d%H%M}.png'; NS['palette_png'](F, os.path.join(LIVE, 'radar', name))
     cov = float(np.isfinite(F).mean()); mx = float(np.nanmax(F)) if cov else 0.0
     frames.append({'t': ms, 'f': name, 'max': round(mx, 1), 'ns': len(got)}); log('fotogramma', name, f'max {mx:.1f} mm/h, copertura {cov:.0%}, fonti {len(got)}/{full}')
+now_ms = int(time.time() * 1000)   # what is already published is never replaced by less: recent frames stay when a source answers badly
+seen = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and now_ms - f['t'] < 3 * 3600_000 and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}; seen.update({f['t']: f for f in frames})
+frames = [seen[t] for t in sorted(seen)][-N:]
+if not frames: log('nessun fotogramma nuovo e nessuno recente: resta quello che è pubblicato'); sys.exit(0)
 try: frames += NS['nowcast'](frames)
 except Exception as e: log('previsione non fatta', repr(e)[:200])
 try: NS['lightning'](frames, (LON0, LAT0, LON1, LAT1))
