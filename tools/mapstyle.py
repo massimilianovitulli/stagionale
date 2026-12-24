@@ -57,12 +57,13 @@ def _anchor(ax, child, loc, alpha=.9, edge=True, pad=0.35, z=7):
 def title(ax, text, sub=None, small=None, loc='upper left'):
     """title box. One line (text, 9 pt bold: the ICON-2I maps), or the valid time large with the product and the source under it"""
     if sub is None and small is None:
-        return ax.text(0.01 if 'left' in loc else 0.99, 0.99, text, transform=ax.transAxes, fontsize=9, fontweight='bold', color=INK, ha='left' if 'left' in loc else 'right', va='top', zorder=7,
-                       bbox=dict(boxstyle='round,pad=0.4', fc='white', ec='#d6dde6', lw=0.6, alpha=.9))
+        t = ax.text(0.01 if 'left' in loc else 0.99, 0.99, text, transform=ax.transAxes, fontsize=9, fontweight='bold', color=INK, ha='left' if 'left' in loc else 'right', va='top', zorder=7,
+                    bbox=dict(boxstyle='round,pad=0.4', fc='white', ec='#d6dde6', lw=0.6, alpha=.9))
+        ax._ms_title = t; _settle(ax); return t
     rows = [TextArea(text, textprops=dict(fontsize=17, fontweight='bold', color=INK))]
     if sub: rows.append(TextArea(sub, textprops=dict(fontsize=10.5, fontweight='bold', color=INK)))
     if small: rows.append(TextArea(small, textprops=dict(fontsize=8.5, color=MUTED)))
-    return _anchor(ax, VPacker(children=rows, align='left', pad=0, sep=2.5), loc)
+    ax._ms_title = _anchor(ax, VPacker(children=rows, align='left', pad=0, sep=2.5), loc); _settle(ax); return ax._ms_title
 def credit(ax, text, loc='lower right'):
     """run, lead time and data credits: small, bottom right"""
     return ax.text(0.99 if 'right' in loc else 0.01, 0.012, text, transform=ax.transAxes, fontsize=7.5, ha='right' if 'right' in loc else 'left', va='bottom', color=MUTED, zorder=7,
@@ -75,8 +76,31 @@ def centres(ax, items, fmt='{:.0f}', xy=None):
         c = HIGH if kind == 'H' else LOW; p = xy(x, y) if xy else (x, y)
         ax.plot(*p, marker='x', ms=5, mew=1.5, color=c, zorder=6.2, path_effects=halo(3.2))
         k = dict(xy=p, textcoords='offset points', ha='center', color=c, fontweight='bold', zorder=6.2, annotation_clip=True)
-        ax.annotate('A' if kind == 'H' else 'B', xytext=(0, 5), va='bottom', fontsize=16, path_effects=halo(3), **k)
-        if v is not None: ax.annotate(fmt.format(v).replace('-', '−'), xytext=(0, -6), va='top', fontsize=8.5, path_effects=halo(2.6), **k)
+        L = [ax.annotate('A' if kind == 'H' else 'B', xytext=(0, 5), va='bottom', fontsize=16, path_effects=halo(3), **k)]
+        if v is not None: L.append(ax.annotate(fmt.format(v).replace('-', '−'), xytext=(0, -6), va='top', fontsize=8.5, path_effects=halo(2.6), **k))
+        ax.__dict__.setdefault('_ms_centres', []).append((p, L, c))
+    _settle(ax)
+def _settle(ax):
+    """a pressure centre whose letter falls under the title box (the low near Iceland on the Europe maps) is moved out of it:
+    letter and value go just below the box, or to its side if that is nearer, with a thin line back to the real centre.
+    Called by title() and centres(), whichever comes last; each centre is moved once."""
+    T = getattr(ax, '_ms_title', None); C = getattr(ax, '_ms_centres', None)
+    if T is None or not C: return
+    try:
+        fig = ax.figure; r = fig.canvas.get_renderer(); bb = T.get_window_extent(r); bp = getattr(T, 'get_bbox_patch', lambda: None)()
+        if bp is not None: bb = bp.get_window_extent(r)
+        k = 72.0 / fig.dpi; pad = 5
+        for item in C:
+            p, L, col = item[:3]
+            if len(item) > 3 or not L: continue
+            x, y = ax.transData.transform(p); w, up, dn = 16 / k * 0.5, 26 / k, 20 / k          # half width, room above and below the centre in pixels
+            if x + w < bb.x0 - pad or x - w > bb.x1 + pad or y + up < bb.y0 - pad or y - dn > bb.y1 + pad: continue
+            dy = (y + up) - (bb.y0 - pad); dx = (bb.x1 + pad) - (x - w) if bb.x0 < fig.bbox.width / 2 else (bb.x0 - pad) - (x + w)      # down under the box, or out of its side
+            sx, sy = (0, -dy) if abs(dy) <= abs(dx) else (dx, 0)
+            for a in L: ox, oy = a.get_position() if False else a.xyann; a.xyann = (ox + sx * k, oy + sy * k)
+            ax.annotate('', xy=p, xytext=(sx * k, sy * k), textcoords='offset points', arrowprops=dict(arrowstyle='-', color=col, lw=0.8, shrinkA=0, shrinkB=0), zorder=6.1, annotation_clip=True)
+            C[C.index(item)] = (p, L, col, True)
+    except Exception: pass
 
 def _num(v): return f'{v:g}'.replace('.', ',')
 def _keep(ax, c):
