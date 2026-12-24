@@ -1299,7 +1299,14 @@
   "colori in arrivo…": "Farben werden geladen…",
   "Dati non raggiungibili in questo momento.": "Daten im Moment nicht erreichbar.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Farben nur von den Stationen, wo sie dicht stehen. Ohne Farbe: Regen nicht bekannt",
-  "Solo stazioni: senza colore la pioggia non è nota": "Nur Stationen: ohne Farbe ist der Regen nicht bekannt"
+  "Solo stazioni: senza colore la pioggia non è nota": "Nur Stationen: ohne Farbe ist der Regen nicht bekannt",
+  "dove manca": "wo es fehlt",
+  "corsa": "Lauf",
+  "valido alle": "gültig um",
+  "copia": "Kopie",
+  "Pioggia caduta da mezzanotte (ora italiana).": "Regen seit Mitternacht (italienische Zeit).",
+  "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Regen seit der örtlichen Sonnen-Mitternacht (UTC nach der Länge verschoben).",
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Farben aus dem Modell, nahe den Stationen mit Regenmesser korrigiert (Punkte)."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2601,7 +2608,14 @@
   "colori in arrivo…": "cores a caminho…",
   "Dati non raggiungibili in questo momento.": "Dados inacessíveis neste momento.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Cores só das estações, onde são densas. Sem cor: chuva não conhecida",
-  "Solo stazioni: senza colore la pioggia non è nota": "Só estações: sem cor a chuva não é conhecida"
+  "Solo stazioni: senza colore la pioggia non è nota": "Só estações: sem cor a chuva não é conhecida",
+  "dove manca": "onde falta",
+  "corsa": "rodada",
+  "valido alle": "válido às",
+  "copia": "cópia",
+  "Pioggia caduta da mezzanotte (ora italiana).": "Chuva caída desde a meia-noite (hora italiana).",
+  "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Chuva caída desde a meia-noite solar local (UTC deslocado segundo a longitude).",
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Cores do modelo, corrigidas perto das estações com pluviómetro (pontos)."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3730,7 +3744,14 @@
   "colori in arrivo…": "couleurs en cours…",
   "Dati non raggiungibili in questo momento.": "Données injoignables pour le moment.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Couleurs des seules stations, là où elles sont denses. Sans couleur : pluie non connue",
-  "Solo stazioni: senza colore la pioggia non è nota": "Stations seules : sans couleur, la pluie n'est pas connue"
+  "Solo stazioni: senza colore la pioggia non è nota": "Stations seules : sans couleur, la pluie n'est pas connue",
+  "dove manca": "là où il manque",
+  "corsa": "run",
+  "valido alle": "valable à",
+  "copia": "copie",
+  "Pioggia caduta da mezzanotte (ora italiana).": "Pluie tombée depuis minuit (heure italienne).",
+  "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Pluie tombée depuis minuit solaire local (UTC décalé selon la longitude).",
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Couleurs du modèle, corrigées près des stations avec pluviomètre (points)."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4855,7 +4876,14 @@
   "colori in arrivo…": "colores en camino…",
   "Dati non raggiungibili in questo momento.": "Datos no accesibles en este momento.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colores solo de las estaciones, donde son densas. Sin color: lluvia no conocida",
-  "Solo stazioni: senza colore la pioggia non è nota": "Solo estaciones: sin color la lluvia no se conoce"
+  "Solo stazioni: senza colore la pioggia non è nota": "Solo estaciones: sin color la lluvia no se conoce",
+  "dove manca": "donde falta",
+  "corsa": "pasada",
+  "valido alle": "válido a las",
+  "copia": "copia",
+  "Pioggia caduta da mezzanotte (ora italiana).": "Lluvia caída desde medianoche (hora italiana).",
+  "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Lluvia caída desde la medianoche solar local (UTC desplazado según la longitud).",
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colores del modelo, corregidos cerca de las estaciones con pluviómetro (puntos)."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5556,7 +5584,14 @@
   "colori in arrivo…": "kleuren onderweg…",
   "Dati non raggiungibili in questo momento.": "Gegevens op dit moment niet bereikbaar.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Kleuren alleen van de stations, waar ze dicht staan. Geen kleur: regen niet bekend",
-  "Solo stazioni: senza colore la pioggia non è nota": "Alleen stations: zonder kleur is de regen niet bekend"
+  "Solo stazioni: senza colore la pioggia non è nota": "Alleen stations: zonder kleur is de regen niet bekend",
+  "dove manca": "waar het ontbreekt",
+  "corsa": "run",
+  "valido alle": "geldig om",
+  "copia": "kopie",
+  "Pioggia caduta da mezzanotte (ora italiana).": "Regen sinds middernacht (Italiaanse tijd).",
+  "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Regen sinds de plaatselijke zonne-middernacht (UTC verschoven volgens de lengtegraad).",
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Kleuren uit het model, gecorrigeerd bij de stations met regenmeter (stippen)."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6257,6 +6292,13 @@
   "colori in arrivo…": "kolory w drodze…",
   "Dati non raggiungibili in questo momento.": "Dane chwilowo niedostępne.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Kolory tylko ze stacji, tam gdzie są gęste. Brak koloru: opad nieznany",
-  "Solo stazioni: senza colore la pioggia non è nota": "Tylko stacje: bez koloru opad nie jest znany"
+  "Solo stazioni: senza colore la pioggia non è nota": "Tylko stacje: bez koloru opad nie jest znany",
+  "dove manca": "tam, gdzie brakuje",
+  "corsa": "przebieg",
+  "valido alle": "ważny o",
+  "copia": "kopia",
+  "Pioggia caduta da mezzanotte (ora italiana).": "Opad od północy (czasu włoskiego).",
+  "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Opad od lokalnej północy słonecznej (UTC przesunięty według długości geograficznej).",
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Kolory z modelu, poprawione w pobliżu stacji z deszczomierzem (kropki)."
  }
 }
