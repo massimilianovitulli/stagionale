@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1b3a">
 <meta name="description" content="Meteo gratuito per Italia ed Europa: previsioni ora per ora, mappe ad alta risoluzione, montagna, mare e tendenze stagionali.">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="preload" href="vendor/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Foreclime"><meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -15,7 +15,10 @@
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--ink:#1c2430;--mute:#5b6b80;--line:#e3e7ee;--navy:#0b1b3a;--amber:#e8892a;--sky:#2f7fd6;--red:#b2182b;--blue:#2166ac;--A:#d08a00;--B:#3b6fb6;--C:#3a9a5b;--D:#8e44ad;--r:14px}
 *{box-sizing:border-box}
-@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url(https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2) format("woff2");font-display:swap}
+/* Inter from our own site (vendor/, SIL OFL 1.1): no font host is contacted */
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(vendor/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(vendor/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E0063,U+E0065,U+E0067,U+E006C,U+E006E,U+E0073-E0074,U+E0077,U+E007F;src:url(vendor/TwemojiCountryFlags.woff2) format("woff2");font-display:swap}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Twemoji Country Flags",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
 header h1{font-size:17px;margin:0;flex:1;font-weight:650}header h1 .wm{height:15px;width:auto;display:inline-block;vertical-align:-1px}
@@ -401,7 +404,18 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 const fetch0 = window.fetch.bind(window);
 const netIsOM = u => /^https:\/\/[a-z0-9-]+\.open-meteo\.com\//i.test(u);
 let netOmSoft = 0; const netOmPaused = () => Date.now() < netOmSoft || Date.now() < (+store.get('omStop', 0) || 0);
-function netFetch(u, o) { const url = String(u && u.url ? u.url : u), om = netIsOM(url), ext = /^https?:\/\//i.test(url) && !url.startsWith(location.origin + '/'), { ms, ...opt } = o || {};
+// 4. Places are sent only as precisely as each service needs (docs/dati-in-uscita.md): weather, air and sea about 1 km (2 decimals), the name of
+//    "La mia posizione" about 100 m (3 decimals), paths and huts near a place 3 decimals, only the route planner keeps 5 decimals (about 1 m) for its start and end.
+const netRound = (t, d) => t.replace(/-?\d+\.\d+/g, n => { const i = n.indexOf('.'); return n.length - i - 1 > d ? String(+(+n).toFixed(d)) : n; });
+function netPriv(url, opt) {
+  try {
+    if (netIsOM(url)) return url.replace(/([?&](?:latitude|longitude)=)([^&]*)/g, (m, k, v) => k + netRound(decodeURIComponent(v), 2));
+    if (/^https:\/\/(photon\.komoot\.io|nominatim\.openstreetmap\.org)\//.test(url)) return url.replace(/([?&](?:lat|lon)=)([^&]*)/g, (m, k, v) => k + netRound(v, /\/reverse/.test(url) ? 3 : 2));
+    if (/^https:\/\/router\.project-osrm\.org\//.test(url)) { const q = url.indexOf('?'); return netRound(q < 0 ? url : url.slice(0, q), 5) + (q < 0 ? '' : url.slice(q)); }
+    if (opt && typeof opt.body === 'string' && /overpass/.test(url) && opt.body.startsWith('data=')) opt.body = 'data=' + encodeURIComponent(netRound(decodeURIComponent(opt.body.slice(5)), 3));
+  } catch (e) { }
+  return url; }
+function netFetch(u, o) { if (typeof u === 'string' && o && typeof o.body === 'string' && /overpass/.test(u)) o = { ...o }; if (typeof u === 'string') u = netPriv(u, o); const url = String(u && u.url ? u.url : u), om = netIsOM(url), ext = /^https?:\/\//i.test(url) && !url.startsWith(location.origin + '/'), { ms, ...opt } = o || {};
   if (om && netOmPaused()) return Promise.reject(Object.assign(new Error('Open-Meteo: paused after a 429'), { paused: true }));
   const lim = ms || (opt.signal ? 0 : om ? 12000 : ext ? 15000 : 45000); let c = null, done = false; if (lim) { c = new AbortController(); setTimeout(() => { if (om && !done && lim >= 8000) netOmSoft = Date.now() + 45000; c.abort(); }, lim); if (opt.signal) opt.signal.addEventListener('abort', () => c.abort()); }
   return fetch0(u, c ? { ...opt, signal: c.signal } : opt).then(r => { if (om && r.status === 429) { const ra = parseInt(r.headers.get('Retry-After'), 10); store.set('omStop', Date.now() + Math.min(36e5, Math.max(6e5, (ra > 0 ? ra : 0) * 1000))); } return r; }).finally(() => { done = true; }); }
@@ -4964,9 +4978,10 @@ async function rtNearHuts(r, S) { const D_ = await mntData(); if (!D_) return []
   const out = []; (D_.rifugi || []).forEach(h => { let bd = 1e9, bi = 0; for (let i = 0; i < r.pts.length; i += 2) { const d = kmTo(h[1], h[2], r.pts[i][0], r.pts[i][1]); if (d < bd) { bd = d; bi = i; } }
     if (bd < 0.6) out.push({ n: h[0], d: S.cum[bi], e: h[3] || (S.sm[bi] ?? 0), i: bi }); }); return out.sort((a, b) => a.d - b.d); }
 // trails from OpenStreetMap: hiking relations around a point, chained into one line
-const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter'];   // two public Overpass servers of the OpenStreetMap community; no other host receives these requests
 async function opQuery(q) { let err = null;
-  for (const u of OVERPASS.concat(OVERPASS)) { if (err) await new Promise(r => setTimeout(r, 1200)); try { const r = await fetch(u, { ms: 30000, method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
+  for (const u of OVERPASS.concat(OVERPASS[0])) { if (err) await new Promise(r => setTimeout(r, 1200)); try { const r = await fetch(u, { ms: 15000,   // three tries of 15 s at most: under 50 s in all, then the page says it could not ask
+ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
       const t = await r.text(); if (r.ok && t.trim().startsWith('{')) return JSON.parse(t); err = new Error(r.status + ' ' + t.slice(0, 120)); } catch (e) { err = e; } }
   throw err; }
 async function osmTrails(lat, lon) { const q = `[out:json][timeout:25];relation["route"="hiking"](around:3000,${lat},${lon});out tags 40;`;
@@ -5663,8 +5678,8 @@ function tvBar(C) {
   return `<div class="tvbar">${C.map(c => `<span title="${hhmm(c.h)}" style="background:${TV_COL[c.lv]};opacity:${(0.35 + 0.65 * (c.sc / mx || 0)).toFixed(2)}" data-tvgo="${c.h}"></span>`).join('')}</div><div class="row note" style="justify-content:space-between;font-size:11px"><span>${hhmm(C[0].h)}</span><span>${hhmm(C[C.length - 1].h)}</span></div>`; }
 // ---- the interactive map
 let MLP = null;
-const mlLoad = () => MLP || (MLP = new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l);
-  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'; s.onload = () => ok(window.maplibregl); s.onerror = () => { MLP = null; ko(); }; document.head.appendChild(s); }));
+const mlLoad = () => MLP || (MLP = new Promise((ok, ko) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css'; document.head.appendChild(l);
+  const s = document.createElement('script'); s.src = 'vendor/maplibre-gl.js'; s.onload = () => ok(window.maplibregl); s.onerror = () => { MLP = null; ko(); }; document.head.appendChild(s); }));
 async function tvMapInit() {
   const el = $('#tvMap'); if (!el || (TV.map && TV.map.getContainer() === el)) return;
   if (TV.map) { try { TV.map.remove(); } catch (e) {} TV.map = null; }

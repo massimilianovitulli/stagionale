@@ -36,10 +36,16 @@
 <p>Se attivi le notifiche, il browser ci dà un indirizzo tecnico per recapitarle (non contiene il tuo nome né il tuo numero). Lo conserviamo solo finché le notifiche restano attive.</p>
 
 <h2>Servizi esterni</h2>
-<p>Per mostrarti previsioni e mappe, l'app scarica dati da servizi esterni. Questi servizi ricevono, come per qualunque sito, l'indirizzo IP del dispositivo, ma nessun dato personale da parte nostra:</p>
+<p>Per mostrarti previsioni e mappe, l'app chiede dati ad altri servizi. Ognuno riceve, come per qualunque sito, l'indirizzo IP del dispositivo, e solo quello che serve alla richiesta. L'app non carica font, script o pubblicità da altri siti.</p>
 <ul>
-  <li>Open-Meteo (previsioni), GitHub (pubblicazione dell'app e delle mappe), Supabase (statistiche anonime, segnalazioni e notifiche);</li>
-  <li>servizi meteorologici pubblici e dati aperti elencati nella sezione "Fonti" dell'app.</li>
+  <li><b>Open-Meteo</b> (previsioni, qualità dell'aria, mare): le coordinate dei luoghi che guardi, arrotondate a circa 1 km.</li>
+  <li><b>GitHub</b> (pubblicazione dell'app, mappe, radar, osservazioni): solo i file chiesti, nessun tuo dato.</li>
+  <li><b>Supabase</b> (statistiche anonime, segnalazioni, notifiche, questionario ed email lasciate): quello che è descritto nei paragrafi sopra.</li>
+  <li><b>Meteo in viaggio</b>: per cercare un indirizzo, quello che scrivi va a Photon (Komoot) e, se serve, a Nominatim (OpenStreetMap); per calcolare il percorso, partenza, arrivo e tappe vanno a OSRM con la precisione di una via; la mappa di sfondo viene da OpenFreeMap e, per la vista da satellite, da EOX, che ricevono solo la zona guardata.</li>
+  <li><b>Overpass</b> (OpenStreetMap): sentieri e rifugi vicino a un luogo, con le sue coordinate a circa 100 m.</li>
+  <li><b>Wikimedia Commons</b>: il nome della foto di cui mostriamo autore e licenza.</li>
+  <li>Se tocchi «Apri in Google Maps», «Apple Mappe» o «Waze», il percorso passa a quell'app: prima del tocco non ricevono nulla.</li>
+  <li>Servizi meteorologici pubblici e dati aperti elencati nella sezione "Fonti" dell'app: li leggiamo noi sui nostri server, il tuo telefono non li contatta.</li>
 </ul>
 
 <h2>Minori</h2>
@@ -63,7 +69,17 @@
 <h2>Notifications</h2>
 <p>If you turn notifications on, your browser gives us a technical address to deliver them. We keep it only while notifications are on.</p>
 <h2>External services</h2>
-<p>Forecasts and maps are downloaded from Open-Meteo, GitHub, Supabase and the public weather services listed under "Sources" in the app. Like any website, they see your device's IP address, but receive no personal data from us.</p>
+<p>To show forecasts and maps, the app asks other services for data. Like any website, each sees your device's IP address, and only what the request needs. The app loads no fonts, scripts or adverts from other sites.</p>
+<ul>
+  <li><b>Open-Meteo</b> (forecasts, air quality, sea): the coordinates of the places you look at, rounded to about 1 km.</li>
+  <li><b>GitHub</b> (hosting of the app, maps, radar, observations): only the files requested, none of your data.</li>
+  <li><b>Supabase</b> (anonymous statistics, weather reports, notifications, questionnaire and emails you leave): what the paragraphs above describe.</li>
+  <li><b>Weather on the road</b>: to find an address, what you type goes to Photon (Komoot) and, if needed, to Nominatim (OpenStreetMap); to work out the route, start, destination and stops go to OSRM with street precision; the background map comes from OpenFreeMap and, for the satellite view, from EOX, which receive only the area you look at.</li>
+  <li><b>Overpass</b> (OpenStreetMap): paths and huts near a place, with its coordinates to about 100 m.</li>
+  <li><b>Wikimedia Commons</b>: the name of the photo whose author and licence we show.</li>
+  <li>If you tap “Open in Google Maps”, “Apple Maps” or “Waze”, the route is passed to that app; before the tap they receive nothing.</li>
+  <li>Public weather services and open data listed under "Sources" in the app: we read them on our servers; your phone does not contact them.</li>
+</ul>
 <h2>Contact</h2>
 <p>For any question, write to <a href="mailto:foreclime.app@gmail.com">foreclime.app@gmail.com</a> or use "Report a problem" in the app.</p>
 
