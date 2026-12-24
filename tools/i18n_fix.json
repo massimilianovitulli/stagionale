@@ -1232,7 +1232,10 @@
   "altri {n}": "{n} weitere",
   "✓ Nessun avviso nei prossimi 3 giorni": "✓ Keine Hinweise in den nächsten 3 Tagen",
   "Avvisi per te": "Hinweise für dich",
-  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nützlich · 👎 brauche ich nicht: So passen sich die Schwellen an dich an."
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nützlich · 👎 brauche ich nicht: So passen sich die Schwellen an dich an.",
+  "Avvisi non disponibili adesso": "Warnungen derzeit nicht verfügbar",
+  "Avvisi già visti": "Warnungen bereits gesehen",
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ 3 Tage lang kein Unwetter erwartet"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2467,7 +2470,10 @@
   "altri {n}": "mais {n}",
   "✓ Nessun avviso nei prossimi 3 giorni": "✓ Nenhum aviso nos próximos 3 dias",
   "Avvisi per te": "Avisos para ti",
-  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 não me serve: assim os limites adaptam-se a ti."
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 não me serve: assim os limites adaptam-se a ti.",
+  "Avvisi non disponibili adesso": "Avisos indisponíveis de momento",
+  "Avvisi già visti": "Avisos já vistos",
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Sem fenómenos fortes previstos em 3 dias"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3529,7 +3535,10 @@
   "altri {n}": "{n} autres",
   "✓ Nessun avviso nei prossimi 3 giorni": "✓ Aucune alerte dans les 3 prochains jours",
   "Avvisi per te": "Alertes pour toi",
-  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 utile · 👎 pas pour moi : c'est ainsi que les seuils s'adaptent à toi."
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 utile · 👎 pas pour moi : c'est ainsi que les seuils s'adaptent à toi.",
+  "Avvisi non disponibili adesso": "Avertissements indisponibles pour le moment",
+  "Avvisi già visti": "Avertissements déjà vus",
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Aucun phénomène fort prévu sur 3 jours"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4587,7 +4596,10 @@
   "altri {n}": "{n} más",
   "✓ Nessun avviso nei prossimi 3 giorni": "✓ Ningún aviso en los próximos 3 días",
   "Avvisi per te": "Avisos para ti",
-  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 no me sirve: así los umbrales se adaptan a ti."
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 no me sirve: así los umbrales se adaptan a ti.",
+  "Avvisi non disponibili adesso": "Avisos no disponibles ahora",
+  "Avvisi già visti": "Avisos ya vistos",
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Sin fenómenos fuertes previstos en 3 días"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5221,7 +5233,10 @@
   "altri {n}": "nog {n}",
   "✓ Nessun avviso nei prossimi 3 giorni": "✓ Geen meldingen de komende 3 dagen",
   "Avvisi per te": "Meldingen voor jou",
-  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nuttig · 👎 niet voor mij: zo passen de drempels zich aan jou aan."
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nuttig · 👎 niet voor mij: zo passen de drempels zich aan jou aan.",
+  "Avvisi non disponibili adesso": "Waarschuwingen nu niet beschikbaar",
+  "Avvisi già visti": "Waarschuwingen al gezien",
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ 3 dagen geen zwaar weer verwacht"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -5855,6 +5870,9 @@
   "altri {n}": "jeszcze {n}",
   "✓ Nessun avviso nei prossimi 3 giorni": "✓ Brak alertów w najbliższych 3 dniach",
   "Avvisi per te": "Alerty dla ciebie",
-  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 przydatne · 👎 nie dla mnie: tak progi dopasowują się do ciebie."
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 przydatne · 👎 nie dla mnie: tak progi dopasowują się do ciebie.",
+  "Avvisi non disponibili adesso": "Ostrzeżenia chwilowo niedostępne",
+  "Avvisi già visti": "Ostrzeżenia już widziane",
+  "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ Przez 3 dni bez gwałtownych zjawisk"
  }
 }

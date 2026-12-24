@@ -369,6 +369,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Avvisi non disponibili adesso": "Warnings not available right now", "Avvisi già visti": "Warnings already seen", "✓ Nessun fenomeno forte previsto per 3 giorni": "✓ No severe weather expected for 3 days",
  "Viaggio": "Travel", "Tutte le sezioni": "All sections", "📝 Questionario": "📝 Questionnaire", "♛ In arrivo": "♛ Coming soon", "Chiedi a Foreclime…": "Ask Foreclime…", "1 altro": "1 more", "altri {n}": "{n} more", "✓ Nessun avviso nei prossimi 3 giorni": "✓ No alerts in the next 3 days", "Avvisi per te": "Alerts for you", "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 useful · 👎 not for me: this is how the thresholds adapt to you.",
  "Del tempo dei giorni passati non ho i dati: guardo solo avanti.": "I have no data on the weather of past days: I only look ahead.", "Così lontano non lo so: le previsioni giorno per giorno arrivano a circa 14 giorni.": "That far ahead I don't know: day-by-day forecasts reach about 14 days.", "Per le settimane e i mesi dopo ci sono le tendenze.": "For the weeks and months after that there are the trends.", "Apri Tendenze": "Open Trends", "{g} meglio {a}: {why}.": "{g} {a} is better: {why}.", "meno pioggia": "less rain", "più sole": "more sun", "meno vento": "less wind", "pioggia meno probabile": "rain less likely",
  "Quale intendi?": "Which one do you mean?",
@@ -4623,14 +4624,14 @@ async function offAlerts() {
     <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${safeUrl(a.url)}" target="_blank" rel="noopener" class="notr">${escH(a.src)}</a></div></div></div>`).join('');
 }
 async function alertBanner() {
-  const el = $('#hAlert'); if (!el) return; const A = AL(), pls = [getPlace(), ...favs().slice(0, 3)], hits = [], seen = store.get('alSeen', {});
-  for (const p of pls) { let d; try { d = (await fcst(p)).daily; } catch (e) { continue; }
+  const el = $('#hAlert'); if (!el) return; const A = AL(), pls = [getPlace(), ...favs().slice(0, 3)], hits = [], seen = store.get('alSeen', {}); let alOk = 0;   // alOk: places whose forecast was really read
+  for (const p of pls) { let d; try { d = (await fcst(p)).daily; if (!d || !d.time) throw 0; alOk++; } catch (e) { continue; }
     Object.entries(ALD).forEach(([k, a]) => { if (!A[k].on) return; const v = a[6](d) || []; for (let i = 0; i < 3; i++) if (v[i] != null && a[7](v[i], A[k].th)) { hits.push({ k, p: p.name, i, v: v[i], day: d.time[i] }); break; } }); }
   if (!el.isConnected) return;
   const sh = hits.filter(h => !seen[h.k + h.p + h.day]).slice(0, 3);
   const full = sh.map(h => { const a = ALD[h.k]; return `<div class="alert"><span class="aic">${a[0]}</span><div style="flex:1"><b>${a[1]} a ${h.p}</b><div class="note" style="margin:0">${h.i === 0 ? 'oggi' : h.i === 1 ? 'domani' : dayName(h.day)}: ${a[2]} ${a[4] < 0 ? '' : ''}${Math.round(h.v)} ${a[3]} (tua soglia ${A[h.k].th} ${a[3]})</div></div><button class="chip" data-alfb="up|${h.k}|${h.k + h.p + h.day}" title="Utile">👍</button><button class="chip" data-alfb="down|${h.k}|${h.k + h.p + h.day}" title="Non mi serve">👎</button></div>`; }).join('');
   alertBanner.full = full; const h0 = sh[0];
-  el.innerHTML = h0 ? `<button type="button" class="hal1" data-alopen="1"><span aria-hidden="true">${ALD[h0.k][0]}</span><span class="halt"><b>${ALD[h0.k][1]} a ${h0.p}</b> <small>· ${h0.i === 0 ? 'oggi' : h0.i === 1 ? 'domani' : dayName(h0.day)}</small></span>${sh.length > 1 ? `<small class="notr">+${sh.length - 1}</small>` : ''}<i aria-hidden="true">›</i></button>` : '<p class="hal0"><span>✓ Nessun avviso nei prossimi 3 giorni</span></p>';
+  el.innerHTML = h0 ? `<button type="button" class="hal1" data-alopen="1"><span aria-hidden="true">${ALD[h0.k][0]}</span><span class="halt"><b>${ALD[h0.k][1]} a ${h0.p}</b> <small>· ${h0.i === 0 ? 'oggi' : h0.i === 1 ? 'domani' : dayName(h0.day)}</small></span>${sh.length > 1 ? `<small class="notr">+${sh.length - 1}</small>` : ''}<i aria-hidden="true">›</i></button>` : `<p class="hal0"><span>${alOk < pls.length ? 'Avvisi non disponibili adesso' : hits.length ? 'Avvisi già visti' : '✓ Nessun fenomeno forte previsto per 3 giorni'}</span></p>`   /* never "no warnings" when the data could not be read */;
   if (sh.length && store.get('notify', false) && 'Notification' in window && Notification.permission === 'granted') { const nt = store.get('alNotified', {});
     sh.filter(h => !nt[h.k + h.p + h.day]).forEach(h => { nt[h.k + h.p + h.day] = 1; navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification(`${ALD[h.k][1]} a ${h.p}`, { body: `${ALD[h.k][2]} ${Math.round(h.v)} ${ALD[h.k][3]}`, icon: 'icons/icon-192.png' })).catch(() => {}); }); store.set('alNotified', nt); }
 }
