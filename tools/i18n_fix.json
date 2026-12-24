@@ -1306,7 +1306,8 @@
   "copia": "Kopie",
   "Pioggia caduta da mezzanotte (ora italiana).": "Regen seit Mitternacht (italienische Zeit).",
   "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Regen seit der örtlichen Sonnen-Mitternacht (UTC nach der Länge verschoben).",
-  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Farben aus dem Modell, nahe den Stationen mit Regenmesser korrigiert (Punkte)."
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Farben aus dem Modell, nahe den Stationen mit Regenmesser korrigiert (Punkte).",
+  "raffica massima dell'ora (modello)": "stärkste Böe der Stunde (Modell)"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2615,7 +2616,8 @@
   "copia": "cópia",
   "Pioggia caduta da mezzanotte (ora italiana).": "Chuva caída desde a meia-noite (hora italiana).",
   "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Chuva caída desde a meia-noite solar local (UTC deslocado segundo a longitude).",
-  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Cores do modelo, corrigidas perto das estações com pluviómetro (pontos)."
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Cores do modelo, corrigidas perto das estações com pluviómetro (pontos).",
+  "raffica massima dell'ora (modello)": "rajada máxima da hora (modelo)"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3751,7 +3753,8 @@
   "copia": "copie",
   "Pioggia caduta da mezzanotte (ora italiana).": "Pluie tombée depuis minuit (heure italienne).",
   "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Pluie tombée depuis minuit solaire local (UTC décalé selon la longitude).",
-  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Couleurs du modèle, corrigées près des stations avec pluviomètre (points)."
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Couleurs du modèle, corrigées près des stations avec pluviomètre (points).",
+  "raffica massima dell'ora (modello)": "rafale maximale de l'heure (modèle)"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4883,7 +4886,8 @@
   "copia": "copia",
   "Pioggia caduta da mezzanotte (ora italiana).": "Lluvia caída desde medianoche (hora italiana).",
   "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Lluvia caída desde la medianoche solar local (UTC desplazado según la longitud).",
-  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colores del modelo, corregidos cerca de las estaciones con pluviómetro (puntos)."
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colores del modelo, corregidos cerca de las estaciones con pluviómetro (puntos).",
+  "raffica massima dell'ora (modello)": "racha máxima de la hora (modelo)"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5591,7 +5595,8 @@
   "copia": "kopie",
   "Pioggia caduta da mezzanotte (ora italiana).": "Regen sinds middernacht (Italiaanse tijd).",
   "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Regen sinds de plaatselijke zonne-middernacht (UTC verschoven volgens de lengtegraad).",
-  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Kleuren uit het model, gecorrigeerd bij de stations met regenmeter (stippen)."
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Kleuren uit het model, gecorrigeerd bij de stations met regenmeter (stippen).",
+  "raffica massima dell'ora (modello)": "sterkste windstoot van het uur (model)"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6299,6 +6304,7 @@
   "copia": "kopia",
   "Pioggia caduta da mezzanotte (ora italiana).": "Opad od północy (czasu włoskiego).",
   "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Opad od lokalnej północy słonecznej (UTC przesunięty według długości geograficznej).",
-  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Kolory z modelu, poprawione w pobliżu stacji z deszczomierzem (kropki)."
+  "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Kolory z modelu, poprawione w pobliżu stacji z deszczomierzem (kropki).",
+  "raffica massima dell'ora (modello)": "najsilniejszy poryw godziny (model)"
  }
 }

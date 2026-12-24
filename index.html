@@ -390,6 +390,19 @@ const fmt = (v, d = 1) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0
 const fmt0 = v => Math.round(v).toLocaleString('it-IT');
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+// ---- one way to ask the network, for the whole app: fetch() itself is this function from here on, so that no page can wait for ever.
+// 1. Every request has a time limit that covers the body too: 12 s for Open-Meteo, 15 s for the other services, 45 s for the files of the app itself (big lists on a slow line); a caller may give its own (ms) or its own signal.
+// 2. Open-Meteo has a breaker: after one 429 ("too many requests") nobody in the app asks it again for about ten minutes (or for as long as Retry-After says, up to an hour): the request fails at once
+//    with { paused: true }, without touching the network. Kept in the storage, so that a reload does not start again.
+// 3. An Open-Meteo request that gets no answer within its limit pauses the others for 45 seconds (in memory only): a page that asks three things in a row waits 12 seconds, not 36.
+const fetch0 = window.fetch.bind(window);
+const netIsOM = u => /^https:\/\/[a-z0-9-]+\.open-meteo\.com\//i.test(u);
+let netOmSoft = 0; const netOmPaused = () => Date.now() < netOmSoft || Date.now() < (+store.get('omStop', 0) || 0);
+function netFetch(u, o) { const url = String(u && u.url ? u.url : u), om = netIsOM(url), ext = /^https?:\/\//i.test(url) && !url.startsWith(location.origin + '/'), { ms, ...opt } = o || {};
+  if (om && netOmPaused()) return Promise.reject(Object.assign(new Error('Open-Meteo: paused after a 429'), { paused: true }));
+  const lim = ms || (opt.signal ? 0 : om ? 12000 : ext ? 15000 : 45000); let c = null, done = false; if (lim) { c = new AbortController(); setTimeout(() => { if (om && !done && lim >= 8000) netOmSoft = Date.now() + 45000; c.abort(); }, lim); if (opt.signal) opt.signal.addEventListener('abort', () => c.abort()); }
+  return fetch0(u, c ? { ...opt, signal: c.signal } : opt).then(r => { if (om && r.status === 429) { const ra = parseInt(r.headers.get('Retry-After'), 10); store.set('omStop', Date.now() + Math.min(36e5, Math.max(6e5, (ra > 0 ? ra : 0) * 1000))); } return r; }).finally(() => { done = true; }); }
+window.fetch = netFetch;
 let D = null;
 // ================= language (IT / EN) =================
 let LANG = store.get('lang', null) || 'it';
@@ -397,6 +410,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "raffica massima dell'ora (modello)": "strongest gust of the hour (model)",
  "dove manca": "where missing", "corsa": "run", "valido alle": "valid at", "copia": "copy", "Pioggia caduta da mezzanotte (ora italiana).": "Rain fallen since midnight (Italian time).", "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Rain fallen since local solar midnight (UTC shifted by the longitude).", "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colours from the model, corrected near the stations with a rain gauge (dots).",
  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colours from the stations alone, where they are dense. No colour: rain not known", "Solo stazioni: senza colore la pioggia non è nota": "Stations only: without colour the rain is not known",
  "Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Pioggia caduta da mezzanotte (ora italiana). Senza il modello i colori vengono dalle sole stazioni, e solo dove sono fitte: dove non c'è colore la pioggia non è nota, non vuol dire che non è piovuto.": "Rain fallen since midnight (Italian time). Without the model the colours come from the stations alone, and only where they are dense: where there is no colour the rain is not known, it does not mean that it has not rained.", "Stazioni": "Stations", "Stazioni non raggiungibili": "Stations not reachable", "Stazioni in arrivo…": "Stations on the way…", "Modello non raggiungibile in questo momento": "Model not reachable at the moment", "colori in arrivo…": "colours on the way…", "Dati non raggiungibili in questo momento.": "Data not reachable at the moment.",
@@ -4935,7 +4949,7 @@ async function rtNearHuts(r, S) { const D_ = await mntData(); if (!D_) return []
 // trails from OpenStreetMap: hiking relations around a point, chained into one line
 const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 async function opQuery(q) { let err = null;
-  for (const u of OVERPASS.concat(OVERPASS)) { if (err) await new Promise(r => setTimeout(r, 1200)); try { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
+  for (const u of OVERPASS.concat(OVERPASS)) { if (err) await new Promise(r => setTimeout(r, 1200)); try { const r = await fetch(u, { ms: 30000, method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: 'data=' + encodeURIComponent(q) });
       const t = await r.text(); if (r.ok && t.trim().startsWith('{')) return JSON.parse(t); err = new Error(r.status + ' ' + t.slice(0, 120)); } catch (e) { err = e; } }
   throw err; }
 async function osmTrails(lat, lon) { const q = `[out:json][timeout:25];relation["route"="hiking"](around:3000,${lat},${lon});out tags 40;`;
@@ -6106,7 +6120,7 @@ const stars = s => s == null ? '—' : '★'.repeat(Math.floor(s)) + (s % 1 ? '�
 async function surfData(c) {
   if (SURFD[c] && Date.now() - SURFD[c].at < 18e5) return SURFD[c];
   const S = SURF[c], la = S.map(s => s[2]).join(','), lo = S.map(s => s[3]).join(',');
-  const get = async u => { for (let a = 0; a < 3; a++) { try { const r = await fetch(u); if (r.ok) { const j = await r.json(); return Array.isArray(j) ? j : [j]; } } catch (e) {} await new Promise(ok => setTimeout(ok, 900 * (a + 1))); } return null; };
+  const get = async u => { for (let a = 0; a < 2; a++) { try { const r = await fetch(u); if (r.ok) { const j = await r.json(); return Array.isArray(j) ? j : [j]; } if (r.status === 429) return null; } catch (e) { if (e && e.paused) return null; } if (!a) await new Promise(ok => setTimeout(ok, 900)); } return null; };   // one more try for a network error only: never after a 429
   const [M, W] = await Promise.all([get(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&hourly=wave_height,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height,sea_surface_temperature,sea_level_height_msl&forecast_days=6&timezone=auto&cell_selection=sea`),
     get(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&forecast_days=6&timezone=auto&cell_selection=sea`)]);
   if (!M || !W) return null;
@@ -6307,13 +6321,6 @@ function adsZones() {   // one fixed order: Europe with Italy under it, then the
 const adsHome = () => { const g = getPlace(), R = myReg(); if (R === 'it') return 'it'; if (R === 'na' || R === 'ca') return R;
   if (g.lon < -30) return g.lat < 12 ? 'sa' : g.lat < 24 ? 'ca' : 'na'; if (g.lat > 36 && g.lon < 45) return 'eu';
   if (g.lon > 110 && g.lat < -9) return 'oc'; if (g.lon > 60) return 'as'; if (g.lon > 24 && g.lat > 12) return 'me'; return g.lat < 36 && g.lon > -20 && g.lon < 55 ? 'af' : 'eu'; };
-// ---- one way to ask the network, for the whole app. Every request has a time limit (8 s unless said otherwise: it covers the body too), and Open-Meteo has a breaker:
-// after one 429 ("too many requests") nobody in the app asks it again for about ten minutes (or for as long as Retry-After says, up to an hour). Kept in the storage, so that a reload does not start again
-const netIsOM = u => /^https:\/\/[a-z0-9-]+\.open-meteo\.com\//i.test(String(u));
-const netOmPaused = () => Date.now() < (+store.get('omStop', 0) || 0);
-function netFetch(u, o) { const om = netIsOM(u), { ms, ...opt } = o || {}; if (om && netOmPaused()) return Promise.reject(Object.assign(new Error('Open-Meteo: paused after a 429'), { paused: true }));
-  const c = new AbortController(); setTimeout(() => c.abort(), ms || 8000); if (opt.signal) opt.signal.addEventListener('abort', () => c.abort());
-  return fetch(u, { ...opt, signal: c.signal }).then(r => { if (om && r.status === 429) { const ra = parseInt(r.headers.get('Retry-After'), 10); store.set('omStop', Date.now() + Math.min(36e5, Math.max(6e5, (ra > 0 ? ra : 0) * 1000))); } return r; }); }
 const ADS = { r: 'eu', k: 't', st: true, obs: null, mod: {}, sel: null }; setTimeout(() => { try { ADS.r = adsHome(); } catch (e) {} }, 0);
 const LIVE_URL = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/', OBS_URL = LIVE_URL + 'obs.json';
 const GUST_STOPS = [[0, '#eef6fb'], [20, '#bde3f0'], [40, '#7cc0e0'], [60, '#f6c344'], [80, '#f08c2e'], [100, '#d7301f'], [130, '#7a0177']];
@@ -6462,7 +6469,7 @@ async function fillAds() {
   const tok = ADS.tok = (ADS.tok || 0) + 1, kk = ADS.k, live = () => cv.isConnected && ADS.tok === tok && ADS.r === r && ADS.k === kk; cv.dataset.busy = '1'; cv.parentNode.querySelectorAll('.mlerr, .adsnote').forEach(e => e.remove());
   // the colours: the field prepared by our server (one small picture, no request to Open-Meteo); only if that is missing, the model asked point by point
   const pObs = adsObs().catch(() => ({ s: [], n: {}, fail: true })), srv = () => adsServer(r).catch(() => null),
-    // Italy's temperature stays on the model asked point by point for now: the server field is GFS at 25 km there, and even after the station correction it is 1.4 °C off the stations on average. If that model does not come, the server field is better than no colours
+    // Italy's temperature stays on the model asked point by point for now: after the station correction the server field is still more than 1 °C off the stations on average (1.4 with GFS, 1.1 with ICON-2I: the limit agreed is 1). If that model does not come, the server field is better than no colours
     pMod = (r === 'it' && kk === 't' ? adsModel(r).catch(() => null).then(m => m && m.time ? m : srv().then(x => x || m || { time: null })) : srv().then(m => m || adsModel(r))).catch(() => ({ time: null }));
   let base, lines, stat; try { [[base, lines], stat] = await Promise.all([mapImgs(r), grid('static', r, 'x')]); } catch (e) { delete MV.imgs[r]; if (live()) { delete cv.dataset.busy; adsErr(cv, 'La mappa non si è caricata.'); } return; } if (!live()) return;
   if (!ADS.v || ADS.v.r !== r) ADS.v = { r, z: 1, x: 0, y: 0 };
@@ -6485,7 +6492,7 @@ async function fillAds() {
     const sub = $('#adsSub'), stz = nS ? `<span>Stazioni</span><span class="notr">: ${nS} (${hm(O.t)})</span>` : obs ? '<span>Stazioni non raggiungibili</span>' : '<span>Stazioni in arrivo…</span>';
     const part = (has ? `<span>Modello</span><span class="notr"> ${hm(M.time)}</span>` : m ? '<span>Modello non raggiungibile in questo momento</span>' : '<span>colori in arrivo…</span>') + ' · ' + stz;
     // our server's field: model, run, hour of validity, and "copia" when it is the copy kept by the browser
-    const mdl = M.model && (M.model[kk] || M.model.t) || '', srv = !M.src ? '' : `<span class="notr">${String(mdl).replace(' dove manca', '')}</span>${/ dove manca$/.test(mdl) ? ' <span>dove manca</span>' : ''} · <span>corsa</span> <span class="notr">${M.run ? M.run.slice(11, 13) + ' UTC' : '—'}</span> · <span>valido alle</span> <span class="notr">${hm(M.time)}</span>${M.src === 'cache' ? ' · <span>copia</span>' : ''}`;
+    const mdl = M.model && (M.model[kk] || M.model.t) || '', srv = !M.src ? '' : `<span class="notr">${String(mdl).replace(' dove manca', '')}</span>${/ dove manca$/.test(mdl) ? ' <span>dove manca</span>' : ''} · <span>corsa</span> <span class="notr">${M.run ? M.run.slice(11, 13) + ' UTC' : '—'}</span> · <span>valido alle</span> <span class="notr">${hm(M.time)}</span>${M.src === 'cache' ? ' · <span>copia</span>' : ''}${kk === 'g' ? ' · <span>raffica massima dell\'ora (modello)</span>' : ''}`;   // gusts: the model gives the strongest of the hour, the stations their own latest value: the colours run higher than the dots (about 9 km/h in the middle)
     if (sub) { if (has && M.src) sub.innerHTML = srv + ' · ' + stz; else if (has && nS) sub.textContent = `Modello delle ${hm(M.time)} · ${nS} stazioni (dati delle ${hm(O.t)})`; else sub.innerHTML = part; }
     // the same on the map itself, only while something is missing or on its way (the line above may be folded away in the options)
     { const box = cv.parentNode; let nt = box.querySelector('.adsnote'); const tx = has && nS ? '' : !has ? (m ? '<span>Modello non raggiungibile in questo momento</span>' + (kk === 'p' && nS ? '<br>' + (off ? '<span>Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota</span>' : '<span>Solo stazioni: senza colore la pioggia non è nota</span>') : '') : '<span>colori in arrivo…</span>') : (obs ? '<span>Stazioni non raggiungibili</span>' : '<span>Stazioni in arrivo…</span>'); if (!tx) { if (nt) nt.remove(); } else { if (!nt) { nt = document.createElement('div'); nt.className = 'adsnote'; nt.setAttribute('role', 'status'); nt.style.cssText = 'position:absolute;left:6px;top:6px;max-width:calc(100% - 52px);background:rgba(27,47,78,.86);color:#fff;font-size:11px;font-weight:600;line-height:1.25;border-radius:10px;padding:4px 8px;pointer-events:none;z-index:3'; box.appendChild(nt); } if (nt.dataset.k !== tx) { nt.dataset.k = tx; nt.innerHTML = tx; trNode(nt); } } }
