@@ -410,6 +410,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Manca la previsione per {n} km: per quel tratto non posso dire nulla.": "The forecast is missing for {n} km: I cannot say anything about that stretch.", "{n} punti": "{n} points", "{k} senza previsione": "{k} without a forecast", "previsione incompleta": "incomplete forecast", "previsione mancante": "forecast missing",
  "raffica massima dell'ora (modello)": "strongest gust of the hour (model)",
  "dove manca": "where missing", "corsa": "run", "valido alle": "valid at", "copia": "copy", "Pioggia caduta da mezzanotte (ora italiana).": "Rain fallen since midnight (Italian time).", "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Rain fallen since local solar midnight (UTC shifted by the longitude).", "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colours from the model, corrected near the stations with a rain gauge (dots).",
  "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colours from the stations alone, where they are dense. No colour: rain not known", "Solo stazioni: senza colore la pioggia non è nota": "Stations only: without colour the rain is not known",
@@ -5235,7 +5236,8 @@ function tvBear(r, i) { let a = i, b = i; while (a > 0 && r.cd[i] - r.cd[a] < 0.
 function tvFace(r, k, az) { if (r.bhS !== r.S) { r.bhS = r.S; r.bh = []; } let B = r.bh[k];
   if (!B) { const S = r.S, a = k ? (S[k - 1] + S[k]) >> 1 : S[0], b = k < S.length - 1 ? (S[k] + S[k + 1]) >> 1 : S[k]; B = r.bh[k] = new Float32Array(37); for (let i = a; i < b; i++) { const km = r.cd[i + 1] - r.cd[i]; if (km > 0) { B[Math.round(tvBrg(r.C[i], r.C[i + 1]) / 10) % 36] += km; B[36] += km; } } }
   let f = 0; for (let n = 0; n < 36; n++) { const dd = Math.abs(((n * 10 - az) % 360 + 540) % 360 - 180); if (dd <= TV_SUN.ahead) f += B[n]; } return [B[36] ? f / B[36] : 0, f]; }
-function tvAt(L, t) { const H = L.hourly, i = Math.max(0, Math.min(H.time.length - 1, Math.round((t / 1000 - H.time[0]) / 3600)));
+function tvAt(L, t) { const H = L.hourly, i0 = Math.round((t / 1000 - H.time[0]) / 3600), i = Math.max(0, Math.min(H.time.length - 1, i0));
+  if (i0 < 0 || i0 > H.time.length - 1) return { t: null, p: 0, s: 0, c: null, gu: null, v: null, d: null, p3: 0, td: null, wd: null, ts: null, tsP: null, tP: null, dP: null, sd: 0, liq: 0, liqB: 0, tmax: null, miss: true };   // outside the hours of the forecast: no weather (the last hour is not stretched over what comes after)
   const g = (k, j = i) => (H[k] || [])[j], liqAt = j => Math.max(0, (H.precipitation[j] || 0) - ((H.snowfall || [])[j] || 0) / 0.7);   // liquid part of the hour: all the precipitation minus the snow (7 cm of snow for 10 mm of water)
   let p3 = 0; for (let k = Math.max(0, i - 3); k <= i; k++) p3 += (H.precipitation[k] || 0);
   let liqB = 0, tmax = -99; for (let k = Math.max(0, i - TV_ICE.wetH); k < i; k++) { liqB += liqAt(k); const x = g('temperature_2m', k); if (x != null && x > tmax) tmax = x; }
@@ -5294,8 +5296,8 @@ async function tvHeights(r) { const n = r.C.length, tot = r.cd[n - 1], I = new S
   const L = [...I].sort((a, b) => a - b).slice(0, 100), j = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${L.map(i => r.C[i][1].toFixed(4)).join(',')}&longitude=${L.map(i => r.C[i][0].toFixed(4)).join(',')}`, tvTO(12000)).then(x => x.ok ? x.json() : null).catch(() => null);
   return j && Array.isArray(j.elevation) && j.elevation.length === L.length ? L.map((i, k) => ({ i, z: j.elevation[k] })) : null; }
 function tvPlan(r, L, t0, P) { const pts = r.S.map((i, k) => { const t = tvTimeAt(r, i, t0, P), w = tvAt(L[k], t), c = r.C[i], sun = tvSun(t, c[1], c[0]); w.d = w.dP = sun.el > -0.83 ? 1 : 0; w.br = tvBear(r, i); w.sunEl = sun.el; w.sunFace = sun.el > 0 && sun.el <= TV_SUN.low ? tvFace(r, k, sun.az) : null;
-    const z = tvInTun(r, i) ? { lv: 0, A: [[0, '🚇 in galleria']] } : tvRisk(w); return { i, k, t, w, ...z }; });   // P: pauses along the way (a stop shifts the hours of everything after it)
-  let sc = 0; pts.forEach((p, k) => { const seg = k ? r.cd[p.i] - r.cd[pts[k - 1].i] : 0; sc += seg * (p.lv === 2 ? 9 : p.lv === 1 ? 2 : 0) + seg * (p.w.d ? 0 : 0.15); }); return { pts, sc }; }
+    const miss = !!w.miss || w.c == null, z = miss ? { lv: 0, A: [] } : tvInTun(r, i) ? { lv: 0, A: [[0, '🚇 in galleria']] } : tvRisk(w); return miss ? { i, k, t, w, ...z, miss } : { i, k, t, w, ...z }; });   // P: pauses along the way (a stop shifts the hours of everything after it)
+  let sc = 0; pts.forEach((p, k) => { const seg = k ? r.cd[p.i] - r.cd[pts[k - 1].i] : 0; sc += seg * (p.lv === 2 ? 9 : p.lv === 1 || p.miss ? 2 : 0) + seg * (p.w.d ? 0 : 0.15); }); return { pts, sc }; }
 // ---- the advice for the trip. Small pure functions (no page, no network): each rule can be checked by hand with made-up routes.
 // Hazards by key, named as in tvRisk: [level 1, level 2]
 const TV_HZ = { sun: ['sole basso di fronte', 'sole basso di fronte'], cold: ['freddo intenso in moto', 'freddo intenso in moto'], frz: ['gelicidio', 'gelicidio'], snow: ['neve che si scioglie', 'neve che attacca'], ice: ['strada bagnata vicina al gelo', 'possibile ghiaccio'], frost: ['possibile brina o gelata', 'possibile brina o gelata'], storm: ['temporale', 'temporale'], rain: ['pioggia', 'pioggia forte'], fog: ['nebbia', 'nebbia fitta'], wind: ['raffiche di lato', 'raffiche forti di lato'] };
@@ -5317,11 +5319,11 @@ const tvHz = (h, lv) => tvT((TV_HZ[h] || ['', ''])[lv === 2 ? 1 : 0]);
 const tvTimeAt = (r, i, t0, P) => t0 + r.ct[i] * 1000 + (P || []).reduce((s, p) => s + (p.i < i ? p.ms : 0), 0);
 function tvRoadSec(r, t, t0, P) { let s = (t - t0) / 1000; (P || []).slice().sort((a, b) => a.i - b.i).forEach(p => { if (s > r.ct[p.i]) s = Math.max(r.ct[p.i], s - p.ms / 1000); }); return Math.max(0, Math.min(r.ct[r.ct.length - 1], s)); }
 // exposure of a plan: for each hazard the km and minutes at level 1 or more, the km at level 2, the weighted km, the first and last sample; W = weighted km of the worst level at each sample
-function tvExpo(r, pts) { const by = {}, n = pts.length; let W = 0, lv = 0;
+function tvExpo(r, pts) { const by = {}, n = pts.length; let W = 0, lv = 0, miss = 0;
   pts.forEach((p, k) => { const a = k ? (r.cd[p.i] + r.cd[pts[k - 1].i]) / 2 : 0, b = k < n - 1 ? (r.cd[p.i] + r.cd[pts[k + 1].i]) / 2 : r.cd[p.i], km = b - a, ta = k ? (r.ct[p.i] + r.ct[pts[k - 1].i]) / 2 : 0, tb = k < n - 1 ? (r.ct[p.i] + r.ct[pts[k + 1].i]) / 2 : r.ct[p.i], min = (tb - ta) / 60, seen = {};
     p.A.forEach(([l, , key]) => { if (!l || !key || seen[key]) return; seen[key] = 1; const e = by[key] || (by[key] = { km: 0, km2: 0, min: 0, w: 0, lv: 0, k0: k, k1: k }); e.km += km; if (l === 2) e.km2 += km; e.min += min; e.w += km * (l === 2 ? 3 : 1); e.lv = Math.max(e.lv, l); e.k1 = k; });
-    if (p.lv) { W += km * (p.lv === 2 ? 3 : 1); lv = Math.max(lv, p.lv); } });
-  return { by, W, lv }; }
+    if (p.miss) miss += km; if (p.lv) { W += km * (p.lv === 2 ? 3 : 1); lv = Math.max(lv, p.lv); } });
+  return { by, W, lv, miss }; }   // miss: km of road whose samples have no forecast
 const tvNoSwap = (e, e0, h) => e.lv <= e0.lv && !Object.entries(e.by).some(([q, x]) => q !== h && x.w > ((e0.by[q] || {}).w || 0) + TV_ADV.worse);
 // @trip-core:end
 // D1: what it costs to avoid the bad weather. X = [{ e: exposure, min, km, eur (null where the toll is not known) }], one per route; the route that removes a real hazard at a reasonable cost, or null
@@ -5365,7 +5367,8 @@ function tvAdvLines(e0, W, R, S, Pp) { const out = [], hi = (W || []).filter(w =
   tell.filter(x => x.lv === 2).slice(0, 2).forEach(x => out.push({ t: 'att', v: x }));
   if (!Pp) { const A = [R && { t: 'r', v: R, g: R.gain }, S && { t: 's', v: S, g: S.km * (S.lv === 2 ? 3 : 1) - S.d }].filter(Boolean).sort((a, b) => b.g - a.g); A.forEach(a => out.push(a)); }
   lo.slice(0, 1).forEach(w => out.push({ t: 'w', v: w })); tell.filter(x => x.lv < 2).forEach(x => out.push({ t: 'att', v: x }));
-  const L = out.slice(0, 3); if (L.length) return L;
+  const mk = e0.miss >= 1 ? { t: 'miss', km: Math.round(e0.miss) } : null, L = out.slice(0, mk ? 2 : 3); if (mk) L.push(mk);   // a stretch without a forecast is always told, and takes the place of "go ahead"
+  if (L.length) return W || !mk ? L : L.concat([{ t: 'noal' }]);
   return [{ t: W ? 'go' : 'noal' }]; }   // "go ahead" only with no hazard at any sample, the warnings loaded and none of them on the road
 // the title of a warning: its level and the official text; when the official text already says the colour, the colour is not repeated ("Allerta arancione per temporali")
 function tvWarnTitle(a) { const h = String((LANG === 'fr' && a.hfr) || a.head || a.ev || '').trim(), lv = `<span>${OFF_LV[a.lvl] || 'Allerta'}</span>`, m = h.match(/^allerta\s+(gialla|arancione|rossa|viola)\s+(?:per\s+)?(.+)$/i);
@@ -5472,6 +5475,7 @@ async function tvAdvFill() { const el = $('#tvAdv'), A = TV.alts && TV.alts[TV.s
   const rest = v => v.left ? ' · ' + tvT('restano {km} km di {haz}', { km: nf(v.left), haz: tvHz(v.h, 1) }) : '';   // what the advice does not take away, in the same line
   const btn = (act, ic, txt, sub) => `<button type="button" class="tvadvb" data-tvadv="${act}"><span aria-hidden="true">${ic}</span><span class="notr"><b>${txt}</b>${sub ? `<small>${sub}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
   const html = TV.adv.lines.map(l => { const v = l.v;
+    if (l.t === 'miss') return `<p class="tvadvp">❔ <b>${tvT('Manca la previsione per {n} km: per quel tratto non posso dire nulla.', { n: nf(l.km) })}</b></p>`;
     if (l.t === 'go' && far) return `<p class="tvadvp">🔭 <b>${tvT('Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un\'indicazione')}</b></p>`;
     if (l.t === 'go') return `<p class="tvadvp">✅ <b>${tvT('Parti pure: niente di importante lungo la strada.')}</b></p>`;
     if (l.t === 'noal') return `<p class="tvadvp">⚠ <b>${tvT('Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.')}</b></p>`;
@@ -5616,19 +5620,19 @@ async function fillTravel() {
     TV.wxv[sel] = L; }
   const t0 = tvT0(), PZ = tvPauses(r), pzMs = PZ.reduce((q, x) => q + x.ms, 0), pl = tvPlan(r, L, t0, PZ), arr = new Date(t0 + r.h * 36e5 + pzMs);
   const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() + TV.day); const cand = [];
-  for (let h = 0; h < 24; h += 0.5) { const t = d0.getTime() + h * 36e5; if (t < Date.now() - 9e5) continue; if (t + r.h * 36e5 + pzMs > (L[0].hourly.time.at(-1)) * 1000) break; const p = tvPlan(r, L, t, PZ); cand.push({ h, t, sc: p.sc, lv: Math.max(...p.pts.map(x => x.lv)) }); }
+  for (let h = 0; h < 24; h += 0.5) { const t = d0.getTime() + h * 36e5; if (t < Date.now() - 9e5) continue; if (t + r.h * 36e5 + pzMs > (L[0].hourly.time.at(-1)) * 1000) break; const p = tvPlan(r, L, t, PZ); cand.push({ h, t, sc: p.sc, lv: Math.max(...p.pts.map(x => x.lv)), miss: p.pts.some(x => x.miss) }); }
   const best = cand.slice().sort((a, b) => a.sc - b.sc || Math.abs(a.h - TV.start) - Math.abs(b.h - TV.start)).slice(0, 3);
   const worst = Math.max(...pl.pts.map(p => p.lv)), nAl = pl.pts.filter(p => p.lv).length;
   TV.plan = pl;
   // everything after the routes is one line each, closed at every new trip (the state is kept only while the same trip is on screen)
   const O = TV.open && TV.open.key === key ? TV.open : (TV.open = { key }), more = (id, sum, body) => `<details class="card tvmore" data-tvmore="${id}"${O[id] ? ' open' : ''}><summary>${sum}</summary>${body}</details>`;
   const P = pl.pts, row = k => `<button type="button" class="tvrow" data-tvpt="${k}" aria-expanded="false">${tvRow(r, P, k)}</button>`, far = t0 - Date.now() > TV_SURE.loose * 36e5;
-  const listSum = `<span class="tvdot" style="background:${TV_COL[worst]}"></span><span class="tvms"><b>📍 Lungo il percorso</b><small class="notr">${tvT(nAl === 0 ? '{n} punti · nessun problema' : nAl === 1 ? '{n} punti · 1 da tenere d\'occhio' : '{n} punti · {m} da tenere d\'occhio', { n: P.length, m: nAl })}</small></span>`;
+  const nMiss = P.filter(q => q.miss).length, listSum = `<span class="tvdot" style="background:${nMiss && !worst ? '#6b7280' : TV_COL[worst]}"></span><span class="tvms"><b>📍 Lungo il percorso</b><small class="notr">${tvT(nAl === 0 ? (nMiss ? '{n} punti' : '{n} punti · nessun problema') : nAl === 1 ? '{n} punti · 1 da tenere d\'occhio' : '{n} punti · {m} da tenere d\'occhio', { n: P.length, m: nAl })}${nMiss ? ' · ' + tvT('{k} senza previsione', { k: nMiss }) : ''}</small></span>`;
   const listBody = `${far ? '<p class="note" style="margin:0 0 6px">A più di una settimana l\'ora per ora è poco affidabile: contano gli scenari.</p>' : ''}${nAl && nAl < P.length ? `<h3 class="tvlh">Da tenere d'occhio</h3><div class="tvlist tvlhaz">${P.map((q, k) => q.lv ? row(k) : '').join('')}</div><h3 class="tvlh">Tutto il percorso</h3>` : ''}<div class="tvlist tvlall">${P.map((q, k) => row(k)).join('')}</div>`;
   const bestSum = `<span>🕒 Ora migliore per partire</span>${best.length ? `<span class="notr tvmr">⭐ ${hhmm(best[0].h)}</span>` : ''}`;
   const bestBody = `<p class="sub">Partenze ogni mezz'ora di ${fd(d0.getTime())}, confrontate sul meteo che troveresti lungo tutto il percorso</p>
-    ${best.length ? `<div class="chips">${best.map((b, k) => `<button class="chip ${Math.abs(b.h - TV.start) < 0.01 ? 'on' : ''}" data-tvgo="${b.h}">${k === 0 ? '⭐ ' : ''}${hhmm(b.h)} <span class="note">${b.lv === 0 ? 'nessun problema' : b.lv === 1 ? 'qualche attenzione' : 'tratti pericolosi'}</span></button>`).join('')}</div>${tvBar(cand)}` : '<p class="note">Per questo giorno non ci sono più partenze possibili dentro la previsione.</p>'}`;
-  const notes = `<div class="legend" style="margin-top:2px"><span><i style="border-color:${TV_COL[0]};border-top-width:3px"></i>nessun problema</span><span><i style="border-color:${TV_COL[1]};border-top-width:3px"></i>attenzione</span><span><i style="border-color:${TV_COL[2]};border-top-width:3px"></i>pericolo</span></div>
+    ${best.length ? `<div class="chips">${best.map((b, k) => `<button class="chip ${Math.abs(b.h - TV.start) < 0.01 ? 'on' : ''}" data-tvgo="${b.h}">${k === 0 ? '⭐ ' : ''}${hhmm(b.h)} <span class="note">${b.lv === 0 ? (b.miss ? 'previsione incompleta' : 'nessun problema') : b.lv === 1 ? 'qualche attenzione' : 'tratti pericolosi'}</span></button>`).join('')}</div>${tvBar(cand)}` : '<p class="note">Per questo giorno non ci sono più partenze possibili dentro la previsione.</p>'}`;
+  const notes = `<div class="legend" style="margin-top:2px"><span><i style="border-color:${TV_COL[0]};border-top-width:3px"></i>nessun problema</span><span><i style="border-color:${TV_COL[1]};border-top-width:3px"></i>attenzione</span><span><i style="border-color:${TV_COL[2]};border-top-width:3px"></i>pericolo</span><span><i style="border-color:#6b7280;border-top-width:3px;border-top-style:dashed"></i>previsione mancante</span></div>
     <p class="note" style="margin:6px 0 0">Sulla mappa, 🌧 Meteo mostra la pioggia di un momento alla volta: sposta il cursore o premi ▶ e l'auto avanza lungo il percorso insieme alla pioggia. L'etichetta dice sempre se è radar (osservato) o previsione.</p><p class="note" style="margin-top:4px"><span>Pioggia sulla mappa in questo momento:</span> <b id="tvSrcFull">${TVR.full || '–'}</b></p>${tollNote}
     <p class="note" style="margin-top:6px">Percorsi: OSRM su dati © OpenStreetMap. Mappa: OpenFreeMap © OpenMapTiles, © OpenStreetMap. Meteo: Open-Meteo. I tempi non contano soste e traffico.</p>
     <p class="note" style="margin-top:4px">Pioggia sulla mappa: Radar-DPC, Dipartimento della Protezione Civile (CC BY-SA 4.0) · EUMETNET OPERA (CC BY 4.0) · Datenbasis: Deutscher Wetterdienst (CC BY 4.0) · MeteoSwiss · Met Office (CC BY-SA) · ICON-2I, ItaliaMeteo-ARPAE (CC BY 4.0) · ICON-EU, Deutscher Wetterdienst (CC BY 4.0) · Open-Meteo.</p>`;
@@ -5658,6 +5662,7 @@ async function tvMapInit() {
     m.addLayer({ id: 'tvcase', type: 'line', source: 'tvr', filter: ['==', ['get', 'k'], 'case'], paint: { 'line-color': '#ffffff', 'line-width': 9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
     m.addLayer({ id: 'tvsel', type: 'line', source: 'tvr', filter: ['==', ['get', 'k'], 'sel'], paint: { 'line-color': ['get', 'c'], 'line-width': 5.5 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
     // wide invisible lines under the routes: a finger that lands near a route picks it, as in the navigators
+    m.addLayer({ id: 'tvmiss', type: 'line', source: 'tvr', filter: ['==', ['get', 'k'], 'miss'], paint: { 'line-color': '#6b7280', 'line-width': 5, 'line-dasharray': [1.1, 1.5] }, layout: { 'line-cap': 'butt', 'line-join': 'round' } });   // no forecast there: grey and dashed (never green)
     m.addLayer({ id: 'tvhitalt', type: 'line', source: 'tvr', filter: ['==', ['get', 'k'], 'alt'], paint: { 'line-color': '#000', 'line-width': 26, 'line-opacity': 0.001 } });
     m.addLayer({ id: 'tvhitsel', type: 'line', source: 'tvr', filter: ['==', ['get', 'k'], 'case'], paint: { 'line-color': '#000', 'line-width': 26, 'line-opacity': 0.001 } });
     m.on('mouseenter', 'tvhitalt', () => m.getCanvas().style.cursor = 'pointer'); m.on('mouseleave', 'tvhitalt', () => m.getCanvas().style.cursor = '');
@@ -5872,7 +5877,7 @@ function tvMapDraw() {
   (TV.alts || []).forEach((x, k) => { if (k !== TV.sel) F.push({ type: 'Feature', properties: { k: 'alt', i: k }, geometry: { type: 'LineString', coordinates: x.r.C } }); });
   const A = TV.alts && TV.alts[TV.sel];
   if (A) { F.push({ type: 'Feature', properties: { k: 'case' }, geometry: { type: 'LineString', coordinates: A.r.C } }); const P = TV.plan && TV.plan.pts;
-    if (P && P.length > 1) for (let k = 1; k < P.length; k++) F.push({ type: 'Feature', properties: { k: 'sel', c: TV_COL[Math.max(P[k - 1].lv, P[k].lv)] }, geometry: { type: 'LineString', coordinates: A.r.C.slice(P[k - 1].i, P[k].i + 1) } });
+    if (P && P.length > 1) for (let k = 1; k < P.length; k++) F.push({ type: 'Feature', properties: (P[k - 1].miss || P[k].miss) && !Math.max(P[k - 1].lv, P[k].lv) ? { k: 'miss' } : { k: 'sel', c: TV_COL[Math.max(P[k - 1].lv, P[k].lv)] }, geometry: { type: 'LineString', coordinates: A.r.C.slice(P[k - 1].i, P[k].i + 1) } });
     else F.push({ type: 'Feature', properties: { k: 'sel', c: '#2563eb' }, geometry: { type: 'LineString', coordinates: A.r.C } }); }
   m.getSource('tvr').setData({ type: 'FeatureCollection', features: F });
   tvWxLayer(); tvPickBar();
