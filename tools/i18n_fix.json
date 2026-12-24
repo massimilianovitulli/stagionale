@@ -1370,7 +1370,12 @@
   "Ogni previsione emessa viene archiviata e, a periodo concluso, confrontata con l'osservato ERA5. Archivio:": "Jede ausgegebene Vorhersage wird archiviert und nach Ablauf des Zeitraums mit den ERA5-Beobachtungen verglichen. Archiv:",
   "Prima verifica attesa intorno al": "Erste Überprüfung erwartet um den",
   "Acqua": "Wasser",
-  "🏃 Corsa e bici": "🏃 Laufen und Rad"
+  "🏃 Corsa e bici": "🏃 Laufen und Rad",
+  "{c}: un altro avviso senza zona precisa": "{c}: eine weitere Warnung ohne genaues Gebiet",
+  "{c}: altri {n} avvisi senza zona precisa": "{c}: {n} weitere Warnungen ohne genaues Gebiet",
+  "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Wir können nicht sagen, ob sie deinen Ort betrifft: lies den Originaltext.",
+  "Mostra gli avvisi": "Warnungen zeigen",
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} amtliche Warnungen ohne genaues Gebiet, wir wissen nicht, ob sie die Strecke betreffen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2743,7 +2748,12 @@
   "Ogni previsione emessa viene archiviata e, a periodo concluso, confrontata con l'osservato ERA5. Archivio:": "Cada previsão emitida é arquivada e, terminado o período, comparada com o observado ERA5. Arquivo:",
   "Prima verifica attesa intorno al": "Primeira verificação prevista por volta de",
   "Acqua": "Água",
-  "🏃 Corsa e bici": "🏃 Corrida e bicicleta"
+  "🏃 Corsa e bici": "🏃 Corrida e bicicleta",
+  "{c}: un altro avviso senza zona precisa": "{c}: outro aviso sem zona precisa",
+  "{c}: altri {n} avvisi senza zona precisa": "{c}: outros {n} avisos sem zona precisa",
+  "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Não sabemos dizer se diz respeito ao teu concelho: lê o texto original.",
+  "Mostra gli avvisi": "Mostrar os avisos",
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} avisos oficiais sem zona precisa, não sabemos se tocam a estrada"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3943,7 +3953,12 @@
   "Ogni previsione emessa viene archiviata e, a periodo concluso, confrontata con l'osservato ERA5. Archivio:": "Chaque prévision émise est archivée et, la période terminée, comparée aux observations ERA5. Archive :",
   "Prima verifica attesa intorno al": "Première vérification attendue vers le",
   "Acqua": "Eau",
-  "🏃 Corsa e bici": "🏃 Course et vélo"
+  "🏃 Corsa e bici": "🏃 Course et vélo",
+  "{c}: un altro avviso senza zona precisa": "{c} : un autre avis sans zone précise",
+  "{c}: altri {n} avvisi senza zona precisa": "{c} : {n} autres avis sans zone précise",
+  "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Nous ne savons pas dire s'il concerne votre commune : lisez le texte original.",
+  "Mostra gli avvisi": "Afficher les avis",
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c} : {n} avis officiels sans zone précise, nous ne savons pas s'ils touchent la route"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -5139,7 +5154,12 @@
   "Ogni previsione emessa viene archiviata e, a periodo concluso, confrontata con l'osservato ERA5. Archivio:": "Cada previsión emitida se archiva y, terminado el periodo, se compara con lo observado por ERA5. Archivo:",
   "Prima verifica attesa intorno al": "Primera verificación prevista hacia el",
   "Acqua": "Agua",
-  "🏃 Corsa e bici": "🏃 Correr y bici"
+  "🏃 Corsa e bici": "🏃 Correr y bici",
+  "{c}: un altro avviso senza zona precisa": "{c}: otro aviso sin zona precisa",
+  "{c}: altri {n} avvisi senza zona precisa": "{c}: otros {n} avisos sin zona precisa",
+  "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "No sabemos decir si afecta a tu municipio: lee el texto original.",
+  "Mostra gli avvisi": "Mostrar los avisos",
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} avisos oficiales sin zona precisa, no sabemos si afectan a la carretera"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5912,7 +5932,12 @@
   "Ogni previsione emessa viene archiviata e, a periodo concluso, confrontata con l'osservato ERA5. Archivio:": "Elke uitgegeven verwachting wordt bewaard en na afloop van de periode vergeleken met ERA5-waarnemingen. Archief:",
   "Prima verifica attesa intorno al": "Eerste verificatie verwacht rond",
   "Acqua": "Water",
-  "🏃 Corsa e bici": "🏃 Hardlopen en fietsen"
+  "🏃 Corsa e bici": "🏃 Hardlopen en fietsen",
+  "{c}: un altro avviso senza zona precisa": "{c}: nog een waarschuwing zonder precies gebied",
+  "{c}: altri {n} avvisi senza zona precisa": "{c}: nog {n} waarschuwingen zonder precies gebied",
+  "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "We kunnen niet zeggen of het je gemeente betreft: lees de oorspronkelijke tekst.",
+  "Mostra gli avvisi": "Waarschuwingen tonen",
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} officiële waarschuwingen zonder precies gebied, we weten niet of ze de weg raken"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6685,6 +6710,11 @@
   "Ogni previsione emessa viene archiviata e, a periodo concluso, confrontata con l'osservato ERA5. Archivio:": "Każda wydana prognoza jest archiwizowana i po zakończeniu okresu porównywana z obserwacjami ERA5. Archiwum:",
   "Prima verifica attesa intorno al": "Pierwsza weryfikacja spodziewana około",
   "Acqua": "Woda",
-  "🏃 Corsa e bici": "🏃 Bieganie i rower"
+  "🏃 Corsa e bici": "🏃 Bieganie i rower",
+  "{c}: un altro avviso senza zona precisa": "{c}: jeszcze jedno ostrzeżenie bez dokładnego obszaru",
+  "{c}: altri {n} avvisi senza zona precisa": "{c}: jeszcze {n} ostrzeżeń bez dokładnego obszaru",
+  "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Nie umiemy powiedzieć, czy dotyczy twojej gminy: przeczytaj tekst oryginalny.",
+  "Mostra gli avvisi": "Pokaż ostrzeżenia",
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} oficjalnych ostrzeżeń bez dokładnego obszaru, nie wiemy, czy dotyczą trasy"
  }
 }
