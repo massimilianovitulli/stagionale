@@ -47,7 +47,7 @@ BAND = 240; VW, VH, SC = 360, 560, 3      # 360 x 560 at 3x = 1080 x 1680, plus 
 SHOTS = [
  ('1-home', 'Il meteo della tua città', "location.hash = 'home'", None),
  ('2-viaggio', 'Il tempo lungo la strada', "location.hash = 'viaggio'", 'trip'),
- ('3-neve-adriatica', "Neve sull'Adriatico, ora per ora", "goPrem('ase')", 'full'),
+ ('3-neve-adriatica', "Neve adriatica, ora per ora", "goPrem('ase')", 'full'),
  ('4-rischi', 'I rischi, comune per comune', "store.set('mapMode', 'rischi'); location.hash = 'mappe'; render()", 'map'),
  ('5-adesso', 'Il tempo adesso, dalle stazioni', "store.set('mapMode', 'now'); location.hash = 'mappe'; render()", 'map'),
  ('6-dieci-giorni', 'I prossimi 10 giorni', "store.set('mapMode', 'sin'); location.hash = 'mappe'; render()", 'map'),
@@ -78,8 +78,9 @@ async def shots():
                     await pg.evaluate("(() => { const b = document.querySelector('[data-tvresume]'); if (b) b.click(); })()")
                     for _ in range(60):
                         await pg.wait_for_timeout(500)
-                        if await pg.evaluate("!!(window.TV && TV.alts && TV.alts.length && document.querySelector('#tvAdv, .tvadv, #tvOut'))"): break
-                    await pg.wait_for_timeout(6000); r['route'] = await pg.evaluate("!!(window.TV && TV.alts && TV.alts.length)")
+                        if await pg.evaluate("typeof TV !== 'undefined' && !!(TV.alts && TV.alts.length && TV.adv)"): break
+                    await pg.wait_for_timeout(6000); r['route'] = await pg.evaluate("typeof TV !== 'undefined' && !!(TV.alts && TV.alts.length)")
+                    await pg.evaluate("(() => { tvSheetTo(0); const s = document.querySelector('#tvT'); if (s) { s.value = Math.round(+s.max * 0.45); s.dispatchEvent(new Event('input', {bubbles: true})); s.dispatchEvent(new Event('change', {bubbles: true})); } })()"); await pg.wait_for_timeout(6000)      # the road in view, the vehicle halfway
                 if kind == 'map': await pg.evaluate("(() => { const m = document.querySelector('#main .mlbar') || document.querySelector('#main .mlmap'); if (m) { m.scrollIntoView({block: 'start'}); scrollBy(0, -64); } })()"); await pg.wait_for_timeout(2500)
                 if kind == 'full': await pg.wait_for_timeout(3000); await pg.evaluate("(() => { const f = document.querySelector('#main .mfull'); if (f) mapFull(f.parentElement, true); })()"); await pg.wait_for_timeout(3500)
                 if kind == 'chat':      # a question typed in the chat: it is answered on the device, nothing is sent as a form
