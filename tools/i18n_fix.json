@@ -1110,7 +1110,8 @@
   "Quello che scrivi è importante e ti prendo sul serio. Io sono solo un assistente automatico: meriti l'aiuto di una persona, adesso.": "Was du schreibst, ist wichtig, und ich nehme dich ernst. Ich bin nur ein automatischer Assistent: Du verdienst die Hilfe eines Menschen, jetzt.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Bei unmittelbarer Gefahr ruf die {n} an (in der Europäischen Union; anderswo die Notrufnummer deines Landes). Und sprich gleich mit jemandem, dem du vertraust: Bleib damit nicht allein.",
   "Non sono sicuro di aver capito: io so rispondere solo sul tempo.": "Ich bin nicht sicher, ob ich dich verstanden habe: Ich kann nur Fragen zum Wetter beantworten.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Wenn es dir aber gerade schlecht geht oder ein Notfall vorliegt, bleib nicht allein: Ruf die {n} an oder einen Menschen, dem du vertraust."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Wenn es dir aber gerade schlecht geht oder ein Notfall vorliegt, bleib nicht allein: Ruf die {n} an oder einen Menschen, dem du vertraust.",
+  "Se sei in difficoltà adesso, chiama il {n}.": "Wenn du gerade in Not bist, ruf die {n} an."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2223,7 +2224,8 @@
   "Quello che scrivi è importante e ti prendo sul serio. Io sono solo un assistente automatico: meriti l'aiuto di una persona, adesso.": "O que escreves é importante e levo-te a sério. Eu sou apenas um assistente automático: mereces a ajuda de uma pessoa, agora.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Se houver perigo imediato, liga para o {n} (na União Europeia; noutros lugares, o número de emergência do teu país). E fala já com alguém em quem confies: não fiques sozinho com este peso.",
   "Non sono sicuro di aver capito: io so rispondere solo sul tempo.": "Não tenho a certeza de ter percebido: só sei responder sobre o tempo.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Se, pelo contrário, estás a passar um mau momento ou há uma emergência, não fiques sozinho: liga para o {n} ou para alguém em quem confies."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Se, pelo contrário, estás a passar um mau momento ou há uma emergência, não fiques sozinho: liga para o {n} ou para alguém em quem confies.",
+  "Se sei in difficoltà adesso, chiama il {n}.": "Se estás em dificuldade agora, liga para o {n}."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3163,7 +3165,8 @@
   "Quello che scrivi è importante e ti prendo sul serio. Io sono solo un assistente automatico: meriti l'aiuto di una persona, adesso.": "Ce que tu écris est important et je te prends au sérieux. Je ne suis qu'un assistant automatique : tu mérites l'aide d'une personne, maintenant.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "S'il y a un danger immédiat, appelle le {n} (dans l'Union européenne ; ailleurs, le numéro d'urgence de ton pays). Et parles-en tout de suite à quelqu'un de confiance : ne reste pas seul avec ce poids.",
   "Non sono sicuro di aver capito: io so rispondere solo sul tempo.": "Je ne suis pas sûr d'avoir compris : je sais seulement répondre sur la météo.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Si en revanche tu traverses un moment difficile ou s'il y a une urgence, ne reste pas seul : appelle le {n} ou une personne de confiance."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Si en revanche tu traverses un moment difficile ou s'il y a une urgence, ne reste pas seul : appelle le {n} ou une personne de confiance.",
+  "Se sei in difficoltà adesso, chiama il {n}.": "Si tu es en difficulté en ce moment, appelle le {n}."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4099,7 +4102,8 @@
   "Quello che scrivi è importante e ti prendo sul serio. Io sono solo un assistente automatico: meriti l'aiuto di una persona, adesso.": "Lo que escribes es importante y te tomo en serio. Yo solo soy un asistente automático: mereces la ayuda de una persona, ahora.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Si hay un peligro inmediato, llama al {n} (en la Unión Europea; en otros lugares, el número de emergencias de tu país). Y háblalo enseguida con alguien de confianza: no te quedes a solas con este peso.",
   "Non sono sicuro di aver capito: io so rispondere solo sul tempo.": "No estoy seguro de haber entendido: solo sé responder sobre el tiempo.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Si en cambio estás pasando un mal momento o hay una emergencia, no te quedes a solas: llama al {n} o a una persona de confianza."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Si en cambio estás pasando un mal momento o hay una emergencia, no te quedes a solas: llama al {n} o a una persona de confianza.",
+  "Se sei in difficoltà adesso, chiama il {n}.": "Si estás en apuros ahora mismo, llama al {n}."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -4611,7 +4615,8 @@
   "Quello che scrivi è importante e ti prendo sul serio. Io sono solo un assistente automatico: meriti l'aiuto di una persona, adesso.": "Wat je schrijft is belangrijk en ik neem je serieus. Ik ben maar een automatische assistent: je verdient hulp van een mens, nu.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Bij direct gevaar bel je {n} (in de Europese Unie; elders het alarmnummer van je land). En praat er meteen over met iemand die je vertrouwt: blijf hier niet alleen mee zitten.",
   "Non sono sicuro di aver capito: io so rispondere solo sul tempo.": "Ik weet niet zeker of ik je begrijp: ik kan alleen vragen over het weer beantwoorden.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Als je het juist moeilijk hebt of er een noodgeval is, blijf dan niet alleen: bel {n} of iemand die je vertrouwt."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Als je het juist moeilijk hebt of er een noodgeval is, blijf dan niet alleen: bel {n} of iemand die je vertrouwt.",
+  "Se sei in difficoltà adesso, chiama il {n}.": "Als je nu in de problemen zit, bel {n}."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -5123,6 +5128,7 @@
   "Quello che scrivi è importante e ti prendo sul serio. Io sono solo un assistente automatico: meriti l'aiuto di una persona, adesso.": "To, co piszesz, jest ważne i traktuję cię poważnie. Jestem tylko automatycznym asystentem: zasługujesz na pomoc człowieka, teraz.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "W razie bezpośredniego zagrożenia zadzwoń pod {n} (w Unii Europejskiej; gdzie indziej pod numer alarmowy swojego kraju). I od razu porozmawiaj z kimś, komu ufasz: nie zostawaj z tym sam.",
   "Non sono sicuro di aver capito: io so rispondere solo sul tempo.": "Nie jestem pewien, czy dobrze rozumiem: umiem odpowiadać tylko na pytania o pogodę.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Jeśli jednak przeżywasz trudne chwile albo to nagły wypadek, nie zostawaj sam: zadzwoń pod {n} albo do kogoś, komu ufasz."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Jeśli jednak przeżywasz trudne chwile albo to nagły wypadek, nie zostawaj sam: zadzwoń pod {n} albo do kogoś, komu ufasz.",
+  "Se sei in difficoltà adesso, chiama il {n}.": "Jeśli jesteś teraz w trudnej sytuacji, zadzwoń pod {n}."
  }
 }
