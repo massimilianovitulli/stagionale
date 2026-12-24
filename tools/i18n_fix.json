@@ -1322,7 +1322,9 @@
   "La mappa sta ancora caricando: riprova tra un momento": "Die Karte lädt noch: gleich noch einmal versuchen",
   "Immagine non riuscita: riprova": "Bild fehlgeschlagen: noch einmal versuchen",
   "corsa del": "Lauf vom",
-  "dati aggiornati il": "Daten aktualisiert am"
+  "dati aggiornati il": "Daten aktualisiert am",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Wolken, Regen, Schnee und Bänder: ICON-2I mit 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Nur die Indizes der älteren Karte liegen auf einem 15-km-Gitter."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2647,7 +2649,9 @@
   "La mappa sta ancora caricando: riprova tra un momento": "O mapa ainda está a carregar: tente daqui a pouco",
   "Immagine non riuscita: riprova": "Imagem falhou: tente de novo",
   "corsa del": "corrida de",
-  "dati aggiornati il": "dados atualizados em"
+  "dati aggiornati il": "dados atualizados em",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Nuvens, chuva, neve e bandas: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Só os índices do mapa antigo estão numa grelha de 15 km."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3799,7 +3803,9 @@
   "La mappa sta ancora caricando: riprova tra un momento": "La carte charge encore : réessayez dans un instant",
   "Immagine non riuscita: riprova": "Image non réussie : réessayez",
   "corsa del": "run du",
-  "dati aggiornati il": "données mises à jour le"
+  "dati aggiornati il": "données mises à jour le",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Nuages, pluie, neige et bandes : ICON-2I à 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Seuls les indices de l'ancienne carte sont sur une grille de 15 km."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4947,7 +4953,9 @@
   "La mappa sta ancora caricando: riprova tra un momento": "El mapa aún se está cargando: inténtalo en un momento",
   "Immagine non riuscita: riprova": "No se pudo crear la imagen: inténtalo de nuevo",
   "corsa del": "pasada del",
-  "dati aggiornati il": "datos actualizados el"
+  "dati aggiornati il": "datos actualizados el",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Nubes, lluvia, nieve y bandas: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Solo los índices del mapa anterior están en una malla de 15 km."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5671,7 +5679,9 @@
   "La mappa sta ancora caricando: riprova tra un momento": "De kaart laadt nog: probeer het zo opnieuw",
   "Immagine non riuscita: riprova": "Afbeelding mislukt: probeer opnieuw",
   "corsa del": "run van",
-  "dati aggiornati il": "gegevens bijgewerkt op"
+  "dati aggiornati il": "gegevens bijgewerkt op",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Wolken, regen, sneeuw en banden: ICON-2I op 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Alleen de indices van de oudere kaart staan op een raster van 15 km."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6395,6 +6405,8 @@
   "La mappa sta ancora caricando: riprova tra un momento": "Mapa jeszcze się ładuje: spróbuj za chwilę",
   "Immagine non riuscita: riprova": "Nie udało się utworzyć obrazu: spróbuj ponownie",
   "corsa del": "przebieg z",
-  "dati aggiornati il": "dane zaktualizowane"
+  "dati aggiornati il": "dane zaktualizowane",
+  "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Chmury, deszcz, śnieg i pasma: ICON-2I 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)",
+  "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Tylko wskaźniki starszej mapy są na siatce 15 km."
  }
 }

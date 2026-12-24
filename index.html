@@ -413,6 +413,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)": "Clouds, rain, snow and bands: ICON-2I at 2.2 km (ItaliaMeteo-ARPAE, CC BY 4.0)", "Solo gli indici della vecchia mappa sono su griglia di 15 km.": "Only the indices of the older map are on a 15 km grid.",
  "Manca la previsione per {n} km: per quel tratto non posso dire nulla.": "The forecast is missing for {n} km: I cannot say anything about that stretch.", "{n} punti": "{n} points", "{k} senza previsione": "{k} without a forecast", "previsione incompleta": "incomplete forecast", "previsione mancante": "forecast missing",
  "raffica massima dell'ora (modello)": "strongest gust of the hour (model)",
  "dove manca": "where missing", "corsa": "run", "valido alle": "valid at", "copia": "copy", "Pioggia caduta da mezzanotte (ora italiana).": "Rain fallen since midnight (Italian time).", "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Rain fallen since local solar midnight (UTC shifted by the longitude).", "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colours from the model, corrected near the stations with a rain gauge (dots).",
@@ -3360,7 +3361,7 @@ function premPage0() {
     ${src.ex ? '' : `<div style="margin-top:10px">${plainBox(plainPrem(st.m, src))}</div>`}<div class="pmttl">${PMAPS[st.m][0]}</div><div class="mapbox" style="margin-top:10px"><canvas id="pmCv" style="display:block;width:100%;touch-action:none"></canvas>${mshareBtn('prem')}${zoomBtns('pm')}<div id="pmTip" class="maptip"></div></div>
     <div class="row" style="margin-top:10px;gap:10px"><button class="play" id="pmPlay" aria-label="Animazione">${PM.timer ? '❚❚' : '▶'}</button><div style="flex:1"><b id="pmLab">${HR ? pmLabH(HR[hk][0]) : pmLab(src.times[st.i])}</b><input type="range" min="${HR ? 0 : o0}" max="${HR ? HR.length - 1 : src.times.length - 1}" value="${HR ? hk : st.i}" id="pmRange" aria-label="Ora"><div class="plabels">${HR ? HR.map(([t], j) => { const d = new Date(t - 36e5); return `<span style="flex:1;white-space:nowrap">${j === 0 || d.getHours() === 0 ? frameLab(d.toLocaleDateString('sv'), true) : ''}</span>`; }).join('') : src.times.slice(o0).map((t, i) => `<span style="flex:1;white-space:nowrap">${i === 0 || t.slice(11, 13) === '00' ? frameLab(t.slice(0, 10), true) : ''}</span>`).join('')}</div></div></div>
     <div id="pmLeg" style="margin-top:8px"></div><p class="note">${PMAPS[st.m][1]}</p><div id="pmTbl"></div>
-    <p class="note" style="font-size:10.5px">${PM.d ? PM.d.credits : ''} · griglia di ${PM.d && PM.d.step ? String(PM.d.step).replace('.', ',') : '0,3'}° (circa ${PM.d && PM.d.step ? Math.round(PM.d.step * 100) : 30} km).</p></div>`;
+    <p class="note" style="font-size:10.5px">${pmCredit(st)}</p></div>`;
 }
 const pmLab = t => { const d = new Date(t), h = +t.slice(11, 13); return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + ` · ore ${String(h).padStart(2, '0')}–${String((h + 3) % 24).padStart(2, '0')}`; };
 // ---- ASE bands ("trenini"): paths of the 850 hPa wind from the Balkan gaps across the sea, loaded with ASE intensity, until they reach Italy
@@ -3971,6 +3972,10 @@ function ptypeField(x, M, R, S, Z, P) {
   ox.putImageData(im, 0, 0); const [a0, b0] = P(B.x0, B.y1), [a1, b1] = P(B.x0 + (B.nx - 1) * B.step, B.y1 - (B.ny - 1) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); }
 const SNOW_S = [[0.2, [190, 235, 200, 150]], [1, [222, 245, 226, 200]], [3, [252, 252, 252, 235]], [6, [210, 213, 220, 240]], [10, [160, 165, 176, 245]], [18, [115, 120, 135, 250]]];
 const DUST_S = [[20, [250, 235, 180, 90]], [50, [240, 205, 120, 150]], [100, [225, 160, 75, 190]], [200, [195, 110, 50, 215]], [400, [150, 65, 40, 235]], [800, [100, 35, 30, 245]]];
+// The source line under a Premium map, true to what is drawn: the Adriatic snow map with the hourly 2.2 km fields says so (only its older indices are on the coarse grid)
+function pmCredit(st) { const step = PM.d && PM.d.step ? PM.d.step : 0.3, old = `${PM.d ? PM.d.credits : ''} · griglia di ${String(step).replace('.', ',')}° (circa ${Math.round(step * 100)} km).`;
+  if (!st || st.m !== 'ase' || !PM.hd || st.ex) return old;
+  return trText('Nubi, pioggia, neve e bande: ICON-2I a 2,2 km (ItaliaMeteo-ARPAE, CC BY 4.0)') + (PM.hd.run ? ' · ' + trText('corsa del') + ' ' + new Date(String(PM.hd.run).replace(/T(\d\d)Z$/, 'T$1:00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '. ' + trText('Solo gli indici della vecchia mappa sono su griglia di 15 km.'); }
 const legRamp = (S, labels) => `<div style="height:8px;border-radius:4px;background:linear-gradient(90deg,${S.map((q, j) => `rgba(${q[1].slice(0, 3).join(',')},${(q[1][3] / 255).toFixed(2)}) ${j / (S.length - 1) * 100}%`).join(',')});box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></div><div class="gscale">${labels.map(t => `<span>${t}</span>`).join('')}</div>`;
 const LOWL = { it: 'B', es: 'B', pt: 'B', fr: 'D', de: 'T', pl: 'N' }[LANG] || 'L';   // the letter of a pressure low: B (bassa) in Italian, as on the synoptic maps
 async function drawPrem() {
@@ -4059,6 +4064,7 @@ async function drawPrem() {
     { const named = cw >= 620 || (PM.vw && PM.vw.z >= 1.5);   // a town under a button or outside the view gets no label (they used to pile up at the edge, without their town); the name with the height when zoomed or on a wide screen
       (PM.hd.towns || []).forEach(([n, lo, la], k) => { const T = (HD.tw || [])[k], [X, Y] = P(lo, la); dot(X, Y); if (!T || T[1] == null || !pmVis(X, Y, cw, ch)) return; const wet = T[2] > 0.1 || T[3] > 0.05, t = `${named ? n + ' ' : ''}${wet && T[0] != null ? `❄${T[0]} ` : ''}🧊${T[1]}`, bg = T[3] > 0.1 ? 'rgba(220,235,255,.95)' : null; lab(X, Y - 13, t, bg) || lab(X, Y + 14, t, bg); }); }   // above the dot, or below it when a mark or a core is in the way
     const nb = (HD.bands || []).filter(q => q.k === 'band').length, nc = act ? (HD.bands || []).filter(q => q.k === 'corr').length : 0, fl = HD.flow || {};
+    { const t = pmCredit(st), pc = [...document.querySelectorAll('#main .note')].find(e => !e.children.length && e.dataset.pmc !== t && (e.dataset.pmc || /griglia di \d/.test(e.textContent) || /grid of \d/.test(e.textContent))); if (pc) { pc.textContent = t; pc.dataset.pmc = t; pc.dataset.tf = 1; } }   // the asehd index arrived after the page was written: the source line is put right
     leg = `${lyChips(ly)}${PM.hd.pts ? '<div class="legend" style="margin:0 0 6px"><span>❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri</span></div>' : ''}<div style="max-width:340px"><small class="note">Pioggia (mm in un'ora)</small>${legRamp(aseRain(), ['0,2', '1', '3', '6', '10', '20', '40', '70', '150'])}<small class="note">Neve e neve tonda (cm in un'ora, circa)</small>${legRamp(aseSnow(), ['0,2', '1', '3', '10', '150'])}</div>
       <div class="legend" style="margin-top:6px"><span><span class="sq" style="background:repeating-linear-gradient(45deg,#96886f 0 3px,#bfb5a3 3px 5px)"></span>nubi basse (a righe)</span><span><span class="sq" style="background:#aab6cc"></span>nubi medie</span><span><span class="sq" style="background:#eceff6;border:1px solid #c5cbd6"></span>nubi alte</span><span><span class="sq" style="background:rgba(255,150,40,.45);border:2px solid #7a1e0a"></span>⚡ cumulonembi previsti dal modello</span></div>
       <div class="legend" style="margin-top:4px"><span><span class="sq" style="background:rgba(120,200,235,.95)"></span>banda debole: meno di 1 mm/h</span><span><span class="sq" style="background:rgba(70,120,230,.95)"></span>moderata: da 1 a 4</span><span><span class="sq" style="background:rgba(120,60,210,.95)"></span>forte: da 4 a 10</span><span><span class="sq" style="background:rgba(200,40,170,.95)"></span>molto forte: oltre 10</span></div>
@@ -8451,19 +8457,22 @@ function mapShareInfo(kind) {
 }
 // legend blocks read from what is on screen: colour bars, gradients and swatches
 function domLegend(card) {
-  const out = [], sw = new Map();
-  const seen = new Set(), labs = el => { const n = el.nextElementSibling; return n && n.children.length >= 2 && !n.querySelector('button, select, input') ? [...n.children].map(q => q.textContent.trim()) : null; };
+  const out = [], sw = new Map(), seen = new Set(), labs = el => { const n = el.nextElementSibling; return n && n.children.length >= 2 && !n.querySelector('button, select, input') ? [...n.children].map(q => q.textContent.trim()) : null; };
+  // the name written just above a scale ("Pioggia (mm in un'ora)"): it goes with it in the picture
+  const nameOf = el => { const p = el.previousElementSibling; if (!p || p.children.length > 1) return ''; const t = p.textContent.replace(/\s+/g, ' ').trim(); return t.length > 2 && t.length < 70 && p.matches('small, .note, b, span, p') ? t : ''; };
   card.querySelectorAll('.lg, .i2leg, [style*="linear-gradient"], .legend').forEach(el => {
-    if (el.closest('table, .maptip, .chips, .mfleg') || seen.has(el)) return; seen.add(el);
-    if (el.classList.contains('i2leg') && el.children.length) { const L = (labs(el) || []), n = L.length, keep = L.map((t, i) => [t, i]).filter(q => q[0]); out.push({ type: 'bar', cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: keep.length > 7 ? keep.filter((q, i) => i % Math.ceil(keep.length / 7) === 0).map(q => q[0]) : keep.map(q => q[0]) }); return; }
-    if (el.classList.contains('lg')) { const lab = el.nextElementSibling; out.push({ type: 'bar', cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: lab && lab.classList.contains('lgl') ? [...lab.children].map(s => s.textContent) : [] }); return; }
-    if (el.classList.contains('legend')) { [...el.children].forEach(s => { const q = s.querySelector('.sq'); if (s.querySelector('[style*="linear-gradient"]')) return; const t = s.textContent.trim(); if (!t) return; const c = q ? getComputedStyle(q).backgroundColor : '-' + t; sw.set(c, t); }); return; }
+    if (el.closest('table, .maptip, .chips, .mfleg, .mltime, .tbar, .tstep, .sq') || el.classList.contains('sq') || seen.has(el)) return; seen.add(el);
+    if (el.parentElement && el.parentElement.querySelector(':scope > input[type=range], :scope > .tstep')) return;   // the coloured line of a time slider is not a legend
+    if (el.classList.contains('i2leg') && el.children.length) { const L = (labs(el) || []), keep = L.filter(Boolean); if (!keep.length) return; out.push({ type: 'bar', name: nameOf(el), cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: keep.length > 7 ? keep.filter((q, i) => i % Math.ceil(keep.length / 7) === 0) : keep }); return; }
+    if (el.classList.contains('lg')) { const lab = el.nextElementSibling, L = lab && lab.classList.contains('lgl') ? [...lab.children].map(s => s.textContent) : []; if (!L.length) return; out.push({ type: 'bar', name: nameOf(el), cols: [...el.children].map(i => getComputedStyle(i).backgroundColor), labels: L }); return; }
+    if (el.classList.contains('legend')) { [...el.children].forEach(s => { const q = s.querySelector('.sq'); if (s.querySelector('[style*="linear-gradient"]:not(.sq)')) return; const t = s.textContent.trim(); if (!t) return; const cs = q ? getComputedStyle(q) : null, img = cs && cs.backgroundImage && cs.backgroundImage !== 'none' ? cs.backgroundImage : ''; sw.set(t, q ? (img || cs.backgroundColor) : null); }); return; }
     const bg = el.style.background || el.style.backgroundImage, stops = [...bg.matchAll(/(rgba?\([^)]*\)|#[0-9a-f]{3,8})\s+([\d.]+)%/gi)].map(m => [+m[2] / 100, m[1]]); if (stops.length < 2) return;
     const gs = el.nextElementSibling && el.nextElementSibling.classList.contains('gscale') ? el.nextElementSibling : el.parentElement.querySelector('.gscale');
     const key = JSON.stringify(stops); if (seen.has(key)) return; seen.add(key);   // the same scale written twice (card and its copy) counts once
-    out.push({ type: 'grad', stops, labels: gs ? [...gs.children].map(s => s.textContent.trim()) : (labs(el) || []).filter(Boolean) });
+    const L = gs ? [...gs.children].map(s => s.textContent.trim()) : (labs(el) || []).filter(Boolean); if (!L.length) return;   // a colour bar with no numbers says nothing: left out
+    out.push({ type: 'grad', name: nameOf(el), stops, labels: L });
   });
-  if (sw.size) out.push({ type: 'sw', items: [...sw].map(([c, t]) => [c[0] === '-' ? null : c, t]) });
+  if (sw.size) out.push({ type: 'sw', items: [...sw].map(([t, c]) => [c, t]) });
   return out;
 }
 function cvWrap(x, txt, X, Y, w, lh, max, draw = true) {
@@ -8476,6 +8485,7 @@ function cvLegend(x, blocks, X, Y, w, F, draw) {
   let y = Y; const ink = '#1c2430', mute = '#677284';
   for (const b of blocks) {
     if (b.type === 'bar' || b.type === 'grad') {
+      if (b.name) { y += 28; if (draw) { x.font = F(600, 24); x.fillStyle = ink; x.fillText(b.name, X, y - 4); } y += 6; }
       if (draw) { x.save(); x.beginPath(); x.roundRect(X, y, w, 26, 8); x.clip();
         if (b.type === 'bar') b.cols.forEach((c, i) => { x.fillStyle = c; x.fillRect(X + i * w / b.cols.length, y, w / b.cols.length + 1, 26); });
         else { const g = x.createLinearGradient(X, 0, X + w, 0); b.stops.forEach(([o, c]) => g.addColorStop(Math.max(0, Math.min(1, o)), c)); x.fillStyle = g; x.fillRect(X, y, w, 26); }
@@ -8487,7 +8497,9 @@ function cvLegend(x, blocks, X, Y, w, F, draw) {
     } else if (b.type === 'sw') {
       x.font = F(500, 24); let cx = X; y += 4;
       for (const [c, t] of b.items) { const iw = (c ? 34 : 0) + x.measureText(t).width + 28; if (cx > X && cx + iw > X + w) { cx = X; y += 38; }
-        if (draw) { if (c) { x.fillStyle = c; x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.fill(); x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 1; x.stroke(); } x.fillStyle = c ? ink : mute; x.fillText(t, cx + (c ? 34 : 0), y + 20); }
+        if (draw) { if (c) { const hc = /gradient/.test(c) ? (c.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi) || []) : null; x.fillStyle = hc ? (hc[1] || hc[0] || '#bbb') : c; x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.fill();
+            if (hc && hc[0]) { x.save(); x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.clip(); x.strokeStyle = hc[0]; x.lineWidth = 3; for (let d = -24; d < 28; d += 7) { x.beginPath(); x.moveTo(cx + d, y + 24); x.lineTo(cx + d + 24, y); x.stroke(); } x.restore(); }   // a hatched swatch (low clouds) drawn hatched
+            x.beginPath(); x.roundRect(cx, y, 24, 24, 6); x.strokeStyle = 'rgba(0,0,0,.15)'; x.lineWidth = 1; x.stroke(); } x.fillStyle = c ? ink : mute; x.fillText(t, cx + (c ? 34 : 0), y + 20); }
         cx += iw; }
       y += 24 + 18;
     }
@@ -8537,13 +8549,15 @@ async function shareSend(P) {
   try { await navigator.clipboard.writeText(P.url); } catch (e) {} return 'saved';
 }
 const shareSrc = card => { const t = [...card.querySelectorAll('p.note, small.note, .note')].map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(t => t.length > 12 && t.length < 230 && /Fonte|Fonti|Source|ICON|ECMWF|GFS|ERA5|Copernicus|NOAA|MV Model|MV Deep|radar/i.test(t)).sort((a, b) => a.length - b.length)[0] || '', u = D && D.updated ? new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'long' }) : '';
-  const run = page === 'mappe' && store.get('mapMode') === 'prem' && PM.d && PM.d.updated ? ' · ' + trText('corsa del') + ' ' + new Date(PM.d.updated.replace('Z', ':00Z').replace(/:00:00Z$/, ':00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : u ? ' · ' + trText('dati aggiornati il') + ' ' + u : ''; return (t || CFG.name) + run; };
+  const run = /\d{1,2}:\d\d/.test(t) ? '' : page === 'mappe' && store.get('mapMode') === 'prem' && PM.d && PM.d.updated ? ' · ' + trText('corsa del') + ' ' + new Date(PM.d.updated.replace('Z', ':00Z').replace(/:00:00Z$/, ':00Z')).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : u ? ' · ' + trText('dati aggiornati il') + ' ' + u : ''; return (t || CFG.name) + run; };
+// "gio 24 dic · ore 11:00": the hour of the stations (or of the radar frame) of the map "Adesso"
+function adsWhen() { let t = ADS.obs && ADS.obs.t ? new Date(ADS.obs.t) : new Date(); if (isNaN(t)) t = new Date(); return t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (LANG === 'it' ? 'ore ' : '') + t.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); }
 // ---- from the full screen: exactly what is on the screen (same zoom, place, layers, hour), without the buttons
 const MFS = { ready: null, busy: false };
 const MFS_DRAW = { pmCv: () => drawPrem(), rkCv: () => drawRisk(), adsCv: () => adsDraw(), mapCv: () => drawMap(), seaCv: () => drawSea() };   // maps that can draw themselves again, sharper, for the picture
 function mfsSay(box, t, cls) { let e = box.querySelector(':scope > .mfsay'); if (!t) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'mfsay'; e.setAttribute('role', 'status'); box.appendChild(e); } e.className = 'mfsay ' + (cls || ''); e.textContent = trText(t); clearTimeout(e._t); if (cls !== 'keep') e._t = setTimeout(() => e.remove(), 4500); }
 async function mfsBuild(box) {
-  const card = box.closest('.card') || document.body, m = mfMedia(box), [fw, fh] = mfFree(box), W = 1080, k = W / fw, vh = Math.min(fh, fw * 1.5), vy = (fh - vh) / 2;
+  const card = box.closest('.card') || document.body, m = mfMedia(box), [fw, fh] = mfFree(box), W = 1080, k = W / fw; let vh = Math.min(fh, fw * 1.5), vy = (fh - vh) / 2;
   // never a blank or half-drawn map: wait for the layer of this hour (loading bar gone, pictures complete)
   for (let n = 0; n < 40; n++) { const busy = box.querySelector('.mload, .skel') || [...box.querySelectorAll('img')].some(i => !i.complete) || (m && m.tagName === 'CANVAS' && !m.width); if (!busy) break; if (n === 39) throw new Error('loading'); await new Promise(ok => setTimeout(ok, 150)); }
   const txt = e => e ? e.textContent.replace(/\s*⌄\s*$/, '').trim() : '', ttl = box.querySelector(':scope > .mftop .mfttl'), when = txt(ttl && ttl.querySelector('span'));
@@ -8557,8 +8571,10 @@ async function mfsBuild(box) {
     const L = [...box.querySelectorAll('canvas, img')].filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.display !== 'none' && s.visibility !== 'hidden' && !e.closest('.mfdock, .mfleg, .mftop, .mchips, .mfz, .mflist, button, .maptip'); });
     const src = await Promise.all(L.map(e => e.tagName === 'CANVAS' ? (e.width ? e : null) : new Promise(ok => { const q = new Image(); q.crossOrigin = 'anonymous'; q.onload = () => ok(q); q.onerror = () => ok(null); setTimeout(() => ok(null), 5000); q.src = e.currentSrc || e.src; })));
     if (!src.some(Boolean)) throw new Error('empty');
+    { let t = Infinity, b2 = -Infinity; L.forEach((e, i) => { if (!src[i]) return; const r = e.getBoundingClientRect(); t = Math.min(t, r.top); b2 = Math.max(b2, r.bottom); }); t = Math.max(0, t); b2 = Math.min(fh, b2);
+      if (b2 - t < vh - 2) { const h2 = Math.max(b2 - t, Math.min(fw * 0.5, vh)), c = (t + b2) / 2; vh = h2; vy = Math.max(0, Math.min(fh - h2, c - h2 / 2)); } else if (t > vy || b2 < vy + vh) vy = Math.max(0, Math.min(fh - vh, (t + b2) / 2 - vh / 2)); }   // a map that does not fill the screen: the picture is cut to it (never lower than half its width)
     const paint = (x, X, Y, w, h) => { L.forEach((e, i) => { if (!src[i]) return; const r = e.getBoundingClientRect(), op = +getComputedStyle(e).opacity; x.globalAlpha = isNaN(op) ? 1 : op; x.drawImage(src[i], X + r.left * k, Y + (r.top - vy) * k, r.width * k, r.height * k); }); x.globalAlpha = 1; };
-    const obs = m && m.id === 'adsCv', when2 = when || (obs ? new Date().toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');   // a map of now says when "now" was
+    const obs = m && m.id === 'adsCv', when2 = when || (obs ? adsWhen() : '');   // a map of now says when "now" was
     const I = { title: what, area, when: when2, leg: domLegend(card), src: shareSrc(card), kind: m && m.id === 'adsCv' ? 'obs' : m && m.id === 'ryCv' ? 'rean' : 'fc', mapH: vh * k, paper: getComputedStyle(box).getPropertyValue('--mfbg').trim() || (m ? mfPaper(m) : ''), paint };
     blob = await sharePic(I); return { blob, title: what, when: [area, when2].filter(Boolean).join(' · '), url: shareLink() };
   } finally { if (hi) { try { delete window.devicePixelRatio; } catch (e) { } try { await redo(); } catch (e) { } } }
@@ -8579,7 +8595,7 @@ async function shareMap(kind, btn) {
   if (!I || !I.cv || !I.cv.width) { if (navigator.share) navigator.share({ title: CFG.name, url: shareLink() }).catch(() => {}); return; } if (btn) btn.disabled = true;
   try {
     const card = I.cv.closest ? I.cv.closest('.card') || document.body : document.body, ar = I.cv.width / I.cv.height, mapH = Math.min(1080 / ar, 1500), mw = Math.min(1080, mapH * ar);
-    const parts = String(I.sub || '').split(' · '), obs = I.cv.id === 'adsCv' ? 'obs' : I.cv.id === 'ryCv' ? 'rean' : 'fc';
+    const parts = String(I.sub || '').split(' · ').concat(I.cv.id === 'adsCv' && !/\d{1,2}:\d\d/.test(I.sub || '') ? [adsWhen()] : []), obs = I.cv.id === 'adsCv' ? 'obs' : I.cv.id === 'ryCv' ? 'rean' : 'fc';
     const blob = await sharePic({ title: I.title, area: '', when: parts.join(' · '), leg: I.leg || domLegend(card), src: [I.cap, shareSrc(card)].filter(Boolean).join(' · '), kind: obs, mapH, paper: I.dark ? '#0b1320' : mfPaper(I.cv), paint: (x, X, Y, w, h) => x.drawImage(I.cv, X + (w - mw) / 2, Y, mw, mapH) });
     await shareSend({ blob, title: I.title, when: I.sub, url: shareLink() });
   } catch (e) { console.warn('shareMap', e); }
