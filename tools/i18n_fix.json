@@ -1375,7 +1375,8 @@
   "{c}: altri {n} avvisi senza zona precisa": "{c}: {n} weitere Warnungen ohne genaues Gebiet",
   "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Wir können nicht sagen, ob sie deinen Ort betrifft: lies den Originaltext.",
   "Mostra gli avvisi": "Warnungen zeigen",
-  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} amtliche Warnungen ohne genaues Gebiet, wir wissen nicht, ob sie die Strecke betreffen"
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} amtliche Warnungen ohne genaues Gebiet, wir wissen nicht, ob sie die Strecke betreffen",
+  "Allerta ufficiale in corso: leggi qui sotto": "Amtliche Warnung in Kraft: siehe unten"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2753,7 +2754,8 @@
   "{c}: altri {n} avvisi senza zona precisa": "{c}: outros {n} avisos sem zona precisa",
   "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Não sabemos dizer se diz respeito ao teu concelho: lê o texto original.",
   "Mostra gli avvisi": "Mostrar os avisos",
-  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} avisos oficiais sem zona precisa, não sabemos se tocam a estrada"
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} avisos oficiais sem zona precisa, não sabemos se tocam a estrada",
+  "Allerta ufficiale in corso: leggi qui sotto": "Aviso oficial em vigor: leia abaixo"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3958,7 +3960,8 @@
   "{c}: altri {n} avvisi senza zona precisa": "{c} : {n} autres avis sans zone précise",
   "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Nous ne savons pas dire s'il concerne votre commune : lisez le texte original.",
   "Mostra gli avvisi": "Afficher les avis",
-  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c} : {n} avis officiels sans zone précise, nous ne savons pas s'ils touchent la route"
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c} : {n} avis officiels sans zone précise, nous ne savons pas s'ils touchent la route",
+  "Allerta ufficiale in corso: leggi qui sotto": "Vigilance officielle en cours : lire ci-dessous"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -5159,7 +5162,8 @@
   "{c}: altri {n} avvisi senza zona precisa": "{c}: otros {n} avisos sin zona precisa",
   "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "No sabemos decir si afecta a tu municipio: lee el texto original.",
   "Mostra gli avvisi": "Mostrar los avisos",
-  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} avisos oficiales sin zona precisa, no sabemos si afectan a la carretera"
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} avisos oficiales sin zona precisa, no sabemos si afectan a la carretera",
+  "Allerta ufficiale in corso: leggi qui sotto": "Aviso oficial en vigor: lee abajo"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5937,7 +5941,8 @@
   "{c}: altri {n} avvisi senza zona precisa": "{c}: nog {n} waarschuwingen zonder precies gebied",
   "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "We kunnen niet zeggen of het je gemeente betreft: lees de oorspronkelijke tekst.",
   "Mostra gli avvisi": "Waarschuwingen tonen",
-  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} officiële waarschuwingen zonder precies gebied, we weten niet of ze de weg raken"
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} officiële waarschuwingen zonder precies gebied, we weten niet of ze de weg raken",
+  "Allerta ufficiale in corso: leggi qui sotto": "Officiële waarschuwing van kracht: lees hieronder"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6715,6 +6720,7 @@
   "{c}: altri {n} avvisi senza zona precisa": "{c}: jeszcze {n} ostrzeżeń bez dokładnego obszaru",
   "Non sappiamo dire se riguarda il tuo comune: leggi il testo originale.": "Nie umiemy powiedzieć, czy dotyczy twojej gminy: przeczytaj tekst oryginalny.",
   "Mostra gli avvisi": "Pokaż ostrzeżenia",
-  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} oficjalnych ostrzeżeń bez dokładnego obszaru, nie wiemy, czy dotyczą trasy"
+  "{c}: {n} avvisi ufficiali senza zona precisa, non sappiamo se toccano la strada": "{c}: {n} oficjalnych ostrzeżeń bez dokładnego obszaru, nie wiemy, czy dotyczą trasy",
+  "Allerta ufficiale in corso: leggi qui sotto": "Obowiązuje oficjalne ostrzeżenie: czytaj poniżej"
  }
 }
