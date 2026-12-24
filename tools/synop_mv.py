@@ -42,10 +42,29 @@ def _jobs_kill():
     """stop the drawing processes at once (one of them is stuck, or the run is over): from here on the maps are drawn in this process"""
     pool, JOBS['pool'] = JOBS['pool'], None; JOBS['n'] = 1
     if pool is None: return
-    for pr in list((getattr(pool, '_processes', None) or {}).values()):
-        try: pr.kill()
-        except Exception: pass
+    _pool_end(pool, kill=True)
+def _pool_end(pool, kill=False):
+    """end the processes of a pool and wait for them to be gone (2 s, then killed): a worker left alive keeps the output of the run open, and whoever reads it (a pipe, the log step) never sees the end"""
+    P = list((getattr(pool, '_processes', None) or {}).values())
     try: pool.shutdown(wait=False, cancel_futures=True)
+    except Exception: pass
+    for pr in P:
+        try: pr.kill() if kill else pr.terminate()
+        except Exception: pass
+    for pr in P:
+        try:
+            pr.join(2)
+            if pr.is_alive(): pr.kill(); pr.join(1)
+        except Exception: pass
+def _children_end():
+    """before leaving: no child process of any pool stays behind"""
+    try:
+        import multiprocessing as mp
+        C = mp.active_children()
+        for pr in C: pr.terminate()
+        for pr in C:
+            pr.join(2)
+            if pr.is_alive(): pr.kill(); pr.join(1)
     except Exception: pass
 def _serial(kind, a, k):
     """one map in this process, with an alarm: a map that cannot be drawn in MAP_MAX seconds is given up, the run goes on"""
@@ -261,12 +280,16 @@ def mirrors(kind, cyc, f):
     if kind not in MIRRORS:
         ok = []; ref = None
         for b in ENS_BASES:
-            try:
-                t = time.time(); x = get(ens_url(b, cyc, f, 'index', kind), tries=2)
-                if ref is None: ref = x
-                if x != ref: log('mirror ECMWF', kind, b, 'ha un indice diverso: non lo uso'); continue
-                ok.append(b); log('ECMWF' if kind == 'ifs' else 'AIFS', 'da', b, f'{time.time() - t:.1f} s')
-            except Exception as e: log('mirror', 'ECMWF' if kind == 'ifs' else 'AIFS', b, 'non disponibile:', str(e)[:60])
+            for again in (0, 1):      # a server that is only busy at this moment (503) is asked once more after a pause, before it is left out for the whole run; one that does not have the file is not
+                try:
+                    t = time.time(); x = get(ens_url(b, cyc, f, 'index', kind), tries=2)
+                    if ref is None: ref = x
+                    if x != ref: log('mirror ECMWF', kind, b, 'ha un indice diverso: non lo uso'); break
+                    ok.append(b); log('ECMWF' if kind == 'ifs' else 'AIFS', 'da', b, f'{time.time() - t:.1f} s'); break
+                except Gone as e: log('mirror', 'ECMWF' if kind == 'ifs' else 'AIFS', b, 'non disponibile:', str(e)[:60]); break
+                except Exception as e:
+                    if again: log('mirror', 'ECMWF' if kind == 'ifs' else 'AIFS', b, 'non disponibile:', str(e)[:60])
+                    else: time.sleep(float(os.environ.get('MV_MIRROR_WAIT', '4')))
         MIRRORS[kind] = ok
     return MIRRORS[kind]
 def ens_pick(cyc):
@@ -1083,7 +1106,7 @@ def official_long(cyc, frames, fetch=off_fetch, workers=None, wind=None):
             try: done[f] = acc if fu.result(timeout=max(20, until + 60 - time.time())) else None
             except Exception as e: log('  passo', f, 'non disegnato:', repr(e)[:90])
     finally:
-        if pool is not None: pool.shutdown(wait=False, cancel_futures=True)
+        if pool is not None: _pool_end(pool)      # its processes are ended and waited for: none is left behind when the run exits
     out['frames'] = sorted(out['frames'] + [[f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z'), 'off', acc] for f, acc in done.items() if acc and have('off', f)])
     ok = {fr[0] for fr in out['frames']}
     for f in [f for f in VAL['frames'] if f not in ok]: val_drop(f)      # a step without its pictures is not in the list of the steps: its numbers go too
@@ -1283,4 +1306,4 @@ if __name__ == '__main__':
     # the index is written: nothing may keep the interpreter alive (a drawing process that does not answer, a thread waiting on the network)
     try: _jobs_kill()
     except Exception: pass
-    sys.stdout.flush(); sys.stderr.flush(); os._exit(code)
+    _children_end(); sys.stdout.flush(); sys.stderr.flush(); os._exit(code)
