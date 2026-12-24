@@ -168,6 +168,13 @@ t0 = time.time(); mv.draw({}, 'eu', 't', os.path.join(d, 'b.png')); mv.draw({}, 
 chk(el < 12 and all(os.path.exists(os.path.join(d, x)) for x in ('b.png', 'c.png', 'q.png')) and not os.path.exists(os.path.join(d, 'hang.png')) and mv.JOBS['pool'] is None and any('mappa non disegnata hang.png' in l for l in logs), 'a drawing process stuck for 30 s: after %.0f s the pool is killed, the other maps are there, the stuck one is given up with its name in the log, and from then on maps are drawn one by one' % el)
 mv.draw({}, 'eu', 't', os.path.join(d, 'after.png')); chk(os.path.exists(os.path.join(d, 'after.png')), 'after that, a new map is drawn at once in this process')
 mv.log = old; mv._job = real
+print('== 5b. the check of the mirrors at the start of a run')
+os.environ['MV_MIRROR_WAIT'] = '2.5'
+for m in MIR: m.reset()
+MIR[0].reset(burst=(2, 1000)); mv.MIRRORS.clear(); mv.LIMS.clear(); mv.NET.clear(); old = mv.log; mv.log = lambda *a: None; t0 = time.time(); B = mv.mirrors('ifs', CYC, 6); mv.log = old
+chk(len(B) == 3 and time.time() - t0 >= 2, 'a mirror that answers 503 for the first 2 seconds is asked once more after the pause and is kept: %d mirrors of 3 (before: dropped for the whole run)' % len(B))
+for m in MIR: m.reset()
+MIR[1].reset(down=True); mv.MIRRORS.clear(); mv.LIMS.clear(); mv.log = lambda *a: None; B = mv.mirrors('ifs', CYC, 6); mv.log = old; chk(len(B) == 2 and BASES[1] not in B, 'a mirror that stays down is left out after the second try: %d mirrors' % len(B))
 print('== 6. the values of the official member for the map drawn by the phone')
 import io
 from PIL import Image

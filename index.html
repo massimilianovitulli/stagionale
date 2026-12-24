@@ -141,7 +141,7 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .maptip{position:absolute;left:8px;right:8px;bottom:8px;display:none;background:rgba(255,255,255,.97);border-radius:12px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:13px}
 .mfull{position:absolute;right:8px;bottom:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#1b2f4e;box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer;font-size:19px;line-height:1;padding:0;z-index:2}.mfx{display:none}.mapfull{position:fixed!important;inset:0!important;z-index:10000;background:var(--mfbg,#dfe9f1)!important;margin:0!important;border-radius:0!important;display:block!important;aspect-ratio:auto!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;overflow:hidden!important;touch-action:none;overscroll-behavior:contain;padding:0!important}.mapfull .mfull,.mapfull .mshare,.mapfull .zbtn,.mapfull [data-zwrap]{display:none!important}
 .mapfull .mfv{position:absolute!important;left:0!important;top:0!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;transform-origin:0 0!important;object-fit:fill}
-.mapfull>#rkCv,.mapfull>#pmCv{position:absolute;left:0;top:0;width:100vw!important}
+.mapfull>#rkCv,.mapfull>#pmCv,.mapfull>#mvoCv{position:absolute;left:0;top:0;width:100vw!important}.mapfull>#mvoCv{border-radius:0!important}.mapfull .mvoz{display:none!important}
 .mapfull .mfdock{touch-action:pan-x pan-y}
 .mfz,.mftop,.mfleg,.mflist{display:none}
 /* Maps section, one structure for every period: tabs in one line, the map first and wide, what/where chips on it, time under it, legend, plain words, then Options */
@@ -430,6 +430,8 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Solid lines: 500 hPa height every 4 decametres.",
+ "Tocca la mappa per leggere i valori in un punto": "Tap the map to read the values at a point", "pressione": "pressure", "a 2 m": "at 2 m", "Colori: velocità del vento a 10 m. Frecce: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Colours: wind speed at 10 m. Arrows: direction. Lines: sea-level pressure every 4 hPa.", "Vento medio, non raffiche: il modello di questo membro non pubblica le raffiche.": "Mean wind, not gusts: the model of this member does not publish gusts.", "Colori: precipitazione caduta nell'intervallo del passo. Linee: pressione al livello del mare ogni 4 hPa, con alte (A) e basse (B) pressioni.": "Colours: precipitation fallen in the interval of the step. Lines: sea-level pressure every 4 hPa, with highs (H) and lows (L).", "Colori: temperatura a 850 hPa (circa 1500 m). Linea blu tratteggiata: zero gradi.": "Colours: temperature at 850 hPa (about 1500 m). Dashed blue line: zero degrees.", "Linee sottili: una ogni 4 gradi.": "Thin lines: one every 4 degrees.", "I dati hanno una griglia di circa 25 km: linee e colori sono lisciati solo per il disegno, ingrandendo non compaiono dettagli in più.": "The data have a grid of about 25 km: lines and colours are smoothed only for drawing, zooming in shows no extra detail.", "Precipitazione non disponibile a questo passo": "Precipitation not available at this step", "Vento non disponibile a questo passo": "Wind not available at this step", "Mappa del membro ufficiale MV": "Map of the official MV member",
  "Allerta ufficiale in corso: leggi qui sotto": "Official warning in force: read below",
  "giorni": "days",
  "· oggi ·": "· today ·", "· somiglianza": "· similarity", "Mostra altri (": "Show more (", "Marea: escursione": "Tide: range", "Surplus di": "Surplus of", "Deficit di": "Deficit of", "proiezione dai campi di pressione dei modelli dopo": "projection from the models' pressure fields after", "di GEFS, ECMWF ENS e AIFS mostrano ciascuno dei quattro schemi classici del tempo in Europa": "of GEFS, ECMWF ENS and AIFS show each of the four classic weather patterns of Europe",
@@ -2414,13 +2416,15 @@ function mvOffWhen(fr) { const f = fr[0], d = Math.max(1, Math.ceil(f / 24)); re
 function mvOffCard() {
   const I = SYN.idx.mv; if (I === undefined) { synIndex('mv').then(() => { if (page === 'mv') { const c = $('#mvOff'); if (c) c.outerHTML = mvOffCard(); } }); return '<div id="mvOff"></div>'; }
   const S0 = I && (I.scen || [])[0]; if (!S0 || !(I.frames || []).length || !/ufficiale/.test(S0.name)) return '<div id="mvOff"></div>';
-  const st = Object.assign({ f: 12, a: 'eu', t: 'zt' }, store.get('mvOff', {})), F = mvOffF(I), n = F.length, i = F.reduce((b, x, k) => Math.abs(x[0] - st.f) < Math.abs(F[b][0] - st.f) ? k : b, 0), last = F[n - 1][0], O = I.off || {};
-  const T = [['zt', '🌡 850 hPa + geopotenziale'], ['prec', '🌀 Pressione e pioggia'], ['t', '🌡 850 hPa']], A = [['eu', 'Europa'], ['it', 'Italia'], ['med', 'Mediterraneo']];
+  const VAL = mvoVal(), st = Object.assign({ f: 12, a: 'eu', t: 'zt' }, store.get('mvOff', {})), F = VAL ? mvoFrames(I) : mvOffF(I), n = F.length; if (!VAL && st.t === 'wind') st.t = 'zt'; if (!n) return '<div id="mvOff"></div>';
+  const i = F.reduce((b, x, k) => Math.abs(x[0] - st.f) < Math.abs(F[b][0] - st.f) ? k : b, 0), last = F[n - 1][0], O = I.off || {};
+  const T = [['zt', '🌡 850 hPa + geopotenziale'], ['prec', '🌀 Pressione e pioggia'], ['t', '🌡 850 hPa'], ...(VAL ? [['wind', '💨 Vento']] : [])], A = [['eu', 'Europa'], ['it', 'Italia'], ['med', 'Mediterraneo']];
   // day labels under the slider (the first frame of each local day) and a band that says how far the map can be trusted: forecast to day 7, trend to day 10, one possible path beyond
   const pos = k => n > 1 ? k / (n - 1) * 100 : 0, dk = x => new Date(x[1]).toLocaleDateString('sv'), days = F.map((x, k) => k && dk(x) !== dk(F[k - 1]) ? k : -1).filter(k => k > 0), lab = days.reduce((L, k) => (!L.length || pos(k) - pos(L[L.length - 1]) >= 11.5 ? L.concat(k) : L), []);   // one label every 11.5% of the width at least: the 3-hourly days are wider than the 6-hourly ones
   const cut = h => { const k = F.findIndex(x => x[0] > h); return k < 0 ? 100 : pos(Math.max(0, k - .5)); }, c7 = cut(168), c10 = cut(240);
   const SYS = { GEFS: 'del modello americano GEFS', ENS: 'del modello europeo ECMWF ENS', AIFS: 'del modello europeo a intelligenza artificiale AIFS' }, mm = O.member ? O.member.split(' ') : null;
   const who = mm ? `<p class="note" data-tf="1" style="margin:0 0 8px"><span>Membro seguito: n.</span> <b>${String(mm[1] || '').replace(/^ge[cp]/, '').replace(/[^\w]/g, '')}</b> <span>${SYS[mm[0]] || ''}</span>${O.gap != null ? ` · <span>scarto medio dalla linea rossa:</span> <b>${String(O.gap.toFixed(1)).replace('.', ',')} °C</b> <span>a circa 1500 m, nei primi 10 giorni (più è piccolo, più mappa e linea raccontano la stessa storia)</span>` : ''}</p>` : '';
+  if (VAL) setTimeout(() => { const cv = $('#mvoCv'); if (cv) { mvoGestures(cv); mvoDraw(); } }, 0);
   return `<div class="card" id="mvOff"><h2>🗺 La mappa del membro ufficiale MV</h2><p class="sub">${last > 240 ? `<span>La linea rossa degli spaghetti su una mappa, fino alla fine della corsa di quel membro. Giorni:</span> ${Math.round(last / 24)}` : `La linea rossa degli spaghetti, su tutta l'Europa: il membro dei modelli fisici che la segue meglio, ogni 6 ore`}</p>${who}
     <div class="seg" style="margin-bottom:6px">${T.map(([k, n]) => `<button class="${k === st.t ? 'on' : ''}" data-mvoff="t:${k}">${n}</button>`).join('')}</div>
     <div class="seg" style="margin-bottom:8px">${A.map(([k, n]) => `<button class="${k === st.a ? 'on' : ''}" data-mvoff="a:${k}">${n}</button>`).join('')}</div>
@@ -2428,8 +2432,177 @@ function mvOffCard() {
     <div class="tbar" style="margin-bottom:8px"><input type="range" min="0" max="${n - 1}" value="${i}" data-mvoffr="1" style="width:100%;display:block" aria-label="Scorri i giorni">
       <div class="mvoffb" style="background:linear-gradient(90deg,#2e9e5b 0 ${c7}%,#e0a21a ${c7}% ${c10}%,#9aa5b1 ${c10}% 100%)"></div>
       <div class="mvoffd">${lab.map(k => `<i style="left:${pos(k)}%">${new Date(F[k][1]).toLocaleDateString(LOC, { weekday: 'narrow' })} ${new Date(F[k][1]).getDate()}</i>`).join('')}</div></div>
-    <div class="zbox" style="position:relative"><img src="${mvOffSrc(I, F[i], st)}" style="width:100%;display:block;border-radius:10px" alt="" onerror="if(this.src.includes('/sc0_'))this.closest('#mvOff').style.display='none'"></div>
+    ${VAL ? `<div class="zbox mvobox" style="position:relative"><canvas id="mvoCv" style="display:block;width:100%;border-radius:10px;touch-action:pan-y" role="img" aria-label="Mappa del membro ufficiale MV"></canvas><div class="mvoz" style="position:absolute;left:6px;bottom:6px;display:flex;gap:4px">${['+', '−', '⌂'].map(t => `<button class="chip" data-mvoz="${t}" style="width:34px;height:34px;padding:0;background:rgba(255,255,255,.9);color:#1b2f4e" aria-label="${t === '+' ? 'Ingrandisci' : t === '−' ? 'Riduci' : 'Vista iniziale'}">${t}</button>`).join('')}</div></div>
+    <div class="legend" id="mvoLeg" style="display:block;margin-top:8px">${mvoLegend(st.t)}</div><p class="note" id="mvoTap" data-tf="1" style="margin:6px 0 0"></p>`
+    : `<div class="zbox" style="position:relative"><img src="${mvOffSrc(I, F[i], st)}" style="width:100%;display:block;border-radius:10px" alt="" onerror="if(this.src.includes('/sc0_'))this.closest('#mvOff').style.display='none'"></div>`}
     ${last > 240 ? `<p class="note mvoffn" data-tf="1" style="margin:8px 0 0"><i class="sq" style="background:#2e9e5b"></i> <span>fino a 7 giorni: previsione</span> <i class="sq" style="background:#e0a21a"></i> <span>da 7 a 10 giorni: tendenza</span> <i class="sq" style="background:#9aa5b1"></i> <span>oltre 10 giorni: una strada possibile</span><br><span>Oltre il giorno 7-10 questa mappa non dice che tempo farà quel giorno: è un solo membro, cioè una delle strade che l'atmosfera può prendere. Serve a capire che tipo di tempo può arrivare (alta pressione, correnti fredde, perturbazioni atlantiche), non dove e quando pioverà.</span>${n > 60 ? ' <span>Nei primi 6 giorni c\'è una mappa ogni 3 ore, poi ogni 6 ore.</span>' : ' <span>Una mappa ogni 6 ore: questo modello non dà passi più fitti.</span>'}</p>` : ''}</div>`; }
+// ================= value maps drawn by the phone =================
+// The server publishes the NUMBERS of each field on its grid (tools/synop_mv.py: offv/FFF_<field>.png, key "val" of the index); the phone draws them: colours, isolines with
+// their labels, highs and lows, wind arrows, coast and town names by zoom. First use: the map of the official MV member. The functions vm* know nothing of that map
+// (a grid of values, a view, a canvas), so that the other synoptic maps can take the same road.
+// Projection: longitude and latitude are straight lines (x = lon * cos 47°, y = -lat), so the grid lies on the screen as a rectangle and is laid down in one step.
+const VM_P0 = Math.cos(47 * Math.PI / 180);
+// one file of values -> { key: Float32Array(nx * ny) }, north first. spec: the list of the planes of that file as the index gives it
+function vmDecode(d, w, spec, nx, ny) { const out = {}; let row = 0;
+  for (const q of spec) { const A = new Float32Array(nx * ny);
+    if (q.bytes === 1) { for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const n = d[((row + i) * w + j) * 4]; A[i * nx + j] = n === 255 ? NaN : q.code === 'sqrt' ? (n / q.step) * (n / q.step) : q.off + q.step * n; } row += ny; }
+    else { const N = new Int32Array(nx * ny);   // the two-byte fields are stored as the difference from the three neighbours: the sums along the row and down the column bring the numbers back
+      for (let i = 0; i < ny; i++) { let acc = 0; for (let j = 0; j < nx; j++) { const z = d[((row + i) * w + j) * 4] | (d[((row + ny + i) * w + j) * 4] << 8), r = z & 1 ? -((z + 1) >> 1) : z >> 1; acc = (acc + r) & 0xFFFF; const n = (acc + (i ? N[(i - 1) * nx + j] : 0)) & 0xFFFF; N[i * nx + j] = n; A[i * nx + j] = n ? q.off + q.step * n : NaN; } }
+      row += 2 * ny; }
+    out[q.k] = A; } return out; }
+// a light smoothing for drawing only (1-2-1 along both directions, `n` times); unknown cells are left out and stay unknown
+function vmSmooth(A, nx, ny, n) { let S = A; for (let p = 0; p < n; p++) { const T = new Float32Array(nx * ny), O = new Float32Array(nx * ny);
+    for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, c = S[k]; if (c !== c) { T[k] = NaN; continue; } const a = j ? S[k - 1] : c, b = j < nx - 1 ? S[k + 1] : c; T[k] = (2 * c + (a === a ? a : c) + (b === b ? b : c)) / 4; }
+    for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const k = i * nx + j, c = T[k]; if (c !== c) { O[k] = NaN; continue; } const a = i ? T[k - nx] : c, b = i < ny - 1 ? T[k + nx] : c; O[k] = (2 * c + (a === a ? a : c) + (b === b ? b : c)) / 4; }
+    S = O; } return S; }
+// isolines every `step` (plus `extra` single levels): Map(level -> [lines]); a line is a Float32Array of grid positions [x0, y0, x1, y1, ...] (x along the columns, y down the rows), joined end to end
+function vmContours(A, nx, ny, step, extra) { const S = new Map(), E = (extra || []);   // level -> { seg: [x0,y0,x1,y1,...], ed: [edge0, edge1, ...] }
+  const put = (lv, e0, x0, y0, e1, x1, y1) => { let o = S.get(lv); if (!o) S.set(lv, o = { seg: [], ed: [] }); o.seg.push(x0, y0, x1, y1); o.ed.push(e0, e1); }, NE = nx * ny;
+  for (let i = 0; i < ny - 1; i++) for (let j = 0; j < nx - 1; j++) { const k = i * nx + j, a = A[k], b = A[k + 1], c = A[k + nx + 1], d = A[k + nx]; if (a !== a || b !== b || c !== c || d !== d) continue;
+    const lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d); if (lo === hi) continue;
+    const one = lv => { const P = [];   // crossings of the four edges: top (a-b), right (b-c), bottom (d-c), left (a-d); each edge has an id shared with the cell beside it
+        if ((a < lv) !== (b < lv)) P.push(k, j + (lv - a) / (b - a), i); if ((b < lv) !== (c < lv)) P.push(NE + k + 1, j + 1, i + (lv - b) / (c - b));
+        if ((d < lv) !== (c < lv)) P.push(k + nx, j + (lv - d) / (c - d), i + 1); if ((a < lv) !== (d < lv)) P.push(NE + k, j, i + (lv - a) / (d - a));
+        if (P.length === 6) put(lv, P[0], P[1], P[2], P[3], P[4], P[5]); else if (P.length === 12) { put(lv, P[0], P[1], P[2], P[9], P[10], P[11]); put(lv, P[3], P[4], P[5], P[6], P[7], P[8]); } };
+    for (let lv = Math.ceil(lo / step) * step; lv <= hi; lv += step) if (lv > lo || lv < hi) one(Math.round(lv * 1000) / 1000);
+    for (const lv of E) if (lv > lo && lv <= hi && Math.abs(lv / step - Math.round(lv / step)) > 1e-6) one(lv); }
+  // joining: for each edge, the (two at most) pieces that end on it; then each line is walked from one piece in both directions. Typed arrays shared by all the levels (a stamp says which level wrote a cell)
+  const out = new Map(), A1 = VM_J.a1.length >= 2 * NE ? VM_J.a1 : (VM_J.a1 = new Int32Array(2 * NE)), A2 = VM_J.a2.length >= 2 * NE ? VM_J.a2 : (VM_J.a2 = new Int32Array(2 * NE)), ST = VM_J.st.length >= 2 * NE ? VM_J.st : (VM_J.st = new Int32Array(2 * NE)); let stamp = VM_J.n;
+  S.forEach((o, lv) => { const n = o.ed.length / 2, used = new Uint8Array(n), L = [], sg = o.seg, ed = o.ed; stamp++;
+    for (let q = 0; q < n; q++) for (let h = 0; h < 2; h++) { const e = ed[2 * q + h]; if (ST[e] !== stamp) { ST[e] = stamp; A1[e] = q; A2[e] = -1; } else A2[e] = q; }
+    const walk = (q, e, pts) => { for (;;) { const r = A1[e] === q ? A2[e] : A1[e]; if (r < 0 || used[r]) return; used[r] = 1; const same = ed[2 * r] === e; pts.push(sg[4 * r + (same ? 2 : 0)], sg[4 * r + (same ? 3 : 1)]); e = ed[2 * r + (same ? 1 : 0)]; q = r; } };
+    for (let q0 = 0; q0 < n; q0++) { if (used[q0]) continue; used[q0] = 1; const fw = [sg[4 * q0 + 2], sg[4 * q0 + 3]], bw = [sg[4 * q0], sg[4 * q0 + 1]]; walk(q0, ed[2 * q0 + 1], fw); walk(q0, ed[2 * q0], bw);
+      const P = new Float32Array(bw.length + fw.length); for (let k = 0, m = bw.length / 2; k < m; k++) { P[2 * k] = bw[2 * (m - 1 - k)]; P[2 * k + 1] = bw[2 * (m - 1 - k) + 1]; } P.set(fw, bw.length); L.push(P); }
+    out.set(lv, L); });
+  VM_J.n = stamp; return out; }
+const VM_J = { a1: new Int32Array(0), a2: new Int32Array(0), st: new Int32Array(0), n: 0 };
+// highs and lows of a (smoothed) field: [{ i, j, v, hi }], the strongest within `rad` cells
+function vmExtrema(A, nx, ny, rad, prom) { const out = [], B = 8;
+  for (let bi = 0; bi < ny; bi += B) for (let bj = 0; bj < nx; bj += B) { let hi = -1, lo = -1, vh = -Infinity, vl = Infinity;
+    for (let i = bi; i < Math.min(ny, bi + B); i++) for (let j = bj; j < Math.min(nx, bj + B); j++) { const v = A[i * nx + j]; if (v !== v) continue; if (v > vh) { vh = v; hi = i * nx + j; } if (v < vl) { vl = v; lo = i * nx + j; } }
+    for (const [k, v, up] of [[hi, vh, true], [lo, vl, false]]) { if (k < 0) continue; const i = (k / nx) | 0, j = k - i * nx; if (i < 2 || j < 2 || i > ny - 3 || j > nx - 3) continue; let ok = true;
+      for (let a = Math.max(0, i - rad); a <= Math.min(ny - 1, i + rad) && ok; a += 2) for (let b = Math.max(0, j - rad); b <= Math.min(nx - 1, j + rad); b += 2) { const w = A[a * nx + b]; if (up ? w > v : w < v) { ok = false; break; } }
+      if (!ok || out.some(e => e.hi === up && Math.abs(e.i - i) <= rad && Math.abs(e.j - j) <= rad)) continue;
+      let sm = 0, n = 0; const h2 = rad; for (const [a, b] of [[-h2, 0], [h2, 0], [0, -h2], [0, h2], [-h2, -h2], [h2, h2], [-h2, h2], [h2, -h2]]) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= ny || jj >= nx) continue; const w = A[ii * nx + jj]; if (w === w) { sm += w; n++; } }
+      if (n >= 5 && Math.abs(v - sm / n) >= (prom || 0)) out.push({ i, j, v, hi: up }); } }   // prom: how much the centre must differ from the ring `rad` cells away (a ripple is not a high or a low)
+  return out; }
+// the value at a place, between the four cells around it (null outside the grid or beside an unknown cell)
+function vmAt(A, G, lon, lat) { const x = (lon - G.lon0) / G.d, y = (G.lat1 - lat) / G.d, j = Math.floor(x), i = Math.floor(y); if (j < 0 || i < 0 || j >= G.nx - 1 || i >= G.ny - 1) return null; const fx = x - j, fy = y - i, k = i * G.nx + j, v = A[k] * (1 - fx) * (1 - fy) + A[k + 1] * fx * (1 - fy) + A[k + G.nx] * (1 - fx) * fy + A[k + G.nx + 1] * fx * fy; return v === v ? v : null; }
+const VM_WIND = [[0, '#f4f7fa'], [10, '#d9eef7'], [20, '#a9d8ee'], [35, '#6fb7e0'], [50, '#f6c344'], [70, '#f08c2e'], [90, '#d7301f'], [120, '#7a0177']];
+const VM_T850 = [[-32, '#6b2fa0'], [-24, '#8a56c2'], [-16, '#3d5fcf'], [-10, '#4f96e8'], [-5, '#8fd0f2'], [0, '#e9f6f2'], [5, '#bfe6a4'], [10, '#f6e27a'], [15, '#f5b04a'], [20, '#e8663a'], [26, '#b3202a']];
+const vmGrad = S => `linear-gradient(90deg,${S.map(([v, c], i) => `${c} ${Math.round(i / (S.length - 1) * 100)}%`).join(',')})`;
+
+// ---- the map of the official MV member, drawn from the values (key "val" of the index). State: MVO; the choices (step, layer, area) are those of the card (store 'mvOff')
+const MVO = { F: new Map(), C: new Map(), view: null, vkey: '', tap: null, seq: 0, ms: 0, land: {}, cities: null, pend: new Map() };
+const MVO_NEED = { zt: ['t850', 'z500'], prec: ['msl', 'pr'], t: ['t850'], wind: ['w', 'msl'] }, MVO_AREA = { eu: [-13, 36, 34, 71.5], it: [5.5, 19.5, 35.5, 47.8], med: [-8, 37, 29.5, 47.5] };
+const mvoVal = () => { const I = SYN.idx.mv, V = I && I.off && I.off.val; return V && V.v === 2 && V.frames ? V : null; };
+// one file of one step: fetched once, decoded, kept (the 36 used last: about 9 MB); null when it is not there
+function mvoField(V, fff, g) { const I = SYN.idx.mv, key = I.run + '|' + fff + '|' + g; if (MVO.F.has(key)) { const v = MVO.F.get(key); MVO.F.delete(key); MVO.F.set(key, v); return Promise.resolve(v); } if (MVO.pend.has(key)) return MVO.pend.get(key);
+  const fr = V.frames[fff]; if (!fr || !fr.has.includes(g)) return Promise.resolve(null);
+  const p = fetch(`${SYN_SRC.mv}${V.dir}/${fff}_${g}.png?v=${encodeURIComponent(I.run)}`).then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(bm => {
+    const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bm, 0, 0); if (bm.close) bm.close();
+    const o = vmDecode(x.getImageData(0, 0, c.width, c.height).data, c.width, V.files[g], V.nx, V.ny); c.width = c.height = 0; MVO.F.set(key, o); while (MVO.F.size > 36) { const k0 = MVO.F.keys().next().value; MVO.F.delete(k0); [...MVO.C.keys()].filter(k => k.startsWith(k0 + '|')).forEach(k => MVO.C.delete(k)); } return o; })
+    .catch(() => null).finally(() => MVO.pend.delete(key)); MVO.pend.set(key, p); return p; }
+// isolines, extremes and the smoothed field of one file, worked out once
+function mvoLines(V, fff, g, k, A, step, extra, smooth, ext) { const key = SYN.idx.mv.run + '|' + fff + '|' + g + '|' + k + step; let o = MVO.C.get(key); if (o) return o; const S = vmSmooth(A, V.nx, V.ny, smooth); o = { S, L: vmContours(S, V.nx, V.ny, step, extra), X: ext ? vmExtrema(S, V.nx, V.ny, 16, 1) : [] }; MVO.C.set(key, o); while (MVO.C.size > 48) MVO.C.delete(MVO.C.keys().next().value); return o; }
+// the lines of one layer at one step: pressure every 4 hPa with highs and lows (smoothed twice as much when the step has half-precision pressure), 500 hPa height every 4 dam,
+// 850 hPa temperature every 4 °C ('t850') or its zero line alone ('t850z')
+const MVO_LN = { zt: ['z500', 't850z'], prec: ['msl'], t: ['t850'], wind: ['msl'] };
+function mvoPrep(V, fff, what, D) { const lo = (V.frames[fff].lo || []);
+  return what === 'msl' ? mvoLines(V, fff, 'msl', 'msl', D.msl, 4, null, lo.includes('msl') ? 4 : 2, true) : what === 'z500' ? mvoLines(V, fff, 'z500', 'z500', D.z500, 4, null, lo.includes('z500') ? 4 : 2, false) : mvoLines(V, fff, 't850', 't850', D.t850, what === 't850' ? 4 : 1000, [0], 2, false); }
+// the view: centre (lon, lat) and k = pixels per degree of latitude. A new area or a new shape of the canvas starts from the area fitted in the canvas
+function mvoView(st, w, h) { const key = st.a + '|' + Math.round(w) + 'x' + Math.round(h), fit = a => { const [x0, x1, y0, y1] = MVO_AREA[a]; return { lon: (x0 + x1) / 2, lat: (y0 + y1) / 2, k: Math.min(w / ((x1 - x0) * VM_P0), h / (y1 - y0)) }; };
+  if (MVO.vkey !== key || !MVO.view) { const o = MVO.view, keep = o && o.user && MVO.vkey.split('|')[0] === st.a; /* a view the user chose (zoom, drag) survives a change of shape of the canvas; otherwise the area is fitted again */ MVO.vkey = key; const f = fit(st.a), e = fit('eu'); MVO.view = keep ? Object.assign(o, { k0: e.k }) : Object.assign(f, { k0: e.k }); }
+  const v = MVO.view, V = mvoVal(); v.k = Math.max(v.k0 * 0.85, Math.min(v.k0 * 8, v.k)); v.z = v.k / v.k0; v.kf = fit(st.a).k;
+  if (V) { const hx = w / 2 / (v.k * VM_P0), hy = h / 2 / v.k, lon1 = V.lon0 + (V.nx - 1) * V.d, lat0 = V.lat1 - (V.ny - 1) * V.d; v.lon = lon1 - V.lon0 <= 2 * hx ? (V.lon0 + lon1) / 2 : Math.max(V.lon0 + hx, Math.min(lon1 - hx, v.lon)); v.lat = V.lat1 - lat0 <= 2 * hy ? (V.lat1 + lat0) / 2 : Math.max(lat0 + hy, Math.min(V.lat1 - hy, v.lat)); }
+  return v; }
+function mvoZoom(f, px, py) { const cv = $('#mvoCv'), v = MVO.view; if (!cv || !v) return; const w = cv.clientWidth, h = cv.clientHeight; if (!f) { MVO.view = null; mvoDraw(); return; }
+  if (px == null) { px = w / 2; py = h / 2; } const lon = v.lon + (px - w / 2) / (v.k * VM_P0), lat = v.lat - (py - h / 2) / v.k, k = Math.max(v.k0 * 0.85, Math.min(v.k0 * 8, v.k * f)); v.k = k; v.user = true; v.lon = lon - (px - w / 2) / (k * VM_P0); v.lat = lat + (py - h / 2) / k; mvoDraw(); }
+// coast: the finest outline that the zoom deserves, as paths in map units drawn with one transform. Far out the 1:110 m outline; from zoom 1.7 the 1:50 m one;
+// from zoom 2.5 the 1:10 m one inside its own box (Mediterranean, Iberia, Alps: 18°W-21.5°E, 27-48.5°N) and the 1:50 m one outside it.
+const MVO_L10 = [-18.167, 21.5, 27, 48.5];
+function mvoLand(z) { const get = k => { if (MVO.land[k] !== undefined) return MVO.land[k]; MVO.land[k] = null;
+    (k === 'l10' ? land10() : k === 'l50' ? land50() : fetch('data/geo/land110.json').then(r => r.ok ? r.json() : null).catch(() => null)).then(L => { if (!L) return; const P = new Path2D(), [bx0, bx1, by0, by1] = MVO_L10, edge = q => k === 'l10' && (Math.abs(q[0] - bx1) < 1e-3 || Math.abs(q[0] - bx0) < 1e-3 || Math.abs(q[1] - by0) < 1e-3 || Math.abs(q[1] - by1) < 1e-3);
+      L.forEach(R => { let pen = false, pe = false; R.forEach(q => { const e = edge(q); if (q[0] < -60 || q[0] > 70 || q[1] < 10 || q[1] > 85 || (e && pe)) { pen = !(q[0] < -60 || q[0] > 70 || q[1] < 10 || q[1] > 85); pe = e; if (pen) P.moveTo(q[0] * VM_P0, -q[1]); return; } if (pen) P.lineTo(q[0] * VM_P0, -q[1]); else P.moveTo(q[0] * VM_P0, -q[1]); pen = true; pe = e; }); });   // the cut of the fine file along the sides of its box is not coast: the pen is lifted there
+      MVO.land[k] = P; if ($('#mvoCv')) mvoDraw(); }); return null; };
+  const base = z >= 1.7 ? get('l50') || get('l110') : get('l110'), fine = z >= 2.5 ? get('l10') : null; return { fill: base, coast: base, fine }; }
+function mvoCities() { if (MVO.cities !== null) return MVO.cities; MVO.cities = []; Promise.all([ensureWorld(), ensureComuni()]).then(([W, C]) => { const L = (W || []).filter(c => c[1] !== 'IT' && c[2] > 24 && c[2] < 73 && c[3] > -36 && c[3] < 46).map(c => [LANG === 'it' ? c[0] : (c[7] || c[0]), c[2], c[3], c[5] || 0]).concat((C || []).filter(c => (c[5] || 0) >= 30000).map(c => [c[0], c[2], c[3], (c[5] || 0) * 1.6]));
+    MVO.cities = L.sort((a, b) => b[3] - a[3]).slice(0, 1500); if ($('#mvoCv')) mvoDraw(); }).catch(() => {}); return MVO.cities; }
+async function mvoDraw() { const cv = $('#mvoCv'), V = mvoVal(); if (!cv || !V) return; const I = SYN.idx.mv, st = Object.assign({ f: 12, a: 'eu', t: 'zt' }, store.get('mvOff', {})), F = mvoFrames(I), fr = F.reduce((b, x) => Math.abs(x[0] - st.f) < Math.abs(b[0] - st.f) ? x : b, F[0]), fff = String(fr[0]).padStart(3, '0'), seq = ++MVO.seq;
+  const need = MVO_NEED[st.t] || MVO_NEED.zt, got = await Promise.all(need.map(g => mvoField(V, fff, g))); if (seq !== MVO.seq || !cv.isConnected) return; const t1 = performance.now(), D = Object.assign({}, ...got.filter(Boolean));
+  const box = cv.parentElement, full = box.classList.contains('mapfull'), w = full ? window.innerWidth : box.clientWidth, h = full ? mfFree(box)[1] : Math.round(Math.min(w * 1.22, Math.max(300, window.innerHeight * 0.62))), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; }
+  const v = mvoView(st, w, h), kx = v.k * VM_P0, X = lon => w / 2 + (lon - v.lon) * kx, Y = lat => h / 2 - (lat - v.lat) * v.k, gx = j => X(V.lon0 + j * V.d), gy = i => Y(V.lat1 - i * V.d), x = cv.getContext('2d'), dark = document.documentElement.classList.contains('dark');
+  cv.style.touchAction = full || v.k > v.kf * 1.05 ? 'none' : 'pan-y'; /* in the page, at the starting view of the area, one finger scrolls the page; zoomed in (or on the whole screen) it moves the map */ x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = dark ? '#16222f' : '#dfe9f1'; x.fillRect(0, 0, w, h);
+  const land = mvoLand(v.z), inMap = p => { x.save(); x.translate(w / 2 - v.lon * kx, h / 2 + v.lat * v.k); x.scale(v.k, v.k); p(); x.restore(); };
+  if (land.fill) inMap(() => { x.fillStyle = dark ? '#2a3644' : '#f3f1e8'; x.fill(land.fill, 'evenodd'); });
+  // the colours: the grid as a small picture, laid on the map and smoothed by the browser (each cell is a point of the 25 km grid: the detail is that, not more)
+  const paint = (A, col, alpha) => { const c = MVO.tile || (MVO.tile = document.createElement('canvas')); c.width = V.nx; c.height = V.ny; const t = c.getContext('2d'), im = t.createImageData(V.nx, V.ny), q = im.data; for (let n = 0; n < A.length; n++) { const a = A[n]; if (a !== a) continue; const k = col(a); if (!k) continue; q[4 * n] = k[0]; q[4 * n + 1] = k[1]; q[4 * n + 2] = k[2]; q[4 * n + 3] = k[3] == null ? 255 : k[3]; }
+    t.putImageData(im, 0, 0); x.save(); x.globalAlpha = alpha; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, gx(-0.5), gy(-0.5), V.nx * V.d * kx, V.ny * V.d * v.k); x.restore(); };
+  const lut = (S, lo, hi, n) => { const key = S[0][1] + S.length, T = MVO.lut || (MVO.lut = {}); if (!T[key]) { T[key] = []; for (let q = 0; q <= n; q++) T[key].push(stopCol(S, lo + (hi - lo) * q / n)); } return a => T[key][Math.max(0, Math.min(n, Math.round((a - lo) / (hi - lo) * n)))]; };
+  let spd = null, miss = '';
+  if ((st.t === 'zt' || st.t === 't') && D.t850) paint(D.t850, lut(VM_T850, -32, 26, 232), dark ? 0.8 : 0.86);
+  if (st.t === 'prec') { if (D.pr) paint(D.pr, a => a < 0.2 ? null : [...stopCol(RAIN_STOPS, a), a < 1 ? 150 : 235], 1); else miss = 'Precipitazione non disponibile a questo passo'; }
+  if (st.t === 'wind') { if (D.u10 && D.v10) { const key = I.run + '|' + fff + '|spd'; spd = MVO.spd && MVO.spd.key === key ? MVO.spd.A : null; if (!spd) { spd = new Float32Array(D.u10.length); for (let n = 0; n < spd.length; n++) spd[n] = Math.hypot(D.u10[n], D.v10[n]) * 3.6; MVO.spd = { key, A: spd }; } paint(spd, lut(VM_WIND, 0, 120, 240), 0.88); } else miss = 'Vento non disponibile a questo passo'; }
+  // country borders: the picture of the lines of the Europe maps, in its own place (it softens when zoomed far in: there is no finer file of the borders in the app)
+  if (MVO.lines === undefined) { MVO.lines = null; mapImgs('eu').then(([, ln]) => { MVO.lines = ln; if ($('#mvoCv')) mvoDraw(); }).catch(() => {}); }
+  if (MVO.lines && GM.regions.eu) { const b = GM.regions.eu, r = [X(b.lon0), Y(b.lat0), b.nx * b.dlon * kx, b.ny * b.dlat * v.k]; x.save(); x.globalAlpha = v.z > 4 ? 0.7 : 1; x.drawImage(MVO.lines, ...r); x.drawImage(MVO.lines, ...r); if (v.z < 2) x.drawImage(MVO.lines, ...r); x.restore(); }   // the lines of that picture are one pale pixel wide: laid two or three times they read as thin borders
+  // coast, as a line of the same weight at any zoom: the fine outline inside its box, the other one outside it
+  if (land.coast) inMap(() => { x.lineJoin = 'round'; x.strokeStyle = dark ? 'rgba(235,240,246,.8)' : 'rgba(40,52,68,.85)'; x.lineWidth = 1 / v.k;
+    if (land.fine) { const [bx0, bx1, by0, by1] = MVO_L10; x.stroke(land.fine); x.save(); x.beginPath(); x.rect(-400, -100, 800, 200); x.rect(bx0 * VM_P0, -by1, (bx1 - bx0) * VM_P0, by1 - by0); x.clip('evenodd'); x.stroke(land.coast); x.restore(); } else x.stroke(land.coast); });
+  // isolines: smooth curves through the middle of each little piece, a label where there is room
+  const boxes = [], free = (bx, pad) => !boxes.some(q => bx[0] < q[2] + pad && bx[2] > q[0] - pad && bx[1] < q[3] + pad && bx[3] > q[1] - pad);
+  const lines = (C, sty, lab, every) => { C.L.forEach((LL, lv) => { const st2 = sty(lv); if (!st2) return; x.strokeStyle = st2[0]; x.lineWidth = st2[1]; x.setLineDash(st2[2] || []); x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath(); const spots = [];
+      for (const P of LL) { const n = P.length / 2; if (n < 2) continue; let px = gx(P[0]), py = gy(P[1]), run = 0, vis = false; x.moveTo(px, py);
+        for (let q = 1; q < n; q++) { const nx_ = gx(P[2 * q]), ny_ = gy(P[2 * q + 1]); if (q < n - 1) { const mx = (nx_ + gx(P[2 * q + 2])) / 2, my = (ny_ + gy(P[2 * q + 3])) / 2; x.quadraticCurveTo(nx_, ny_, mx, my); } else x.lineTo(nx_, ny_);
+          run += Math.hypot(nx_ - px, ny_ - py); const inside = nx_ > 24 && ny_ > 20 && nx_ < w - 24 && ny_ < h - 20; if (inside && (run > every || !vis)) { if (vis || run > 60) { spots.push([nx_, ny_]); run = 0; } vis = true; } px = nx_; py = ny_; } }
+      x.stroke(); x.setLineDash([]);
+      if (lab) { const t = lab(lv); x.font = '600 10.5px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; const tw = x.measureText(t).width + 6; spots.forEach(([sx, sy]) => { const bx = [sx - tw / 2, sy - 7, sx + tw / 2, sy + 7]; if (!free(bx, 14)) return; boxes.push(bx); x.fillStyle = dark ? 'rgba(22,34,47,.85)' : 'rgba(255,255,255,.85)'; x.fillRect(bx[0], bx[1], tw, 14); x.fillStyle = st2[3] || st2[0]; x.fillText(t, sx, sy + 0.5); }); } }); };
+  const ink = dark ? '#eef2f6' : '#1b2a3d', AB = LANG === 'it' ? ['A', 'B'] : LANG === 'de' ? ['H', 'T'] : LANG === 'fr' ? ['A', 'D'] : LANG === 'es' || LANG === 'pt' ? ['A', 'B'] : LANG === 'pl' ? ['W', 'N'] : ['H', 'L'];
+  if (st.t === 'zt' && D.z500) lines(mvoPrep(V, fff, 'z500', D), lv => [ink, lv % 16 === 0 ? 1.7 : 1, null], lv => String(Math.round(lv)), 260);
+  if ((st.t === 'zt' || st.t === 't') && D.t850) lines(mvoPrep(V, fff, st.t === 't' ? 't850' : 't850z', D), lv => lv === 0 ? ['#0b3d91', 2.4, [7, 4]] : st.t === 't' ? [dark ? 'rgba(238,242,246,.55)' : 'rgba(27,42,61,.5)', 0.8, null] : null, lv => (lv > 0 ? '+' : '') + Math.round(lv) + '°', 300);
+  if ((st.t === 'prec' || st.t === 'wind') && D.msl) { const C = mvoPrep(V, fff, 'msl', D); lines(C, lv => [ink, lv % 20 === 0 ? 1.8 : 1.05, null], lv => String(Math.round(lv)), 260);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; C.X.forEach(e => { const sx = gx(e.j), sy = gy(e.i); if (sx < 14 || sy < 14 || sx > w - 14 || sy > h - 22) return; const bx = [sx - 16, sy - 13, sx + 16, sy + 24]; if (!free(bx, 2)) return; boxes.push(bx); x.font = '800 22px system-ui'; x.lineWidth = 3.5; x.strokeStyle = dark ? '#16222f' : '#fff'; x.strokeText(AB[e.hi ? 0 : 1], sx, sy); x.fillStyle = e.hi ? '#1d4ed8' : '#c0261c'; x.fillText(AB[e.hi ? 0 : 1], sx, sy); x.font = '700 11px system-ui'; x.strokeText(String(Math.round(e.v)), sx, sy + 17); x.fillText(String(Math.round(e.v)), sx, sy + 17); }); }
+  // wind arrows: one every 30 px or so, whatever the zoom; the length grows with the speed
+  if (st.t === 'wind' && D.u10 && D.v10) { const stp = Math.max(1, Math.round(30 / (V.d * v.k))), j0 = Math.max(0, Math.floor((v.lon - w / 2 / kx - V.lon0) / V.d / stp) * stp), i0 = Math.max(0, Math.floor((V.lat1 - (v.lat + h / 2 / v.k)) / V.d / stp) * stp); x.strokeStyle = dark ? 'rgba(255,255,255,.9)' : 'rgba(20,30,45,.85)'; x.fillStyle = x.strokeStyle; x.lineWidth = 1.1; x.lineCap = 'round';
+    for (let i = i0; i < V.ny; i += stp) { const sy = gy(i); if (sy > h + 10) break; for (let j = j0; j < V.nx; j += stp) { const sx = gx(j); if (sx > w + 10) break; const u = D.u10[i * V.nx + j], vv = D.v10[i * V.nx + j]; if (u !== u || vv !== vv) continue; const s = Math.hypot(u, vv) * 3.6; if (s < 4) continue; const L = Math.min(22, 6 + s * 0.2), a = Math.atan2(-vv, u * 1), ca = Math.cos(a), sa = Math.sin(a), ex = sx + ca * L / 2, ey = sy + sa * L / 2;
+        x.beginPath(); x.moveTo(sx - ca * L / 2, sy - sa * L / 2); x.lineTo(ex, ey); x.stroke(); x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - ca * 5 + sa * 2.6, ey - sa * 5 - ca * 2.6); x.lineTo(ex - ca * 5 - sa * 2.6, ey - sa * 5 + ca * 2.6); x.closePath(); x.fill(); } } }
+  // towns: the bigger first, more of them as the zoom grows, never one over another or over a label
+  { const Cq = mvoCities(), nC = Math.round((v.z < 1.3 ? 22 : v.z < 2.2 ? 46 : v.z < 4 ? 90 : v.z < 6 ? 180 : 320) * (st.t === 'wind' ? 0.6 : 1)); x.font = '600 11px system-ui'; x.textAlign = 'left'; x.textBaseline = 'middle'; let n = 0;
+    for (const c of Cq) { if (n >= nC) break; const sx = X(c[2]), sy = Y(c[1]); if (sx < 4 || sy < 8 || sx > w - 30 || sy > h - 8) continue; n++; const tw = x.measureText(c[0]).width, bx = [sx - 4, sy - 7, sx + tw + 8, sy + 7]; if (!free(bx, 3)) continue; boxes.push(bx);
+      x.beginPath(); x.arc(sx, sy, 2.2, 0, 7); x.fillStyle = ink; x.fill(); x.lineWidth = 3; x.strokeStyle = dark ? 'rgba(22,34,47,.9)' : 'rgba(255,255,255,.9)'; x.strokeText(c[0], sx + 5, sy); x.fillStyle = ink; x.fillText(c[0], sx + 5, sy); } }
+  if (miss) { x.font = '600 12px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; const t = trText(miss), tw = x.measureText(t).width + 16; x.fillStyle = 'rgba(27,47,78,.9)'; x.fillRect(w / 2 - tw / 2, 10, tw, 24); x.fillStyle = '#fff'; x.fillText(t, w / 2, 22); }
+  if (MVO.tap) { const sx = X(MVO.tap[0]), sy = Y(MVO.tap[1]); x.beginPath(); x.arc(sx, sy, 6, 0, 7); x.lineWidth = 2.5; x.strokeStyle = '#fff'; x.stroke(); x.lineWidth = 1.5; x.strokeStyle = '#111'; x.stroke(); }
+  MVO.ms = performance.now() - t1; MVO.drawn = { fff, t: st.t, w, h, has: Object.keys(D) }; mvoTapFill();
+  // the next steps come while this one is looked at: the slider does not wait
+  { const k = F.indexOf(fr), todo = []; [1, 2, 3, -1].forEach(o => { const nf = F[k + o]; if (!nf) return; const ff = String(nf[0]).padStart(3, '0'); todo.push(Promise.all(need.map(g => mvoField(V, ff, g))).then(G => [ff, Object.assign({}, ...G.filter(Boolean))])); });
+    // their lines too, one step at a time while the phone has nothing else to do
+    const idle = window.requestIdleCallback || (f => setTimeout(f, 30)); Promise.all(todo).then(L => { let q = 0; const one = () => { if (seq !== MVO.seq || q >= L.length) return; const [ff, Dn] = L[q++]; try { (MVO_LN[st.t] || []).forEach(wh => { const g = wh.replace('t850z', 't850'); if (Dn[g]) mvoPrep(V, ff, wh, Dn); }); } catch (e) {} idle(one); }; idle(one); }); } }
+// the values at the place tapped: read from the files that are already here, the others are fetched once
+async function mvoTapFill() { const el = $('#mvoTap'), V = mvoVal(), T = MVO.tap; if (!el || !V) return; if (!T) { el.innerHTML = '<span>Tocca la mappa per leggere i valori in un punto</span>'; return; } const fff = MVO.drawn && MVO.drawn.fff; if (!fff) return;
+  const G = await Promise.all(['msl', 't850', 'z500', 't2', 'pr', 'w'].map(g => mvoField(V, fff, g))); if (MVO.tap !== T || !el.isConnected) return; const D = Object.assign({}, ...G.filter(Boolean)), at = k => D[k] ? vmAt(D[k], V, T[0], T[1]) : null, n1 = (v, d) => v == null ? '–' : fmtN(Math.round(v * (d ? 10 : 1)) / (d ? 10 : 1), d ? 1 : 0);
+  const u = at('u10'), vv = at('v10'), sp = u == null || vv == null ? null : Math.hypot(u, vv) * 3.6, dir = sp == null ? '' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(((Math.atan2(-u, -vv) * 180 / Math.PI + 360) % 360) / 45) % 8], acc = V.frames[fff].acc;
+  el.innerHTML = `<b class="notr">${Math.abs(T[1]).toFixed(1)}°${T[1] >= 0 ? 'N' : 'S'} ${Math.abs(T[0]).toFixed(1)}°${T[0] >= 0 ? 'E' : 'O'}</b> · <span>pressione</span> <b class="notr">${n1(at('msl'))} hPa</b> · <span class="notr">850 hPa</span> <b class="notr">${n1(at('t850'), 1)} °C</b> · <span class="notr">500 hPa</span> <b class="notr">${n1(at('z500'))} dam</b> · <span>a 2 m</span> <b class="notr">${n1(at('t2'))} °C</b> · <span>pioggia</span> <b class="notr">${n1(at('pr'), 1)} mm/${acc} h</b> · <span>vento</span> <b class="notr">${sp == null ? '–' : Math.round(sp) + ' km/h ' + dir}</b>`; }
+const mvoFrames = I => { const V = mvoVal(); return mvOffF(I).filter(fr => !V || V.frames[String(fr[0]).padStart(3, '0')]); };
+// the legend of the layer shown: the scale with its unit and what the lines are
+function mvoLegend(t) { const V = mvoVal(), bar = (S, u, tk) => `<div style="height:9px;border-radius:5px;background:${vmGrad(S)}"></div><div class="row note keep notr" data-tf="1" style="justify-content:space-between;margin:2px 0 0">${tk.map(q => `<span>${q}</span>`).join('')}<span>${u}</span></div>`;
+  const L = t === 'wind' ? bar(VM_WIND, 'km/h', [0, 20, 50, 90, 120]) + '<p class="note" style="margin:4px 0 0"><span>Colori: velocità del vento a 10 m. Frecce: direzione. Linee: pressione al livello del mare ogni 4 hPa.</span>' + (V && V.wind && !V.wind.gust ? ' <span>Vento medio, non raffiche: il modello di questo membro non pubblica le raffiche.</span>' : '') + '</p>'
+    : t === 'prec' ? bar(RAIN_STOPS, 'mm', [0, 5, 20, 70, 100]) + '<p class="note" style="margin:4px 0 0"><span>Colori: precipitazione caduta nell\'intervallo del passo. Linee: pressione al livello del mare ogni 4 hPa, con alte (A) e basse (B) pressioni.</span></p>'
+    : bar(VM_T850, '°C', [-32, -16, 0, 10, 26]) + `<p class="note" style="margin:4px 0 0"><span>Colori: temperatura a 850 hPa (circa 1500 m). Linea blu tratteggiata: zero gradi.</span>${t === 'zt' ? ' <span>Linee continue: altezza dei 500 hPa ogni 4 decametri.</span>' : ' <span>Linee sottili: una ogni 4 gradi.</span>'}</p>`;
+  return L + `<p class="note" style="margin:4px 0 0"><span>I dati hanno una griglia di circa 25 km: linee e colori sono lisciati solo per il disegno, ingrandendo non compaiono dettagli in più.</span></p>`; }
+window.addEventListener('resize', () => { if ($('#mvoCv')) { clearTimeout(MVO.rsz); MVO.rsz = setTimeout(mvoDraw, 60); } });
+function mvoGestures(cv) { if (cv._mvo) return; cv._mvo = 1; const pts = new Map(); let pinch = 0, moved = false, last = null;
+  const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, at(e)); if (pts.size === 1) moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; moved = true; } try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+  cv.addEventListener('pointermove', e => { const p0 = pts.get(e.pointerId), v = MVO.view; if (!p0 || !v) return; const p = at(e), dx = p[0] - p0[0], dy = p[1] - p0[1]; pts.set(e.pointerId, p);
+    if (pts.size >= 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; e.preventDefault(); mvoZoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; return; }
+    if (cv.style.touchAction !== 'none' && e.pointerType !== 'mouse') return;   // not zoomed, in the page: the finger scrolls the page
+    if (!moved && Math.hypot(dx, dy) < 4) { pts.set(e.pointerId, p0); return; } moved = true; v.user = true; v.lon -= dx / (v.k * VM_P0); v.lat += dy / v.k; if (!MVO.raf) MVO.raf = requestAnimationFrame(() => { MVO.raf = 0; mvoDraw(); }); });
+  const up = e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId); pts.delete(e.pointerId); if (pts.size) return; if (moved || e.type !== 'pointerup') return; const v = MVO.view; if (!v) return;
+    const n = Date.now(); if (last && n - last[0] < 320 && Math.hypot(p[0] - last[1], p[1] - last[2]) < 28) { last = null; clearTimeout(MVO.tapT); mvoZoom(v.z > 5 ? 0.2 : 2, p[0], p[1]); return; } last = [n, p[0], p[1]];
+    clearTimeout(MVO.tapT); MVO.tapT = setTimeout(() => { const w = cv.clientWidth, h = cv.clientHeight; MVO.tap = [v.lon + (p[0] - w / 2) / (v.k * VM_P0), v.lat - (p[1] - h / 2) / v.k]; mvoDraw(); }, 330); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); mvoZoom(e.deltaY < 0 ? 1.25 : 0.8, p[0], p[1]); }, { passive: false }); }
 async function spagData() { if (!SPAG) SPAG = loadImg(MVD.spag.file + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }); return SPAG; }
 const SPAGI = {};
 async function spagImg(f) { if (!SPAGI[f]) SPAGI[f] = loadImg(f + '?v=' + MVD.updated).then(im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); return { w: im.width, d: x.getImageData(0, 0, im.width, im.height).data }; }).catch(() => null); return SPAGI[f]; }
@@ -8295,7 +8468,7 @@ function mfDock(box, on) {
 // every other map (pictures and canvases drawn at a fixed shape) is fitted and centred there by mfView, with the map's own paper colour around it, and can be
 // zoomed up to 8 times with two fingers (around the fingers), the wheel, a double tap and the buttons, and dragged. Title and day at the top left, the
 // buttons + − ⟲ under the ✕ on the right, a compact legend at the bottom left. ✕, the back gesture and Esc close it and the page is where it was.
-const MFN = { rkCv: 1, pmCv: 1, globeCv: 1 };   // maps that draw themselves for the full screen
+const MFN = { rkCv: 1, pmCv: 1, globeCv: 1, mvoCv: 1 };   // maps that draw themselves for the full screen
 function mfMedia(box) { return box.querySelector(':scope > canvas, :scope > img') || box.querySelector('canvas, img'); }
 function mfFree(box) { const d = box.querySelector(':scope > .mfdock'); return [window.innerWidth, Math.max(120, window.innerHeight - (d ? d.offsetHeight : 0))]; }
 function mfView(box) {
@@ -8374,7 +8547,7 @@ document.addEventListener('input', () => { const b = document.querySelector('.ma
 document.addEventListener('click', e => { const b = document.querySelector('.mapfull'); if (!b) return; const T = e.target, l = b.querySelector(':scope > .mflist');
   const sb = T.closest('[data-mfshare]'); if (sb) { e.stopPropagation(); mfShare(b, sb); return; }
   const z = T.closest('[data-mfz]'); if (z) { const f = +z.dataset.mfz, m = mfMedia(b); e.stopPropagation();
-    if (b._mfv) b._mfv.zoom(f); else if (m && m.id === 'rkCv') rkZoom(f); else if (m && m.id === 'pmCv') { if (!f) PMZ.reset(); else PMZ.zoom(f); } return; }
+    if (b._mfv) b._mfv.zoom(f); else if (m && m.id === 'rkCv') rkZoom(f); else if (m && m.id === 'pmCv') { if (!f) PMZ.reset(); else PMZ.zoom(f); } else if (m && m.id === 'mvoCv') mvoZoom(f); return; }
   if (T.closest('[data-mfleg]')) { T.closest('[data-mfleg]').classList.toggle('open'); return; }
   if (T.closest('[data-mfpick]')) { e.stopPropagation(); if (l.classList.toggle('on')) l.innerHTML = rkList(); return; }
   const r = T.closest('[data-mfrk]'); if (r) { e.stopPropagation(); l.classList.remove('on'); if (r.dataset.mfrk !== RK.st.k) { RK.st.k = r.dataset.mfrk; store.set('risk2', RK.st); render(); } return; }   // the map changes in place: zoom, position and day stay
@@ -8635,7 +8808,7 @@ const shareSrc = card => { const t = [...card.querySelectorAll('p.note, small.no
 function adsWhen() { let t = ADS.obs && ADS.obs.t ? new Date(ADS.obs.t) : new Date(); if (isNaN(t)) t = new Date(); return t.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + (LANG === 'it' ? 'ore ' : '') + t.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); }
 // ---- from the full screen: exactly what is on the screen (same zoom, place, layers, hour), without the buttons
 const MFS = { ready: null, busy: false };
-const MFS_DRAW = { pmCv: () => drawPrem(), rkCv: () => drawRisk(), adsCv: () => adsDraw(), mapCv: () => drawMap(), seaCv: () => drawSea() };   // maps that can draw themselves again, sharper, for the picture
+const MFS_DRAW = { mvoCv: () => mvoDraw(), pmCv: () => drawPrem(), rkCv: () => drawRisk(), adsCv: () => adsDraw(), mapCv: () => drawMap(), seaCv: () => drawSea() };   // maps that can draw themselves again, sharper, for the picture
 function mfsSay(box, t, cls) { let e = box.querySelector(':scope > .mfsay'); if (!t) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'mfsay'; e.setAttribute('role', 'status'); box.appendChild(e); } e.className = 'mfsay ' + (cls || ''); e.textContent = trText(t); clearTimeout(e._t); if (cls !== 'keep') e._t = setTimeout(() => e.remove(), 4500); }
 async function mfsBuild(box) {
   const card = box.closest('.card') || document.body, m = mfMedia(box), [fw, fh] = mfFree(box), W = 1080, k = W / fw; let vh = Math.min(fh, fw * 1.5), vy = (fh - vh) / 2;
@@ -8840,7 +9013,7 @@ document.addEventListener('change', async e => { const T = e.target;
   if (T.id === 'rtFile' && T.files && T.files[0]) { const g = gpxParse(await T.files[0].text()); if (g.pts.length < 2) { alert('Nel file non ho trovato una traccia GPX.'); return; } rtSave(g.name || T.files[0].name.replace(/\.gpx$/i, ''), g.pts, 'gpx'); RT.day = 0; render(); return; }
   if (T.id === 'rtStart' && T.value) { const [h, m] = T.value.split(':'); RT.start = +h + +m / 60; fillRoute(); return; }
 });
-document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-mvoffr]')) return; const I = SYN.idx.mv, c = $('#mvOff'); if (!I || !c) return; const F = mvOffF(I), fr = F[Math.min(+e.target.value, F.length - 1)], o = store.get('mvOff', {}); o.f = fr[0]; store.set('mvOff', o);
+document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-mvoffr]')) return; const I = SYN.idx.mv, c = $('#mvOff'); if (!I || !c) return; const F = mvoVal() ? mvoFrames(I) : mvOffF(I), fr = F[Math.min(+e.target.value, F.length - 1)], o = store.get('mvOff', {}); o.f = fr[0]; store.set('mvOff', o); if ($('#mvoCv')) { const b = c.querySelector('.pmt'); if (b) b.innerHTML = mvOffWhen(fr); if (!MVO.raf) MVO.raf = requestAnimationFrame(() => { MVO.raf = 0; mvoDraw(); }); return; }   // the map drawn from the values: one drawing per frame of the screen at most
   const st = Object.assign({ a: 'eu', t: 'zt' }, o), im = c.querySelector('.zbox img'), b = c.querySelector('.pmt'); if (im) im.src = mvOffSrc(I, fr, st); if (b) b.innerHTML = mvOffWhen(fr); });   // the image follows the finger, the card is not rebuilt
 document.addEventListener('change', e => { if (e.target.id === 'tvVeh') { TV.veh = TV_VEH[e.target.value] ? e.target.value : 'auto'; store.set('tvVeh', TV.veh); tvShell(); return; }
   if (e.target.id === 'tvWhen') { const v = e.target.value; TV.now = v === 'now'; if (!TV.now) { TV.day = +v; const n = new Date(); TV.start = Math.ceil((n.getHours() + n.getMinutes() / 60) * 2) / 2 % 24; } tvShell(); return; }
@@ -9051,7 +9224,10 @@ document.addEventListener('click', e => {
   if (T.closest('[data-tvsheet]') && !TV.dragged) { if (TV.sheet) tvSheetTo(0); else tvSheetUp(); return; }
   if (TV.sheet === 0 && !TV.dragged && T.closest('#tvPanel') && !T.closest('[data-go]')) { tvSheetUp(); return; }
   { const vd = T.closest('[data-tvvdel]'); if (vd) { TV.via.splice(+vd.dataset.tvvdel, 1); tvSave(); tvShell(); return; } }
-  { const mo = T.closest('[data-mvoff]'); if (mo) { const [k, v] = mo.dataset.mvoff.split(':'), o = store.get('mvOff', {}); o[k] = v; store.set('mvOff', o); const c = $('#mvOff'), full = !!(c && c.querySelector('.mapfull')); if (c) c.outerHTML = mvOffCard(); addShareBtns();
+  { const zb = T.closest('[data-mvoz]'); if (zb) { const t = zb.dataset.mvoz; mvoZoom(t === '+' ? 1.6 : t === '−' ? 0.625 : 0); return; } }
+  { const mo = T.closest('[data-mvoff]'); if (mo) { const [k, v] = mo.dataset.mvoff.split(':'), o = store.get('mvOff', {}); o[k] = v; store.set('mvOff', o); const c = $('#mvOff'), full = !!(c && c.querySelector('.mapfull'));
+    if (c && $('#mvoCv')) { mo.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === mo)); if (k === 'a') { MVO.view = null; MVO.vkey = ''; } if (k === 't') { const lg = $('#mvoLeg'); if (lg) { lg.innerHTML = mvoLegend(v); trNode(lg); } } mvoDraw().then(() => { const bx = document.querySelector('#mvOff .mapfull'); if (bx) mfInfo(bx); }); return; }   // the map drawn from the values changes layer or area in place: nothing is loaded again and the full screen stays
+    if (c) c.outerHTML = mvOffCard(); addShareBtns();
     if (full) { const f = () => { const b = document.querySelector('#mvOff .mfull'); if (b && !document.querySelector('.mapfull')) mapFull(b.parentElement, true, true); return !!b; }; if (!f()) setTimeout(f, 60); }   // the card is drawn again: the map stays on the whole screen
     return; } }
   { const tp = T.closest('[data-tvpush]'); if (tp) { const k = tp.dataset.tvpush; TV.pushMsg = ''; if (k === 'ask') tvPushSheet(); else if (k === 'ok') tvPushSave(); else if (k === 'no') closeSheet(); else if (k === 'del') tvPushDelete(); else if (k === 'started') tvPushStarted(); return; } }
