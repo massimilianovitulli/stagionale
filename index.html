@@ -9317,12 +9317,8 @@ function render() {
   if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
   if (page === 'mappe' && render.last && render.last !== 'mappe' && !render.keepMap) { store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z', dd: 0 })); }   // entering Maps: always the first box (Sinottica) and, in Trends, the first map (Pressione)
   render.keepMap = false;
-<<<<<<< HEAD
-  render.prev = render.last; render.last = page; chatTab();
-  { const m = /^mv[-\/]([a-z]+)$/.exec(page); if (m) { mvOpen(m[1]); page = 'mv'; history.replaceState(null, '', '#mv'); } }   /* #mv-ana: the page Tendenze with that row open */
-=======
   render.prev = render.last; render.last = page; chatTab(); setTimeout(radOff, 0);
->>>>>>> 22ec6810
+  { const m = /^mv[-\/]([a-z]+)$/.exec(page); if (m) { mvOpen(m[1]); page = 'mv'; history.replaceState(null, '', '#mv'); } }   /* #mv-ana: the page Tendenze with that row open */
   if (!PAGES[page]) page = 'home';
   setTimeout(() => usage(page), 1500);
   if (page !== 'home') countUse(page === 'mappe' ? (store.get('mapMode', 'deep') === 'meteo' ? 'mappe' : store.get('mapMode')) : page);
