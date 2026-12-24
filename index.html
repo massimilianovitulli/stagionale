@@ -130,7 +130,8 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 .seg button.on{background:var(--navy);color:#fff}
 .mapbox{position:relative;margin-top:10px;border-radius:10px;overflow:hidden;background:#e6edf2}
 #mapCv,#favCv{display:block;width:100%;touch-action:none}
-.badge{position:absolute;top:8px;right:8px;width:120px;height:18px;display:flex;border:2px solid #fff;border-radius:4px;overflow:hidden;font-size:9.5px;color:#fff;font-weight:700}
+.badge{position:absolute;top:8px;left:8px;width:120px;height:18px;display:flex;border:2px solid #fff;border-radius:4px;overflow:hidden;font-size:9.5px;color:#fff;font-weight:700}
+.mapfull .badge{top:calc(env(safe-area-inset-top,0px) + 96px);left:12px}
 .badge i{font-style:normal;text-align:center;line-height:14px;white-space:nowrap;overflow:hidden}
 .zbtn{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 .zbtn button{width:32px;height:32px;border-radius:8px;border:0;background:rgba(255,255,255,.92);font-size:18px;box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:pointer}
@@ -1788,6 +1789,7 @@ function trText(t) {
   if (MPH()) t = toMph(t);
   return LANG === 'en' ? t.replace(/(\d),(\d)/g, '$1.$2') : t;
 }
+{ const o = CanvasRenderingContext2D.prototype.strokeText; CanvasRenderingContext2D.prototype.strokeText = function (...a) { const j = this.lineJoin; this.lineJoin = 'round'; o.apply(this, a); this.lineJoin = j; }; }   // the pale edge around map names: round corners, no spikes on M, V, A
 if (LANG !== 'it') { ['fillText', 'strokeText', 'measureText'].forEach(f => { const o = CanvasRenderingContext2D.prototype[f]; CanvasRenderingContext2D.prototype[f] = function (t, ...a) { return o.call(this, typeof t === 'string' ? trText(t) : t, ...a); }; });
   const al = window.alert.bind(window); window.alert = m => al(trText(String(m))); }
 function trNode(root) {
@@ -3234,8 +3236,8 @@ async function fillRy(sec) {
     const fc = document.createElement('canvas'); fc.width = cv.width; fc.height = cv.height; const fx = fc.getContext('2d'); fx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sharpField(fx, { box: G }, V, v => ramp(S2, v), P);
     const mk = document.createElement('canvas'); mk.width = cv.width; mk.height = cv.height; const mx = mk.getContext('2d'); mx.fillStyle = '#000';
-    if (sec === 'it') { const geo = await riskGeo(), b = GM.regions.it; if (geo) { mx.setTransform((b.nx * b.dlon) / b.w / (x1 - x0) * cw * dpr, 0, 0, (b.ny * b.dlat) / b.h / (y1 - y0) * ch * dpr, (b.lon0 - x0) / (x1 - x0) * cw * dpr, (y1 - b.lat0) / (y1 - y0) * ch * dpr); mx.strokeStyle = '#000'; mx.lineWidth = 1.6 * (x1 - x0) * b.w / (b.nx * b.dlon) / cw; geo.forEach(f => { mx.fill(f.path); mx.stroke(f.path); }); } else { mx.fillRect(0, 0, mk.width, mk.height); } }
-    else { const C = (await ryGeo() || {})[sec], L = C ? C.p : await land10(); mx.setTransform(dpr, 0, 0, dpr, 0, 0); if (L) L.forEach(R => { mx.beginPath(); R.forEach((q, j) => { const [X, Y] = P(q[0], q[1]); j ? mx.lineTo(X, Y) : mx.moveTo(X, Y); }); mx.closePath(); mx.fill(); if (C) { mx.lineWidth = 1.2; mx.stroke(); } }); else mx.fillRect(0, 0, cw, ch); }   // cut along the country's own borders
+    if (sec === 'it') { const geo = await riskGeo(), b = GM.regions.it; if (geo) { mx.setTransform((b.nx * b.dlon) / b.w / (x1 - x0) * cw * dpr, 0, 0, (b.ny * b.dlat) / b.h / (y1 - y0) * ch * dpr, (b.lon0 - x0) / (x1 - x0) * cw * dpr, (y1 - b.lat0) / (y1 - y0) * ch * dpr); mx.strokeStyle = '#000'; mx.lineJoin = 'round'; mx.lineWidth = 1.6 * (x1 - x0) * b.w / (b.nx * b.dlon) / cw; geo.forEach(f => { mx.fill(f.path); mx.stroke(f.path); }); } else { mx.fillRect(0, 0, mk.width, mk.height); } }
+    else { const C = (await ryGeo() || {})[sec], L = C ? C.p : await land10(); mx.setTransform(dpr, 0, 0, dpr, 0, 0); mx.lineJoin = 'round'; if (L) L.forEach(R => { mx.beginPath(); R.forEach((q, j) => { const [X, Y] = P(q[0], q[1]); j ? mx.lineTo(X, Y) : mx.moveTo(X, Y); }); mx.closePath(); mx.fill(); if (C) { mx.lineWidth = 1.2; mx.stroke(); } }); else mx.fillRect(0, 0, cw, ch); }   // cut along the country's own borders
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalCompositeOperation = 'destination-in'; fx.drawImage(mk, 0, 0); if (!cv.isConnected) return;
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(fc, 0, 0); x.restore();
     if (sec !== 'it') { const C = (await ryGeo() || {})[sec]; if (C) { x.save(); x.lineWidth = 0.9; x.strokeStyle = 'rgba(60,70,85,.65)'; C.p.forEach(R => { x.beginPath(); R.forEach((q, j) => { const [X, Y] = P(q[0], q[1]); j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.closePath(); x.stroke(); }); x.restore(); } }
@@ -3436,7 +3438,7 @@ async function fillAur() {
   nights.forEach((n, j) => { if (n.kp == null) return; const v = auView(n.kp); x.strokeStyle = colN[j]; x.lineWidth = 2; x.setLineDash(j ? [6, 4] : []); x.beginPath(); let st = false;
     for (let lo = B[0]; lo <= B[1]; lo += 0.5) { let lo_ = 0, hi_ = 89; for (let it = 0; it < 30; it++) { const m = (lo_ + hi_) / 2; if (mlat(m, lo) < v) lo_ = m; else hi_ = m; } const [a, b] = Q(lo, (lo_ + hi_) / 2); st ? x.lineTo(a, b) : x.moveTo(a, b); st = true; } x.stroke(); });
   x.setLineDash([]);
-  AU_PL.forEach(([n, la, lo]) => { const [a, b] = Q(lo, la); x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, 2.5, 0, 7); x.fill(); x.font = '600 10px system-ui'; x.fillText(n, a + 4, b + 3); });
+  { const used = []; x.font = '600 10px system-ui'; AU_PL.forEach(([n, la, lo]) => { const [a, b] = Q(lo, la); x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, 2.5, 0, 7); x.fill(); const L = labPos(x, n, a, b + 6, used, 4, 10); if (L) x.fillText(n, L[0], L[1]); }); }   // names take the free side of their dot, never one on another
   const dl = t => new Date(t).toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' });
   $('#auLeg').innerHTML = `<div class="legend">${nights.map((n, j) => n.kp == null ? '' : `<span><span class="sq" style="background:${colN[j]}"></span>notte di ${dl(n.a)}: Kp ${String(Math.round(n.kp * 10) / 10).replace('.', ',')} (${gScale(n.kp)})</span>`).join('')}<span><span class="sq" style="background:rgba(80,220,120,.7)"></span>aurora adesso</span></div>${kpChart()}`;
   const nightCC = (r, n) => { if (!r || !r.hourly) return null; const v = r.hourly.time.map((t, i) => [new Date(t + 'Z').getTime(), r.hourly.cloud_cover[i], r.hourly.is_day[i]]).filter(([t, c, d]) => t >= n.a && t < n.b && !d && c != null); return v.length ? v.reduce((s, q) => s + q[1], 0) / v.length : null; };
@@ -3964,6 +3966,7 @@ async function drawPrem() {
   const field = (colorOf) => { const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
     for (let r = 0; r < B.ny; r++) for (let c = 0; c < B.nx; c++) { const k = r * B.nx + c, col = colorOf(k); if (col) { ox.fillStyle = col; ox.fillRect(c, r, 1, 1); } }
     const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); };
+  const NY = x.canvas.closest('.mapfull') ? 104 : 24;   /* the notice at the top: below the buttons when the map fills the screen */
   const placed = PM.placed = []; const lab = (X, Y, txt, bg) => { x.font = '700 10.5px system-ui'; const w = x.measureText(txt).width + 8; [X, Y] = pmClear(X, Y, w, 16, cw, ch); if (placed.some(([a, c, w2]) => Math.abs(a - X) < (w + w2) / 2 && Math.abs(c - Y) < 17)) return false; placed.push([X, Y, w]); x.fillStyle = bg || 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(X - w / 2, Y - 8, w, 16, 5); x.fill(); x.fillStyle = '#13202f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, X, Y); x.textAlign = 'start'; return true; };   // false: no room there
   const dot = (X, Y) => { x.beginPath(); x.arc(X, Y, 3, 0, 7); x.fillStyle = '#13202f'; x.fill(); };
   let leg = '';
@@ -4038,7 +4041,7 @@ async function drawPrem() {
     field(k => { const l = M.lev[i][k]; if (!l) return null; return st.m === 'bora' ? colB(l, M.dark && M.dark[i][k]) : PLV[l]; }); borders();
     if (['santaana', 'chinook', 'pampero', 'meltemi', 'levante', 'zonda', 'mistral', 'cierzo'].includes(st.m)) await foreignCoast(x, P, bx);
     if (st.m === 'santaana' || st.m === 'chinook') { const NA = await naLakes(); if (!cv.isConnected) return; if (NA) { x.save(); x.strokeStyle = 'rgba(110,100,90,.45)'; x.lineWidth = 0.7; x.setLineDash([3, 3]); NA.lines.forEach(l => { x.beginPath(); l.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke(); }); x.restore(); } }
-    windArrows(x, M, i, P, cw); if (['santaana', 'chinook', 'pampero', 'meltemi', 'levante', 'zonda', 'scirocco'].includes(st.m) && !M.lev[i].some(v => v > 0)) lab(cw / 2, 24, PMAPS[st.m][0].split(' (')[0] + ' non attivo in queste ore');
+    windArrows(x, M, i, P, cw); if (['santaana', 'chinook', 'pampero', 'meltemi', 'levante', 'zonda', 'scirocco'].includes(st.m) && !M.lev[i].some(v => v > 0)) lab(cw / 2, NY, PMAPS[st.m][0].split(' (')[0] + ' non attivo in queste ore');
     const B = M.box, top = M.g[i].map((g, k) => [g, k]).filter(([g, k]) => M.lev[i][k] > 0).sort((a, c) => c[0] - a[0]).slice(0, 6);
     top.forEach(([g, k]) => { const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); lab(X, Y, `${g}`, 'rgba(255,255,255,.95)'); });
     { const used = []; M.towns.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#13202f'; const L = labPos(x, n, X, Y - 2, used, 5, 10); if (L) x.fillText(n, L[0], L[1]); }); }
@@ -4050,12 +4053,12 @@ async function drawPrem() {
     field(k => { const t = M.tl[i][k], w = M.wl[i][k]; return w > t ? WSP[w] : t ? PLV[t] : null; }); borders();
     const B = M.box, zp = []; x.font = '12px system-ui'; M.tl[i].forEach((t, k) => { const w = M.wl[i][k]; if (Math.max(t, w) < 2) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); if (zp.some(([a, b2]) => Math.abs(a - X) < 16 && Math.abs(b2 - Y) < 16)) return; zp.push([X, Y]); x.fillText(w > t ? '🌊' : '🌪', X - 7, Y + 5); });
     if (M.towns) M.towns.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); lab(X, Y - 13, n); });
-    const nT = M.tl[i].filter(v => v > 0).length, nW = M.wl[i].filter(v => v > 0).length; if (!nT && !nW) lab(cw / 2, 24, st.m === 'tornado_us' ? 'Nessun rischio di tornado in queste ore' : 'Nessun rischio di trombe in queste ore');
+    const nT = M.tl[i].filter(v => v > 0).length, nW = M.wl[i].filter(v => v > 0).length; if (!nT && !nW) lab(cw / 2, NY, st.m === 'tornado_us' ? 'Nessun rischio di tornado in queste ore' : 'Nessun rischio di trombe in queste ore');
     leg = `<div class="legend">${['possibile', 'probabile', 'alto'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>tromba d'aria ${n}</span>`).join('')}${['possibile', 'probabile', 'alto'].map((n, j) => `<span><span class="sq" style="background:${WSP[j + 1]}"></span>tromba marina ${n}</span>`).join('')}<span>🌪 / 🌊 rischio probabile o alto</span></div>`;
   } else if (st.m === 'jpsnow') {
     sharpField(x, M, M.snow[i], v => ramp(SNOW_B, v), P); clOverlay(x, M, i, P); windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.sei }, i, P, cw);
     M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 2 ? 'rgba(220,235,255,.95)' : null); });
-    if (!M.sei[i].some(v => v >= 12)) lab(cw / 2, 24, 'Nessun effetto mare in queste ore');
+    if (!M.sei[i].some(v => v >= 12)) lab(cw / 2, NY, 'Nessun effetto mare in queste ore');
     leg = `<div class="legend"><span><span class="sq" style="background:rgba(120,200,235,.8)"></span>effetto mare debole</span><span><span class="sq" style="background:rgba(70,120,230,.85)"></span>moderato</span><span><span class="sq" style="background:rgba(120,60,210,.9)"></span>forte</span><span><span class="sq" style="background:rgba(200,40,170,.9)"></span>molto forte</span><span>frecce: vento a 1.500 m</span></div><div style="max-width:320px;margin-top:4px"><small class="note">Neve sulla terraferma (cm in 3 ore)</small>${legRamp(SNOW_B, ['0,2', '3', '10', '20+'])}</div>`;
   } else if (st.m === 'les') {
     const NA = await naLakes(); if (!cv.isConnected) return;
@@ -4075,7 +4078,7 @@ async function drawPrem() {
     sharpField(x, M, M.prec[i], v => ramp(RAIN_S, v), P); borders(); windArrows(x, { box: M.box, u10: M.u85, v10: M.v85, lev: M.lev }, i, P, cw);
     const B = M.box, zp = []; x.font = '12px system-ui'; M.lev[i].forEach((l, k) => { if (l < 2) return; const [X, Y] = P(B.x0 + (k % B.nx) * B.step, B.y1 - Math.floor(k / B.nx) * B.step); if (zp.some(([a, b2]) => Math.abs(a - X) < 18 && Math.abs(b2 - Y) < 18)) return; zp.push([X, Y]); x.fillText('⚠', X - 6, Y + 5); });
     M.towns.forEach(([n, lo, la, R]) => { const [X, Y] = P(lo, la), v = R[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : String(v).replace('.', ',')}`, v >= 10 ? 'rgba(205,190,250,.95)' : null); });
-    if (!M.lev[i].some(v => v > 0)) lab(cw / 2, 24, 'Nessun rischio di nubifragi in queste ore');
+    if (!M.lev[i].some(v => v > 0)) lab(cw / 2, NY, 'Nessun rischio di nubifragi in queste ore');
     leg = `<div style="max-width:320px"><small class="note">Pioggia (mm in 3 ore)</small>${legRamp(RAIN_S, ['0,2', '3', '12', '25+'])}</div><div class="legend" style="margin-top:4px"><span>⚠ rischio di nubifragi</span><span><span class="sq" style="background:rgba(150,110,220,.35)"></span>nucleo freddo in quota (sotto −20 °C a 5.500 m)</span><span>frecce: vento a 1.500 m</span></div>`;
   } else if (st.m === 'medicane') {
     const MG = [[40, [246, 212, 74, 90]], [60, [240, 140, 46, 150]], [80, [215, 48, 31, 185]], [110, [122, 1, 119, 215]]];
@@ -4083,12 +4086,12 @@ async function drawPrem() {
     { const used = []; M.towns.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); dot(X, Y); x.font = '600 10px system-ui'; x.fillStyle = '#13202f'; x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,255,255,.8)'; const L = labPos(x, n, X, Y - 2, used, 5, 10); if (L) { x.strokeText(n, L[0], L[1]); x.fillText(n, L[0], L[1]); } }); }   // names that do not cover each other, with a pale edge over the colours
     (M.lows[i] || []).forEach(([lo, la, p, g, tr]) => { const [X, Y] = P(lo, la); x.font = '800 15px system-ui'; x.fillStyle = '#1d4ed8'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.9)'; if (tr < 0.6) x.strokeText(LOWL, X, Y + 5); x.fillText(tr >= 0.6 ? '🌀' : LOWL, X, Y + 5); x.textAlign = 'start';
       lab(X, Y + 20, `${p} hPa${tr >= 0.6 ? ' · possibile medicane' : tr >= 0.4 ? ' · ◌ tratti tropicali' : ''}`, tr >= 0.6 ? 'rgba(255,205,215,.96)' : null); });
-    if (!(M.lows[i] || []).length) lab(cw / 2, 24, 'Nessun minimo di bassa pressione marcato');   // short enough to stay between the zoom and share buttons
+    if (!(M.lows[i] || []).length) lab(cw / 2, NY, 'Nessun minimo di bassa pressione marcato');   // short enough to stay between the zoom and share buttons
     leg = `<div style="max-width:320px"><small class="note">Raffiche (km/h)</small>${legRamp(MG, ['40', '60', '80', '110+'])}</div><p class="note" style="margin:4px 0 0"><b style="color:#1d4ed8">${LOWL}</b> = minimo di bassa pressione · 🌀 possibile medicane · ◌ ciclone con alcuni tratti tropicali · mare ${String(M.sst).replace('.', ',')} °C in media</p>`;
   } else if (st.m === 'sabbia') {
     sharpField(x, M, M.dust[i], v => ramp(DUST_S, v / 5), P);
     M.towns.forEach(([n, lo, la, D_]) => { if (lo > 62) return; const [X, Y] = P(lo, la), v = D_[i]; dot(X, Y); lab(X, Y - 13, `${n} ${v == null ? '–' : v >= 1000 ? fmt(v / 1000, 1).replace('+', '') + 'k' : v}`, v >= 1000 ? 'rgba(250,215,150,.95)' : null); });
-    const nS = M.dust[i].filter(v => v >= 3000).length; lab(cw / 2, 24, nS ? `Tempesta di sabbia: ${nS} zone oltre 3.000` : 'Nessuna tempesta di sabbia forte');
+    const nS = M.dust[i].filter(v => v >= 3000).length; lab(cw / 2, NY, nS ? `Tempesta di sabbia: ${nS} zone oltre 3.000` : 'Nessuna tempesta di sabbia forte');
     leg = `<div style="max-width:320px"><small class="note">Polvere e sabbia al suolo (µg/m³)</small>${legRamp(DUST_S, ['100', '500', '2.000', '4.000+'])}</div><p class="note" style="margin:4px 0 0">Oltre 1.000: foschia di sabbia, visibilità ridotta · oltre 3.000: tempesta di sabbia · k = migliaia</p>`;
   } else if (st.m === 'dust' || st.m === 'calima' || st.m === 'calima_ca') {
     sharpField(x, M, M.dust[i], v => ramp(DUST_S, v), P); borders();
@@ -4096,7 +4099,7 @@ async function drawPrem() {
     leg = `<div style="max-width:320px"><small class="note">Polvere desertica al suolo (µg/m³)</small>${legRamp(DUST_S, ['20', '100', '400', '800+'])}</div>`;
   } else if (st.m === 'hail') {
     borders(); M.pts.forEach(([lo, la], k) => { const l = M.lev[i][k]; if (!l) return; const [X, Y] = P(lo, la), rad = cw / 18; const g = x.createRadialGradient(X, Y, 0, X, Y, rad); g.addColorStop(0, PLV[l]); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, Y, rad, 0, 7); x.fill(); });
-    const n = M.lev[i].filter(v => v > 0).length; if (!n) lab(cw / 2, 24, 'Nessun rischio di grandine in queste ore');
+    const n = M.lev[i].filter(v => v > 0).length; if (!n) lab(cw / 2, NY, 'Nessun rischio di grandine in queste ore');
     leg = `<div class="legend">${['possibile', 'probabile', 'forte'].map((n, j) => `<span><span class="sq" style="background:${PLV[j + 1]}"></span>${n}</span>`).join('')}</div>`;
   }
   $('#pmLeg').innerHTML = (HP ? '' : clChips(M)) + leg;
@@ -6330,7 +6333,7 @@ function adsDraw() {
     P.slice().sort((a, b2) => (a.s[7] === 'm' ? 0 : 1) - (b2.s[7] === 'm' ? 0 : 1) || a.s[8] - b2.s[8]).forEach(o => { const old = o.s[8] + age > 150; if (old && ADS.v.z < 2.5) return; const txt = (ADS.k === 't' && o.s[7] !== 'm') || (ADS.k === 'p' && o.v < 10) ? fmtN(Math.round(o.v * 10) / 10 + 0, 1) : fmtN(Math.round(o.v) + 0), w = x.measureText(txt).width + 7, bx = [o.px - w / 2, o.py - 7, o.px + w / 2, o.py + 7];
       const free = !boxes.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]); const c = old ? [175, 180, 190] : adsCol(o.v);
       if (free) { boxes.push(bx); x.globalAlpha = old ? 0.75 : 0.95; x.fillStyle = `rgb(${c})`; x.strokeStyle = 'rgba(20,30,50,.45)'; x.lineWidth = 0.8; x.beginPath(); x.roundRect ? x.roundRect(bx[0], bx[1], w, 14, 7) : x.rect(bx[0], bx[1], w, 14); x.fill(); x.stroke(); x.globalAlpha = 1; x.fillStyle = (ADS.k === 't' ? (o.v > 30 || o.v < -12) : ADS.k === 'p' ? o.v >= 15 : o.v > 90) ? '#fff' : '#111'; x.fillText(txt, o.px, o.py + 0.5); }
-      else { x.beginPath(); x.arc(o.px, o.py, 1.6, 0, 7); x.fillStyle = 'rgba(20,30,50,.55)'; x.fill(); } }); }
+      else { const g = Math.round(o.px / 9) + ',' + Math.round(o.py / 9), D = boxes.dots || (boxes.dots = new Set()); if (D.has(g) || boxes.some(q => o.px > q[0] - 2 && o.px < q[2] + 2 && o.py > q[1] - 2 && o.py < q[3] + 2)) return; D.add(g); x.beginPath(); x.arc(o.px, o.py, 1.3, 0, 7); x.fillStyle = 'rgba(20,30,50,.38)'; x.fill(); } }); }   // stations without room for their value: one pale dot every 9 px at most, none under a label (they used to pile up into a dark blot); they get their value when zoomed
   if (ADS.k === 'r' && RAD.cities) {   // main cities on the radar, more of them as you zoom in
     const nC = ADS.v.z < 1.5 ? 22 : ADS.v.z < 3 ? 60 : ADS.v.z < 6 ? 160 : 400, boxes = []; x.font = '600 10.5px system-ui'; x.textBaseline = 'middle';
     RAD.cities.slice(0, nC).forEach(c => { const [X, Y] = lonlatToPx(b, c[3], c[2]), px = (X - wx) * k, py = (Y - wy) * k; if (px < 0 || py < 0 || px > cw || py > ch) return;
@@ -7702,16 +7705,19 @@ async function drawMap() {
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr;
   const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
   x.save(); x.translate(V.ox, V.oy); x.scale(s0 * V.z, s0 * V.z);
-  x.drawImage(base, 0, 0, b.w, b.h); x.imageSmoothingEnabled = true; x.globalAlpha = 0.8; x.drawImage(MV.field._lc || MV.field, 0, 0, b.w, b.h); x.globalAlpha = 1; x.shadowColor = 'rgba(255,255,255,.85)'; x.shadowBlur = 1.6 * dpr; x.drawImage(lines, 0, 0, b.w, b.h); x.drawImage(lines, 0, 0, b.w, b.h); x.shadowBlur = 0; x.shadowColor = 'transparent';   // drawn twice: darker lines over a pale casing
+  x.drawImage(base, 0, 0, b.w, b.h); x.imageSmoothingEnabled = true; x.globalAlpha = 0.8; x.drawImage(MV.field._lc || MV.field, 0, 0, b.w, b.h); x.globalAlpha = 1; x.shadowColor = 'rgba(255,255,255,.85)'; x.shadowBlur = 1.6 * dpr; const vec = st.r === 'it' && V.z > 1.35 && mapCoast(b); x.drawImage(lines, 0, 0, b.w, b.h); if (!vec) x.drawImage(lines, 0, 0, b.w, b.h); x.shadowBlur = 0; x.shadowColor = 'transparent';   // drawn twice: darker lines over a pale casing
+  if (vec) { const k = 1 / (s0 * V.z); x.lineJoin = 'round'; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3 * k; x.stroke(vec); x.strokeStyle = '#3a4656'; x.lineWidth = 1.2 * k; x.stroke(vec); if (RK.out) { x.lineWidth = 0.8 * k; x.strokeStyle = 'rgba(58,70,86,.75)'; x.stroke(RK.out.reg); } }   // zoomed in the picture of the borders turns soft: the coast is drawn again as a line, the same width at any zoom
   x.restore();
   const P = (lon, lat) => { const [px, py] = lonlatToPx(b, lon, lat); return [px * s0 * V.z + V.ox, py * s0 * V.z + V.oy]; };
-  x.font = '600 11px system-ui,sans-serif'; const used = [];
+  x.font = '600 11px system-ui,sans-serif'; const used = favs().map(f => { const [px, py] = P(f.lon, f.lat); return [px - 8, py - 8, px + 8, py + 8]; });   // the stars of the saved places keep their room: no name on top of them
   for (const [n, [lo, la]] of Object.entries(GM.cities[st.r])) { const [px, py] = P(lo, la); if (px < -20 || py < -10 || px > cw + 20 || py > ch + 10) continue;
-    x.fillStyle = '#111'; x.beginPath(); x.arc(px, py, 2.4, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.85)'; const L = labPos(x, n, px, py, used); if (L) { x.strokeText(n, L[0], L[1]); x.fillText(n, L[0], L[1]); } }
+    x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.85)'; const L = labPos(x, n, px, py, used); if (L) { x.fillStyle = '#111'; x.beginPath(); x.arc(px, py, 2.4, 0, 7); x.fill(); x.strokeText(n, L[0], L[1]); x.fillText(n, L[0], L[1]); } }
   for (const f of favs()) { const [px, py] = P(f.lon, f.lat); x.fillStyle = '#e0a722'; x.strokeStyle = '#5a3d00'; x.lineWidth = 1; star(x, px, py, 7); }
   if (MV.tip) { const [px, py] = P(MV.tip.lon, MV.tip.lat); x.strokeStyle = '#111'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 6, 0, 7); x.stroke(); }
   if (MV.plainKey !== JSON.stringify([st.k, st.r, st.dd, st.m])) { MV.plainKey = JSON.stringify([st.k, st.r, st.dd, st.m]); plainLR().catch(() => { }); }
 }
+// Italy's coast as a line for the zoomed "Settimane" map (Natural Earth 1:10 m, the file the "Passato" map already uses); null until the file is here, then the map draws again
+function mapCoast(b) { if (MV.coast !== undefined) return MV.coast; MV.coast = null; land10().then(L => { if (!L) return; const P = new Path2D(); L.forEach(R => { R.forEach((q, j) => { const [X, Y] = lonlatToPx(b, q[0], q[1]); j ? P.lineTo(X, Y) : P.moveTo(X, Y); }); P.closePath(); }); MV.coast = P; if ($('#mapCv')) drawMap(); }); return null; }
 function star(x, cx, cy, r) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } x.closePath(); x.fill(); x.stroke(); }
 function clampView(cv) { const V = MV.view, { cw, ch } = mapGeom(cv, MV.st.r); V.z = Math.max(1, Math.min(10, V.z)); V.ox = Math.min(0, Math.max(cw - cw * V.z, V.ox)); V.oy = Math.min(0, Math.max(ch - ch * V.z, V.oy)); }
 function zoomAt(cv, f, mx, my) { const V = MV.view, z0 = V.z; V.z = Math.max(1, Math.min(10, V.z * f)); const k = V.z / z0; V.ox = mx - (mx - V.ox) * k; V.oy = my - (my - V.oy) * k; clampView(cv); drawMap(); }
@@ -7999,7 +8005,7 @@ function mfMedia(box) { return box.querySelector(':scope > canvas, :scope > img'
 function mfFree(box) { const d = box.querySelector(':scope > .mfdock'); return [window.innerWidth, Math.max(120, window.innerHeight - (d ? d.offsetHeight : 0))]; }
 function mfView(box) {
   const m = mfMedia(box); if (!m || MFN[m.id]) return null; const V = { z: 1, k: 1, x: 0, y: 0, w: 0, h: 0 }, pts = new Map(); let pinch = null, taken = false, last = null;
-  m.classList.add('mfv'); if (box.mfReset) box.mfReset();
+  const sw0 = m.style.width, sh0 = m.style.height; m.classList.add('mfv'); if (box.mfReset) box.mfReset();   // the element's own width and height, to give back at the end (a canvas with 'width:100%' kept the full-screen size in the card)
   // shape of the map: a picture's own; a canvas's as its code laid it out (width and height of the element: its bitmap can be a draw behind)
   const ar = () => m.tagName === 'IMG' ? (m.naturalWidth && m.naturalHeight ? m.naturalWidth / m.naturalHeight : 0) : (m.offsetWidth && m.offsetHeight ? m.offsetWidth / m.offsetHeight : m.width && m.height ? m.width / m.height : 0);
   // the element is always laid out as wide as the screen (a canvas draws itself for that width, with the height its own code wants); it is then scaled down
@@ -8025,7 +8031,7 @@ function mfView(box) {
   on('dblclick', e => { if (!mine(e)) return; e.stopImmediatePropagation(); if (e.pointerType === 'mouse' || !('ontouchstart' in window)) zoomAt(V.z > 2.5 ? 1 / V.z : 2, e.clientX, e.clientY); });
   if (m.tagName === 'IMG') m.addEventListener('load', () => { if (box.classList.contains('mapfull')) fit(); });
   else if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!m.isConnected) ro.disconnect(); else if (box.classList.contains('mapfull')) { fit(); box.style.setProperty('--mfbg', mfPaper(m)); } }); ro.observe(m); }   // the canvas was drawn again with another height: centred again
-  return { m, V, fit, zoom: f => { if (!f) { V.z = 1; apply(); } else { const [fw, fh] = mfFree(box); zoomAt(f, fw / 2, fh / 2); } }, off: () => { m.classList.remove('mfv'); ['transform', 'width', 'height'].forEach(k => m.style.removeProperty(k)); if (m.tagName === 'IMG') m.style.width = '100%'; } };
+  return { m, V, fit, zoom: f => { if (!f) { V.z = 1; apply(); } else { const [fw, fh] = mfFree(box); zoomAt(f, fw / 2, fh / 2); } }, off: () => { m.classList.remove('mfv'); ['transform', 'width', 'height'].forEach(k => m.style.removeProperty(k)); if (m.tagName === 'IMG') m.style.width = '100%'; else { if (sw0) m.style.width = sw0; if (sh0) m.style.height = sh0; } } };
 }
 // the colour around a fitted map: the colour of its own corner (sea or paper); pictures from other sites cannot be read and get the sea colour of the charts
 function mfPaper(m) { try { if (m.tagName === 'CANVAS' && m.width) { const d = m.getContext('2d').getImageData(2, 2, 1, 1).data; if (d[3] > 200) return `rgb(${d[0]},${d[1]},${d[2]})`; } } catch (e) {} return m && m.id === 'globeCv' ? '#0b1320' : '#dfe9f1'; }
