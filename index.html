@@ -143,15 +143,15 @@ body:not(.lvl-molto):is([data-page=mappe],[data-page=adesso],[data-page=radar]) 
 /* Maps section, one structure for every period: tabs in one line, the map first and wide, what/where chips on it, time under it, legend, plain words, then Options */
 .ubar.mlu{padding:6px 8px;margin-bottom:8px}.ubar.mlu .useg{display:flex;flex-wrap:nowrap;margin:0}.ubar.mlu .useg button{flex:1 1 auto;padding:9px 2px;font-size:13px;white-space:nowrap;min-width:0}
 .mlhide{display:none!important}
-.card.mlay{padding-top:0;overflow:hidden}.card.mlay>.mlmap:not(.mapfull){margin:0 -14px 10px!important;border-radius:0!important;max-width:none!important;width:auto!important;position:relative}
+.card.mlay{padding-top:2px;overflow:hidden}.card.mlay>.mlmap:not(.mapfull){margin:0 -14px 10px!important;border-radius:0!important;max-width:none!important;width:auto!important;position:relative}
 .card.mlay>.mlmap img,.card.mlay>.mlmap canvas{border-radius:0!important}
 .card.mlay .tbar{position:static!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}.card.mlay .tbar input[type=range],.card.mlay .mltime input[type=range]{width:100%}
 .card.mlay .mltime{margin-top:6px!important;width:100%!important;max-width:none!important}.card.mlay .mltime .tstep{flex:1;width:100%}.card.mlay .mltime>div{min-width:0}.card.mlay .mltime b,.card.mlay .pmt b{font-size:17px}.card.mlay>.pmt,.card.mlay>p.pmt{font-size:14px;margin:2px 0}
 .card.mlay details.plain:not([open])>*:not(summary){display:none}
-.mchips{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:3;max-width:calc(100% - 64px)}
+.mchips{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:3;max-width:calc(100% - 64px)}.mlmap:not(.mapfull)>.mchips,.mlmap:not(.mapfull)>.mshare{display:none!important}.mlbar{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 0}.mlbar .mchips{position:static;flex:1;min-width:0;max-width:none}.mlbar .mchips button{box-shadow:none;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:none;flex:0 1 auto;min-width:0}.mlbar .mlsh{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}body.mfon .sheet-bg{z-index:10010}body.mfon .sheet{z-index:10011}.mapfull .mfdock .mlw{display:none!important}
 .mchips button{border:0;min-height:36px;border-radius:18px;padding:6px 11px;font-size:13px;font-weight:700;background:rgba(255,255,255,.95);color:#13202f;box-shadow:0 1px 4px rgba(0,0,0,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw;cursor:pointer}
-.mlmap>.zbtn,.mlmap>[data-zwrap]{left:auto!important;right:8px!important;top:52px!important}.mlmap>.mshare{top:8px!important;right:8px!important}
-.mapfull.mrk>.mchips [data-mchip=what]{display:none}.mapfull>.mchips{position:fixed;left:10px;top:max(12px,env(safe-area-inset-top));z-index:10002;max-width:calc(100vw - 80px)}.mapfull.mch>.mftop{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}.mapfull.mch>.mflist.on{top:calc(max(12px,env(safe-area-inset-top)) + 88px)}
+.mlmap>.zbtn,.mlmap>[data-zwrap]{left:auto!important;right:8px!important;top:8px!important}
+.mapfull>.mchips{position:fixed;left:10px;top:max(12px,env(safe-area-inset-top));z-index:10002;max-width:calc(100vw - 80px)}.mapfull.mch>.mftop{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}.mapfull.mch>.mflist.on{top:calc(max(12px,env(safe-area-inset-top)) + 44px)}
 details.mopt{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}details.mopt>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:14px}details.mopt>summary::-webkit-details-marker{display:none}details.mopt>summary small{font-weight:400;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}details.mopt>summary::after{content:'›';font-size:18px;color:var(--mute)}details.mopt[open]>summary::after{content:'⌄'}
 details.mopt>*:not(summary){margin-top:8px}
 .msh h3{margin:0 0 8px}.msh h4{margin:12px 0 4px;font-size:12.5px;color:var(--mute);font-weight:600}.msh input[type=search]{width:100%;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px}
@@ -7769,7 +7769,7 @@ function mapPage() {
     ${legendHtml(st.k)}
     <p class="note">Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
 }
-function setMap(ch) { Object.assign(MV.st, ch); store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
+function setMap(ch) { if (!MV.st) MV.st = mapState(); /* also before the seasonal map was ever opened: a period tab pressed from another period */ Object.assign(MV.st, ch);  store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(dd) {
   dd = Math.max(0, Math.min(dd, lrMax())); const { parts } = lrParts(dd), p = parts.reduce((a, b) => b[1] > a[1] ? b : a, parts[0])[0];
   setMap({ dd, p }); const r = $('#perRange'); if (r) r.value = dd; $('#perLab') && ($('#perLab').textContent = lrName(dd));
@@ -7976,10 +7976,10 @@ const MF = { idx: -1 };
 function mfDock(box, on) {
   if (!on) { const d = box.querySelector(':scope > .mfdock'); if (d) { [...d.children].forEach(el => { const ph = el._mfHome; if (ph && ph.isConnected) ph.replaceWith(el); else el.remove(); }); d.remove(); } box.classList.remove('mfd'); box.style.removeProperty('--mfh'); return; }
   if (box.querySelector('#globeCv')) return; const card = box.closest('.card'); if (!card || box.querySelector(':scope > .mfdock')) return;
-  const pick = [...card.querySelectorAll('.ctl, .seg, .tbar, .pmt, input[type=range]')].filter(el => !box.contains(el) && !el.closest('.useg, details, .mfdock') && el.closest('.card') === card)
+  const pick = [...card.querySelectorAll('.ctl, .seg, .tbar, .pmt, input[type=range]')].filter(el => !box.contains(el) && !el.closest('.useg, .mfdock, .mlbar') && (!el.closest('details') || el.closest('details.mopt')) && !el.classList.contains('mlhide') && el.closest('.card') === card)
     .map(el => el.matches('input[type=range]') && !el.closest('.tbar') ? (el.closest('.row') && el.closest('.row').closest('.card') === card ? el.closest('.row') : el) : el)
     .filter((el, i, A) => A.indexOf(el) === i && !A.some(o => o !== el && o.contains(el)));
-  const ub = document.querySelector('#main .ubar .mtseg'); if (ub && !card.classList.contains('ubar')) pick.unshift(ub);   // the map types of the top bar come along too
+  const ub = document.querySelector('#main .ubar .mtseg'); if (ub && !card.classList.contains('ubar') && !ub.classList.contains('mlhide')) pick.unshift(ub);   // the map types of the top bar come along too
   if (!pick.length) return;
   const d = document.createElement('div'); d.className = 'mfdock';
   pick.forEach(el => { const ph = document.createElement('span'); ph.hidden = true; el.before(ph); el._mfHome = ph; d.appendChild(el); });
@@ -8035,9 +8035,11 @@ function mfInfo(box) { if (!box || !box.classList.contains('mapfull')) return; c
   const risk = m && m.id === 'rkCv', sel = [...box.querySelectorAll('.mfdock select.dd')].find(e => /Mappa|Map/.test((e.closest('.ddw') || e).textContent)) || null;
   const name = risk ? '' : txt(card.querySelector('.pmttl')) || (sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '') || txt(box.querySelector('.mfdock .mtseg button.on')) || txt(card.querySelector('h2'));
   const dayEl = [...box.querySelectorAll('.mfdock b[id$="Lab"], .mfdock .pmt b')].concat([...card.querySelectorAll('b[id$="Lab"], .pmt b')]).find(e => txt(e)), day = dayEl ? txt(dayEl) : risk && RK.st.k === 'mareg' ? txt((box.querySelector('.mfdock select.dd') || {}).selectedOptions ? box.querySelector('.mfdock select.dd').selectedOptions[0] : null) : '';
-  const cur = risk ? rkAll().find(r => r[0] === RK.st.k) : null, h = (risk ? `<button class="mfpick" data-mfpick="1" aria-haspopup="listbox" aria-label="Scegli la mappa di rischio">${cur ? cur[1] : ''} ⌄</button>` : '') + (name || day ? `<div class="mfttl">${name}${name && day ? ' · ' : ''}<span>${day}</span></div>` : '');
+  const cur = risk ? rkAll().find(r => r[0] === RK.st.k) : null, chips = !!box.querySelector(':scope > .mchips button'), nm = chips ? '' : name, h = (risk && !chips ? `<button class="mfpick" data-mfpick="1" aria-haspopup="listbox" aria-label="Scegli la mappa di rischio">${cur ? cur[1] : ''} ⌄</button>` : '') + (nm || day ? `<div class="mfttl">${nm}${nm && day ? ' · ' : ''}<span>${day}</span></div>` : '');
+  if (risk && chips) { const wb = box.querySelector(':scope > .mchips [data-mchip=what]'), t = (cur ? cur[1] : '') + ' ⌄'; if (wb && wb.textContent !== t) wb.textContent = t; }
   if (top._h !== h) { top._h = h; top.innerHTML = h; }
   if (leg) { const all = [...card.querySelectorAll('.legend')].filter(e => !e.closest('.mfleg, details') && txt(e)), cnt = risk ? all.find(e => e.id === 'rkCount') : null, src = cnt ? [cnt] : all, lh = src.map(e => e.innerHTML).join(''); if (leg._h !== lh) { leg._h = lh; leg.innerHTML = lh; } leg.style.display = lh ? '' : 'none'; } }
+const rkList = () => rkAll().map(([k, n, why]) => `<button role="option" data-mfrk="${k}" class="${k === RK.st.k ? 'on' : ''}" aria-selected="${k === RK.st.k}"${k === 'qneve' ? ' disabled' : ''}><span>${k === RK.st.k ? '✓ ' : ''}${n}${why ? `<small>${why}</small>` : ''}</span></button>`).join('');
 function mfFit(box) { if (!box || !box.classList.contains('mapfull')) return; const m = mfMedia(box); if (box._mfv) box._mfv.fit(); if (m) box.style.setProperty('--mfbg', mfPaper(m)); mfInfo(box); }
 // back exactly where the page was: the maps are drawn again at the size of the card a moment later, so the place is set again until the page has its height back
 function mfBack() { if (MF.y == null) return; const y = MF.y, top = MF.top, i0 = MF.i0; MF.y = null; let n = 0;
@@ -8047,11 +8049,11 @@ function mfBack() { if (MF.y == null) return; const y = MF.y, top = MF.top, i0 =
   go(); [90, 220, 400, 700].forEach(t => setTimeout(go, t)); }
 function mapFull(box, on, again) {
   if (!box) return; const was = box.classList.contains('mapfull'); if (on && !was && !again) { MF.y = window.scrollY; MF.top = box.getBoundingClientRect().top; MF.i0 = [...document.querySelectorAll('#main .mfull')].map(q => q.parentElement).indexOf(box); }
-  box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : ''; document.documentElement.style.overscrollBehavior = on ? 'none' : '';
+  box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : ''; document.body.classList.toggle('mfon', !!on); document.documentElement.style.overscrollBehavior = on ? 'none' : '';
   globeFull(box, on); mfDock(box, on);
   if (on) { const m = mfMedia(box);
     if (!box.querySelector(':scope > .mftop')) box.insertAdjacentHTML('beforeend', `<div class="mftop"></div><div class="mflist" role="listbox"></div><div class="mfleg" data-mfleg="1"></div>${m && m.id === 'globeCv' ? '' : '<div class="mfz"><button data-mfz="1.6" aria-label="Ingrandisci">+</button><button data-mfz="0.625" aria-label="Riduci">−</button><button data-mfz="0" aria-label="Vista iniziale">⟲</button></div>'}`);
-    box.classList.toggle('mch', !!box.querySelector(':scope > .mchips')); box.classList.toggle('mrk', !!(m && m.id === 'rkCv'));   // on the risk map the risk chooser replaces the 'what' chip
+    box.classList.toggle('mch', !!box.querySelector(':scope > .mchips button'));   // on the risk map the risk chooser replaces the 'what' chip
     if (!box._mfv && m && !MFN[m.id]) box._mfv = mfView(box); else if (box._mfv) box._mfv.m.classList.add('mfv');
     mfFit(box); }
   else { if (box._mfv) { box._mfv.off(); box._mfv = null; } box.querySelectorAll(':scope > .mftop, :scope > .mflist, :scope > .mfleg, :scope > .mfz').forEach(e => e.remove()); box.style.removeProperty('--mfbg'); }
@@ -8070,7 +8072,7 @@ document.addEventListener('click', e => { const b = document.querySelector('.map
   const z = T.closest('[data-mfz]'); if (z) { const f = +z.dataset.mfz, m = mfMedia(b); e.stopPropagation();
     if (b._mfv) b._mfv.zoom(f); else if (m && m.id === 'rkCv') rkZoom(f); else if (m && m.id === 'pmCv') { if (!f) PMZ.reset(); else PMZ.zoom(f); } return; }
   if (T.closest('[data-mfleg]')) { T.closest('[data-mfleg]').classList.toggle('open'); return; }
-  if (T.closest('[data-mfpick]')) { e.stopPropagation(); if (l.classList.toggle('on')) l.innerHTML = rkAll().map(([k, n, why]) => `<button role="option" data-mfrk="${k}" class="${k === RK.st.k ? 'on' : ''}" aria-selected="${k === RK.st.k}"${k === 'qneve' ? ' disabled' : ''}><span>${k === RK.st.k ? '✓ ' : ''}${n}${why ? `<small>${why}</small>` : ''}</span></button>`).join(''); return; }
+  if (T.closest('[data-mfpick]')) { e.stopPropagation(); if (l.classList.toggle('on')) l.innerHTML = rkList(); return; }
   const r = T.closest('[data-mfrk]'); if (r) { e.stopPropagation(); l.classList.remove('on'); if (r.dataset.mfrk !== RK.st.k) { RK.st.k = r.dataset.mfrk; store.set('risk2', RK.st); render(); } return; }   // the map changes in place: zoom, position and day stay
   if (l && l.classList.contains('on') && !T.closest('.mflist')) l.classList.remove('on');
   setTimeout(() => mfInfo(document.querySelector('.mapfull')), 80); }, true);
@@ -8131,27 +8133,34 @@ function mlSelName(sel) { const w = sel.closest('.ddw'); return ((w && w.querySe
 function mlMapCard() { return [...document.querySelectorAll('#main > .card:not(.ubar):not(#soonCard), #main > div > .card')].find(c => c.querySelector('.mapbox, .zbox, #synImg, :scope > div > img, :scope > div > canvas')); }
 function mapsLayout() {
   if (page !== 'mappe' || document.querySelector('.mapfull')) return; const ub = document.querySelector('#main > .ubar'), card = mlMapCard(); if (!ub || !card) return;
-  ub.classList.add('mlu'); ub.querySelectorAll(':scope > .ctl, :scope > .mtseg').forEach(e => e.classList.add('mlhide'));   // area and map types: reached from the chips on the map
-  const kids = [...card.children], map = kids.find(k => !k.matches('button, details') && k.querySelector('canvas, img') && (k.matches('.mapbox, .zbox') || k.querySelector(':scope > img, :scope > canvas'))); if (!map) return;
+  ub.classList.add('mlu'); ub.querySelectorAll(':scope > .ctl, :scope > .mtseg').forEach(e => e.classList.add('mlhide'));   // area and map types: reached from the chips above the map
+  const kids = [...card.children], map = card.querySelector(':scope > .mlmap') || kids.find(k => !k.matches('button, details, .mlbar') && k.querySelector('canvas, img') && (k.matches('.mapbox, .zbox') || k.querySelector(':scope > img, :scope > canvas'))); if (!map) return;
   if (!card.dataset.ml) { card.dataset.ml = 1; card.classList.add('mlay'); map.classList.add('mlmap'); if (getComputedStyle(map).position === 'static') map.style.position = 'relative';
     const isTime = k => k.matches('.tbar, .ry2') || (k.matches('.row, div') && !k.matches('.ctl') && k.querySelector('input[type=range]') && !k.querySelector('select')), isDay = k => k.matches('.pmt, .i2lab') && !k.querySelector('select, button'),
       isLeg = k => k.matches('.legend, .i2leg, .lg, .lgl, #adsLeg, #pmLeg, #ryLeg, #rkCount') , isPlain = k => k.matches('details.plain, #rkPlain, #lrPlain') || (k.tagName === 'DIV' && !k.className && !k.id && k.querySelector(':scope > details.plain, :scope > .plainbox'));
     const time = kids.filter(k => k !== map && (isTime(k) || isDay(k))), leg = kids.filter(isLeg), plain = kids.filter(isPlain), rest = kids.filter(k => k !== map && !time.includes(k) && !leg.includes(k) && !plain.includes(k));
     const opt = document.createElement('details'); opt.className = 'mopt'; opt.open = ML.open; opt.innerHTML = '<summary><span>⚙ Opzioni</span><small></small></summary>'; opt.addEventListener('toggle', () => { ML.open = opt.open; });
+    const bar = document.createElement('div'); bar.className = 'mlbar'; bar.innerHTML = '<div class="mchips"></div><button class="mlsh" data-mlshare="1" aria-label="Condividi la mappa" title="Condividi la mappa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-4M8.6 13.3l6.8 4"/></svg></button>';
     time.forEach(k => k.classList.add('mltime'));
-    [map, ...time, ...leg, ...plain].forEach(k => card.appendChild(k)); rest.forEach(k => opt.appendChild(k)); card.appendChild(opt);
+    [bar, map, ...time, ...leg, ...plain].forEach(k => card.appendChild(k)); rest.forEach(k => opt.appendChild(k));
+    // cards of the page that hold only controls (the area of the 10-day maps of the world): their controls go in Options too, so the choice of the area is never lost
+    document.querySelectorAll('#main > .card:not(.ubar):not(#soonCard)').forEach(c => { if (c !== card && !c.querySelector('canvas, img, svg, .skel, h2') && c.querySelector('select')) { [...c.children].forEach(k => opt.appendChild(k)); c.classList.add('mlhide'); } });
+    card.appendChild(opt);
     const soon = document.querySelector('#main > #soonCard'); if (soon && soon.compareDocumentPosition(card) & 4) card.after(soon); }   // the map first: the card of the coming features goes under it
   card.querySelectorAll('details.plain').forEach(d => { if (!d.dataset.mlp) { d.dataset.mlp = 1; d.dataset.lv = 1; d.open = false; } });   // "In parole semplici" starts as one line (also when it is filled in later)
-  // chips on the map: what is shown and where
-  const mt = ub.querySelector('.mtseg button.on'), extra = mlWhatSel(card), what = extra && extra.selectedOptions[0] ? extra.selectedOptions[0].text : mt ? mt.textContent.trim() : '', ws = mlWhereSels(ub, card), where = ws.length && ws[0].selectedOptions[0] ? ws.map(q => q.selectedOptions[0] ? q.selectedOptions[0].text.replace(/^↳\s*/, '') : '').filter((t, i, A) => t && A.findIndex(u => u.replace(/[^\p{L}\p{N}]/gu, '') === t.replace(/[^\p{L}\p{N}]/gu, '')) === i).slice(0, 2).join(' · ') : '';
-  let ch = map.querySelector(':scope > .mchips'); if (!ch) { ch = document.createElement('div'); ch.className = 'mchips'; map.appendChild(ch); }
-  const h = (what ? `<button data-mchip="what" aria-haspopup="dialog">${what} ⌄</button>` : '') + (where ? `<button data-mchip="where" aria-haspopup="dialog">${where} ⌄</button>` : ''); if (ch._h !== h) { ch._h = h; ch.innerHTML = h; }
+  // the row above the map: what is shown and where (never over the map); the same two chips sit on the map when it is on the whole screen
+  const mt = ub.querySelector('.mtseg button.on'), extra = mlWhatSel(card), what = extra && extra.selectedOptions[0] ? extra.selectedOptions[0].text : mt ? mt.textContent.trim() : '🗺 Mappa', ws = mlWhereSels(ub, card), norm = t => t.replace(/[^\p{L}\p{N}]/gu, ''),
+    where = ws.map(q => q.selectedOptions[0] ? q.selectedOptions[0].text.replace(/^↳\s*/, '') : '').filter((t, i, A) => t && A.findIndex(u => norm(u) === norm(t)) === i).slice(0, 2).join(' · ');
+  ws.concat(extra ? [extra] : []).forEach(q => { const w = q.closest('.ddw'); if (w) w.classList.add('mlw'); });
+  const h = `<button data-mchip="what" aria-haspopup="dialog">${what} ⌄</button>` + (where ? `<button data-mchip="where" aria-haspopup="dialog">${where} ⌄</button>` : '');
+  let onmap = map.querySelector(':scope > .mchips'); if (!onmap) { onmap = document.createElement('div'); onmap.className = 'mchips'; map.appendChild(onmap); }
+  [card.querySelector(':scope > .mlbar .mchips'), onmap].forEach(ch => { if (ch && ch._h !== h) { ch._h = h; ch.innerHTML = h; } });
   const sm = card.querySelector('details.mopt > summary small'); if (sm) { const t = [...card.querySelectorAll('details.mopt select')].filter(q => !ws.includes(q) && q !== extra).map(q => q.selectedOptions[0] ? q.selectedOptions[0].text : '').filter(Boolean).slice(0, 3).join(' · '); if (sm.textContent !== t) sm.textContent = t; }
   mapWait(map);
 }
 // the select that says WHICH map inside a type (risk kind, premium map), if the card has one
 function mlWhatSel(card) { return card.querySelector('select.psel') || [...card.querySelectorAll('details.mopt select.dd')].find(q => /^(Mappa|Map)$/i.test(mlSelName(q).trim())) || null; }
-function mlWhereSels(ub, card) { return [...ub.querySelectorAll(':scope > .ctl select'), ...card.querySelectorAll('details.mopt select.dd')].filter(q => /area|zona|zone|gruppo|group/i.test(mlSelName(q)) && q.options.length > 1); }
+function mlWhereSels(ub, card) { return [...ub.querySelectorAll(':scope > .ctl select'), ...card.querySelectorAll('details.mopt select')].filter(q => /area|zona|zone|gruppo|group/i.test(mlSelName(q)) && q.options.length > 1); }
 function mlSheet(kind) { const ub = document.querySelector('#main > .ubar'), card = mlMapCard(); if (!ub || !card) return; ML.pick = []; const row = (txt, on, dis, why, act) => { ML.pick.push(act); return `<button data-mspick="${ML.pick.length - 1}" class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}><span>${txt}${why ? `<small style="display:block;font-weight:400;color:var(--mute);font-size:11.5px">${why}</small>` : ''}</span><span>${on ? '✓' : ''}</span></button>`; };
   let h = '';
   if (kind === 'what') { h = '<h3>Che cosa mostrare</h3><div class="list">' + [...ub.querySelectorAll('.mtseg button')].map(b => row(b.textContent.trim(), b.classList.contains('on'), b.disabled, b.disabled ? 'Non disponibile per questo periodo o questa area' : '', () => b.click())).join('') + '</div>';
@@ -8164,7 +8173,10 @@ function mapWait(map) { const im = map.querySelector(':scope > img, :scope img#i
   const t0 = setTimeout(() => { if (im.src !== src || (im.complete && im.naturalWidth)) return; bar = document.createElement('div'); bar.className = 'mload'; bar.innerHTML = '<i></i>'; map.appendChild(bar); if (!map.style.minHeight && !im.naturalWidth && map.clientHeight < 80) map.style.minHeight = Math.round(map.clientWidth * 0.9) + 'px'; }, 200);
   im.addEventListener('load', () => { if (im.src === src) { done(); map.style.minHeight = ''; } }, { once: true });
   im.addEventListener('error', () => { if (im.src !== src) return; done(); const e = document.createElement('div'); e.className = 'mlerr'; e.innerHTML = '<span>La mappa non si è caricata.</span><br><button class="chip" data-mlretry="1">Riprova</button>'; map.appendChild(e); e.querySelector('button').onclick = ev => { ev.stopPropagation(); e.remove(); im._ml = ''; im.src = src.replace(/([?&])_r=\d+/, '') + (src.includes('?') ? '&' : '?') + '_r=' + Date.now(); mapWait(map); }; }, { once: true }); }
-document.addEventListener('click', e => { const T = e.target, c = T.closest('[data-mchip]'); if (c) { e.stopPropagation(); mlSheet(c.dataset.mchip); return; }
+document.addEventListener('click', e => { const T = e.target, c = T.closest('[data-mchip]'); if (c) { e.stopPropagation(); const fb = c.closest('.mapfull');
+    if (fb && c.dataset.mchip === 'what' && fb.querySelector('#rkCv')) { const l = fb.querySelector(':scope > .mflist'); if (l.classList.toggle('on')) l.innerHTML = rkList(); return; }   // on the whole screen the risk list opens in place
+    mlSheet(c.dataset.mchip); return; }
+  if (T.closest('[data-mlshare]')) { const o = T.closest('.card').querySelector('.mlmap > .mshare'); if (o) o.click(); return; }
   const pk = T.closest('[data-mspick]'); if (pk && ML.pick) { const f = ML.pick[+pk.dataset.mspick]; closeSheet(); if (f && !pk.disabled && !pk.classList.contains('on')) setTimeout(f, 30); } }, true);
 document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-msfind]')) return; const q = e.target.value.trim().toLowerCase(); e.target.closest('.msh').querySelectorAll('.list button').forEach(b => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
 { let t = 0; new MutationObserver(() => { if (page !== 'mappe') return; clearTimeout(t); t = setTimeout(mapsLayout, 30); }).observe(document.getElementById('main'), { childList: true, subtree: true }); }
