@@ -410,6 +410,8 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: official warnings not updated since {t}", "{c}: allerte ufficiali non disponibili in questo momento": "{c}: official warnings not available at the moment", "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: we have no source of official warnings", "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "The model sees no hazards along the road, but the official warnings are not up to date for: {c}. Check them before leaving.",
+ "Controlla il sito ufficiale:": "Check the official site:", "ultima lettura alle {t}": "last read at {t}",
  "Manca la previsione per {n} km: per quel tratto non posso dire nulla.": "The forecast is missing for {n} km: I cannot say anything about that stretch.", "{n} punti": "{n} points", "{k} senza previsione": "{k} without a forecast", "previsione incompleta": "incomplete forecast", "previsione mancante": "forecast missing",
  "raffica massima dell'ora (modello)": "strongest gust of the hour (model)",
  "dove manca": "where missing", "corsa": "run", "valido alle": "valid at", "copia": "copy", "Pioggia caduta da mezzanotte (ora italiana).": "Rain fallen since midnight (Italian time).", "Pioggia caduta dalla mezzanotte solare del luogo (ora UTC spostata secondo la longitudine).": "Rain fallen since local solar midnight (UTC shifted by the longitude).", "Colori dal modello, corretti vicino alle stazioni con pluviometro (pallini).": "Colours from the model, corrected near the stations with a rain gauge (dots).",
@@ -4695,26 +4697,49 @@ const ALD = { gelo: ['🥶', 'Gelo', 'minima sotto', '°C', -2, -1, d => d.tempe
 const AL = () => store.get('alerts', Object.fromEntries(Object.entries(ALD).map(([k, a]) => [k, { on: k !== 'caldo', th: a[4], up: 0, down: 0 }])));
 // ---- official warnings of the national weather services outside Italy (tools/allerte.py -> live/alerts.json), shown unaltered
 let OFFA = null, OFFA_T = 0;
+// "Nothing read" is not "no warning": the loader says which files came and when, and which sources the server could read (src_ok / alerts_src.json).
+// files: { name: { time } | null (not downloaded) }; src: { id: { cc, ok, t (last good reading), n } } or null when the server does not publish it yet
+const OFF_OLD = 2 * 36e5;      // after two hours without a good reading the warnings of a country are "not updated"
+const OFF_EU = 'IT NL BE FR HU BG HR PL LT LV EE SI CZ SK LU RO GR CY MT DK CH GB ES RS BA ME MD IS UA IL DE AT IE PT NO SE FI'.split(' ');
+const offSite = cc => cc === 'CA' ? ['Environment Canada', 'https://weather.gc.ca/warnings/index_e.html'] : cc === 'US' ? ['National Weather Service', 'https://www.weather.gov/'] : OFF_EU.includes(cc) ? ['MeteoAlarm', 'https://www.meteoalarm.org/'] : ['WMO Severe Weather Information Centre', 'https://severeweather.wmo.int/'];
+const offNam = p => p.lon < -50 && p.lat > 15, offWr = p => offNam(p) || (p.lat > 34 && p.lon > -30 && p.lon < 23) ? null : p.lon < -30 ? 'am' : p.lon > 110 && p.lat < -9 ? 'oc' : p.lon >= 60 || p.lat >= 36 ? 'as' : 'af';   // rest of the world: national CAP feeds, one file per continent
+const offFiles = p => offNam(p) ? [...(p.lat > 41.5 && p.lon > -142 ? ['alerts_ca.json'] : []), ...(p.lat < 49.5 || p.lon < -129 ? ['alerts_us.json'] : [])] : ['alerts.json', ...(offWr(p) ? ['alerts_w' + offWr(p) + '.json'] : [])];   // Canada and the USA in files of their own
+const offCc = p => /^[A-Z]{2}$/.test(p.cc || '') && p.cc !== p.prov ? p.cc : p.prov ? 'IT' : /^[A-Z]{2}$/.test(p.cc || '') ? p.cc : null;   // the country of a place: Italian towns carry their province, the others their country
 const offLoad = async () => { if (OFFA && Date.now() - OFFA_T < 5 * 6e4) return OFFA;
-  const pls = [getPlace(), ...favs().slice(0, 3)], nam = p => p.lon < -50 && p.lat > 15, t = Math.floor(Date.now() / 3e5);   // Canada and the USA in files of their own
-  const eu = pls.some(p => !nam(p)), ca = pls.some(p => nam(p) && p.lat > 41.5 && p.lon > -142), us = pls.some(p => nam(p) && (p.lat < 49.5 || p.lon < -129)), wr = p => nam(p) || (p.lat > 34 && p.lon > -30 && p.lon < 23) ? null : p.lon < -30 ? 'am' : p.lon > 110 && p.lat < -9 ? 'oc' : p.lon >= 60 || p.lat >= 36 ? 'as' : 'af', W = [...new Set(pls.map(wr).filter(Boolean))];   // rest of the world: national CAP feeds, one file per continent
-  const one = f => fetch(LIVE_URL + f + '?t=' + t).then(r => r.ok ? r.json() : { alerts: [] }).catch(() => ({ alerts: [] }));
-  const L = await Promise.all([eu ? one('alerts.json') : null, ca ? one('alerts_ca.json') : null, us ? one('alerts_us.json') : null, ...W.map(k => one('alerts_w' + k + '.json'))]);
-  OFFA = { alerts: L.flatMap(x => (x && x.alerts) || []) }; OFFA_T = Date.now(); return OFFA; };
+  const pls = [getPlace(), ...favs().slice(0, 3)], t = Math.floor(Date.now() / 3e5), N = [...new Set(pls.flatMap(offFiles))];
+  const one = f => fetch(LIVE_URL + f + '?t=' + t).then(r => r.ok ? r.json() : null).then(j => j && typeof j === 'object' ? j : null).catch(() => null);   // null: not read (before, a failed download counted as "no warnings")
+  const [S, ...L] = await Promise.all([one('alerts_src.json'), ...N.map(one)]), files = {}; N.forEach((n, i) => { files[n] = L[i] && Array.isArray(L[i].alerts) ? { time: L[i].time } : null; });
+  const src = S && S.src ? S.src : L.some(x => x && x.src_ok) ? Object.assign({}, ...L.map(x => (x && x.src_ok) || {})) : null;
+  OFFA = { alerts: L.flatMap(x => (x && Array.isArray(x.alerts) && x.alerts) || []), files, src }; OFFA_T = Date.now(); return OFFA; };
+// what is known of the official warnings of one country (D: what offLoad gave; files: the files that cover the place):
+// { st: 'ok' | 'old' (not updated since t) | 'none' (never read, or the file did not come) | 'nocover' (we have no source for that country), t }
+function offState(D, cc, files) { const now = Date.now(), F = (files || []).map(f => D.files[f]);
+  if (!F.length || F.some(f => !f)) return { st: 'none', t: null };
+  const T = F.map(f => Date.parse(f.time)).filter(x => x > 0), tf = T.length ? Math.min(...T) : now; if (now - tf > OFF_OLD) return { st: 'old', t: tf };   // (a file without its time, as the first versions were, is taken as fresh)
+  if (!D.src || !cc) return { st: 'ok', t: tf };      // the server does not say yet which sources it read (or the country is not known): the file is fresh, nothing more can be said
+  const S = Object.values(D.src).filter(x => x.cc === cc); if (!S.length) return { st: 'nocover', t: null };
+  const bad = S.filter(x => !x.ok || !x.t || now - Date.parse(x.t) > OFF_OLD); if (!bad.length) return { st: 'ok', t: tf };
+  if (bad.some(x => !x.t)) return { st: 'none', t: null }; return { st: 'old', t: Math.min(...bad.map(x => Date.parse(x.t))) }; }
+const offHm = t => { const d = new Date(t); return (d.toDateString() === new Date().toDateString() ? '' : d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric' }) + ' ') + d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); };
+// the line shown when the warnings of a country are not known to be up to date; '' when they are
+function offLine(D, p) { const cc = offCc(p), o = offState(D, cc, offFiles(p)); if (o.st === 'ok') return ''; const c = cc ? ccName(cc) : p.name, [nm, url] = offSite(cc);
+  const tx = o.st === 'old' ? tvT('{c}: allerte ufficiali non aggiornate dalle {t}', { c, t: offHm(o.t) }) : o.st === 'nocover' ? tvT('{c}: non abbiamo una fonte di allerte ufficiali', { c }) : tvT('{c}: allerte ufficiali non disponibili in questo momento', { c });
+  return `<p class="note offst" role="status" style="margin:6px 2px;padding:6px 10px;border-left:4px solid #9ca3af;border-radius:6px;background:rgba(156,163,175,.12)"><span class="notr">⚠ ${escH(tx)}</span> · <span>Controlla il sito ufficiale:</span> <a href="${url}" target="_blank" rel="noopener" class="notr">${nm}</a></p>`; }
 const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), safeUrl = u => /^https:\/\//.test(u || '') ? escH(u) : '#';
 const inRing = (x, y, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const OFF_COL = ['', '#f5d23c', '#f39c34', '#e0453a', '#9b4dca'], OFF_LV = ['', 'Allerta gialla', 'Allerta arancione', 'Allerta rossa', 'Allerta viola'];
 const offIcon = e => { e = (e || '').toLowerCase(); return /tornado/.test(e) ? '🌪' : /hurricane|tropical storm|typhoon/.test(e) ? '🌀' : /fire|red flag/.test(e) ? '🔥' : /gewitter|thunder|orage|torment/.test(e) ? '⛈' : /blizzard|winter|schnee|snow|neige|nieve/.test(e) ? '❄' : /sturm|wind|böe|orkan|gale/.test(e) ? '💨' : /glätte|glatteis|frost|freez|ice|eis|kälte|cold|chill|verglas/.test(e) ? '🧊' : /hitze|heat|chaleur|calor/.test(e) ? '🥵' : /nebel|fog|brouillard|niebla/.test(e) ? '🌫' : /regen|rain|pluie|lluvia|dauerregen|flood|hochwasser/.test(e) ? '🌧' : '⚠'; };
-async function offAlerts() {
-  const el = $('#hOff'); if (!el) return; const D = await offLoad(), A = (D && D.alerts) || []; if (!el.isConnected) return;
-  const pls = [getPlace(), ...favs().slice(0, 3)], now = new Date().toISOString(), hits = [];
+async function offAlerts(id, only) {
+  const el = $(id || '#hOff'); if (!el) return; const D = await offLoad(), A = (D && D.alerts) || []; if (!el.isConnected) return;
+  const pls = only ? [getPlace()] : [getPlace(), ...favs().slice(0, 3)], now = new Date().toISOString(), hits = [];
   for (const p of pls) for (const a of A) { if (a.to && a.to < now.slice(0, 16) + 'Z') continue; if (a.poly.some(R => inRing(p.lon, p.lat, R))) hits.push({ a, p }); }
   hits.sort((x, y) => y.a.lvl - x.a.lvl); const best = new Map(); hits.forEach(h => { const k = h.p.name + '|' + h.a.ev; if (!best.has(k)) best.set(k, h); });
   const tf = t => t ? new Date(t).toLocaleString(LOC, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '…';
   el.innerHTML = [...best.values()].slice(0, 4).map(({ a, p }) => `<div class="alert" style="border-left:6px solid ${OFF_COL[a.lvl] || '#999'};align-items:flex-start"><span class="aic">${offIcon(a.ev)}</span><div style="flex:1;min-width:0">
     <b><span>${OFF_LV[a.lvl] || 'Allerta'}</span> · ${p.name}</b><div class="note" style="margin:2px 0 0">${tf(a.from)} → ${tf(a.to)}</div>
     <details style="margin-top:4px"><summary class="note" style="cursor:pointer"><span>${escH((LANG === 'fr' && a.hfr) || a.head || a.ev)}</span></summary><p class="note notr" style="margin:4px 0">${((LANG === 'fr' && a.dfr) || a.desc || '').replace(/</g, '&lt;')}</p></details>
-    <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${safeUrl(a.url)}" target="_blank" rel="noopener" class="notr">${escH(a.src)}</a></div></div></div>`).join('');
+    <div class="note" style="margin:2px 0 0"><span>Avviso ufficiale, testo originale di</span> <a href="${safeUrl(a.url)}" target="_blank" rel="noopener" class="notr">${escH(a.src)}</a>${a.kept ? ` · <span class="notr">${escH(tvT('ultima lettura alle {t}', { t: offHm(Date.parse(a.kept)) }))}</span>` : ''}</div></div></div>`).join('')
+    + offLine(D, getPlace());   // a warning kept from an earlier reading says when it was read; and when the sources of the user's country are not up to date, that is said (never an empty box that looks like "no warnings")
 }
 async function alertBanner() {
   const el = $('#hAlert'); if (!el) return; const A = AL(), pls = [getPlace(), ...favs().slice(0, 3)], hits = [], seen = store.get('alSeen', {}); let alOk = 0;   // alOk: places whose forecast was really read
@@ -5368,8 +5393,9 @@ function tvAdvLines(e0, W, R, S, Pp) { const out = [], hi = (W || []).filter(w =
   if (!Pp) { const A = [R && { t: 'r', v: R, g: R.gain }, S && { t: 's', v: S, g: S.km * (S.lv === 2 ? 3 : 1) - S.d }].filter(Boolean).sort((a, b) => b.g - a.g); A.forEach(a => out.push(a)); }
   lo.slice(0, 1).forEach(w => out.push({ t: 'w', v: w })); tell.filter(x => x.lv < 2).forEach(x => out.push({ t: 'att', v: x }));
   const mk = e0.miss >= 1 ? { t: 'miss', km: Math.round(e0.miss) } : null, L = out.slice(0, mk ? 2 : 3); if (mk) L.push(mk);   // a stretch without a forecast is always told, and takes the place of "go ahead"
-  if (L.length) return W || !mk ? L : L.concat([{ t: 'noal' }]);
-  return [{ t: W ? 'go' : 'noal' }]; }   // "go ahead" only with no hazard at any sample, the warnings loaded and none of them on the road
+  const read = W && !W.partial;   // the warnings of every country of the route were read
+  if (L.length) return read || !mk ? L : L.concat([{ t: 'noal' }]);
+  return [{ t: read ? 'go' : 'noal' }]; }   // "go ahead" only with no hazard at any sample, the warnings loaded and none of them on the road
 // the title of a warning: its level and the official text; when the official text already says the colour, the colour is not repeated ("Allerta arancione per temporali")
 function tvWarnTitle(a) { const h = String((LANG === 'fr' && a.hfr) || a.head || a.ev || '').trim(), lv = `<span>${OFF_LV[a.lvl] || 'Allerta'}</span>`, m = h.match(/^allerta\s+(gialla|arancione|rossa|viola)\s+(?:per\s+)?(.+)$/i);
   if (m) return `${lv} <span>per</span> <span class="notr">${escH(m[2])}</span>`;
@@ -5463,13 +5489,17 @@ async function tvSureSheet() { const S = TV.sure, A = TV.alts && TV.alts[TV.sel]
   S.days = rows.map(x => [x.d, x.sh.any]); show(true); }
 // alerts for the travel advice: null when the file did not load (never to be read as "no warnings")
 let TV_OFF = null;
-const tvAlerts = () => { if (TV_OFF && Date.now() - TV_OFF.at < 3e5) return TV_OFF.p; const p = fetch(LIVE_URL + 'alerts.json?t=' + Math.floor(Date.now() / 3e5), tvTO(15000)).then(r => r.ok ? r.json() : null).then(j => j && Array.isArray(j.alerts) ? j.alerts : null).catch(() => null); TV_OFF = { p, at: Date.now() }; return p; };
+const tvAlerts = () => { if (TV_OFF && Date.now() - TV_OFF.at < 3e5) return TV_OFF.p; const p = fetch(LIVE_URL + 'alerts.json?t=' + Math.floor(Date.now() / 3e5), tvTO(15000)).then(r => r.ok ? r.json() : null).then(j => { if (!j || !Array.isArray(j.alerts)) return null; TV_OFF.j = j; return j.alerts; }).catch(() => null); TV_OFF = { p, at: Date.now(), j: null }; return p; };
+// the countries the route crosses (from the towns nearest to its samples) whose official warnings are not known to be up to date: [{ cc, st, t }]. j: the warnings file as downloaded (with its time and src_ok)
+function tvOffMiss(j, r, P) { if (!j) return []; const D = { files: { 'alerts.json': { time: j.time } }, src: j.src_ok || null }, C = new Set(); P.forEach(q => { const c = tvNearest(r.C[q.i][0], r.C[q.i][1]); if (c && c[4]) C.add(c[4]); });
+  return [...C].map(cc => Object.assign({ cc }, offState(D, cc, ['CA', 'US'].includes(cc) ? [] : ['alerts.json']))).filter(o => o.st !== 'ok'); }
 async function tvAdvFill() { const el = $('#tvAdv'), A = TV.alts && TV.alts[TV.sel]; if (!el || !A || !TV.plan) return; const key = TV.key, sel = TV.sel, t0 = tvT0(), r = A.r, L0 = TV.wxv[sel], P0 = tvPauses(r), n = Math.min(TV.alts.length, 6), tok = TV.advTok = (TV.advTok || 0) + 1;
   const [alerts] = await Promise.all([tvAlerts(), ...TV.alts.slice(0, n).map((x, k) => TV.wxv[k] ? null : (TV.wx[k] = TV.wx[k] || tvWeather(x.r)).then(L => { if (L && TV.key === key) TV.wxv[k] = L; }))]);
   if (tok !== TV.advTok || TV.key !== key || TV.sel !== sel || tvT0() !== t0 || !el.isConnected) return;
   const e0 = tvExpo(r, TV.plan.pts), X = TV.alts.slice(0, n).map((x, k) => { const Lk = TV.wxv[k]; if (!Lk) return null; const itOnly = x.r.toll - x.r.tollIt < 1; return { e: k === sel ? e0 : tvExpo(x.r, tvPlan(x.r, Lk, t0, tvPauses(x.r)).pts), min: x.r.h * 60, km: x.r.km, eur: itOnly ? x.r.eur : null }; });
   const far = t0 - Date.now() > TV_SURE.far * 36e5, warn = t => alerts ? tvAdvWarn(r, alerts, i => tvTimeAt(r, i, t, P0)) : null, W = warn(t0), R = far ? null : tvAdvRoute(X, sel), S = far ? null : tvAdvStop(r, L0, t0, P0), Pp = far ? null : tvAdvPostpone(r, L0, t0, P0, alerts ? t => warn(t).some(w => w.a.lvl >= 3) : null);
-  TV.adv = { e0, W, R, S, Pp, far, lines: tvAdvLines(e0, W, R, S, Pp), loaded: !!alerts };
+  const miss = alerts ? tvOffMiss(TV_OFF && TV_OFF.j, r, TV.plan.pts) : []; if (W && miss.length) W.partial = true;   // some country of the route was not read: the warnings found are shown, but "no warning" and "go ahead" are not said
+  TV.adv = { e0, W, R, S, Pp, far, lines: tvAdvLines(e0, W, R, S, Pp), loaded: !!alerts, miss };
   const hm = t => new Date(Math.round(t / 6e5) * 6e5).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), day = t => { const d = new Date(t), n0 = new Date(); return d.toDateString() === n0.toDateString() ? tvT('oggi') : d.toDateString() === new Date(n0.getTime() + 864e5).toDateString() ? tvT('domani') : d.toLocaleDateString(LOC, { weekday: 'long' }); };
   const town = i => tvEsc(tvNear(r.C[i][0], r.C[i][1]) || ''), nf = x => Math.round(x).toLocaleString(LOC);
   const rest = v => v.left ? ' · ' + tvT('restano {km} km di {haz}', { km: nf(v.left), haz: tvHz(v.h, 1) }) : '';   // what the advice does not take away, in the same line
@@ -5478,7 +5508,7 @@ async function tvAdvFill() { const el = $('#tvAdv'), A = TV.alts && TV.alts[TV.s
     if (l.t === 'miss') return `<p class="tvadvp">❔ <b>${tvT('Manca la previsione per {n} km: per quel tratto non posso dire nulla.', { n: nf(l.km) })}</b></p>`;
     if (l.t === 'go' && far) return `<p class="tvadvp">🔭 <b>${tvT('Per ora la previsione non vede pericoli lungo la strada: a questa distanza è solo un\'indicazione')}</b></p>`;
     if (l.t === 'go') return `<p class="tvadvp">✅ <b>${tvT('Parti pure: niente di importante lungo la strada.')}</b></p>`;
-    if (l.t === 'noal') return `<p class="tvadvp">⚠ <b>${tvT('Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.')}</b></p>`;
+    if (l.t === 'noal') return `<p class="tvadvp">⚠ <b>${alerts && TV.adv.miss.length ? tvT('Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.', { c: TV.adv.miss.map(o => ccName(o.cc)).join(', ') }) : tvT('Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non si sono caricate: controllale prima di partire.')}</b></p>`;
     if (l.t === 'att' && v.h === 'sun') return `<p class="tvadvp notr">🌅 <b>${v.k1 > v.k ? tvT('Sole basso di fronte tra {a} e {b}, dalle {t1} alle {t2}', { a: town(r.S[v.k]), b: town(r.S[v.k1]), t1: hm(TV.plan.pts[v.k].t), t2: hm(TV.plan.pts[v.k1].t) }) : tvT('Sole basso di fronte vicino a {a}, verso le {t1}', { a: town(r.S[v.k]), t1: hm(TV.plan.pts[v.k].t) })}</b></p>`;
     if (l.t === 'att' && far) return `<p class="tvadvp notr">🔭 <b>${tvT('Per ora la previsione vede {haz} lungo la strada (circa {km} km): a questa distanza è solo un\'indicazione', { km: nf(v.km), haz: tvHz(v.h, v.lv) })}</b></p>`;
     if (l.t === 'att') return `<p class="tvadvp notr">${v.lv === 2 ? '⛔' : '⚠'} <b>${tvT('Attenzione: {km} km di {haz} vicino a {town}, verso le {t}', { km: nf(v.km), haz: tvHz(v.h, v.lv), town: town(r.S[v.k]), t: hm(TV.plan.pts[v.k].t) })}</b></p>`;
@@ -5495,7 +5525,8 @@ async function tvAdvFill() { const el = $('#tvAdv'), A = TV.alts && TV.alts[TV.s
       <small class="notr">${same ? tvT('vicino a {a}, verso le {t1}', q) : tvT('tra {a} e {b}, dalle {t1} alle {t2}', q)} · <a href="${safeUrl(a.url)}" target="_blank" rel="noopener">${escH(a.src)}</a></small></div></div>`; }).join('');
   el.innerHTML = `<div class="card tvadv"><h2>💡 Il consiglio per il tuo viaggio</h2><div class="tvadvl">${html}</div>
     ${!alerts && !TV.adv.lines.some(l => l.t === 'noal') ? '<p class="note tvadvn">⚠ <span>Le allerte ufficiali non si sono caricate: controlla il servizio meteo dei paesi che attraversi.</span></p>' : ''}<div class="tvadvsure"></div>
-    <p class="note tvadvn">${alerts && !W.length ? '<span>Nessuna allerta ufficiale ricevuta sul percorso.</span> ' : ''}<span>Previsioni, non condizioni reali: segui cartelli e autorità.</span></p></div>`; tvSureFill(); }
+    ${alerts && TV.adv.miss.length ? `<p class="note tvadvn tvoffm">⚠ <span class="notr">${TV.adv.miss.map(o => escH(o.st === 'old' ? tvT('{c}: allerte ufficiali non aggiornate dalle {t}', { c: ccName(o.cc), t: offHm(o.t) }) : o.st === 'nocover' ? tvT('{c}: non abbiamo una fonte di allerte ufficiali', { c: ccName(o.cc) }) : tvT('{c}: allerte ufficiali non disponibili in questo momento', { c: ccName(o.cc) }))).join(' · ')}</span> · <span>Controlla il sito ufficiale:</span> ${[...new Map(TV.adv.miss.map(o => offSite(o.cc)).map(x => [x[1], x])).values()].map(x => `<a href="${x[1]}" target="_blank" rel="noopener" class="notr">${x[0]}</a>`).join(', ')}</p>` : ''}
+    <p class="note tvadvn">${alerts && !W.length && !TV.adv.miss.length ? '<span>Nessuna allerta ufficiale ricevuta sul percorso.</span> ' : ''}<span>Previsioni, non condizioni reali: segui cartelli e autorità.</span></p></div>`; tvSureFill(); }
 // ---- "Avvia il viaggio": the trip handed to the user's navigator. Pure functions that only build addresses in the documented formats (no key):
 // Google Maps URLs (developers.google.com/maps/documentation/urls), Waze deep links (developers.google.com/waze/deeplinks), Apple Maps links (developer.apple.com: Map Links, and unified Maps URLs from iOS 18.4)
 const tvLL = p => (+p.lat).toFixed(5) + ',' + (+p.lon).toFixed(5);
@@ -7298,7 +7329,7 @@ const PAGES = {
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
       ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
-      <div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
+      <div id="cOff"></div><div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
   },
   indici() {
@@ -8742,7 +8773,7 @@ function render() {
   if (page === 'chiedi') fillAsk();
   if (page !== 'mappe') { SYN.k3 = null; SEA.fromOut = false; }
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
-  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); fillAurCity(getPlace()); fillHot($('#cHot'), getPlace()); }
+  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); fillAurCity(getPlace()); fillHot($('#cHot'), getPlace()); offAlerts('#cOff', true); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
   if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }

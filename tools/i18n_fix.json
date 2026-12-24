@@ -1312,7 +1312,13 @@
   "{n} punti": "{n} Punkte",
   "{k} senza previsione": "{k} ohne Vorhersage",
   "previsione incompleta": "Vorhersage unvollständig",
-  "previsione mancante": "Vorhersage fehlt"
+  "previsione mancante": "Vorhersage fehlt",
+  "Controlla il sito ufficiale:": "Offizielle Seite prüfen:",
+  "ultima lettura alle {t}": "zuletzt gelesen um {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: amtliche Warnungen seit {t} nicht aktualisiert",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: amtliche Warnungen im Moment nicht verfügbar",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: wir haben keine Quelle amtlicher Warnungen",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Das Modell sieht keine Gefahren auf der Strecke, aber die amtlichen Warnungen sind nicht aktuell für: {c}. Prüfe sie vor der Abfahrt."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2627,7 +2633,13 @@
   "{n} punti": "{n} pontos",
   "{k} senza previsione": "{k} sem previsão",
   "previsione incompleta": "previsão incompleta",
-  "previsione mancante": "previsão em falta"
+  "previsione mancante": "previsão em falta",
+  "Controlla il sito ufficiale:": "Consulte o site oficial:",
+  "ultima lettura alle {t}": "última leitura às {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: avisos oficiais não atualizados desde as {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: avisos oficiais indisponíveis neste momento",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: não temos uma fonte de avisos oficiais",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "O modelo não vê perigos na estrada, mas os avisos oficiais não estão atualizados para: {c}. Verifique-os antes de partir."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3769,7 +3781,13 @@
   "{n} punti": "{n} points",
   "{k} senza previsione": "{k} sans prévision",
   "previsione incompleta": "prévision incomplète",
-  "previsione mancante": "prévision manquante"
+  "previsione mancante": "prévision manquante",
+  "Controlla il sito ufficiale:": "Consultez le site officiel :",
+  "ultima lettura alle {t}": "dernière lecture à {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c} : alertes officielles non mises à jour depuis {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c} : alertes officielles indisponibles pour le moment",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c} : nous n'avons pas de source d'alertes officielles",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Le modèle ne voit pas de danger sur la route, mais les alertes officielles ne sont pas à jour pour : {c}. Vérifiez-les avant de partir."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4907,7 +4925,13 @@
   "{n} punti": "{n} puntos",
   "{k} senza previsione": "{k} sin previsión",
   "previsione incompleta": "previsión incompleta",
-  "previsione mancante": "previsión ausente"
+  "previsione mancante": "previsión ausente",
+  "Controlla il sito ufficiale:": "Consulta el sitio oficial:",
+  "ultima lettura alle {t}": "última lectura a las {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: alertas oficiales sin actualizar desde las {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: alertas oficiales no disponibles en este momento",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: no tenemos una fuente de alertas oficiales",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "El modelo no ve peligros en la carretera, pero las alertas oficiales no están actualizadas para: {c}. Compruébalas antes de salir."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5621,7 +5645,13 @@
   "{n} punti": "{n} punten",
   "{k} senza previsione": "{k} zonder verwachting",
   "previsione incompleta": "verwachting onvolledig",
-  "previsione mancante": "verwachting ontbreekt"
+  "previsione mancante": "verwachting ontbreekt",
+  "Controlla il sito ufficiale:": "Bekijk de officiële site:",
+  "ultima lettura alle {t}": "laatst gelezen om {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: officiële waarschuwingen niet bijgewerkt sinds {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: officiële waarschuwingen op dit moment niet beschikbaar",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: we hebben geen bron van officiële waarschuwingen",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Het model ziet geen gevaren onderweg, maar de officiële waarschuwingen zijn niet actueel voor: {c}. Controleer ze voor vertrek."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6335,6 +6365,12 @@
   "{n} punti": "{n} punktów",
   "{k} senza previsione": "{k} bez prognozy",
   "previsione incompleta": "prognoza niepełna",
-  "previsione mancante": "brak prognozy"
+  "previsione mancante": "brak prognozy",
+  "Controlla il sito ufficiale:": "Sprawdź oficjalną stronę:",
+  "ultima lettura alle {t}": "ostatni odczyt o {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: oficjalne ostrzeżenia nieaktualizowane od {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: oficjalne ostrzeżenia chwilowo niedostępne",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: nie mamy źródła oficjalnych ostrzeżeń",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Model nie widzi zagrożeń na trasie, ale oficjalne ostrzeżenia nie są aktualne dla: {c}. Sprawdź je przed wyjazdem."
  }
 }
