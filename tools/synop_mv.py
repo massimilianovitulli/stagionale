@@ -939,81 +939,88 @@ def off_fetch(cyc, mid, f, tpc, get):
     pt = M['pt'][sl]
     return dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=M['msl'][sl].astype(np.float32), t850=M['t850'][sl].astype(np.float32), z500=M['z500'][sl].astype(np.float32), prate=pr[sl].astype(np.float32),
                 crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0, acc=acc, **{k: np.asarray(v)[sl].astype(np.float32) for k, v in X.items() if v is not None})
-# ---------------- the VALUES of the official member, for the map drawn by the phone (OUT/offv/FFF.png and "val" in the key "off" of index.json)
-# One 8-bit greyscale PNG per step holds every field as rows of numbers, one field under the other, north at the top, west on the left.
-# The area is the Europe box of this script (25-72°N, 35°W-45°E: Europe, the Mediterranean and the northern edge of Africa).
-# Pressure, 500 hPa height, 850 hPa temperature and the 10 m wind are smooth fields and are kept every second point of the 0.25° grid (0.5°, about
-# 50 km); the 2 m temperature and the precipitation at every point (0.25°, about 25 km). With everything at 0.25° a step weighs about twice as much.
-# (key, unit, every n-th point, bytes, step, offset, coding): value = offset + step * n for 'lin'; value = (n / step) ** 2 for 'sqrt' (precipitation:
-# fine steps where it rains little). The number that means "no value" is 0 for the 2-byte fields and 255 for the 1-byte ones.
-# 2-byte fields are stored as the difference from what the three neighbours already written predict (left + above - above left), so that a smooth
-# field becomes rows of small numbers: n = zigzag(q - prediction), low byte plane first, then the high byte plane. See val_unpack() for the way back.
-VAL_SUB = 1 if os.environ.get('MV_VAL_FULL') else 2
-VAL_SPEC = [('msl', 'hPa', VAL_SUB, 2, 0.1, 850.0, 'lin'), ('z500', 'dam', VAL_SUB, 2, 0.1, 400.0, 'lin'), ('t850', '°C', VAL_SUB, 2, 0.1, -80.0, 'lin'),
-            ('u10', 'm/s', VAL_SUB, 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', VAL_SUB, 1, 0.5, -63.5, 'lin'), ('gust', 'm/s', VAL_SUB, 1, 0.5, 0.0, 'lin'),
-            ('t2', '°C', 1, 1, 0.5, -70.0, 'lin'), ('pr', 'mm', 1, 1, 16.0, 0.0, 'sqrt')]
-def val_layout(ny, nx):
-    """where each field sits in the picture: [{k, unit, sub, w, h, row, bytes, step, off, code}], and the height of the picture"""
-    L, row = [], 0
-    for k, unit, sub, nb, step, off, code in VAL_SPEC:
-        h, w = len(range(0, ny, sub)), len(range(0, nx, sub)); L.append(dict(k=k, unit=unit, sub=sub, w=w, h=h, row=row, bytes=nb, step=step, off=off, code=code)); row += h * nb
-    return L, row
-def val_pack(F, ny, nx):
-    """F: {key: field on the Europe grid with the SOUTH in the first row (as everywhere in this script), NaN where unknown}. Returns (picture as an array, keys written)"""
-    L, H = val_layout(ny, nx); A = np.zeros((H, nx), np.uint8); has = []
-    for q in L:
-        a = F.get(q['k'])
-        if a is None or not np.isfinite(a).any(): continue
-        a = np.asarray(a, np.float64)[::-1][::q['sub'], ::q['sub']]; ok = np.isfinite(a); has.append(q['k'])
-        n = np.round(np.sqrt(np.clip(np.where(ok, a, 0), 0, None)) * q['step']) if q['code'] == 'sqrt' else np.round((np.where(ok, a, q['off']) - q['off']) / q['step'])
-        if q['bytes'] == 1: A[q['row']:q['row'] + q['h'], :q['w']] = np.where(ok, np.clip(n, 0, 254), 255).astype(np.uint8); continue
+# ---------------- the VALUES of the official member, for the map drawn by the phone (OUT/offv/FFF_<field>.png and "val" in the key "off" of index.json)
+# One small 8-bit greyscale PNG per field and step, so that the phone downloads only what the chosen layer needs (the wind layer: wind and pressure).
+# Every field is on the 0.25° grid of this script (about 25 km) over its Europe box (25-72°N, 35°W-45°E: Europe, the Mediterranean and the northern edge
+# of Africa), north at the top, west on the left. A file holds one or two "planes" of numbers, one under the other:
+#   msl   pressure at sea level, hPa, steps of 0.1          2 bytes     z500  500 hPa height, dam, steps of 0.1      2 bytes
+#   t850  850 hPa temperature, °C, steps of 0.1             2 bytes     t2    2 m temperature, °C, steps of 0.5      1 byte
+#   pr    precipitation of the interval, mm                 1 byte      w     10 m wind: u then v, m/s, steps of 0.5 1 byte each
+#   g     gust, m/s, steps of 0.5 (only if the member's model publishes it)
+# value = off + step * n ('lin'); precipitation: value = (n / step) ** 2 ('sqrt': fine steps where it rains little). "No value": n = 0 for the 2-byte
+# fields, 255 for the 1-byte ones. A 2-byte field is stored as the difference from what the three neighbours already written predict
+# (left + above - above left), which turns a smooth field into small numbers: n' = zigzag(n - prediction), the plane of the low bytes, then the plane of
+# the high bytes. val_unpack() is the way back, as the app does it.
+VAL_FILES = {'msl': [('msl', 'hPa', 2, 0.1, 850.0, 'lin')], 'z500': [('z500', 'dam', 2, 0.1, 400.0, 'lin')], 't850': [('t850', '°C', 2, 0.1, -80.0, 'lin')], 't2': [('t2', '°C', 1, 0.5, -70.0, 'lin')],
+             'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')]}
+def val_pack(group, F):
+    """one file: the fields of `group` from F ({key: field on the Europe grid, SOUTH in the first row as everywhere in this script, NaN where unknown}), or None when one is missing"""
+    P = []
+    for k, unit, nb, step, off, code in VAL_FILES[group]:
+        a = F.get(k)
+        if a is None or not np.isfinite(a).any(): return None
+        a = np.asarray(a, np.float64)[::-1]; ok = np.isfinite(a)
+        n = np.round(np.sqrt(np.clip(np.where(ok, a, 0), 0, None)) * step) if code == 'sqrt' else np.round((np.where(ok, a, off) - off) / step)
+        if nb == 1: P.append(np.where(ok, np.clip(n, 0, 254), 255).astype(np.uint8)); continue
         n = np.where(ok, np.clip(n, 1, 32767), 0).astype(np.int32); pr = np.zeros_like(n); pr[:, 1:] += n[:, :-1]; pr[1:, :] += n[:-1, :]; pr[1:, 1:] -= n[:-1, :-1]
-        r = n - pr; z = np.where(r >= 0, 2 * r, -2 * r - 1) & 0xFFFF
-        A[q['row']:q['row'] + q['h'], :q['w']] = (z & 255).astype(np.uint8); A[q['row'] + q['h']:q['row'] + 2 * q['h'], :q['w']] = (z >> 8).astype(np.uint8)
-    return A, has
-def val_unpack(A, ny, nx):
-    """the way back, as the app does it: {key: field with the NORTH in the first row, on its own (possibly thinned) grid}"""
-    L, H = val_layout(ny, nx); out = {}
-    for q in L:
-        B = A[q['row']:q['row'] + q['h'] * q['bytes'], :q['w']].astype(np.int32)
-        if q['bytes'] == 1: n = B.astype(np.float64); bad = B == 255
+        r = n - pr; z = np.where(r >= 0, 2 * r, -2 * r - 1) & 0xFFFF; P += [(z & 255).astype(np.uint8), (z >> 8).astype(np.uint8)]
+    return np.vstack(P)
+def val_unpack(group, A):
+    """the way back: {key: field with the NORTH in the first row}"""
+    out, row = {}, 0; ny = A.shape[0] // sum(q[2] for q in VAL_FILES[group])
+    for k, unit, nb, step, off, code in VAL_FILES[group]:
+        B = A[row:row + ny * nb].astype(np.int64); row += ny * nb
+        if nb == 1: n = B.astype(np.float64); bad = B == 255
         else:
-            z = B[:q['h']] | (B[q['h']:] << 8); r = np.where(z & 1, -((z + 1) >> 1), z >> 1); n = np.zeros_like(r)
-            for i in range(q['h']):
-                for j in range(q['w']): n[i, j] = (r[i, j] + (n[i, j - 1] if j else 0) + (n[i - 1, j] if i else 0) - (n[i - 1, j - 1] if i and j else 0)) & 0xFFFF
+            z = B[:ny] | (B[ny:] << 8); r = np.where(z & 1, -((z + 1) >> 1), z >> 1); n = (np.cumsum(np.cumsum(r, 0), 1)) & 0xFFFF      # the sum of everything above and to the left undoes the prediction
             bad = n == 0; n = n.astype(np.float64)
-        out[q['k']] = np.where(bad, np.nan, (n / q['step']) ** 2 if q['code'] == 'sqrt' else q['off'] + q['step'] * n)
+        out[k] = np.where(bad, np.nan, (n / step) ** 2 if code == 'sqrt' else off + step * n)
     return out
 VAL = {'frames': {}, 'bytes': 0}
-def val_write(f, F, acc):
-    """one step of the official member as numbers; F as for val_pack, with 'prate' in mm/h over the last `acc` hours. Never stops the run"""
+def val_write(f, F, acc, lo=()):
+    """one step of the official member as numbers; F as for val_pack, with 'prate' in mm/h over the last `acc` hours. lo: fields that come from the member
+    files of the main run, kept in half precision (pressure in steps of 0.5 hPa, 500 hPa height of 0.5 dam): the app is told. Never stops the run"""
     try:
         from PIL import Image
-        sl = sl_of(DOM['eu']); ny, nx = len(LAT[sl[0]]), len(LON[sl[1]]); G = dict(F)
+        G = dict(F); os.makedirs(os.path.join(OUT, 'offv'), exist_ok=True); has, size = [], 0
         if G.get('prate') is not None and acc: G['pr'] = np.asarray(G['prate'], np.float64) * acc      # mm fallen in the interval
-        A, has = val_pack(G, ny, nx)
+        for g in VAL_FILES:
+            fn = os.path.join(OUT, 'offv', f'{f:03d}_{g}.png'); A = val_pack(g, G)
+            if A is None:
+                if os.path.exists(fn): os.remove(fn)
+                continue
+            Image.fromarray(A, 'L').save(fn + '.tmp', 'PNG', optimize=True); os.replace(fn + '.tmp', fn); has.append(g); size += os.path.getsize(fn)
         if 'msl' not in has: return False
-        os.makedirs(os.path.join(OUT, 'offv'), exist_ok=True); fn = os.path.join(OUT, 'offv', f'{f:03d}.png'); Image.fromarray(A, 'L').save(fn, optimize=True)
-        VAL['bytes'] += os.path.getsize(fn) - VAL['frames'].get(f, {}).get('bytes', 0); VAL['frames'][f] = {'acc': acc, 'has': has, 'bytes': os.path.getsize(fn)}; return True
+        VAL['bytes'] += size - VAL['frames'].get(f, {}).get('bytes', 0); VAL['frames'][f] = dict({'acc': acc, 'has': has, 'bytes': size}, **({'lo': [k for k in lo if k in has]} if any(k in has for k in lo) else {})); return True
     except Exception as e: log('  valori del passo', f, 'non scritti:', repr(e)[:90]); return False
+def val_drop(f):
+    fr = VAL['frames'].pop(f, None)
+    if fr: VAL['bytes'] -= fr['bytes']
+    for g in VAL_FILES:
+        try: os.remove(os.path.join(OUT, 'offv', f'{f:03d}_{g}.png'))
+        except OSError: pass
 def val_index(mid):
     """what the app needs to read the pictures; None when no step was written"""
     if not VAL['frames']: return None
-    sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]; L, H = val_layout(len(la), len(lo)); fr = VAL['frames']; wind = sum(1 for x in fr.values() if 'u10' in x['has']); gust = sum(1 for x in fr.values() if 'gust' in x['has'])
-    return {'v': 1, 'dir': 'offv', 'nx': len(lo), 'ny': len(la), 'h': H, 'lat1': float(la[-1]), 'lon0': float(lo[0]), 'd': 0.25, 'planes': L, 'frames': {f'{f:03d}': fr[f] for f in sorted(fr)},
-            'grid': {'fine': '0.25° (circa 25 km): temperatura a 2 m e precipitazione', 'coarse': f'{0.25 * VAL_SUB:g}° (circa {25 * VAL_SUB} km): pressione, 500 hPa, 850 hPa e vento'},
+    sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]; fr = VAL['frames']; wind = sum(1 for x in fr.values() if 'w' in x['has']); gust = sum(1 for x in fr.values() if 'g' in x['has'])
+    return {'v': 2, 'dir': 'offv', 'name': '{FFF}_{field}.png', 'nx': len(lo), 'ny': len(la), 'lat1': float(la[-1]), 'lon0': float(lo[0]), 'd': 0.25, 'grid': '0.25° (circa 25 km)',
+            'files': {g: [dict(k=k, unit=unit, bytes=nb, step=step, off=off, code=code) for k, unit, nb, step, off, code in L] for g, L in VAL_FILES.items()},
+            'frames': {f'{f:03d}': fr[f] for f in sorted(fr)},
             'wind': {'steps': wind, 'level': '10 m', 'gust': gust > 0, 'note': 'raffiche: campo del modello' if gust else 'il modello di questo membro non pubblica le raffiche: solo il vento medio a 10 m'},
             'model': SYSNAME.get(mid.split()[0], mid.split()[0]), 'member': mid, 'bytes': VAL['bytes']}
-WIND_E = {('sfc', '10u', ''), ('sfc', '10v', ''), ('sfc', '10fg', ''), ('sfc', '10fg3', ''), ('sfc', '10fg6', '')}      # ECMWF: 10 m wind; the gust only if the index of that run lists it
+# what the steps of the main run still need for the map of the phone: the 10 m wind, and pressure and 500 hPa height at full precision (the member files keep them in half precision)
+MORE_E = {('sfc', '10u', ''), ('sfc', '10v', ''), ('sfc', '10fg', ''), ('sfc', '10fg3', ''), ('sfc', '10fg6', ''), ('sfc', 'msl', ''), ('pl', 'gh', '500'), ('pl', 'z', '500')}      # ECMWF; the gust only if the index of that run lists it
 WIND_G = [('u10', ('UGRD:10 m above ground',)), ('v10', ('VGRD:10 m above ground',)), ('gust', ('GUST:surface',))]
-def off_wind(cyc, mid, f, get):
-    """10 m wind of the official member at one step, on the main grid: {'u10', 'v10', 'gust' (only if the model has it)}; {} when it is not there"""
+MORE_G = WIND_G + [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('z500', ('HGT:500 mb',))]
+def off_more(cyc, mid, f, get):
+    """the official member at one step of the main run, on the main grid: {'u10', 'v10', 'gust' (only if the model has it), 'msl' (hPa), 'z500' (dam)}, whatever came"""
     sys_, num = mid.split()
     if sys_ == 'GEFS':
-        o = {}; gefs_fields(GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=num, f=f), WIND_G, 'offw', o, get)
-        return {k: (o[k][0] if isinstance(o[k], tuple) else o[k]) for k in ('u10', 'v10', 'gust') if k in o}
-    o = off_ens(cyc, 'ifs' if sys_ == 'ENS' else 'aifs', num, f, WIND_E, get); g = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None)
-    return dict(({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': g} if g is not None else {}))
+        o = {}; gefs_fields(GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=num, f=f), MORE_G, 'offw', o, get); o = {k: (o[k][0] if isinstance(o[k], tuple) else o[k]) for k in ('u10', 'v10', 'gust', 'msl', 'z500') if k in o}
+        return dict(o, **({'msl': o['msl'] / 100} if 'msl' in o else {}), **({'z500': o['z500'] / 10} if 'z500' in o else {}))
+    o = off_ens(cyc, 'ifs' if sys_ == 'ENS' else 'aifs', num, f, MORE_E, get); g = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None); z = o['gh'] / 10 if 'gh' in o else o['z'] / 98.0665 if 'z' in o else None
+    return dict(({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': g} if g is not None else {}), **({'msl': o['msl'] / 100} if 'msl' in o else {}), **({'z500': z} if z is not None else {}))
+WIND_E = {('sfc', '10u', ''), ('sfc', '10v', ''), ('sfc', '10fg', ''), ('sfc', '10fg3', ''), ('sfc', '10fg6', '')}
 VAL_KEYS = ('t2', 'u10', 'v10', 'gust')      # what the value grids carry beyond the fields of the pictures
 OFF_AREAS = ('eu', 'it', 'med'); OFF_SFX = ('', '_zt', '_t')
 def off_draw(D, cyc, f, mid):
@@ -1034,17 +1041,18 @@ def official_long(cyc, frames, fetch=off_fetch, workers=None, wind=None):
     old = [fr[0] for fr in frames if have('sc0', fr[0])]; out = {'member': mid, 'gap': OFF.get('gap'), 'frames': [[f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z'), 'sc0', 6] for f in old]}
     new = [f for f in off_steps(sys_) if f not in old]; new = [f for f in new if f > 240] + [f for f in new if f <= 240]      # the days beyond the tenth first, then the 3-hourly steps
     # the values of the steps of the main run, from the fields kept for every member (no download): pressure, 500 hPa, 850 hPa, 2 m temperature, precipitation
-    VAL['frames'].clear(); VAL['bytes'] = 0; kept = {}
+    for f in list(VAL['frames']): val_drop(f)
+    kept = {}
     for f in old:
         try:
             z = np.load(os.path.join(SCEN, f'f{f:03d}.npz')); ids_ = z['ids'].tolist(); i = ids_.index(mid) if mid in ids_ or not TEST else 0; g = lambda k: z[k][i].astype(np.float32) if k in z.files else None      # (the test's made-up member is not among the members: the first one stands in)
-            kept[f] = dict(msl=g('msl'), z500=g('z500'), t850=g('t850'), t2=g('t2'), prate=g('pr')); val_write(f, kept[f], 6)
+            kept[f] = dict(msl=g('msl'), z500=g('z500'), t850=g('t850'), t2=g('t2'), prate=g('pr')); val_write(f, kept[f], 6, lo=('msl', 'z500'))
         except Exception as e: log('  valori del passo', f, 'non letti:', repr(e)[:90])
     fin = lambda: out.update(val=val_index(mid)) or out
     if OFF_MAX <= 0: return fin()
     log('membro ufficiale', mid, '· passi in più:', len(new), '· tempo massimo', round(OFF_MAX / 60), 'min')
     done, pend, tpc, miss, wmiss, wok = {}, [], {}, 0, 0, 0; sl = sl_of(DOM['eu'])
-    # order: the days beyond the tenth, then the 10 m wind of the steps of the main run (two small fields each), then the in-between 3-hourly steps
+    # order: the days beyond the tenth; then, for the steps of the main run, the 10 m wind and pressure and 500 hPa height at full precision (four small fields each); then the in-between 3-hourly steps
     tasks = [('new', f) for f in new if f > 240] + [('wind', f) for f in old if f in kept] + [('new', f) for f in new if f <= 240]
     import multiprocessing as mp
     try: pool = cf.ProcessPoolExecutor(workers or min(3, os.cpu_count() or 1), mp_context=mp.get_context('fork'))
@@ -1053,10 +1061,10 @@ def official_long(cyc, frames, fetch=off_fetch, workers=None, wind=None):
         for what, f in tasks:
             if time.time() > until - 25: log('  tempo scaduto: mi fermo a', len(done) + len(pend), 'passi su', len(new)); break
             if what == 'wind':
-                if wmiss >= 4 and not wok: continue      # the first four did not come: this run has no wind for this member, no point in asking 40 times
+                if wmiss >= 4 and not wok: continue      # the first four did not come: no point in asking 40 times
                 try:
-                    Wd = (wind or off_wind)(cyc, mid, f, lambda u, r=None: get_soft(u, r, until))
-                    if 'u10' in Wd: val_write(f, dict(kept[f], **{k: np.asarray(v)[sl] for k, v in Wd.items()}), 6); wok += 1
+                    Wd = (wind or off_more)(cyc, mid, f, lambda u, r=None: get_soft(u, r, until))
+                    if Wd: val_write(f, dict(kept[f], **{k: np.asarray(v)[sl] for k, v in Wd.items()}), 6, lo=[k for k in ('msl', 'z500') if k not in Wd]); wok += 1
                     else: wmiss += 1
                 except Exception as e: wmiss += 1; log('  vento del passo', f, 'non scaricato:', repr(e)[:90])
                 continue
@@ -1078,13 +1086,10 @@ def official_long(cyc, frames, fetch=off_fetch, workers=None, wind=None):
         if pool is not None: pool.shutdown(wait=False, cancel_futures=True)
     out['frames'] = sorted(out['frames'] + [[f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z'), 'off', acc] for f, acc in done.items() if acc and have('off', f)])
     ok = {fr[0] for fr in out['frames']}
-    for f in [f for f in VAL['frames'] if f not in ok]:      # a step without its pictures is not in the list of the steps: its numbers go too
-        VAL['bytes'] -= VAL['frames'].pop(f)['bytes']
-        try: os.remove(os.path.join(OUT, 'offv', f'{f:03d}.png'))
-        except OSError: pass
+    for f in [f for f in VAL['frames'] if f not in ok]: val_drop(f)      # a step without its pictures is not in the list of the steps: its numbers go too
     log('membro ufficiale', mid, '·', len(out['frames']), 'passi in tutto,', sum(1 for x in out['frames'] if x[2] == 'off'), 'nuovi, fino a +', out['frames'][-1][0] if out['frames'] else 0, 'h ·', round(time.time() - t0), 's')
     v = val_index(mid)
-    if v: log('  valori per la mappa del telefono:', len(v['frames']), 'passi,', round(v['bytes'] / max(1, len(v['frames'])) / 1000), 'kB a passo,', round(v['bytes'] / 1e6, 1), 'MB · vento a', v['wind']['steps'], 'passi · raffiche:', 'sì' if v['wind']['gust'] else 'no')
+    if v: log('  valori per la mappa del telefono:', len(v['frames']), 'passi,', round(v['bytes'] / max(1, len(v['frames'])) / 1000), 'kB a passo,', round(v['bytes'] / 1e6, 1), 'MB · vento a', v['wind']['steps'], 'passi · raffiche:', 'sì' if v['wind']['gust'] else 'no', '· pressione a mezza precisione a', sum(1 for x in v['frames'].values() if 'msl' in x.get('lo', [])), 'passi')
     return fin()
 # ---------------- hazards member by member ("quanto è sicura la previsione" of the travel section)
 # For every step and every member, one bit per 0.25° cell of the Europe area says whether that member has the hazard there in the 6 hours that end at the
@@ -1205,10 +1210,11 @@ def main():
                             prate=pr.astype(np.float32), crain=(t8 >= -1) * 1.0, csnow=(t8 < -1) * 1.0, cicep=np.zeros_like(pr), cfrzr=np.zeros_like(pr), acc=3 if f % 6 else 6,
                             **({} if f == 258 else dict(t2=(t8 + 6).astype(np.float32), u10=(-(la - 44) / np.maximum(r, 1) * 12 * np.exp(-(r / 12) ** 2)).astype(np.float32), v10=((lo - x0) * 0.7 / np.maximum(r, 1) * 12 * np.exp(-(r / 12) ** 2)).astype(np.float32))))      # +258 h: a step without wind and 2 m temperature
             os.environ.setdefault('MV_OFF_STEPS', '3,9,246,252,258'); OFF.update(id=OFF.get('id') or 'AIFS 12', gap=OFF.get('gap') or 2.38)
-            def fakew(cyc_, mid, f, get_):      # the 10 m wind of the steps of the main run: +18 h fails, +24 h is not in the index, the others turn around the low
+            def fakew(cyc_, mid, f, get_):      # what the steps of the main run still need: +18 h fails, +24 h has nothing in the index, the others give the wind around the low and the precise pressure
                 if f == 18: raise OSError('HTTP Error 503: Service Unavailable')
                 if f == 24: return {}
-                x0 = 9 + f / 30; r = np.hypot((LO - x0) * 0.7, LA - 44); k = 12 * np.exp(-(r / 12) ** 2) / np.maximum(r, 1); return {'u10': (-(LA - 44) * k).astype(np.float32), 'v10': ((LO - x0) * 0.7 * k).astype(np.float32)}
+                x0 = 9 + f / 30; r = np.hypot((LO - x0) * 0.7, LA - 44); k = 12 * np.exp(-(r / 12) ** 2) / np.maximum(r, 1); o = {'u10': (-(LA - 44) * k).astype(np.float32), 'v10': ((LO - x0) * 0.7 * k).astype(np.float32)}
+                return o if f == 120 else dict(o, msl=(1016.04 - 28 * np.exp(-(r / 6) ** 2)).astype(np.float32), z500=(575.03 - 0.9 * (LA - 25) - 12 * np.exp(-(r / 9) ** 2)).astype(np.float32))      # +120 h: only the wind comes
             try: write_index(dict(I, off=official_long(cyc, frames, fetch=fake, wind=fakew)))
             except Exception as e: log('membro ufficiale: la parte lunga non è stata fatta', repr(e)[:200])
         jobs_wait(); times()

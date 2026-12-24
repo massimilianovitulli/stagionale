@@ -9,9 +9,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import synop_mv as mv
 
 CYC = dt.datetime(2027, 1, 10, 0, tzinfo=dt.timezone.utc); NMEM = 50; MSG = 2000; BLOCK = 1 << 20      # one member every MB of the file: 50 separate requests per step, as with the real files
-PARAMS = [('sfc', 'msl', ''), ('sfc', '2t', ''), ('sfc', 'tp', ''), ('pl', 't', '850'), ('pl', 'gh', '500')]
+PARAMS = [('sfc', 'msl', ''), ('sfc', '2t', ''), ('sfc', 'tp', ''), ('pl', 't', '850'), ('pl', 'gh', '500'), ('sfc', '10u', ''), ('sfc', '10v', '')]
 def tot_mm(n, f): return 0.1 * n * (f / 6) ** 1.3                                                      # total rain of member n from the start of the run to +f h, in mm: the truth
-def value(n, p, f): return {'msl': 101000 + 10 * n + f, '2t': 280 + 0.01 * n, 'tp': tot_mm(n, f) / 1000, 't': 270 + 0.01 * n, 'gh': 5500 + n}[p]
+def value(n, p, f): return {'msl': 101000 + 10 * n + f, '2t': 280 + 0.01 * n, 'tp': tot_mm(n, f) / 1000, 't': 270 + 0.01 * n, 'gh': 5500 + n, '10u': 3 + 0.1 * n, '10v': -2 - 0.1 * n}[p]
 def index_of(f, drop=()):
     L = []
     for n in range(1, NMEM + 1):
@@ -168,4 +168,28 @@ t0 = time.time(); mv.draw({}, 'eu', 't', os.path.join(d, 'b.png')); mv.draw({}, 
 chk(el < 12 and all(os.path.exists(os.path.join(d, x)) for x in ('b.png', 'c.png', 'q.png')) and not os.path.exists(os.path.join(d, 'hang.png')) and mv.JOBS['pool'] is None and any('mappa non disegnata hang.png' in l for l in logs), 'a drawing process stuck for 30 s: after %.0f s the pool is killed, the other maps are there, the stuck one is given up with its name in the log, and from then on maps are drawn one by one' % el)
 mv.draw({}, 'eu', 't', os.path.join(d, 'after.png')); chk(os.path.exists(os.path.join(d, 'after.png')), 'after that, a new map is drawn at once in this process')
 mv.log = old; mv._job = real
+print('== 6. the values of the official member for the map drawn by the phone')
+import io
+from PIL import Image
+sl = mv.sl_of(mv.DOM['eu']); la, lo = mv.LAT[sl[0]], mv.LON[sl[1]]; ny, nx = len(la), len(lo); LO2, LA2 = np.meshgrid(lo, la)
+F = dict(msl=1013.23 + 18 * np.sin(LO2 / 9) * np.cos(LA2 / 7), z500=552.04 + 20 * np.cos(LO2 / 15) + 0.3 * (LA2 - 45), t850=-0.04 + 12 * np.sin(LA2 / 8) - 0.1 * LO2, t2=8.3 + 10 * np.sin(LA2 / 5) * np.cos(LO2 / 6),
+         pr=np.clip(30 * np.exp(-((LO2 - 10) ** 2 + (LA2 - 45) ** 2) / 20) - 0.05, 0, None), u10=9.7 * np.sin(LA2 / 6), v10=-7.2 * np.cos(LO2 / 8))
+F['z500'][:20, :30] = np.nan; F['pr'][100:110, 200:210] = np.nan; F['pr'][50, 50] = 180.0
+U, size = {}, {}
+for g in mv.VAL_FILES:
+    A = mv.val_pack(g, F)
+    if A is None: continue
+    b = io.BytesIO(); Image.fromarray(A, 'L').save(b, 'PNG', optimize=True); size[g] = len(b.getvalue()); U.update(mv.val_unpack(g, np.array(Image.open(io.BytesIO(b.getvalue())))))      # through the PNG, as the phone gets it
+worst = {k: (float(np.nanmax(np.abs(U[k] - F[k][::-1]))) if np.array_equal(np.isnan(U[k]), np.isnan(F[k][::-1])) else 1e9) for k in ('msl', 'z500', 't850', 't2', 'u10', 'v10')}
+lim = dict(msl=0.0501, z500=0.0501, t850=0.0501, t2=0.2501, u10=0.2501, v10=0.2501)
+chk(sorted(size) == ['msl', 'pr', 't2', 't850', 'w', 'z500'] and all(U[k].shape == (ny, nx) for k in U) and all(worst[k] <= lim[k] for k in lim), 'one file per field, every field on the full 0.25° grid (%d x %d); read back through the PNG within half a step: pressure %.3f hPa, 500 hPa %.3f dam, 850 hPa %.3f °C, 2 m %.3f °C, wind %.3f m/s; unknown cells stay unknown' % (nx, ny, worst['msl'], worst['z500'], worst['t850'], worst['t2'], worst['u10']))
+pr0 = F['pr'][::-1]; d = np.abs(U['pr'] - pr0); chk(np.nanmax(d[pr0 < 1]) < 0.07 and np.nanmax(d / np.maximum(pr0, 1)) < 0.07 and bool((U['pr'][pr0 == 0] == 0).all()), 'precipitation: within 0.07 mm under 1 mm, within 7 %% above (180 mm read back as %.0f), a dry cell stays exactly 0' % U['pr'][ny - 1 - 50, 50])
+i0 = int(np.argmin(np.abs(la[::-1] - 45.0))); j0 = int(np.argmin(np.abs(lo - 10.0))); chk(abs(U['pr'][i0, j0] - 29.95) < 2 and abs(U['msl'][0, 0] - F['msl'][-1, 0]) < 0.06, 'north is the first row and west the first column')
+G = dict(F); G.pop('v10'); chk(mv.val_pack('w', G) is None and mv.val_pack('g', F) is None, 'wind with one component missing, or no gust field: no file (nothing is made up)')
+print('   sizes for these made-up smooth fields:', {k: '%d kB' % (v // 1000) for k, v in size.items()}, '· total', sum(size.values()) // 1000, 'kB (real fields are rougher: the run logs the real size)')
+# the member's own fields from the fake ECMWF mirrors: only the messages asked; the gust is not in the index
+for m in MIR: m.reset()
+mv.MIRRORS.clear(); mv.LIMS.clear(); mv.OFF.clear(); n0 = sum(len(m.log) for m in MIR); W = mv.off_more(CYC, 'ENS 7', 12, lambda u, r=None: mv.get(u, r)); n1 = sum(len(m.log) for m in MIR) - n0
+chk(set(W) == {'u10', 'v10', 'msl', 'z500'} and abs(float(W['u10'][0, 0]) - 3.7) < 1e-5 and abs(float(W['v10'][0, 0]) + 2.7) < 1e-5 and abs(float(W['msl'][0, 0]) - 1010.82) < 1e-3 and abs(float(W['z500'][0, 0]) - 550.7) < 1e-3 and n1 == 5, 'member 7 at +12 h: wind u = 3.7, v = -2.7, pressure 1010.82 hPa (two decimals, not half hPa), 500 hPa 550.7 dam, with 5 requests (the index and four messages); the gust is not in the index and is not invented')
+mv.OFF.clear(); D = mv.off_fetch(CYC, 'ENS 7', 12, {}, lambda u, r=None: mv.get(u, r)); chk(D is not None and 'u10' in D and 'v10' in D and 't2' in D and 'gust' not in D and D['u10'].shape == (ny, nx) and abs(float(D['t2'][0, 0]) - (280.07 - 273.15)) < 1e-3 and D['acc'] == 3, 'a step beyond the main run comes with its wind and 2 m temperature on the Europe grid')
 print(('\n%d FAILED' % fails) if fails else '\nALL OK'); sys.stdout.flush(); os._exit(1 if fails else 0)
