@@ -1299,7 +1299,17 @@
   "colori in arrivo…": "Farben werden geladen…",
   "Dati non raggiungibili in questo momento.": "Daten im Moment nicht erreichbar.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Farben nur von den Stationen, wo sie dicht stehen. Ohne Farbe: Regen nicht bekannt",
-  "Solo stazioni: senza colore la pioggia non è nota": "Nur Stationen: ohne Farbe ist der Regen nicht bekannt"
+  "Solo stazioni: senza colore la pioggia non è nota": "Nur Stationen: ohne Farbe ist der Regen nicht bekannt",
+  "Previsione del modello, non è un'allerta ufficiale": "Modellvorhersage, keine amtliche Warnung",
+  "Osservazioni: stazioni e radar, non una previsione": "Beobachtungen: Stationen und Radar, keine Vorhersage",
+  "Ricostruzione del modello (rianalisi), non una misura": "Modellrekonstruktion (Reanalyse), keine Messung",
+  "Preparo l'immagine…": "Bild wird vorbereitet…",
+  "Immagine pronta: tocca di nuovo per condividere": "Bild fertig: zum Teilen noch einmal tippen",
+  "Immagine scaricata e link copiato": "Bild heruntergeladen und Link kopiert",
+  "La mappa sta ancora caricando: riprova tra un momento": "Die Karte lädt noch: gleich noch einmal versuchen",
+  "Immagine non riuscita: riprova": "Bild fehlgeschlagen: noch einmal versuchen",
+  "corsa del": "Lauf vom",
+  "dati aggiornati il": "Daten aktualisiert am"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2601,7 +2611,17 @@
   "colori in arrivo…": "cores a caminho…",
   "Dati non raggiungibili in questo momento.": "Dados inacessíveis neste momento.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Cores só das estações, onde são densas. Sem cor: chuva não conhecida",
-  "Solo stazioni: senza colore la pioggia non è nota": "Só estações: sem cor a chuva não é conhecida"
+  "Solo stazioni: senza colore la pioggia non è nota": "Só estações: sem cor a chuva não é conhecida",
+  "Previsione del modello, non è un'allerta ufficiale": "Previsão do modelo, não é um alerta oficial",
+  "Osservazioni: stazioni e radar, non una previsione": "Observações: estações e radar, não uma previsão",
+  "Ricostruzione del modello (rianalisi), non una misura": "Reconstrução do modelo (reanálise), não uma medição",
+  "Preparo l'immagine…": "A preparar a imagem…",
+  "Immagine pronta: tocca di nuovo per condividere": "Imagem pronta: toque de novo para partilhar",
+  "Immagine scaricata e link copiato": "Imagem descarregada e ligação copiada",
+  "La mappa sta ancora caricando: riprova tra un momento": "O mapa ainda está a carregar: tente daqui a pouco",
+  "Immagine non riuscita: riprova": "Imagem falhou: tente de novo",
+  "corsa del": "corrida de",
+  "dati aggiornati il": "dados atualizados em"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3730,7 +3750,17 @@
   "colori in arrivo…": "couleurs en cours…",
   "Dati non raggiungibili in questo momento.": "Données injoignables pour le moment.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Couleurs des seules stations, là où elles sont denses. Sans couleur : pluie non connue",
-  "Solo stazioni: senza colore la pioggia non è nota": "Stations seules : sans couleur, la pluie n'est pas connue"
+  "Solo stazioni: senza colore la pioggia non è nota": "Stations seules : sans couleur, la pluie n'est pas connue",
+  "Previsione del modello, non è un'allerta ufficiale": "Prévision du modèle, pas une alerte officielle",
+  "Osservazioni: stazioni e radar, non una previsione": "Observations : stations et radar, pas une prévision",
+  "Ricostruzione del modello (rianalisi), non una misura": "Reconstitution du modèle (réanalyse), pas une mesure",
+  "Preparo l'immagine…": "Préparation de l'image…",
+  "Immagine pronta: tocca di nuovo per condividere": "Image prête : touchez encore pour partager",
+  "Immagine scaricata e link copiato": "Image téléchargée et lien copié",
+  "La mappa sta ancora caricando: riprova tra un momento": "La carte charge encore : réessayez dans un instant",
+  "Immagine non riuscita: riprova": "Image non réussie : réessayez",
+  "corsa del": "run du",
+  "dati aggiornati il": "données mises à jour le"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4855,7 +4885,17 @@
   "colori in arrivo…": "colores en camino…",
   "Dati non raggiungibili in questo momento.": "Datos no accesibles en este momento.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Colores solo de las estaciones, donde son densas. Sin color: lluvia no conocida",
-  "Solo stazioni: senza colore la pioggia non è nota": "Solo estaciones: sin color la lluvia no se conoce"
+  "Solo stazioni: senza colore la pioggia non è nota": "Solo estaciones: sin color la lluvia no se conoce",
+  "Previsione del modello, non è un'allerta ufficiale": "Previsión del modelo, no es una alerta oficial",
+  "Osservazioni: stazioni e radar, non una previsione": "Observaciones: estaciones y radar, no una previsión",
+  "Ricostruzione del modello (rianalisi), non una misura": "Reconstrucción del modelo (reanálisis), no una medida",
+  "Preparo l'immagine…": "Preparando la imagen…",
+  "Immagine pronta: tocca di nuovo per condividere": "Imagen lista: toca de nuevo para compartir",
+  "Immagine scaricata e link copiato": "Imagen descargada y enlace copiado",
+  "La mappa sta ancora caricando: riprova tra un momento": "El mapa aún se está cargando: inténtalo en un momento",
+  "Immagine non riuscita: riprova": "No se pudo crear la imagen: inténtalo de nuevo",
+  "corsa del": "pasada del",
+  "dati aggiornati il": "datos actualizados el"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5556,7 +5596,17 @@
   "colori in arrivo…": "kleuren onderweg…",
   "Dati non raggiungibili in questo momento.": "Gegevens op dit moment niet bereikbaar.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Kleuren alleen van de stations, waar ze dicht staan. Geen kleur: regen niet bekend",
-  "Solo stazioni: senza colore la pioggia non è nota": "Alleen stations: zonder kleur is de regen niet bekend"
+  "Solo stazioni: senza colore la pioggia non è nota": "Alleen stations: zonder kleur is de regen niet bekend",
+  "Previsione del modello, non è un'allerta ufficiale": "Modelverwachting, geen officiële waarschuwing",
+  "Osservazioni: stazioni e radar, non una previsione": "Waarnemingen: stations en radar, geen verwachting",
+  "Ricostruzione del modello (rianalisi), non una misura": "Modelreconstructie (heranalyse), geen meting",
+  "Preparo l'immagine…": "Afbeelding wordt gemaakt…",
+  "Immagine pronta: tocca di nuovo per condividere": "Afbeelding klaar: tik nog eens om te delen",
+  "Immagine scaricata e link copiato": "Afbeelding gedownload en link gekopieerd",
+  "La mappa sta ancora caricando: riprova tra un momento": "De kaart laadt nog: probeer het zo opnieuw",
+  "Immagine non riuscita: riprova": "Afbeelding mislukt: probeer opnieuw",
+  "corsa del": "run van",
+  "dati aggiornati il": "gegevens bijgewerkt op"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6257,6 +6307,16 @@
   "colori in arrivo…": "kolory w drodze…",
   "Dati non raggiungibili in questo momento.": "Dane chwilowo niedostępne.",
   "Colori dalle sole stazioni, dove sono fitte. Senza colore: pioggia non nota": "Kolory tylko ze stacji, tam gdzie są gęste. Brak koloru: opad nieznany",
-  "Solo stazioni: senza colore la pioggia non è nota": "Tylko stacje: bez koloru opad nie jest znany"
+  "Solo stazioni: senza colore la pioggia non è nota": "Tylko stacje: bez koloru opad nie jest znany",
+  "Previsione del modello, non è un'allerta ufficiale": "Prognoza modelu, nie oficjalne ostrzeżenie",
+  "Osservazioni: stazioni e radar, non una previsione": "Obserwacje: stacje i radar, nie prognoza",
+  "Ricostruzione del modello (rianalisi), non una misura": "Rekonstrukcja modelu (reanaliza), nie pomiar",
+  "Preparo l'immagine…": "Przygotowuję obraz…",
+  "Immagine pronta: tocca di nuovo per condividere": "Obraz gotowy: dotknij ponownie, aby udostępnić",
+  "Immagine scaricata e link copiato": "Obraz pobrany, link skopiowany",
+  "La mappa sta ancora caricando: riprova tra un momento": "Mapa jeszcze się ładuje: spróbuj za chwilę",
+  "Immagine non riuscita: riprova": "Nie udało się utworzyć obrazu: spróbuj ponownie",
+  "corsa del": "przebieg z",
+  "dati aggiornati il": "dane zaktualizowane"
  }
 }
