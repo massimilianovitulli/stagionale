@@ -253,11 +253,104 @@ def static_masks(G, H, FR):
     near = ndimage.distance_transform_edt(~adriatic(G, sea), sampling=(G.dy, G.dx)) <= 60
     return dict(H=np.nan_to_num(H).astype(np.float32), sea=sea, land_it=it, near_sea=near)
 
+# ---------------- fixed points with the three levels, and notable local drops of the snow level
+# LEVELS at a point (metres above sea level, rounded to 50 m, median of the cells within 6 km so that one noisy cell does not decide):
+#   zero   = HZEROCL, the model's height of the 0 degC isotherm;
+#   snow   = SNOWLMT, the model's snowfall limit. In ICON it is the height at which the WET-BULB temperature is +1.3 degC (DWD, ICON database reference
+#            manual, "SNOWLMT"): the model itself has already worked through its temperature and humidity profile, including the cooling by melting and
+#            evaporation inside showers, so no profile is rebuilt here. Where the model gives no value (missing: the limit is below the ground or the
+#            column is everywhere warmer) the point shows "-": nothing is guessed;
+#   graupel ("nevischio") = snow limit - 450 m. Graupel is denser than snow and falls 3-5 m/s against about 1 m/s, so it crosses the melting layer in a
+#            third of the time and reaches the ground with wet-bulb temperatures up to about +4/+4.5 degC (e.g. Rasmussen & Heymsfield 1987, J. Atmos.
+#            Sci. 44, on the melting of graupel and hail; typical observed rain-graupel boundaries of sea-effect showers); with a wet-bulb lapse rate
+#            of 6.5-7 K/km that is 400-500 m below the +1.3 degC height. This replaces the "freezing level - 700 m in showers" of the 3-hourly map.
+#            'gr' = 1 only where the model really has graupel at the ground within 10 km in that hour (GRAU_GSP): otherwise the level is what it would be.
+#   wet    = 1 when it precipitates (>= 0.1 mm/h within 6 km): without precipitation the levels are "if it precipitated" and the app greys them.
+# NOTABLE POINTS: places where the model's own snow limit is at least 150 m lower than its surroundings (median within about 35 km: the same air mass),
+# with precipitation and inside or next to a convective core: the showers of the sea effect pull the snow (and the graupel) down locally by cooling
+# the air through melting and evaporation and by strong downdraughts. At most 6 per hour, the deepest first; matched with the hour before (25 km).
+TOWNS = [('Ancona', 13.51, 43.6, 3), ('Pescara', 14.21, 42.46, 3), ("L'Aquila", 13.4, 42.35, 3), ('Campobasso', 14.66, 41.56, 3), ('Foggia', 15.54, 41.46, 3), ('Bari', 16.87, 41.12, 3), ('Potenza', 15.8, 40.64, 3),
+         ('Matera', 16.6, 40.67, 3), ('Taranto', 17.24, 40.47, 3), ('Lecce', 18.17, 40.35, 3), ('Brindisi', 17.94, 40.63, 2), ('Altamura', 16.55, 40.83, 3), ('Santeramo in Colle', 16.76, 40.79, 2), ('Grottaglie', 17.43, 40.54, 2),
+         ('Gravina in Puglia', 16.42, 40.82, 2), ('Martina Franca', 17.34, 40.7, 2), ('Andria', 16.3, 41.23, 2), ('San Severo', 15.38, 41.69, 2), ('Termoli', 14.99, 42.0, 2), ('Vasto', 14.71, 42.11, 2), ('Chieti', 14.17, 42.35, 2),
+         ('Teramo', 13.7, 42.66, 2), ('Ascoli Piceno', 13.58, 42.85, 2), ('Macerata', 13.45, 43.3, 2), ('Urbino', 12.64, 43.73, 2), ('Pesaro', 12.91, 43.91, 2), ('Rimini', 12.57, 44.06, 2), ('Isernia', 14.23, 41.59, 2),
+         ('Melfi', 15.65, 40.99, 2), ('Gioia del Colle', 16.92, 40.8, 2), ('Monte Sant\'Angelo', 15.96, 41.71, 2), ('Castel del Monte', 16.27, 41.08, 2), ('Perugia', 12.39, 43.11, 2), ('Benevento', 14.78, 41.13, 2),
+         ('Cosenza', 16.25, 39.3, 2), ('Crotone', 17.12, 39.08, 2), ('Bologna', 11.34, 44.49, 2), ('Ravenna', 12.2, 44.42, 2)]
+def fixed_points(G, ST):
+    """the same points at every hour: the towns above, then a regular net over the Italian land of the box, 0.5 degrees apart on the Adriatic side from the
+    Marche to Puglia and Basilicata, 1 degree elsewhere, at most 64 points, leaving out net points within 18 km of a town. [(name, lon, lat, ground m, rank, i, j)], rank 3 = shown first"""
+    P = []; h = ST['H']
+    def add(n, lo, la, r):
+        i, j = G.ij(lo, la)
+        if not (2 <= i <= G.ny - 3 and 2 <= j <= G.nx - 3) or not ST['land_it'][int(round(i)), int(round(j))]: return
+        if any(np.hypot((lo - q[1]) * 0.74, la - q[2]) * 111 < (18 if n is None else 6) for q in P): return      # a net point never beside a town; towns may be close (Altamura, Gravina, Santeramo)
+        ii, jj = int(round(i)), int(round(j)); P.append((n or comune(lo, la) or f'{la:.2f}N {lo:.2f}E', round(lo, 3), round(la, 3), int(round(float(np.median(h[ii - 1:ii + 2, jj - 1:jj + 2])))), r, ii, jj))
+    for n, lo, la, r in TOWNS: add(n, lo, la, r)
+    dense = lambda lo, la: 39.9 <= la <= 43.95 and lo >= np.interp(la, [39.9, 40.6, 41.3, 42.2, 43.1, 43.95], [15.9, 15.2, 14.3, 13.5, 12.9, 12.3])      # east of the Apennine crest
+    for want in (True, False):      # the net of the Adriatic side first, then the wider one elsewhere, up to 64 points in all
+        st = 0.5 if want else 1.0
+        for la in np.arange(38.75, 45.31, st):
+            for lo in np.arange(11.75, 20.3, st):
+                if dense(lo, la) == want and len(P) < 64: add(None, float(lo), float(la), 1)
+    return P
+def disc(r):
+    y, x = np.ogrid[-r:r + 1, -r:r + 1]; return (x * x + y * y) <= r * r
+def clean_level(A):
+    """a level field with the model's missing codes (negative, or absurdly high) turned into NaN"""
+    if A is None: return None
+    A = np.array(A, np.float32); A[~np.isfinite(A) | (A < -100) | (A > 9000)] = np.nan; return A
+def point_levels(G, F, PTS):
+    """[[snow, graupel, zero, wet, graupel seen], ...] for the fixed points; None where the model has no value"""
+    SL, FL = clean_level(F.get('SL')), clean_level(F.get('FL')); P = np.nan_to_num(F['P']); GR = F.get('GR'); r6 = max(1, int(round(6 / G.dy))); r10 = max(1, int(round(10 / G.dy))); D6 = disc(r6); out = []
+    q = lambda v: None if v is None or not np.isfinite(v) else int(round(float(v) / 50) * 50)
+    for *_, i, j in PTS:
+        sub = lambda A, r=r6: A[max(0, i - r):i + r + 1, max(0, j - r):j + r + 1]
+        def med(A):
+            if A is None: return None
+            a = sub(A); m = D6[:a.shape[0], :a.shape[1]] if a.shape != D6.shape else D6; v = a[m & np.isfinite(a)]; return float(np.median(v)) if v.size >= max(3, m.sum() // 4) else None
+        sl, fl = med(SL), med(FL); out.append([q(sl), q(None if sl is None else max(0.0, sl - 450)), q(fl), int(sub(P).max() >= 0.1), int(GR is not None and np.nan_to_num(sub(GR, r10)).max() >= 0.05)])
+    return out
+def notable(G, F, ST, most=6):
+    """local drops of the model's snow limit in the showers: [dict(lon, lat, sl, gl, drop, name, core)]"""
+    SL = clean_level(F.get('SL'))
+    if SL is None or np.isfinite(SL).mean() < 0.2: return []
+    P = np.nan_to_num(F['P']); k = 4; A = ndimage.median_filter(np.where(np.isfinite(SL), SL, np.nanmedian(SL)), 3); C = A[::k, ::k]; ok = np.isfinite(SL)[::k, ::k]
+    r = max(2, int(round(35 / (G.dy * k)))); bg = ndimage.zoom(ndimage.median_filter(C, footprint=disc(r), mode='nearest'), k, order=1)[:A.shape[0], :A.shape[1]]
+    if bg.shape != A.shape: bg = np.pad(bg, ((0, A.shape[0] - bg.shape[0]), (0, A.shape[1] - bg.shape[1])), mode='edge')
+    drop = bg - A; near_cb = ndimage.maximum_filter(F['CB'], int(round(10 / G.dy)) * 2 + 1) >= 0.3
+    M = (drop >= 150) & np.isfinite(SL) & (P >= 0.5) & near_cb & ST['land_it']; L, n = ndimage.label(M, structure=np.ones((3, 3))); out = []
+    cores = cb_cores(G, F['CB'], P)
+    for kk in range(1, n + 1):
+        m = L == kk
+        if m.sum() < 3: continue
+        i, j = np.unravel_index(np.argmax(np.where(m, drop, -1)), m.shape); lo, la = G.ll(i, j); sl = float(A[i, j])
+        c = min(cores, key=lambda c: np.hypot((c[0] - lo) * 0.74, c[1] - la)) if cores else None
+        if c is not None and np.hypot((c[0] - lo) * 0.74, c[1] - la) * 111 > 30: c = None
+        out.append(dict(lon=round(lo, 3), lat=round(la, 3), sl=int(round(sl / 50) * 50), gl=int(round(max(0, sl - 450) / 50) * 50), drop=int(round(float(drop[i, j]) / 50) * 50), bg=int(round(float(bg[i, j]) / 50) * 50),
+                        h=int(round(float(ST['H'][i, j]))), mm=round(float(P[i, j]), 1), name=comune(lo, la), core=[c[0], c[1]] if c is not None else None))
+    return sorted(out, key=lambda q: -q['drop'])[:most]
+def match_nt(prev, cur, nid):
+    used = set()
+    for q in cur:
+        b = min((p for p in prev if p['id'] not in used), key=lambda p: np.hypot((p['lon'] - q['lon']) * 0.74, p['lat'] - q['lat']), default=None)
+        if b is not None and np.hypot((b['lon'] - q['lon']) * 0.74, b['lat'] - q['lat']) * 111 <= 25: q['id'] = b['id']; used.add(b['id'])
+        else: q['id'] = nid; nid += 1
+    return nid
+def level_diag(G, HR, ST):
+    """what the level fields look like, for the log of a real run: missing values, how the snow limit sits under the freezing level, where it drops"""
+    for h in sorted(HR)[::12]:
+        F = HR[h]; raw = F.get('SL'); SL, FL = clean_level(raw), clean_level(F.get('FL'))
+        if raw is None or FL is None: log(f'  livelli +{h}: SNOWLMT o HZEROCL assenti'); continue
+        wet = np.nan_to_num(F['P']) >= 0.3; d = (FL - SL)[np.isfinite(SL) & np.isfinite(FL)]; dw = (FL - SL)[np.isfinite(SL) & np.isfinite(FL) & wet]; rr = np.array(raw, np.float32)
+        log(f'  livelli +{h}: SNOWLMT valido {np.isfinite(SL).mean() * 100:.0f}% (grezzo min {np.nanmin(rr):.0f} max {np.nanmax(rr):.0f}, NaN {np.isnan(rr).mean() * 100:.0f}%) · zero - neve: mediana {np.median(d) if d.size else float("nan"):.0f} m'
+            + (f', dove precipita {np.median(dw):.0f} m (10-90%: {np.percentile(dw, 10):.0f}-{np.percentile(dw, 90):.0f})' if dw.size > 20 else '') + f' · zero termico mediana {np.nanmedian(FL):.0f} m')
+
 # ---------------- output
 def write(run, G, HR, ST, towns, out_dir):
     """HR = {hour: dict(CLl, CLm, CLh, R, S, CB, P, U, V, WL)}; writes the pictures and the index into a new folder, swapped in only when good"""
     from PIL import Image
-    new = out_dir.rstrip('/') + '.new'; shutil.rmtree(new, ignore_errors=True); os.makedirs(new); frames, prev, nid, size = [], [], 1, 0
+    new = out_dir.rstrip('/') + '.new'; shutil.rmtree(new, ignore_errors=True); os.makedirs(new); frames, prev, nid, size = [], [], 1, 0; PTS = fixed_points(G, ST); pnt, ntid = [], 1
+    try: level_diag(G, HR, ST)
+    except Exception as e: log('diagnostica dei livelli non fatta', repr(e)[:120])
     c8 = lambda a: np.clip(np.round(np.nan_to_num(a) * 2.5), 0, 250).astype(np.uint8)
     cs = max(1, int(round(0.5 / (G.lon[1] - G.lon[0])))); rs = max(1, int(round(0.4 / (G.lat[1] - G.lat[0]))))            # wind every 0.5 x 0.4 degrees
     for h in sorted(HR):
@@ -274,6 +367,10 @@ def write(run, G, HR, ST, towns, out_dir):
                   u=np.round(us[::rs, ::cs][::-1]).astype(int).ravel().tolist(), v=np.round(vs[::rs, ::cs][::-1]).astype(int).ravel().tolist(),
                   mxp=round(float(np.nanmax(F['P'])), 1))
         if towns: fr['tw'] = [[None if F.get(k) is None or not np.isfinite(F[k][ti, tj]) else int(round(float(F[k][ti, tj]) / 50) * 50) for k in ('SL', 'FL')] + [round(float(np.nan_to_num(F['P'][ti, tj])), 1), round(float(np.nan_to_num(F['S'][ti, tj])), 1)] for _, _, _, ti, tj in towns]
+        try:
+            fr['lv'] = point_levels(G, F, PTS); nt = notable(G, F, ST); ntid = match_nt(pnt, nt, ntid); pnt = nt; fr['nt'] = nt
+            if nt: log(f'  +{h} cali locali della quota neve:', ' · '.join(f"{q['name']} {q['sl']} m (-{q['drop']} m rispetto a {q['bg']} m, {q['mm']} mm/h, suolo {q['h']} m{'' if q['core'] else ', senza nucleo vicino'})" for q in nt))
+        except Exception as e: log('livelli dei punti non calcolati a', h, repr(e)[:160])
         frames.append(fr)
     if len(frames) < MIN_HOURS: log(f'solo {len(frames)} ore leggibili: lascio i dati di prima'); shutil.rmtree(new, ignore_errors=True); return False
     I = {'v': 1, 'model': 'ICON-2I', 'res': '2,2 km', 'run': run.strftime('%Y-%m-%dT%HZ'), 'credit': CREDIT,
@@ -281,6 +378,7 @@ def write(run, G, HR, ST, towns, out_dir):
          'step': [round(float(G.lon[1] - G.lon[0]), 6), round(float(G.lat[1] - G.lat[0]), 6)], 'size': [G.nx, G.ny], 'rmax': RMAX, 'dry': DRY,
          'enc': 'c_: R, G, B = low, middle, high cloud, 0-250 = 0-100 %. p_: R rain, G snow and graupel (mm/h; 0 dry, 1..254 = round(1 + 253*log1p(v)/log1p(rmax))), B cumulonimbus score 0-250 (core >= 125). North at the top; file = UTC hour at which the hour ends',
          'cb': CB_TEXT, 'levels': 'band strength from the 90th percentile of the hourly precipitation along the axis: 1 < 1 mm/h, 2 1-4, 3 4-10, 4 >= 10', 'land': 'top of the rise inland (h m, km from the coast); w = strongest ascent on the way (m/s) at wkm km', 'wind': {'nx': len(G.lon[::cs]), 'ny': len(G.lat[::rs]), 'x0': round(float(G.lon[0]), 4), 'y1': round(float(G.lat[::rs][-1]), 4), 'dx': round(float(cs * (G.lon[1] - G.lon[0])), 4), 'dy': round(float(rs * (G.lat[1] - G.lat[0])), 4), 'what': 'mean 925-850 hPa wind, m/s, rows from the north'},
+         'pts': [[n, lo, la, hh, r] for n, lo, la, hh, r, _, _ in PTS], 'lv': 'per hour and fixed point: snow limit m (model SNOWLMT, wet-bulb +1.3 degC), graupel level m (snow limit - 450 m), freezing level m (HZEROCL), precipitation within 6 km (1/0), graupel at the ground within 10 km (1/0); null = the model gives no value', 'nt': 'per hour: local drops of the snow limit in the showers (sl, gl, drop against the surroundings bg, nearest comune, core = nearest cumulonimbus core)',
          'towns': [[n, lo, la] for n, lo, la, _, _ in towns], 'tw': 'per hour and town: snow level m, freezing level m, precipitation mm/h, snow mm/h', 'gates': GATES, 'hours': frames, 'bytes': size}
     json.dump(I, open(os.path.join(new, 'index.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
     shutil.rmtree(out_dir, ignore_errors=True); os.replace(new, out_dir)
@@ -306,7 +404,7 @@ def assemble(G, D, run):
         u = [g(n, h) for n in ('U925', 'U850')]; v = [g(n, h) for n in ('V925', 'V850')]; U = np.nanmean([x for x in u if x is not None], 0) if any(x is not None for x in u) else None; V = np.nanmean([x for x in v if x is not None], 0) if any(x is not None for x in v) else None
         wl = [x for x in (g('W925', h), g('W850', h)) if x is not None]; WL = np.minimum.reduce(wl) if wl else None
         CB = cb_score(P, GR, g('LPI', h), g('W700', h), g('W500', h), g('CAPE_ML', h), g('CLCL', h), g('CLCM', h))
-        HR[h] = dict(P=P, R=P - S, S=S, CB=CB, U=U, V=V, WL=WL, CL=g('CLCL', h), CLl=g('CLCL', h), CLm=g('CLCM', h), CLh=g('CLCH', h), SL=g('SNOWLMT', h), FL=g('HZEROCL', h))
+        HR[h] = dict(P=P, R=P - S, S=S, GR=GR, CB=CB, U=U, V=V, WL=WL, CL=g('CLCL', h), CLl=g('CLCL', h), CLm=g('CLCM', h), CLh=g('CLCH', h), SL=g('SNOWLMT', h), FL=g('HZEROCL', h))
     return HR
 
 # ---------------- MeteoHub
@@ -399,7 +497,12 @@ def synthetic(out_dir, check=True):
         U = np.full(P.shape, u0 if h <= 27 else 8.0, np.float32); V = np.full(P.shape, v0 if h <= 27 else 3.0, np.float32)
         GR = (core > 3) * 0.6 * on; LPI = (core > 5) * 2.0 * on; W7 = (core > 3) * -5.0 * on; cold = LA > 41.2
         CB = cb_score(P, GR, LPI, W7, W7, None, None, None)
-        HR[h] = dict(P=P, R=np.where(cold, 0, P), S=np.where(cold, P, 0), CB=CB, U=U, V=V, WL=(P > 1) * -1.5, CL=np.clip(P * 60, 0, 100), CLl=np.clip(P * 60, 0, 100), CLm=np.clip(P * 30, 0, 100), CLh=np.clip(20 + 0 * P, 0, 100), SL=600 + 0 * P, FL=1200 + 0 * P)
+        # levels: freezing level 1500 m falling to the north, snow limit 320 m under it; undefined (-999) north of 44.3 N; inside the cumulonimbus the snow limit drops by up to 400 m.
+        # The band is moved over land for this (the core of the test band is over the sea): a second core is put on the Italian land, over Grottaglie (17.43 E, 40.54 N), from hour 13
+        FLv = 1500 - 120 * (LA - 40); SLv = FLv - 320; c2 = np.exp(-(((LO - 17.43) * 84) ** 2 + ((LA - 40.54) * 111) ** 2) / 7.0 ** 2) * (h >= 13) * on
+        P = P + (6 * c2).astype(np.float32); CB = np.maximum(CB, cb_score(P, (c2 > 0.4) * 0.6, (c2 > 0.6) * 2.0, (c2 > 0.4) * -5.0, (c2 > 0.4) * -5.0, None, None, None)); GR = GR + (c2 > 0.4) * 0.6
+        SLv = SLv - 400 * c2 - 300 * np.clip(core / 9, 0, 1); SLv = np.where(LA > 44.3, -999.0, SLv)
+        HR[h] = dict(P=P, R=np.where(cold, 0, P), S=np.where(cold, P, 0), GR=GR, CB=CB, U=U, V=V, WL=(P > 1) * -1.5, CL=np.clip(P * 60, 0, 100), CLl=np.clip(P * 60, 0, 100), CLm=np.clip(P * 30, 0, 100), CLh=np.clip(20 + 0 * P, 0, 100), SL=SLv.astype(np.float32), FL=FLv.astype(np.float32))
         truth[h] = (n1, s1, n2, s2)
     ok = write(run, G, HR, ST, town_list(G), out_dir)
     if not check: return ok
@@ -426,6 +529,15 @@ def synthetic(out_dir, check=True):
     co = [b for b in I['hours'][25]['bands']]
     T(co and all(b['k'] == 'corr' for b in co) and all(b.get('land') for b in co), f'vento giusto ma nessuna banda: {len(co)} corridoi possibili ({", ".join(b["gate"] for b in co)}), nessuna banda')
     T(not I['hours'][29]['bands'] and I['hours'][29]['flow']['sea'] is False, f'vento da terra (da {I["hours"][29]["flow"]["dir"]}°): niente bande e niente corridoi')
+    # fixed points and levels
+    PT = I['pts']; lv = I['hours'][14]['lv']; ix = {p[0]: k for k, p in enumerate(PT)}
+    T(40 <= len(PT) <= 64 and all(len(f['lv']) == len(PT) for f in I['hours']) and all(n in ix for n in ('Bari', 'Altamura', 'Santeramo in Colle', 'Grottaglie', 'Potenza', 'Foggia')), f'{len(PT)} punti fissi, gli stessi a ogni ora, con Bari, Altamura, Santeramo, Grottaglie, Potenza, Foggia')
+    dmin = min(np.hypot((a[1] - b[1]) * 0.74, a[2] - b[2]) * 111 for k, a in enumerate(PT) for b in PT[k + 1:]); T(dmin >= 6, f'punti distanti almeno {dmin:.0f} km tra loro (le città vicine restano tutte)')
+    b_ = lv[ix['Crotone']]; la_b = PT[ix['Crotone']][2]; fl_t = 1500 - 120 * (la_b - 40); T(abs(b_[2] - fl_t) <= 30 and abs(b_[0] - (fl_t - 320)) <= 30 and abs(b_[1] - (fl_t - 770)) <= 30 and b_[3] == 0, f'Crotone: neve {b_[0]}, neve tonda {b_[1]}, zero {b_[2]} m (veri {fl_t - 320:.0f}, {fl_t - 770:.0f}, {fl_t:.0f}); senza precipitazione: segnato come "se precipitasse"')
+    nn = [k for k, p in enumerate(PT) if p[2] > 44.38]; T(nn and all(lv[k][0] is None and lv[k][1] is None and lv[k][2] is not None for k in nn), f'dove il modello non dà la quota neve (codice -999): {len(nn)} punti con "–" per neve e neve tonda e lo zero termico presente')
+    a_ = lv[ix['Grottaglie']]; fa = 1500 - 120 * (PT[ix['Grottaglie']][2] - 40); T(a_[3] == 1 and a_[4] == 1 and a_[0] < fa - 320 - 100 and a_[1] == a_[0] - 450, f'Grottaglie, sotto il cumulonembo: precipita, neve tonda vista dal modello, quota neve {a_[0]} m e neve tonda {a_[1]} m (dintorni {fa - 320:.0f} m)')
+    near = lambda f: [q for q in f['nt'] if abs(q['lon'] - 17.43) < 0.08 and abs(q['lat'] - 40.54) < 0.06]; nt = near(I['hours'][14]); T(len(nt) == 1 and len(I['hours'][14]['nt']) <= 6 and abs(nt[0]['lon'] - 17.43) < 0.06 and abs(nt[0]['lat'] - 40.54) < 0.05 and 330 <= nt[0]['drop'] <= 420 and nt[0]['core'] is not None, f"punto notevole: {nt[0]['name']} · neve fino a {nt[0]['sl']} m, −{nt[0]['drop']} m rispetto a {nt[0]['bg']} m, legato al nucleo (vero: calo di 400 m sopra Grottaglie)" if nt else 'nessun punto notevole')
+    ids = {near(f)[0]['id'] for f in I['hours'][12:24] if near(f)}; T(len(ids) == 1 and all(near(f) for f in I['hours'][12:24]) and not near(I['hours'][5]) and not I['hours'][25]['nt'], f'stesso numero in tutte le ore in cui c\'è ({sorted(ids)}); nessun punto notevole prima del nucleo né senza precipitazione')
     print('TUTTO BENE' if all(res) else 'QUALCOSA NON VA'); return all(res)
 
 if __name__ == '__main__':
