@@ -13,7 +13,7 @@ Polygons are simplified (about 1 km) to keep the file small. Usage: python tools
   fail  not read (no answer, error, damaged answer, out of time): its previous warnings stay, each marked "kept" with the time of the last good
         reading, until they expire or until 12 hours have passed without a good reading
 The previous warnings come from the files published last time (every warning carries "sid", the id of its source). Each file has
-"src_ok": {sid: {cc, ok (1 read in full or in part, 0 not read), p (1 = in part), t (last good reading, UTC), n}} for the sources of its countries,
+"src_ok": {sid: {cc, ok (1 read in full or in part, 0 not read), p (1 = in part), t (last good reading, UTC), n, u (warnings whose area matched no outline: they are in the list with "na": 1 and an empty "poly", for the app to show at country level), ua (areas without outline inside the other warnings)}} for the sources of its countries,
 and alerts_src.json has the same for every source: the app uses it to say "warnings of <country> not updated since HH:MM" instead of showing nothing.
 The files are written at the end, each one through a temporary file: a round that is killed leaves the old files as they were."""
 import os, sys, io, re, json, time, zipfile, threading, datetime as dt, urllib.request, urllib.error
@@ -159,6 +159,13 @@ NE_A1 = {}
 def admin1(a3):
     """Natural Earth regions of a country: {normalised name: [rings]}"""
     with LAZY:
+        if 'repo' not in NE_A1: NE_A1['repo'] = repo_geo('admin1_ma.json') or {}
+    if NE_A1['repo'].get(a3):      # in the repo: nothing is downloaded at each round
+        out = {}
+        for names, rings in NE_A1['repo'][a3]:
+            for nm in names: out[NORM(nm)] = rings
+        return out
+    with LAZY:
         if 'geo' not in NE_A1: NE_A1['geo'] = json.loads(get0('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson', left(60)) or b'{}')
     if not NE_A1['geo'].get('features'): note(False)
     out = {}
@@ -236,11 +243,26 @@ def emma():
         try: EMMA.update(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'geo', 'emma.json'))))
         except Exception as e: log('aree EMMA mancanti', e); EMMA['_'] = []
     return EMMA
+NOAREA, PARTAREA = {}, {}      # country -> names (and codes) of the areas that matched no outline in this round: logged, counted in src_ok, never silent
+EMMA_NM = {}
+def emma_names(cc):
+    """{normalised name: EMMA_ID} of the MeteoAlarm areas of a country (data/geo/emma_names.json; Ireland has two prefixes)"""
+    if not EMMA_NM: EMMA_NM.update(repo_geo('emma_names.json') or {'_': {}})
+    out = {}
+    for k in ({'IE': ('IE', 'EI'), 'GB': ('UK', 'GB'), 'GR': ('GR', 'EL')}.get(cc, (cc,))): out.update(EMMA_NM.get(k, {}))
+    return out
 NUTS = {}
 LAZY = threading.Lock()
+GEO_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'geo')
+def repo_geo(name):
+    """an outline file of the repo (tools/alert_geo.py), or None: the round then falls back to the download of before"""
+    try: return json.load(open(os.path.join(GEO_DIR, name)))
+    except Exception as e: log('contorni nel repo mancanti:', name, repr(e)[:80]); return None
 def nuts():
   with LAZY:
     if not NUTS:
+        R = repo_geo('nuts.json')
+        if R: NUTS.update(R); NUTS['_'] = []; return NUTS      # in the repo: nothing is downloaded at each round
         g = json.loads(get0('https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_2021_4326.geojson', left(60)) or b'{}'); NUTS['_'] = [] if g.get('features') else None
         for f in g.get('features', []):
             gg = f['geometry']; P = [gg['coordinates']] if gg['type'] == 'Polygon' else gg['coordinates']
@@ -265,28 +287,39 @@ def ma_country(c, cc, a3):
                     try: lvl = int(str(pr.get('value')).split(';')[0]) - 1
                     except Exception: pass
             if lvl < 1: continue
-            poly, names = [], []
+            poly, names, lost = [], [], []
             for a in info.get('area', []):
-                names.append(a.get('areaDesc', ''))
+                nm = str(a.get('areaDesc', '')); names.append(nm); pa = []      # the outline of THIS area (it used to be the warning's: after the first area found, the others were not even looked up)
                 for pg in ([a['polygon']] if isinstance(a.get('polygon'), str) else a.get('polygon') or []):
                     r = simp([tuple(map(float, q.split(',')))[::-1] for q in str(pg).split() if ',' in q])
-                    if r: poly.append(r)
-                if poly: continue
-                for gc in a.get('geocode', []):
-                    if str(gc.get('valueName', '')).startswith('NUTS'): poly += nuts().get(gc.get('value'), [])
-                if poly: continue
-                for gc in a.get('geocode', []):   # MeteoAlarm area codes (Poland by county, Spain, Denmark, …): outlines in data/geo/emma.json
-                    if gc.get('valueName') == 'EMMA_ID': poly += [r for r in emma().get(gc.get('value'), [])]
-                if poly: continue
-                A1 = A1 if A1 is not None else admin1(a3)
-                nm = str(a.get('areaDesc', ''))
-                for cand in (nm, re.sub(r'\s+(apskritis|county|province|provincie)$', '', nm, flags=re.I), re.sub(r'^województwo\s+(\S+).*$', r'\1', nm)):
-                    if NORM(cand) in A1: poly += A1[NORM(cand)]; break
-            if not poly: continue
-            out.append({'src': f"MeteoAlarm · {info.get('senderName') or c.title()}", 'cc': cc, 'lvl': min(lvl, 4), 'ev': info.get('event', ''), 'head': info.get('headline') or info.get('event', ''),
-                        'desc': (info.get('description') or '')[:600], 'from': iso(info.get('onset') or info.get('effective')), 'to': iso(info.get('expires')),
-                        'area': ', '.join(sorted(set(n_ for n_ in names if n_)))[:200], 'poly': poly, 'url': info.get('web') or 'https://www.meteoalarm.org'}); n += 1
-        log('MeteoAlarm', c, n, 'allerte con area')
+                    if r: pa.append(r)
+                codes = [(str(gc.get('valueName', '')), str(gc.get('value', ''))) for gc in a.get('geocode', [])]
+                if not pa:
+                    for k, v in codes:
+                        if k.startswith('NUTS'): pa += nuts().get(v, [])
+                if not pa:   # MeteoAlarm area codes (Poland by county, Spain, Denmark, …): outlines in data/geo/emma.json
+                    for k, v in codes:
+                        if k == 'EMMA_ID': pa += [r for r in emma().get(v, [])]
+                if not pa:   # no code we know: the name of the area among the MeteoAlarm areas of the country, then among its regions
+                    EN = emma_names(cc)
+                    A1 = A1 if A1 is not None else admin1(a3)
+                    for cand in (nm, re.sub(r'\s+(apskritis|county|province|provincie)$', '', nm, flags=re.I), re.sub(r'^województwo\s+(\S+).*$', r'\1', nm), re.sub(r'^(regione|provincia( autonoma)? di|zona di allerta)\s+', '', nm, flags=re.I)):
+                        k = NORM(cand)
+                        if k and k in EN: pa += emma().get(EN[k], [])
+                        elif k and k in A1: pa += A1[k]
+                        if pa: break
+                if pa: poly += pa
+                else: lost.append(nm + (' [' + ', '.join(f'{k}={v}' for k, v in codes) + ']' if codes else ''))
+            w_ = {'src': f"MeteoAlarm · {info.get('senderName') or c.title()}", 'cc': cc, 'lvl': min(lvl, 4), 'ev': info.get('event', ''), 'head': info.get('headline') or info.get('event', ''),
+                  'desc': (info.get('description') or '')[:600], 'from': iso(info.get('onset') or info.get('effective')), 'to': iso(info.get('expires')),
+                  'area': ', '.join(sorted(set(n_ for n_ in names if n_)))[:200], 'poly': poly, 'url': info.get('web') or 'https://www.meteoalarm.org'}
+            if not poly: w_['na'] = 1; NOAREA.setdefault(cc, []).extend(lost or ['(senza nome)'])      # no outline at all: kept, shown by the app for the whole country, never dropped
+            elif lost: w_['pa'] = len(lost); PARTAREA.setdefault(cc, []).extend(lost)                     # some of its areas have no outline: shown where it has one, counted
+            out.append(w_); n += 1
+        na = sum(1 for a in out if a.get('na'))
+        if na: log(f'ma-{cc.lower()}: {na} avvisi senza area:', '; '.join(sorted(set(NOAREA.get(cc, []))))[:900])
+        if PARTAREA.get(cc): log(f'ma-{cc.lower()}: {len(PARTAREA[cc])} aree senza contorno dentro avvisi che ne hanno altre:', '; '.join(sorted(set(PARTAREA[cc])))[:900])
+        log('MeteoAlarm', c, n - na, 'allerte con area' + (f', {na} senza' if na else ''))
     seen, U = set(), []   # the same warning repeated in several messages (updates, languages)
     for a in out:
         k = (a['cc'], a['ev'], a['lvl'], a['area'], a['from'], a['to'])
@@ -472,10 +505,11 @@ def settle(sid, cc, st, new, old, prev):
     t_old = prev.get('t'); live_old = []
     if st != 'ok' and t_old and (NOW - dt.datetime.fromisoformat(t_old.replace('Z', '+00:00'))).total_seconds() <= KEEP_H * 3600:
         live_old = [dict(a, kept=a.get('kept') or t_old) for a in old if not (a.get('to') and a['to'] < NOWS)]      # still in force as far as we know, marked with the last good reading
-    if st == 'ok': out = [dict(a, sid=sid) for a in new]; return out, {'cc': cc, 'ok': 1, 't': NOWS, 'n': len(out)}
+    un = lambda L: {k: v for k, v in (('u', sum(1 for a in L if a.get('na'))), ('ua', sum(a.get('pa', 0) for a in L))) if v}      # u: warnings with no outline at all (shown for the whole country); ua: areas without outline inside the others
+    if st == 'ok': out = [dict(a, sid=sid) for a in new]; return out, {'cc': cc, 'ok': 1, 't': NOWS, 'n': len(out), **un(out)}
     if st == 'part':
-        have = {akey(a) for a in new}; out = [dict(a, sid=sid) for a in new] + [a for a in live_old if akey(a) not in have]; return out, {'cc': cc, 'ok': 1, 'p': 1, 't': NOWS, 'n': len(out)}
-    return live_old, {'cc': cc, 'ok': 0, 't': t_old, 'n': len(live_old)}
+        have = {akey(a) for a in new}; out = [dict(a, sid=sid) for a in new] + [a for a in live_old if akey(a) not in have]; return out, {'cc': cc, 'ok': 1, 'p': 1, 't': NOWS, 'n': len(out), **un(out)}
+    return live_old, {'cc': cc, 'ok': 0, 't': t_old, 'n': len(live_old), **un(live_old)}
 def run_source(fn):
     """one source in its own thread: ('ok' | 'part' | 'fail', warnings). Failed: an exception, or requests that failed and none that came back"""
     TL.ok = TL.fail = 0
@@ -514,12 +548,19 @@ def main():
         out, state = settle(sid, cc, st, new, OLD.get(sid, []), PREV.get(sid) or {}); A += out; SRC[sid] = state
     A = [a for a in A if not (a.get('to') and a['to'] < NOWS)]      # nothing expired goes out, whatever its source
     bad = sorted(k for k, v in SRC.items() if not v['ok']); log('sorgenti lette', sum(1 for v in SRC.values() if v['ok']), 'su', len(SRC), '· non lette:', ', '.join(bad) or 'nessuna', '· allerte tenute da prima:', sum(1 for a in A if a.get('kept')))
+    tot = {k: v.get('u', 0) for k, v in SRC.items() if v.get('u')}
+    log('avvisi senza area (mostrati per tutto il paese):', ', '.join(f'{k} {v}' for k, v in sorted(tot.items())) or 'nessuno', '· aree senza contorno in altri avvisi:', ', '.join(f"{k} {v['ua']}" for k, v in sorted(SRC.items()) if v.get('ua')) or 'nessuna')
+    if os.environ.get('ALLERTE_DEBUG'):      # for filling the gaps of data/geo/emma.json: every name and code that matched nothing in this round, country by country
+        for cc in sorted(set(NOAREA) | set(PARTAREA)):
+            for nm in sorted(set(NOAREA.get(cc, []) + PARTAREA.get(cc, []))): log('DEBUG senza contorno', cc, '|', nm)
     return A, SRC
 A, SRC = main()
 # Europe, Canada and the USA in separate files: the app loads the North American ones only for places over there
 WCC = {f[1] for f in cap_sources()}   # the rest of the world in files of its own, by continent (the app picks the one of the place)
 def wreg(a):
-    P = [p for r in a['poly'] for p in r]; lo = sum(p[0] for p in P) / len(P); la = sum(p[1] for p in P) / len(P)
+    P = [p for r in a['poly'] for p in r]
+    if not P: return 'af'
+    lo = sum(p[0] for p in P) / len(P); la = sum(p[1] for p in P) / len(P)
     return 'am' if lo < -30 else 'oc' if lo > 110 and la < -9 else 'as' if lo >= 60 or la >= 36 else 'af'
 for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US') and a['cc'] not in WCC), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US'),
                  *[(f'alerts_w{k}.json', (lambda k_: lambda a: a['cc'] in WCC and wreg(a) == k_)(k)) for k in ('am', 'af', 'as', 'oc')]):

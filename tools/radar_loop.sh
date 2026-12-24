@@ -12,7 +12,7 @@ while [ $(( $(date +%s) - START )) -lt 3000 ]; do
     REG=ukie timeout 240 python -u tools/radar_dach.py /tmp/live || echo 'radar Regno Unito e Irlanda non aggiornato'
     REG=na timeout 240 python -u tools/radar_dach.py /tmp/live || echo 'radar Canada e USA non aggiornato'
     REG=hawaii timeout 120 python -u tools/radar_dach.py /tmp/live || echo 'radar Hawaii non aggiornato'
-    timeout 360 python -u tools/allerte.py /tmp/live || echo 'allerte ufficiali non aggiornate'
+    ALLERTE_DEBUG=${ALLERTE_DEBUG:-1} timeout 360 python -u tools/allerte.py /tmp/live || echo 'allerte ufficiali non aggiornate'
     timeout 300 python -u tools/valanghe.py /tmp/live || echo 'bollettini valanghe non aggiornati'
   fi
   if tools/live_publish.sh "Radar $(date -u +%H:%M)"; then PUB=$((PUB + 1)); else echo 'pubblicazione non riuscita'; fi
