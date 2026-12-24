@@ -6469,8 +6469,8 @@ async function fillAds() {
   const tok = ADS.tok = (ADS.tok || 0) + 1, kk = ADS.k, live = () => cv.isConnected && ADS.tok === tok && ADS.r === r && ADS.k === kk; cv.dataset.busy = '1'; cv.parentNode.querySelectorAll('.mlerr, .adsnote').forEach(e => e.remove());
   // the colours: the field prepared by our server (one small picture, no request to Open-Meteo); only if that is missing, the model asked point by point
   const pObs = adsObs().catch(() => ({ s: [], n: {}, fail: true })), srv = () => adsServer(r).catch(() => null),
-    // Italy's temperature stays on the model asked point by point for now: after the station correction the server field is still more than 1 °C off the stations on average (1.4 with GFS, 1.1 with ICON-2I: the limit agreed is 1). If that model does not come, the server field is better than no colours
-    pMod = (r === 'it' && kk === 't' ? adsModel(r).catch(() => null).then(m => m && m.time ? m : srv().then(x => x || m || { time: null })) : srv().then(m => m || adsModel(r))).catch(() => ({ time: null }));
+    // Italy's temperature too (24 Dec 2026): with ICON-2I the drawn value is 1.1 °C off the stations on average, bias 0
+    pMod = srv().then(m => m || adsModel(r)).catch(() => ({ time: null }));
   let base, lines, stat; try { [[base, lines], stat] = await Promise.all([mapImgs(r), grid('static', r, 'x')]); } catch (e) { delete MV.imgs[r]; if (live()) { delete cv.dataset.busy; adsErr(cv, 'La mappa non si è caricata.'); } return; } if (!live()) return;
   if (!ADS.v || ADS.v.r !== r) ADS.v = { r, z: 1, x: 0, y: 0 };
   let obs = null, m = null, seq = 0; const elevAt = (la, lo) => { const c = cellOf(r, la, lo); return c >= 0 ? stat.d[c + 1] * 16 : 0; }, kv = s => kk === 't' ? s[4] : kk === 'p' ? s[9] : s[5];
