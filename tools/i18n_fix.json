@@ -1131,7 +1131,14 @@
   "Il modello non dà la quota neve qui.": "Das Modell gibt hier keine Schneefallgrenze an.",
   "In quest'ora non precipita.": "In dieser Stunde kein Niederschlag.",
   "Punti fissi (metri), sempre nello stesso ordine: ❄ quota neve · ◦ neve tonda (graupel) · 🧊 zero termico; «–» dove il modello non dà il valore; in grigio dove non precipita (quote «se precipitasse»), in azzurro dove il suolo è sopra la quota neve. Tocca un punto per i dettagli; ingrandendo ne compaiono altri.": "Feste Punkte (Meter), immer in derselben Reihenfolge: ❄ Schneefallgrenze · ◦ Graupel · 🧊 Nullgradgrenze; „–“, wo das Modell keinen Wert liefert; grau, wo kein Niederschlag fällt (Höhen „falls es Niederschlag gäbe“), hellblau, wo der Boden über der Schneefallgrenze liegt. Punkt antippen für Details; beim Vergrößern erscheinen weitere.",
-  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "auffälliger Punkt: in oder neben einem Cumulonimbus bringt das Modell den Schnee mindestens 150 m tiefer als in der Umgebung (durch Schmelzen und Verdunstung abgekühlte Luft, starke Abwinde). Graupel reicht etwa 450 m unter die Schneefallgrenze, weil er langsamer schmilzt."
+  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "auffälliger Punkt: in oder neben einem Cumulonimbus bringt das Modell den Schnee mindestens 150 m tiefer als in der Umgebung (durch Schmelzen und Verdunstung abgekühlte Luft, starke Abwinde). Graupel reicht etwa 450 m unter die Schneefallgrenze, weil er langsamer schmilzt.",
+  "⚙ Opzioni": "⚙ Optionen",
+  "Che cosa mostrare": "Was anzeigen",
+  "Dove": "Wo",
+  "Altri tipi di mappa": "Andere Kartentypen",
+  "Cerca un'area": "Gebiet suchen",
+  "La mappa non si è caricata.": "Die Karte wurde nicht geladen.",
+  "❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri": "❄ Schneefallgrenze · ◦ Graupel · 🧊 Nullgradgrenze, in Metern"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2265,7 +2272,14 @@
   "Il modello non dà la quota neve qui.": "O modelo não dá a cota de neve aqui.",
   "In quest'ora non precipita.": "Nesta hora não precipita.",
   "Punti fissi (metri), sempre nello stesso ordine: ❄ quota neve · ◦ neve tonda (graupel) · 🧊 zero termico; «–» dove il modello non dà il valore; in grigio dove non precipita (quote «se precipitasse»), in azzurro dove il suolo è sopra la quota neve. Tocca un punto per i dettagli; ingrandendo ne compaiono altri.": "Pontos fixos (metros), sempre na mesma ordem: ❄ cota de neve · ◦ neve granulada · 🧊 isotérmica de zero; «–» onde o modelo não dá valor; a cinzento onde não precipita (cotas «se precipitasse»), a azul-claro onde o solo está acima da cota de neve. Toque num ponto para ver os detalhes; ao ampliar aparecem mais.",
-  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "ponto notável: dentro ou junto de um cumulonimbo o modelo traz a neve pelo menos 150 m mais abaixo do que nos arredores (ar arrefecido pela fusão e pela evaporação, fortes correntes descendentes). A neve granulada desce cerca de 450 m abaixo da cota de neve porque derrete mais devagar."
+  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "ponto notável: dentro ou junto de um cumulonimbo o modelo traz a neve pelo menos 150 m mais abaixo do que nos arredores (ar arrefecido pela fusão e pela evaporação, fortes correntes descendentes). A neve granulada desce cerca de 450 m abaixo da cota de neve porque derrete mais devagar.",
+  "⚙ Opzioni": "⚙ Opções",
+  "Che cosa mostrare": "O que mostrar",
+  "Dove": "Onde",
+  "Altri tipi di mappa": "Outros tipos de mapa",
+  "Cerca un'area": "Procurar uma área",
+  "La mappa non si è caricata.": "O mapa não carregou.",
+  "❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri": "❄ cota de neve · ◦ neve granulada · 🧊 isotérmica de zero, em metros"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3226,7 +3240,14 @@
   "Il modello non dà la quota neve qui.": "Le modèle ne donne pas de limite pluie-neige ici.",
   "In quest'ora non precipita.": "Pas de précipitations pendant cette heure.",
   "Punti fissi (metri), sempre nello stesso ordine: ❄ quota neve · ◦ neve tonda (graupel) · 🧊 zero termico; «–» dove il modello non dà il valore; in grigio dove non precipita (quote «se precipitasse»), in azzurro dove il suolo è sopra la quota neve. Tocca un punto per i dettagli; ingrandendo ne compaiono altri.": "Points fixes (mètres), toujours dans le même ordre : ❄ limite pluie-neige · ◦ neige roulée · 🧊 isotherme zéro ; « – » là où le modèle ne donne pas de valeur ; en gris là où il ne précipite pas (niveaux « s'il précipitait »), en bleu clair là où le sol est au-dessus de la limite de la neige. Touchez un point pour les détails ; d'autres apparaissent en agrandissant.",
-  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "point remarquable : dans un cumulonimbus ou à côté, le modèle fait descendre la neige d'au moins 150 m par rapport aux alentours (air refroidi par la fonte et l'évaporation, forts courants descendants). La neige roulée descend environ 450 m sous la limite de la neige car elle fond plus lentement."
+  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "point remarquable : dans un cumulonimbus ou à côté, le modèle fait descendre la neige d'au moins 150 m par rapport aux alentours (air refroidi par la fonte et l'évaporation, forts courants descendants). La neige roulée descend environ 450 m sous la limite de la neige car elle fond plus lentement.",
+  "⚙ Opzioni": "⚙ Options",
+  "Che cosa mostrare": "Que montrer",
+  "Dove": "Où",
+  "Altri tipi di mappa": "Autres types de carte",
+  "Cerca un'area": "Chercher une zone",
+  "La mappa non si è caricata.": "La carte ne s'est pas chargée.",
+  "❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri": "❄ limite pluie-neige · ◦ neige roulée · 🧊 isotherme zéro, en mètres"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4183,7 +4204,14 @@
   "Il modello non dà la quota neve qui.": "El modelo no da la cota de nieve aquí.",
   "In quest'ora non precipita.": "En esta hora no precipita.",
   "Punti fissi (metri), sempre nello stesso ordine: ❄ quota neve · ◦ neve tonda (graupel) · 🧊 zero termico; «–» dove il modello non dà il valore; in grigio dove non precipita (quote «se precipitasse»), in azzurro dove il suolo è sopra la quota neve. Tocca un punto per i dettagli; ingrandendo ne compaiono altri.": "Puntos fijos (metros), siempre en el mismo orden: ❄ cota de nieve · ◦ nieve granulada · 🧊 isocero; «–» donde el modelo no da valor; en gris donde no precipita (cotas «si precipitara»), en azul claro donde el suelo está por encima de la cota de nieve. Toca un punto para ver los detalles; al ampliar aparecen más.",
-  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "punto notable: dentro o junto a un cumulonimbo el modelo baja la nieve al menos 150 m respecto a los alrededores (aire enfriado por la fusión y la evaporación, fuertes corrientes descendentes). La nieve granulada baja unos 450 m por debajo de la cota de nieve porque se funde más despacio."
+  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "punto notable: dentro o junto a un cumulonimbo el modelo baja la nieve al menos 150 m respecto a los alrededores (aire enfriado por la fusión y la evaporación, fuertes corrientes descendentes). La nieve granulada baja unos 450 m por debajo de la cota de nieve porque se funde más despacio.",
+  "⚙ Opzioni": "⚙ Opciones",
+  "Che cosa mostrare": "Qué mostrar",
+  "Dove": "Dónde",
+  "Altri tipi di mappa": "Otros tipos de mapa",
+  "Cerca un'area": "Buscar una zona",
+  "La mappa non si è caricata.": "El mapa no se ha cargado.",
+  "❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri": "❄ cota de nieve · ◦ nieve granulada · 🧊 isocero, en metros"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -4716,7 +4744,14 @@
   "Il modello non dà la quota neve qui.": "Het model geeft hier geen sneeuwgrens.",
   "In quest'ora non precipita.": "In dit uur geen neerslag.",
   "Punti fissi (metri), sempre nello stesso ordine: ❄ quota neve · ◦ neve tonda (graupel) · 🧊 zero termico; «–» dove il modello non dà il valore; in grigio dove non precipita (quote «se precipitasse»), in azzurro dove il suolo è sopra la quota neve. Tocca un punto per i dettagli; ingrandendo ne compaiono altri.": "Vaste punten (meters), altijd in dezelfde volgorde: ❄ sneeuwgrens · ◦ korrelsneeuw · 🧊 nulgradengrens; ‘–’ waar het model geen waarde geeft; grijs waar geen neerslag valt (hoogtes ‘als er neerslag viel’), lichtblauw waar de grond boven de sneeuwgrens ligt. Tik op een punt voor details; bij inzoomen verschijnen er meer.",
-  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "opvallend punt: in of naast een cumulonimbus brengt het model de sneeuw minstens 150 m lager dan in de omgeving (lucht afgekoeld door smelten en verdamping, sterke daalstromen). Korrelsneeuw komt ongeveer 450 m onder de sneeuwgrens omdat ze langzamer smelt."
+  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "opvallend punt: in of naast een cumulonimbus brengt het model de sneeuw minstens 150 m lager dan in de omgeving (lucht afgekoeld door smelten en verdamping, sterke daalstromen). Korrelsneeuw komt ongeveer 450 m onder de sneeuwgrens omdat ze langzamer smelt.",
+  "⚙ Opzioni": "⚙ Opties",
+  "Che cosa mostrare": "Wat tonen",
+  "Dove": "Waar",
+  "Altri tipi di mappa": "Andere kaarttypen",
+  "Cerca un'area": "Zoek een gebied",
+  "La mappa non si è caricata.": "De kaart is niet geladen.",
+  "❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri": "❄ sneeuwgrens · ◦ korrelsneeuw · 🧊 nulgradengrens, in meters"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -5249,6 +5284,13 @@
   "Il modello non dà la quota neve qui.": "Model nie podaje tu granicy śniegu.",
   "In quest'ora non precipita.": "W tej godzinie nie pada.",
   "Punti fissi (metri), sempre nello stesso ordine: ❄ quota neve · ◦ neve tonda (graupel) · 🧊 zero termico; «–» dove il modello non dà il valore; in grigio dove non precipita (quote «se precipitasse»), in azzurro dove il suolo è sopra la quota neve. Tocca un punto per i dettagli; ingrandendo ne compaiono altri.": "Stałe punkty (metry), zawsze w tej samej kolejności: ❄ granica śniegu · ◦ krupa śnieżna · 🧊 izoterma zero; „–” tam, gdzie model nie podaje wartości; na szaro tam, gdzie nie pada (poziomy „gdyby padało”), na jasnoniebiesko tam, gdzie grunt leży powyżej granicy śniegu. Dotknij punktu, aby zobaczyć szczegóły; po powiększeniu pojawia się ich więcej.",
-  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "punkt szczególny: wewnątrz cumulonimbusa lub obok niego model sprowadza śnieg co najmniej 150 m niżej niż w okolicy (powietrze ochłodzone przez topnienie i parowanie, silne prądy zstępujące). Krupa śnieżna schodzi około 450 m poniżej granicy śniegu, bo topnieje wolniej."
+  "punto notevole: dentro o accanto a un cumulonembo il modello porta la neve almeno 150 m più in basso dei dintorni (aria raffreddata dalla fusione e dall'evaporazione, forti correnti discendenti). La neve tonda scende circa 450 m sotto la quota neve perché fonde più lentamente.": "punkt szczególny: wewnątrz cumulonimbusa lub obok niego model sprowadza śnieg co najmniej 150 m niżej niż w okolicy (powietrze ochłodzone przez topnienie i parowanie, silne prądy zstępujące). Krupa śnieżna schodzi około 450 m poniżej granicy śniegu, bo topnieje wolniej.",
+  "⚙ Opzioni": "⚙ Opcje",
+  "Che cosa mostrare": "Co pokazać",
+  "Dove": "Gdzie",
+  "Altri tipi di mappa": "Inne rodzaje map",
+  "Cerca un'area": "Szukaj obszaru",
+  "La mappa non si è caricata.": "Mapa się nie wczytała.",
+  "❄ quota neve · ◦ neve tonda · 🧊 zero termico, in metri": "❄ granica śniegu · ◦ krupa śnieżna · 🧊 izoterma zero, w metrach"
  }
 }
