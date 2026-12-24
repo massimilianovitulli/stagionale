@@ -1,0 +1,30 @@
+name: Avvisi per i viaggi
+# NON ATTIVO. Parte solo a mano (Run workflow) e anche così non fa nulla finché data/config.json non ha "tripPush": true.
+# Per accenderlo davvero: seguire docs/viaggio-avvisi.md e poi togliere il "#" dalle due righe "schedule" qui sotto.
+on:
+  # schedule:
+  #   - cron: '4,14,24,34,44,54 * * * *'   # ogni 10 minuti
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: 'Scrivi SI per un giro di prova anche con tripPush spento (serve solo a chi sta provando sul proprio telefono)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency: trip-push
+jobs:
+  trip-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install --no-save --no-audit --no-fund web-push@3
+      - run: node tools/trip_push_test.mjs        # le regole provate con un orologio finto, prima di inviare qualcosa
+      - env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          TRIP_PUSH_FORCE: ${{ github.event.inputs.prova == 'SI' && '1' || '0' }}
+        run: node tools/trip_push.mjs
