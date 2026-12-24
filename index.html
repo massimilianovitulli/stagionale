@@ -6738,6 +6738,9 @@ async function chParse(txt, ctx) { const n = chFix(chN(txt)), W = n.trim().split
   m = n.match(/ (\d{1,2}) (genn|febbr|marz|april|maggi|giugn|lugli|agost|settembr|ottobr|novembr|dicembr)\w* /) || n.match(/ (?:il|l|del|per il|giorno) (\d{1,2}) (?!\d|e le|alle)/);
   if (!m && / (a|ad|in|di|per|entro|verso) (genn|febbr|marz|april|maggi|giugn|lugli|agost|settembr|ottobr|novembr|dicembr)\w* /.test(n)) P.far = true;   // a month without a day
   if (m && +m[1] >= 1 && +m[1] <= 31) { const t = new Date(), d = new Date(t.getFullYear(), m[2] ? CHP_MON.indexOf(m[2]) : t.getMonth(), +m[1]); if (d < new Date(t.getFullYear(), t.getMonth(), t.getDate())) { if (m[2]) d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1); } P.off = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); }
+  if (/ (pasqua|pasquetta) /.test(n) && P.off == null) { const E = y => { const a = y % 19, c = Math.floor(y / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * a + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - a) / 11)), j = (y + Math.floor(y / 4) + i + 2 - c + Math.floor(c / 4)) % 7, l = i - j, m = 3 + Math.floor((l + 40) / 44); return new Date(y, m - 1, l + 28 - 31 * Math.floor(m / 4) + (/ pasquetta /.test(n) ? 1 : 0)); };
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0); let d = E(t0.getFullYear()); if (d < t0) d = E(t0.getFullYear() + 1); P.off = Math.round((d - t0) / 864e5); if (P.off > 13) P.far = true; }
+  if (P.off == null && / (in|a|per|quest|questa) (estate|primavera|autunno|carnevale) | fine (inverno|primavera|estate|autunno|anno scolastico) /.test(n)) P.far = true;
   { const hol = [[/ (capodanno|primo dell anno) /, 0, 1], [/ (san silvestro|ultimo dell anno|notte di capodanno) /, 11, 31], [/ natale /, 11, 25], [/ vigilia /, 11, 24], [/ santo stefano /, 11, 26], [/ (epifania|befana) /, 0, 6], [/ ferragosto /, 7, 15], [/ primo maggio /, 4, 1]].find(x => x[0].test(n));
     if (hol && P.off == null) { const t = new Date(), t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()), d = new Date(t.getFullYear(), hol[1], hol[2]); if (d < t0) d.setFullYear(d.getFullYear() + 1); P.off = Math.round((d - t0) / 864e5); } }
   const pt = CHP_PART.find(x => x[1].test(n)); if (pt) { P.part = pt[0]; P.h = [pt[2], pt[3]]; }
@@ -6757,6 +6760,7 @@ async function chParse(txt, ctx) { const n = chFix(chN(txt)), W = n.trim().split
     if (!P.what && adds) { P.follow = true; P.what = ctx.what; if (ctx.what === 'trip') P.trip = ctx.trip; if (!P.mode && ctx.mode !== 'cmp') P.mode = ctx.mode; }
     if (P.follow || (P.what && P.what === ctx.what)) { if (!P.where.length && ctx.where && P.what !== 'trip') P.where = ctx.where.slice(0, P.mode === 'cmp' ? 2 : 1); if (P.off == null && !P.wk) { P.off = ctx.off; P.wk = ctx.wk; if (!P.part) { P.part = ctx.part; P.h = ctx.h; } } if (!P.veh) P.veh = ctx.veh; } }
   if ((P.h || P.part) && P.off == null && !P.wk) P.off = 0;   // a part of the day or some hours with no day said: today
+  if (P.off != null) W.forEach((w, i) => { if (/^(santo|stefano|vigilia|san|silvestro|natale|epifania|befana|capodanno|ultimo|primo|anno|pasqua|pasquetta|ferragosto)$/.test(w)) used.add(i); });
   P.rest = W.filter((w, i) => !used.has(i) && !chKnown(w) && !CHP_PREP.has(w) && !/^\d+$/.test(w)).length;   // words the parser cannot explain
   return P; }
 // ---- the answer from the real forecast, for exactly that place and time
@@ -6844,12 +6848,13 @@ async function chatReply(txt) { const c = chatClass(txt), n112 = '<a href="tel:1
   if (CHAT_AI) { try { const r = await CHAT_AI(txt, c); if (r && r.html) return r; } catch (e) {} }
   // the parser: a weather sentence, a follow-up of the turn before, a trip, or a sentence that names a town
   if (c.kind !== 'social' && c.kind !== 'off') { let P = null; try { P = await chParse(txt, CH_CTX); } catch (e) {}
-    if (P) { const old = c.kind === 'ask' && ['inverno', 'sci', 'campi', 'montagna'].includes(c.k) && !P.follow, town = P.where.length && !P.where[0].home && P.n <= 9;
+    if (P) { const old = c.kind === 'ask' && ['inverno', 'sci', 'campi', 'montagna'].includes(c.k) && !P.follow && !(c.k === 'inverno' && P.off != null && P.off <= 13),   /* "a Natale piove a Roma?" the day before is a daily forecast */ town = P.where.length && !P.where[0].home && P.n <= 9;
       if (!P.what && (c.kind === 'ask' || town) && (P.off != null || P.wk || P.part || P.where.length || P.unk || P.far || P.past) && !old) P.what = 'weather';
       // a sentence that the checks above left as "not understood" reaches the parser only when the parser can explain every word of it and it has no negation or farewell: the neutral answer with the 112 line is never replaced by a guess
-      const clear = c.kind === 'ask' || (P.rest === 0 && !CH_NEG.test(chN(txt)));
+      const clear = c.kind === 'ask' || (P.rest === 0 && !CH_NEG.test(LANG === 'pt' ? chN(txt).replace(/ no /g, ' em ') : chN(txt)));   // Portuguese "no domingo" = "on Sunday"
       if (!old && clear && (c.kind === 'ask' || P.follow || P.what === 'trip' || P.what)) { let r = null; try { r = await chAnswer(P); } catch (e) { r = null; }
-        if (r) { if (c.sos) r.html += `<p class="notr" style="margin:8px 0 0">${tvT('Se sei in difficoltà adesso, chiama il {n}.', { n: n112 })}</p>`; return r; } } } }
+        if (r) { if (c.sos || (!/\?/.test(txt) && (P.rest > 0 || CH_NEG.test(chN(txt)))))   /* a statement with words the parser cannot explain ("la barca affonda a Rimini"): never the forecast alone */
+           r.html += `<p class="notr" style="margin:8px 0 0">${tvT('Se sei in difficoltà adesso, chiama il {n}.', { n: n112 })}</p>`; return r; } } } }
   if (c.kind === 'ask') return c;
   if (c.kind === 'unknown') chMiss('unknown');
   if (c.kind === 'unknown') return { kind: 'unknown', html: `<p class="notr" style="margin:0">${tvT('Non sono sicuro di aver capito: io so rispondere solo sul tempo.')}${c.harmless ? '' : ' ' + tvT('Se invece stai passando un brutto momento o c\'è un\'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.', { n: n112 })}</p>${chSugg()}` };
