@@ -1423,7 +1423,14 @@
   "Precipitazione non disponibile a questo passo": "Niederschlag bei diesem Schritt nicht verfügbar",
   "Vento non disponibile a questo passo": "Wind bei diesem Schritt nicht verfügbar",
   "Mappa del membro ufficiale MV": "Karte des offiziellen MV-Mitglieds",
-  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Durchgezogene Linien: Höhe der 500-hPa-Fläche alle 4 Dekameter."
+  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Durchgezogene Linien: Höhe der 500-hPa-Fläche alle 4 Dekameter.",
+  "Per approfondire": "Mehr dazu",
+  "Come è fatto il modello": "Wie das Modell aufgebaut ist",
+  "Le prossime settimane a": "Die nächsten Wochen in",
+  "Temperatura e pioggia rispetto alla media": "Temperatur und Regen im Vergleich zum Mittel",
+  "ℹ Cos'è il MV Model": "ℹ Was das MV Model ist",
+  "ℹ Come si legge": "ℹ So liest man die Karte",
+  "La linea rossa degli spaghetti, su una mappa": "Die rote Linie der Spaghetti-Grafik, auf einer Karte"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2849,7 +2856,14 @@
   "Precipitazione non disponibile a questo passo": "Precipitação indisponível neste passo",
   "Vento non disponibile a questo passo": "Vento indisponível neste passo",
   "Mappa del membro ufficiale MV": "Mapa do membro oficial MV",
-  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Linhas contínuas: altura dos 500 hPa a cada 4 decâmetros."
+  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Linhas contínuas: altura dos 500 hPa a cada 4 decâmetros.",
+  "Per approfondire": "Para aprofundar",
+  "Come è fatto il modello": "Como o modelo é feito",
+  "Le prossime settimane a": "As próximas semanas em",
+  "Temperatura e pioggia rispetto alla media": "Temperatura e chuva em relação à média",
+  "ℹ Cos'è il MV Model": "ℹ O que é o MV Model",
+  "ℹ Come si legge": "ℹ Como se lê",
+  "La linea rossa degli spaghetti, su una mappa": "A linha vermelha dos esparguetes, num mapa"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4102,7 +4116,14 @@
   "Precipitazione non disponibile a questo passo": "Précipitations non disponibles à ce pas",
   "Vento non disponibile a questo passo": "Vent non disponible à ce pas",
   "Mappa del membro ufficiale MV": "Carte du membre officiel MV",
-  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Lignes continues : hauteur du 500 hPa tous les 4 décamètres."
+  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Lignes continues : hauteur du 500 hPa tous les 4 décamètres.",
+  "Per approfondire": "Pour approfondir",
+  "Come è fatto il modello": "Comment le modèle est construit",
+  "Le prossime settimane a": "Les prochaines semaines à",
+  "Temperatura e pioggia rispetto alla media": "Température et pluie par rapport à la moyenne",
+  "ℹ Cos'è il MV Model": "ℹ Qu'est-ce que le MV Model",
+  "ℹ Come si legge": "ℹ Comment la lire",
+  "La linea rossa degli spaghetti, su una mappa": "La ligne rouge des spaghettis, sur une carte"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -5351,7 +5372,14 @@
   "Precipitazione non disponibile a questo passo": "Precipitación no disponible en este paso",
   "Vento non disponibile a questo passo": "Viento no disponible en este paso",
   "Mappa del membro ufficiale MV": "Mapa del miembro oficial MV",
-  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Líneas continuas: altura de 500 hPa cada 4 decámetros."
+  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Líneas continuas: altura de 500 hPa cada 4 decámetros.",
+  "Per approfondire": "Para profundizar",
+  "Come è fatto il modello": "Cómo está hecho el modelo",
+  "Le prossime settimane a": "Las próximas semanas en",
+  "Temperatura e pioggia rispetto alla media": "Temperatura y lluvia respecto a la media",
+  "ℹ Cos'è il MV Model": "ℹ Qué es el MV Model",
+  "ℹ Come si legge": "ℹ Cómo se lee",
+  "La linea rossa degli spaghetti, su una mappa": "La línea roja de los espaguetis, en un mapa"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -6177,7 +6205,14 @@
   "Precipitazione non disponibile a questo passo": "Neerslag bij deze stap niet beschikbaar",
   "Vento non disponibile a questo passo": "Wind bij deze stap niet beschikbaar",
   "Mappa del membro ufficiale MV": "Kaart van het officiële MV-lid",
-  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Doorgetrokken lijnen: hoogte van 500 hPa om de 4 decameter."
+  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Doorgetrokken lijnen: hoogte van 500 hPa om de 4 decameter.",
+  "Per approfondire": "Meer weten",
+  "Come è fatto il modello": "Hoe het model is opgebouwd",
+  "Le prossime settimane a": "De komende weken in",
+  "Temperatura e pioggia rispetto alla media": "Temperatuur en regen ten opzichte van het gemiddelde",
+  "ℹ Cos'è il MV Model": "ℹ Wat het MV Model is",
+  "ℹ Come si legge": "ℹ Zo lees je de kaart",
+  "La linea rossa degli spaghetti, su una mappa": "De rode lijn van de pluimgrafiek, op een kaart"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -7003,6 +7038,13 @@
   "Precipitazione non disponibile a questo passo": "Opad niedostępny w tym kroku",
   "Vento non disponibile a questo passo": "Wiatr niedostępny w tym kroku",
   "Mappa del membro ufficiale MV": "Mapa oficjalnego członka MV",
-  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Linie ciągłe: wysokość 500 hPa co 4 dekametry."
+  "Linee continue: altezza dei 500 hPa ogni 4 decametri.": "Linie ciągłe: wysokość 500 hPa co 4 dekametry.",
+  "Per approfondire": "Więcej szczegółów",
+  "Come è fatto il modello": "Jak zbudowany jest model",
+  "Le prossime settimane a": "Najbliższe tygodnie:",
+  "Temperatura e pioggia rispetto alla media": "Temperatura i opady względem średniej",
+  "ℹ Cos'è il MV Model": "ℹ Czym jest MV Model",
+  "ℹ Come si legge": "ℹ Jak czytać mapę",
+  "La linea rossa degli spaghetti, su una mappa": "Czerwona linia wykresu spaghetti na mapie"
  }
 }
