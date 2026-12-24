@@ -1222,7 +1222,17 @@
   "meno pioggia": "weniger Regen",
   "più sole": "mehr Sonne",
   "meno vento": "weniger Wind",
-  "pioggia meno probabile": "Regen weniger wahrscheinlich"
+  "pioggia meno probabile": "Regen weniger wahrscheinlich",
+  "Viaggio": "Reise",
+  "Tutte le sezioni": "Alle Bereiche",
+  "📝 Questionario": "📝 Fragebogen",
+  "♛ In arrivo": "♛ Demnächst",
+  "Chiedi a Foreclime…": "Foreclime fragen…",
+  "1 altro": "1 weiterer",
+  "altri {n}": "{n} weitere",
+  "✓ Nessun avviso nei prossimi 3 giorni": "✓ Keine Hinweise in den nächsten 3 Tagen",
+  "Avvisi per te": "Hinweise für dich",
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nützlich · 👎 brauche ich nicht: So passen sich die Schwellen an dich an."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2447,7 +2457,17 @@
   "meno pioggia": "menos chuva",
   "più sole": "mais sol",
   "meno vento": "menos vento",
-  "pioggia meno probabile": "chuva menos provável"
+  "pioggia meno probabile": "chuva menos provável",
+  "Viaggio": "Viagem",
+  "Tutte le sezioni": "Todas as secções",
+  "📝 Questionario": "📝 Questionário",
+  "♛ In arrivo": "♛ Em breve",
+  "Chiedi a Foreclime…": "Pergunta à Foreclime…",
+  "1 altro": "1 mais",
+  "altri {n}": "mais {n}",
+  "✓ Nessun avviso nei prossimi 3 giorni": "✓ Nenhum aviso nos próximos 3 dias",
+  "Avvisi per te": "Avisos para ti",
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 não me serve: assim os limites adaptam-se a ti."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3499,7 +3519,17 @@
   "meno pioggia": "moins de pluie",
   "più sole": "plus de soleil",
   "meno vento": "moins de vent",
-  "pioggia meno probabile": "pluie moins probable"
+  "pioggia meno probabile": "pluie moins probable",
+  "Viaggio": "Voyage",
+  "Tutte le sezioni": "Toutes les sections",
+  "📝 Questionario": "📝 Questionnaire",
+  "♛ In arrivo": "♛ Bientôt",
+  "Chiedi a Foreclime…": "Demander à Foreclime…",
+  "1 altro": "1 autre",
+  "altri {n}": "{n} autres",
+  "✓ Nessun avviso nei prossimi 3 giorni": "✓ Aucune alerte dans les 3 prochains jours",
+  "Avvisi per te": "Alertes pour toi",
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 utile · 👎 pas pour moi : c'est ainsi que les seuils s'adaptent à toi."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4547,7 +4577,17 @@
   "meno pioggia": "menos lluvia",
   "più sole": "más sol",
   "meno vento": "menos viento",
-  "pioggia meno probabile": "lluvia menos probable"
+  "pioggia meno probabile": "lluvia menos probable",
+  "Viaggio": "Viaje",
+  "Tutte le sezioni": "Todas las secciones",
+  "📝 Questionario": "📝 Cuestionario",
+  "♛ In arrivo": "♛ Próximamente",
+  "Chiedi a Foreclime…": "Pregunta a Foreclime…",
+  "1 altro": "1 más",
+  "altri {n}": "{n} más",
+  "✓ Nessun avviso nei prossimi 3 giorni": "✓ Ningún aviso en los próximos 3 días",
+  "Avvisi per te": "Avisos para ti",
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 útil · 👎 no me sirve: así los umbrales se adaptan a ti."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5171,7 +5211,17 @@
   "meno pioggia": "minder regen",
   "più sole": "meer zon",
   "meno vento": "minder wind",
-  "pioggia meno probabile": "regen minder waarschijnlijk"
+  "pioggia meno probabile": "regen minder waarschijnlijk",
+  "Viaggio": "Reis",
+  "Tutte le sezioni": "Alle onderdelen",
+  "📝 Questionario": "📝 Vragenlijst",
+  "♛ In arrivo": "♛ Binnenkort",
+  "Chiedi a Foreclime…": "Vraag het Foreclime…",
+  "1 altro": "1 meer",
+  "altri {n}": "nog {n}",
+  "✓ Nessun avviso nei prossimi 3 giorni": "✓ Geen meldingen de komende 3 dagen",
+  "Avvisi per te": "Meldingen voor jou",
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 nuttig · 👎 niet voor mij: zo passen de drempels zich aan jou aan."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -5795,6 +5845,16 @@
   "meno pioggia": "mniej deszczu",
   "più sole": "więcej słońca",
   "meno vento": "mniej wiatru",
-  "pioggia meno probabile": "deszcz mniej prawdopodobny"
+  "pioggia meno probabile": "deszcz mniej prawdopodobny",
+  "Viaggio": "Podróż",
+  "Tutte le sezioni": "Wszystkie sekcje",
+  "📝 Questionario": "📝 Ankieta",
+  "♛ In arrivo": "♛ Wkrótce",
+  "Chiedi a Foreclime…": "Zapytaj Foreclime…",
+  "1 altro": "1 więcej",
+  "altri {n}": "jeszcze {n}",
+  "✓ Nessun avviso nei prossimi 3 giorni": "✓ Brak alertów w najbliższych 3 dniach",
+  "Avvisi per te": "Alerty dla ciebie",
+  "👍 utile · 👎 non mi serve: così le soglie si adattano a te.": "👍 przydatne · 👎 nie dla mnie: tak progi dopasowują się do ciebie."
  }
 }
