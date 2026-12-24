@@ -1,7 +1,7 @@
 #!/bin/bash
 # Radar every 5 minutes for about 50 minutes, inside one GitHub job (scheduled runs come only about once an hour when
 # GitHub is busy, so the job keeps itself going instead of waiting for the next trigger). Publishes after each round.
-START=$(date +%s); i=0
+START=$(date +%s); i=0; PUB=0
 while [ $(( $(date +%s) - START )) -lt 3000 ]; do
   T0=$(date +%s)
   timeout 90 python -u tools/fulmini.py /tmp/live || echo 'fulmini non aggiornati'
@@ -15,6 +15,10 @@ while [ $(( $(date +%s) - START )) -lt 3000 ]; do
     timeout 360 python -u tools/allerte.py /tmp/live || echo 'allerte ufficiali non aggiornate'
     timeout 300 python -u tools/valanghe.py /tmp/live || echo 'bollettini valanghe non aggiornati'
   fi
-  tools/live_publish.sh "Radar $(date -u +%H:%M)" || echo 'pubblicazione non riuscita'
-  i=$((i + 1)); W=$(( 300 - ($(date +%s) - T0) )); [ $W -gt 0 ] && sleep $W
+  if tools/live_publish.sh "Radar $(date -u +%H:%M)"; then PUB=$((PUB + 1)); else echo 'pubblicazione non riuscita'; fi
+  i=$((i + 1)); W=$(( 300 - ($(date +%s) - T0) ))
+  if [ $W -gt 0 ]; then sleep $W; fi
 done
+# the job fails only when no round at all could be published; a last round longer than 5 minutes is not an error (before, the unmet test on the wait was the last command and gave exit 1)
+if [ $PUB -eq 0 ]; then echo 'nessun giro pubblicato in tutto il ciclo'; exit 1; fi
+exit 0

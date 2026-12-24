@@ -1322,7 +1322,13 @@
   "La mappa sta ancora caricando: riprova tra un momento": "Die Karte lädt noch: gleich noch einmal versuchen",
   "Immagine non riuscita: riprova": "Bild fehlgeschlagen: noch einmal versuchen",
   "corsa del": "Lauf vom",
-  "dati aggiornati il": "Daten aktualisiert am"
+  "dati aggiornati il": "Daten aktualisiert am",
+  "Controlla il sito ufficiale:": "Offizielle Seite prüfen:",
+  "ultima lettura alle {t}": "zuletzt gelesen um {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: amtliche Warnungen seit {t} nicht aktualisiert",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: amtliche Warnungen im Moment nicht verfügbar",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: wir haben keine Quelle amtlicher Warnungen",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Das Modell sieht keine Gefahren auf der Strecke, aber die amtlichen Warnungen sind nicht aktuell für: {c}. Prüfe sie vor der Abfahrt."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2647,7 +2653,13 @@
   "La mappa sta ancora caricando: riprova tra un momento": "O mapa ainda está a carregar: tente daqui a pouco",
   "Immagine non riuscita: riprova": "Imagem falhou: tente de novo",
   "corsa del": "corrida de",
-  "dati aggiornati il": "dados atualizados em"
+  "dati aggiornati il": "dados atualizados em",
+  "Controlla il sito ufficiale:": "Consulte o site oficial:",
+  "ultima lettura alle {t}": "última leitura às {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: avisos oficiais não atualizados desde as {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: avisos oficiais indisponíveis neste momento",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: não temos uma fonte de avisos oficiais",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "O modelo não vê perigos na estrada, mas os avisos oficiais não estão atualizados para: {c}. Verifique-os antes de partir."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -3799,7 +3811,13 @@
   "La mappa sta ancora caricando: riprova tra un momento": "La carte charge encore : réessayez dans un instant",
   "Immagine non riuscita: riprova": "Image non réussie : réessayez",
   "corsa del": "run du",
-  "dati aggiornati il": "données mises à jour le"
+  "dati aggiornati il": "données mises à jour le",
+  "Controlla il sito ufficiale:": "Consultez le site officiel :",
+  "ultima lettura alle {t}": "dernière lecture à {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c} : alertes officielles non mises à jour depuis {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c} : alertes officielles indisponibles pour le moment",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c} : nous n'avons pas de source d'alertes officielles",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Le modèle ne voit pas de danger sur la route, mais les alertes officielles ne sont pas à jour pour : {c}. Vérifiez-les avant de partir."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -4947,7 +4965,13 @@
   "La mappa sta ancora caricando: riprova tra un momento": "El mapa aún se está cargando: inténtalo en un momento",
   "Immagine non riuscita: riprova": "No se pudo crear la imagen: inténtalo de nuevo",
   "corsa del": "pasada del",
-  "dati aggiornati il": "datos actualizados el"
+  "dati aggiornati il": "datos actualizados el",
+  "Controlla il sito ufficiale:": "Consulta el sitio oficial:",
+  "ultima lettura alle {t}": "última lectura a las {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: alertas oficiales sin actualizar desde las {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: alertas oficiales no disponibles en este momento",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: no tenemos una fuente de alertas oficiales",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "El modelo no ve peligros en la carretera, pero las alertas oficiales no están actualizadas para: {c}. Compruébalas antes de salir."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -5671,7 +5695,13 @@
   "La mappa sta ancora caricando: riprova tra un momento": "De kaart laadt nog: probeer het zo opnieuw",
   "Immagine non riuscita: riprova": "Afbeelding mislukt: probeer opnieuw",
   "corsa del": "run van",
-  "dati aggiornati il": "gegevens bijgewerkt op"
+  "dati aggiornati il": "gegevens bijgewerkt op",
+  "Controlla il sito ufficiale:": "Bekijk de officiële site:",
+  "ultima lettura alle {t}": "laatst gelezen om {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: officiële waarschuwingen niet bijgewerkt sinds {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: officiële waarschuwingen op dit moment niet beschikbaar",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: we hebben geen bron van officiële waarschuwingen",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Het model ziet geen gevaren onderweg, maar de officiële waarschuwingen zijn niet actueel voor: {c}. Controleer ze voor vertrek."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -6395,6 +6425,12 @@
   "La mappa sta ancora caricando: riprova tra un momento": "Mapa jeszcze się ładuje: spróbuj za chwilę",
   "Immagine non riuscita: riprova": "Nie udało się utworzyć obrazu: spróbuj ponownie",
   "corsa del": "przebieg z",
-  "dati aggiornati il": "dane zaktualizowane"
+  "dati aggiornati il": "dane zaktualizowane",
+  "Controlla il sito ufficiale:": "Sprawdź oficjalną stronę:",
+  "ultima lettura alle {t}": "ostatni odczyt o {t}",
+  "{c}: allerte ufficiali non aggiornate dalle {t}": "{c}: oficjalne ostrzeżenia nieaktualizowane od {t}",
+  "{c}: allerte ufficiali non disponibili in questo momento": "{c}: oficjalne ostrzeżenia chwilowo niedostępne",
+  "{c}: non abbiamo una fonte di allerte ufficiali": "{c}: nie mamy źródła oficjalnych ostrzeżeń",
+  "Il modello non vede pericoli lungo la strada, ma le allerte ufficiali non sono aggiornate per: {c}. Controllale prima di partire.": "Model nie widzi zagrożeń na trasie, ale oficjalne ostrzeżenia nie są aktualne dla: {c}. Sprawdź je przed wyjazdem."
  }
 }

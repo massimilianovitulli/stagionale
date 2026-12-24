@@ -5,21 +5,40 @@ Sources (all open data, shown unaltered with their source, as the licences ask):
   Met Éireann  Ireland: CAP warnings (CC BY 4.0, warnings must not be altered and must be kept up to date)
   IPMA         Portugal: warnings per district (open data, "Fonte: IPMA"); district outlines from Natural Earth 1:10m
 Each warning: {src, cc, lvl 1..4 (yellow, orange, red, violet), ev (short type), head, desc, from, to, area, poly: [[[lon, lat], ...], ...], url}
-Polygons are simplified (about 1 km) to keep the file small. Usage: python tools/allerte.py LIVE_DIR"""
-import os, sys, io, re, json, time, zipfile, datetime as dt, urllib.request, urllib.error
+Polygons are simplified (about 1 km) to keep the file small. Usage: python tools/allerte.py LIVE_DIR
+
+"NOTHING READ" IS NOT "NO WARNING". Every source (each national service, each MeteoAlarm country, each CAP feed, each fire service) ends a round as
+  ok    read in full: its warnings replace the old ones (an empty answer means: no warning in force)
+  part  read, but something did not come (a message, the outlines of some areas): the new warnings, plus the old ones that are missing among the new
+  fail  not read (no answer, error, damaged answer, out of time): its previous warnings stay, each marked "kept" with the time of the last good
+        reading, until they expire or until 12 hours have passed without a good reading
+The previous warnings come from the files published last time (every warning carries "sid", the id of its source). Each file has
+"src_ok": {sid: {cc, ok (1 read in full or in part, 0 not read), p (1 = in part), t (last good reading, UTC), n}} for the sources of its countries,
+and alerts_src.json has the same for every source: the app uses it to say "warnings of <country> not updated since HH:MM" instead of showing nothing.
+The files are written at the end, each one through a temporary file: a round that is killed leaves the old files as they were."""
+import os, sys, io, re, json, time, zipfile, threading, datetime as dt, urllib.request, urllib.error
+import urllib.parse
 import xml.etree.ElementTree as ET
 LIVE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 log = lambda *a: print('[allerte]', *a, flush=True)
-NOW = dt.datetime.now(dt.timezone.utc)
-def get(url, timeout=90):
-    if 'weather.gc.ca' in url:   # Environment Canada answers GitHub runners unevenly over Python: curl on IPv4 is reliable
+NOW = dt.datetime.now(dt.timezone.utc); NOWS = NOW.strftime('%Y-%m-%dT%H:%MZ'); T_START = time.time()
+T_MAX = float(os.environ.get('ALLERTE_MAX', '210'))     # seconds for the whole round (the caller kills it at 360): what is not read by then keeps its old warnings
+TL = threading.local()                                  # per source (one thread each): how many requests failed and how many came back
+def note(ok): setattr(TL, 'ok' if ok else 'fail', getattr(TL, 'ok' if ok else 'fail', 0) + 1)
+def left(most): return max(2.0, min(most, T_START + T_MAX - time.time()))      # never a time limit that goes past the end of the round
+def get(url, timeout=25):
+    raw = get0(url, left(timeout)); note(raw is not None); return raw
+FAKE = os.environ.get('ALLERTE_TEST_BASE')      # tests only: every address is asked to a local server as BASE/?u=<address>
+def get0(url, timeout):
+    if FAKE: url = FAKE + '/?u=' + urllib.parse.quote(url, safe='')
+    elif 'weather.gc.ca' in url:   # Environment Canada answers GitHub runners unevenly over Python: curl on IPv4 is reliable
         import subprocess
         r = subprocess.run(['curl', '-4', '-s', '-f', '-m', str(timeout), '-A', 'Foreclime/1.0', url], capture_output=True)
         if r.returncode == 0 and r.stdout: return r.stdout
         log('errore', url, 'curl', r.returncode); return None
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read() or None
     except Exception as e: log('errore', url[-80:], str(e)[:120]); return None
 def iso(t):
     try: return dt.datetime.fromisoformat(str(t).replace('Z', '+00:00')).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
@@ -83,7 +102,7 @@ GS_TYPE = {1: 'Wind', 2: 'Regen', 3: 'Schnee', 4: 'Glatteis', 5: 'Gewitter', 6: 
 def geosphere():
     raw = get('https://warnungen.zamg.at/wsapp/api/getWarnstatus?lang=de')
     if not raw: return []
-    j = json.loads(raw); F = j.get('features') or []; out = []
+    j = json.loads(raw); F = j['features'] or []; out = []      # (no list of areas at all: an error page, a failed reading)
     if F: log('GeoSphere esempio', json.dumps(F[0].get('properties'))[:400])
     for f in F:
         pr = f.get('properties') or {}; g = f.get('geometry') or {}
@@ -108,7 +127,7 @@ def met_eireann():
                 u = w.get('capId') and f"https://www.met.ie/Open_Data/xml/{w['capId']}.xml"
                 x = get(u) if u else None
                 if x: out += cap(x, 'Met Éireann', 'IE', 'https://www.met.ie/warnings', ('en',))
-        except Exception as e: log('Met Éireann non letto', repr(e)[:150])
+        except Exception as e: log('Met Éireann non letto', repr(e)[:150]); raise      # a damaged answer is a failed reading, not an empty one
     log('Met Éireann', len(out), 'allerte'); return out
 
 IPMA_D = {'AVR': 'Aveiro', 'BJA': 'Beja', 'BRG': 'Braga', 'BGC': 'Bragança', 'CBO': 'Castelo Branco', 'CBR': 'Coimbra', 'EVR': 'Évora', 'FAR': 'Faro', 'GDA': 'Guarda',
@@ -120,7 +139,7 @@ def ipma():
     W = json.loads(raw); W = [w for w in W if IPMA_LV.get(str(w.get('awarenessLevelID', '')).lower())]
     log('IPMA', len(W), 'avvisi attivi', json.dumps(W[0])[:300] if W else '')
     if not W: return []
-    geo = json.loads(get('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson') or b'{}')
+    geo = json.loads(get('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson', 60) or b'{}')
     norm = lambda t: re.sub(r'[^a-z]', '', __import__('unicodedata').normalize('NFD', t or '').encode('ascii', 'ignore').decode().lower())
     shapes = {}
     for f in geo.get('features', []):
@@ -139,7 +158,9 @@ def ipma():
 NE_A1 = {}
 def admin1(a3):
     """Natural Earth regions of a country: {normalised name: [rings]}"""
-    if 'geo' not in NE_A1: NE_A1['geo'] = json.loads(get('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson') or b'{}')
+    with LAZY:
+        if 'geo' not in NE_A1: NE_A1['geo'] = json.loads(get0('https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson', left(60)) or b'{}')
+    if not NE_A1['geo'].get('features'): note(False)
     out = {}
     for f in NE_A1['geo'].get('features', []):
         pr = f['properties']
@@ -155,7 +176,7 @@ def met_norway():
     raw = get('https://api.met.no/weatherapi/metalerts/2.0/current.json')
     if not raw: return []
     out = []
-    for f in json.loads(raw).get('features', []):
+    for f in json.loads(raw)['features']:
         p = f.get('properties', {})
         if p.get('geographicDomain') == 'marine': continue
         try: lvl = int(str(p.get('awareness_level', '')).split(';')[0]) - 1
@@ -192,8 +213,9 @@ def smhi():
     log('SMHI', len(out), 'allerte'); return out
 
 def fmi():
-    raw = get('https://alerts.fmi.fi/cap/feed/atom_en-GB.xml', 120)
+    raw = get('https://alerts.fmi.fi/cap/feed/atom_en-GB.xml', 40)
     if not raw: return []
+    if b'<feed' not in raw[:2000]: raise ValueError('FMI: not an Atom feed')
     out = []
     for a in re.findall(rb'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">.*?</alert>', raw, re.S):
         out += cap(a, 'FMI', 'FI', 'https://en.ilmatieteenlaitos.fi/warnings', ('en', 'fi'), {'moderate': 1, 'severe': 2, 'extreme': 3})   # MetCoOp profile: yellow = Moderate
@@ -215,26 +237,24 @@ def emma():
         except Exception as e: log('aree EMMA mancanti', e); EMMA['_'] = []
     return EMMA
 NUTS = {}
+LAZY = threading.Lock()
 def nuts():
+  with LAZY:
     if not NUTS:
-        g = json.loads(get('https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_2021_4326.geojson', 180) or b'{}')
+        g = json.loads(get0('https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_20M_2021_4326.geojson', left(60)) or b'{}'); NUTS['_'] = [] if g.get('features') else None
         for f in g.get('features', []):
             gg = f['geometry']; P = [gg['coordinates']] if gg['type'] == 'Polygon' else gg['coordinates']
             NUTS[f['properties'].get('NUTS_ID')] = [r for r in (simp(p[0], 0.02) for p in P) if r]
+    if NUTS.get('_') is None: note(False)      # the outlines did not come: whoever needed them has read only in part
     return NUTS
-def meteoalarm(live):
-    cache = os.path.join(live, 'alerts_ma.json')
-    if os.path.exists(cache):
-        try:
-            c = json.load(open(cache))
-            if time.time() - c['at'] < 55 * 60: log('MeteoAlarm dalla copia di', round((time.time() - c['at']) / 60), 'min fa'); return c['alerts']
-        except Exception: pass
+def ma_country(c, cc, a3):
+    """the warnings of one MeteoAlarm country; raises when the feed is not read or is not a list of warnings"""
     out = []; LV = {'yellow': 1, 'orange': 2, 'red': 3}
-    for c, (cc, a3) in MA_C.items():
-        raw = get(f'https://feeds.meteoalarm.org/api/v1/warnings/feeds-{c}', 180)
-        if not raw: continue
+    if True:
+        raw = get(f'https://feeds.meteoalarm.org/api/v1/warnings/feeds-{c}', 30)
+        if not raw: raise OSError('non letto')
         A1 = None; n = 0
-        for w in json.loads(raw).get('warnings', []):
+        for w in json.loads(raw)['warnings']:
             al = w.get('alert', {})
             if al.get('status') not in (None, 'Actual') or al.get('msgType') == 'Cancel': continue
             infos = al.get('info', []); info = next((i for i in infos if str(i.get('language', '')).lower().startswith('en')), infos[0] if infos else None)
@@ -271,16 +291,14 @@ def meteoalarm(live):
     for a in out:
         k = (a['cc'], a['ev'], a['lvl'], a['area'], a['from'], a['to'])
         if k not in seen: seen.add(k); U.append(a)
-    out = U
-    json.dump({'at': time.time(), 'alerts': out}, open(cache, 'w'))
-    return out
+    return U
 
 def canada():   # Environment and Climate Change Canada, MSC GeoMet (Open Government Licence – Canada)
-    raw = get('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=2000', 120)
+    raw = get('https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=2000', 45)
     if not raw: return []
     LV = {'yellow': 1, 'orange': 2, 'red': 3}; TY = {'warning': 2, 'watch': 1, 'advisory': 1, 'statement': 1}
     out, seen = [], set()
-    for f in json.loads(raw).get('features', []):
+    for f in json.loads(raw)['features']:      # (a JSON without the list is an error page: a failed reading)
         p = f.get('properties', {})
         if str(p.get('status_en', '')).lower() in ('ended', 'cancelled', 'expired'): continue
         if (p.get('event_end_datetime') or p.get('expiration_datetime') or '') < NOW.strftime('%Y-%m-%dT%H:%M'): continue
@@ -301,15 +319,15 @@ def canada():   # Environment and Climate Change Canada, MSC GeoMet (Open Govern
 def usa():   # US National Weather Service (api.weather.gov, public domain): areas from the NWS zone/county outlines (data/geo/us_ugc.json)
     import subprocess
     try: UG = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'geo', 'us_ugc.json')))
-    except Exception: log('USA: zone NWS mancanti'); return []
-    r = subprocess.run(['curl', '-4', '-s', '-f', '-m', '120', '-A', 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)', '-H', 'Accept: application/geo+json',
-                        'https://api.weather.gov/alerts/active?status=actual&message_type=alert,update'], capture_output=True)
-    if r.returncode: log('USA non letto', r.returncode); return []
+    except Exception: log('USA: zone NWS mancanti'); raise
+    r = subprocess.run(['curl', '-4', '-s', '-f', '-m', str(int(left(60))), '-A', 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)', '-H', 'Accept: application/geo+json',
+                        (FAKE + '/?u=' if FAKE else '') + 'https://api.weather.gov/alerts/active?status=actual&message_type=alert,update'], capture_output=True)
+    if r.returncode or not r.stdout: log('USA non letto', r.returncode); raise OSError('USA: curl %s' % r.returncode)
     from shapely.geometry import Polygon, shape
     from shapely.ops import unary_union
     SKIP = re.compile(r'Statement|Air Quality|Test|Small Craft|Gale|Hazardous Seas|Storm Warning$|Freezing Spray|Marine|Brisk Wind|Beach Hazards|Rip Current|Low Water|Special Weather', re.I)
     out = []
-    for f in json.loads(r.stdout).get('features', []):
+    for f in json.loads(r.stdout)['features']:
         p = f.get('properties', {}); ev = p.get('event') or ''
         t_ = iso(p.get('ends') or p.get('expires'))
         if SKIP.search(ev) or (t_ and t_ < NOW.strftime('%Y-%m-%dT%H:%MZ')): continue
@@ -371,33 +389,38 @@ AUFIRE = [('ACT Emergency Services Agency', 'https://data.esa.act.gov.au/feeds/e
           ('SA Country Fire Service', 'https://data.eso.sa.gov.au/prod/cfs/criimson/cfs_cap_incidents.xml'), ('Tasmania Fire Service', 'https://alert.tas.gov.au/data/cap-au.xml'),
           ('WA Department of Fire and Emergency Services', 'https://api.emergency.wa.gov.au/v1/capau')]
 FIRE_RX = re.compile(r'fire|burn|smoke', re.I)
-def aufire():
+def aufire_one(name, url):
+    raw = get(url, 25)
+    if not raw or b'<html' in raw[:200].lower(): log('incendi', name, 'non letto'); raise OSError('non letto')
     out = []
-    for name, url in AUFIRE:
-        raw = get(url, 40)
-        if not raw or b'<html' in raw[:200].lower(): log('incendi', name, 'non letto'); continue
-        n = 0
-        for a in re.findall(rb'<(?:\w+:)?alert[ >].*?</(?:\w+:)?alert>', raw, re.S):
-            a = re.sub(rb'<(/?)\w+:', rb'<\1', a)   # namespace prefixes off: plain CAP 1.2
-            a = re.sub(rb'^<alert[^>]*>', b'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">', a)
-            for x in cap(a, name, 'AU', None, ('en',), {'minor': 1, 'moderate': 2, 'severe': 3, 'extreme': 3}):
-                if FIRE_RX.search(x['ev'] + ' ' + (x['head'] or '')): out.append(x); n += 1   # the app shows 🔥 for fire events
-        log('incendi', name, n)
+    for a in re.findall(rb'<(?:\w+:)?alert[ >].*?</(?:\w+:)?alert>', raw, re.S):
+        a = re.sub(rb'<(/?)\w+:', rb'<\1', a)   # namespace prefixes off: plain CAP 1.2
+        a = re.sub(rb'^<alert[^>]*>', b'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">', a)
+        for x in cap(a, name, 'AU', None, ('en',), {'minor': 1, 'moderate': 2, 'severe': 3, 'extreme': 3}):
+            if FIRE_RX.search(x['ev'] + ' ' + (x['head'] or '')): out.append(x)   # the app shows 🔥 for fire events
+    log('incendi', name, len(out)); return out
+def thin(R):   # lighter outlines for the rest of the world: 0.03° and at most 120 points a ring
+    out = []
+    for r in R:
+        q = simp([tuple(p) for p in r], 0.03) or r
+        if len(q) > 120: q = q[:: len(q) // 120 + 1]
+        out.append(q)
     return out
 def capworld(live):
-    """every feed: list of its messages; each message read once and kept (cache by address), dropped when it leaves the feed"""
+    """Every CAP feed of the rest of the world: {sid: (cc, 'ok' | 'part' | 'fail', warnings)}. A feed is the list of its messages; each message is read
+    once and kept (cache by address) for as long as its feed lists it. A feed that is not read keeps the messages it listed last time; a feed read
+    whose new messages did not all come in time is 'part' (the missing ones are read at the next round)."""
     os.makedirs(live, exist_ok=True); cache = os.path.join(live, 'alerts_wcache.json')
     try: C = json.load(open(cache))
     except Exception: C = {}
-    if time.time() - C.get('at', 0) < 20 * 60 and 'alerts' in C: log('CAP mondo dalla copia di', round((time.time() - C['at']) / 60), 'min fa'); return C['alerts']
-    MSG = C.get('msg', {})   # address -> alerts parsed from it ([] = nothing to show)
+    MSG = C.get('msg', {}); FEEDS = C.get('feeds', {})   # address -> warnings parsed from it ([] = nothing to show); feed id -> the addresses it listed at its last good reading
     from concurrent.futures import ThreadPoolExecutor
-    t_end = time.time() + 90   # the radar round must not wait: what is not read in time comes at the next refresh
-    SRC = cap_sources(); keep = {}
+    t_end = min(time.time() + 90, T_START + T_MAX - 20)   # the radar round must not wait: what is not read in time comes at the next refresh
+    SRC = cap_sources(); RES = {}
     def feed(f):
         sid, cc, name, url, lang = f
-        raw = get(url, 40)
-        if not raw: log('CAP', sid, 'non letto'); return sid, None
+        raw = get0(url, left(25))
+        if not raw or not re.search(rb'<(rss|feed|rdf)', raw[:3000], re.I): log('CAP', sid, 'non letto'); return f, None, 0
         links = []
         for it in re.findall(rb'<(?:item|entry)[ >].*?</(?:item|entry)>', raw, re.S)[:150]:
             m = re.search(rb'<link[^>]*href="([^"]+)"', it) or re.search(rb'<link>\s*([^<\s]+)\s*</link>', it)
@@ -405,47 +428,94 @@ def capworld(live):
                 u = m.group(1).decode().replace('&amp;', '&')
                 if 'weathersa.co.za' in u: u = u.replace('http://', 'https://')   # SAWS links are http, the server answers only https
                 if u not in links: links.append(u)
-        new = [u for u in links if u not in MSG]
-        def one(u): return u, (get(u, 30) if time.time() < t_end else None)
+        new = [u for u in links if u not in MSG]; miss = 0
+        def one(u): return u, (get0(u, left(20)) if time.time() < t_end else None)
         with ThreadPoolExecutor(6) as ex2:
             for u, x in ex2.map(one, new):
                 if x is not None: MSG[u] = cap(x, name, cc, url if url.startswith('https') else None, lang, {'minor': 1, 'moderate': 1, 'severe': 2, 'extreme': 3}, bom_geo if cc == 'AU' else None)
-        return sid, links
+                else: miss += 1
+        return f, links, miss
     with ThreadPoolExecutor(10) as ex:
-        for sid, links in ex.map(feed, SRC):
-            if links is None: continue
-            for u in links: keep[u] = 1
-            log('CAP', sid, len(links), 'messaggi', sum(len(MSG.get(u) or []) for u in links), 'allerte')
-    now = NOW.strftime('%Y-%m-%dT%H:%MZ')
-    MSG = {u: v for u, v in MSG.items() if u in keep}   # a message gone from its feed is gone for us too
-    seen, U = set(), []
-    def thin(R):   # lighter outlines for the rest of the world: 0.03° and at most 120 points a ring
-        out = []
-        for r in R:
-            q = simp([tuple(p) for p in r], 0.03) or r
-            if len(q) > 120: q = q[:: len(q) // 120 + 1]
-            out.append(q)
-        return out
-    for v in MSG.values():
-        for a in v or []:
-            if a.get('to') and a['to'] < now: continue
-            a = dict(a, poly=thin(a['poly']))
-            k = (a['cc'], a['ev'], a['area'], a['to'])
-            if k not in seen: seen.add(k); U.append(a)
-    try: U += aufire()   # fire services change by the minute: read every refresh, no message cache
-    except Exception as e: log('incendi australiani falliti', repr(e)[:120])
-    json.dump({'at': time.time(), 'alerts': U, 'msg': MSG}, open(cache, 'w'))
-    return U
+        for f, links, miss in ex.map(feed, SRC):
+            sid, cc = f[0], f[1]
+            if links is None:   # not read: the messages it listed last time (before this version kept that list: the cached messages of that country)
+                old = FEEDS.get(sid); links = old if old is not None else [u for u, v in MSG.items() if any(a.get('cc') == cc for a in v or [])]; st = 'fail'
+            else: FEEDS[sid] = links; st = 'part' if miss else 'ok'
+            seen, U = set(), []
+            for u in links:
+                for a in MSG.get(u) or []:
+                    if a.get('to') and a['to'] < NOWS: continue
+                    k = (a['cc'], a['ev'], a['area'], a['to'])
+                    if k not in seen: seen.add(k); U.append(dict(a, poly=thin(a['poly'])))
+            RES[sid] = (cc, st, U); log('CAP', sid, st, len(links), 'messaggi', len(U), 'allerte', ('· %d non letti' % miss) if miss else '')
+    keep = {u for L in FEEDS.values() for u in L}; MSG = {u: v for u, v in MSG.items() if u in keep}   # a message gone from its feed is gone for us too
+    tmp = cache + '.tmp'; json.dump({'at': time.time(), 'msg': MSG, 'feeds': FEEDS}, open(tmp, 'w')); os.replace(tmp, cache)
+    return RES
 
-A = []
-for f in (dwd, geosphere, met_eireann, ipma, met_norway, smhi, fmi, canada, usa):
-    try: A += f()
-    except Exception as e: log(f.__name__, 'fallita', repr(e)[:200])
-try: A += meteoalarm(LIVE)
-except Exception as e: log('meteoalarm fallita', repr(e)[:200])
-try: A += capworld(LIVE)
-except Exception as e: log('CAP mondo fallita', repr(e)[:200])
-os.makedirs(LIVE, exist_ok=True)
+# ---------- the round: every source on its own, in parallel, inside the time limit; then what was not read keeps its previous warnings
+FILES = ['alerts.json', 'alerts_ca.json', 'alerts_us.json'] + [f'alerts_w{k}.json' for k in ('am', 'af', 'as', 'oc')]
+KEEP_H = 12      # hours without a good reading after which the kept warnings of a source are dropped
+def load_old(live):
+    """the warnings published last time, by source id, and the state of each source: ({sid: [warnings]}, {sid: {cc, ok, t, n}})"""
+    by, ok = {}, {}
+    for fn in FILES:
+        try: j = json.load(open(os.path.join(live, fn)))
+        except Exception: continue
+        for a in j.get('alerts') or []:
+            if a.get('sid'): by.setdefault(a['sid'], []).append(a)
+    try: ok = json.load(open(os.path.join(live, 'alerts_src.json'))).get('src') or {}
+    except Exception: ok = {}
+    return by, ok
+def akey(a): return (a.get('cc'), a.get('ev'), a.get('area'), a.get('from'), a.get('to'))
+def settle(sid, cc, st, new, old, prev):
+    """what a source gives to this round: (warnings, state). old: its warnings of last time; prev: its state of last time ({} if never seen)"""
+    t_old = prev.get('t'); live_old = []
+    if st != 'ok' and t_old and (NOW - dt.datetime.fromisoformat(t_old.replace('Z', '+00:00'))).total_seconds() <= KEEP_H * 3600:
+        live_old = [dict(a, kept=a.get('kept') or t_old) for a in old if not (a.get('to') and a['to'] < NOWS)]      # still in force as far as we know, marked with the last good reading
+    if st == 'ok': out = [dict(a, sid=sid) for a in new]; return out, {'cc': cc, 'ok': 1, 't': NOWS, 'n': len(out)}
+    if st == 'part':
+        have = {akey(a) for a in new}; out = [dict(a, sid=sid) for a in new] + [a for a in live_old if akey(a) not in have]; return out, {'cc': cc, 'ok': 1, 'p': 1, 't': NOWS, 'n': len(out)}
+    return live_old, {'cc': cc, 'ok': 0, 't': t_old, 'n': len(live_old)}
+def run_source(fn):
+    """one source in its own thread: ('ok' | 'part' | 'fail', warnings). Failed: an exception, or requests that failed and none that came back"""
+    TL.ok = TL.fail = 0
+    try: out = fn()
+    except Exception as e: log(getattr(fn, '__name__', '?'), 'fallita', repr(e)[:160]); return 'fail', []
+    if getattr(TL, 'fail', 0) and not getattr(TL, 'ok', 0): return 'fail', []
+    return ('part' if getattr(TL, 'fail', 0) else 'ok'), out
+SIMPLE = [('dwd', 'DE', dwd), ('geosphere', 'AT', geosphere), ('met_eireann', 'IE', met_eireann), ('ipma', 'PT', ipma), ('met_norway', 'NO', met_norway), ('smhi', 'SE', smhi), ('fmi', 'FI', fmi), ('canada', 'CA', canada), ('usa', 'US', usa)]
+def write_json(path, obj):
+    tmp = path + '.tmp'
+    with open(tmp, 'w') as fh: json.dump(obj, fh, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, path)
+def main():
+    from concurrent.futures import ThreadPoolExecutor, wait
+    os.makedirs(LIVE, exist_ok=True); OLD, PREV = load_old(LIVE); RES = {}      # sid -> (cc, status, warnings)
+    jobs = {sid: (cc, fn) for sid, cc, fn in SIMPLE}
+    for c, (cc, a3) in MA_C.items():
+        sid = 'ma-' + cc.lower(); pv = PREV.get(sid) or {}
+        # MeteoAlarm asks for at most one reading an hour: a country read in full less than 55 minutes ago keeps that reading; one that failed is asked again at every round
+        if pv.get('ok') and not pv.get('p') and pv.get('t') and (NOW - dt.datetime.fromisoformat(pv['t'].replace('Z', '+00:00'))).total_seconds() < 55 * 60: RES[sid] = (cc, 'same', OLD.get(sid, []))
+        else: jobs[sid] = (cc, (lambda c_=c, cc_=cc, a3_=a3: ma_country(c_, cc_, a3_)))
+    for i, (name, url) in enumerate(AUFIRE): jobs[f'aufire-{i}'] = ('AU', (lambda n_=name, u_=url: aufire_one(n_, u_)))
+    ex = ThreadPoolExecutor(14); F = {sid: ex.submit(run_source, fn) for sid, (cc, fn) in jobs.items()}; W = ex.submit(capworld, LIVE)
+    wait(list(F.values()) + [W], timeout=max(1, T_START + T_MAX - time.time()))
+    for sid, fu in F.items():
+        st, out = fu.result() if fu.done() and not fu.exception() else ('fail', [])
+        if not fu.done(): log(sid, 'non ha finito in tempo: restano le allerte di prima')
+        RES[sid] = (jobs[sid][0], st, out)
+    if W.done() and not W.exception(): RES.update(W.result())
+    else:
+        log('CAP mondo non ha finito in tempo o è fallita: restano le allerte di prima', repr(W.exception())[:160] if W.done() else '')
+        for f in cap_sources(): RES[f[0]] = (f[1], 'fail', [])
+    A, SRC = [], {}
+    for sid, (cc, st, new) in RES.items():
+        if st == 'same': A += OLD.get(sid, []); SRC[sid] = PREV[sid]; continue
+        out, state = settle(sid, cc, st, new, OLD.get(sid, []), PREV.get(sid) or {}); A += out; SRC[sid] = state
+    A = [a for a in A if not (a.get('to') and a['to'] < NOWS)]      # nothing expired goes out, whatever its source
+    bad = sorted(k for k, v in SRC.items() if not v['ok']); log('sorgenti lette', sum(1 for v in SRC.values() if v['ok']), 'su', len(SRC), '· non lette:', ', '.join(bad) or 'nessuna', '· allerte tenute da prima:', sum(1 for a in A if a.get('kept')))
+    return A, SRC
+A, SRC = main()
 # Europe, Canada and the USA in separate files: the app loads the North American ones only for places over there
 WCC = {f[1] for f in cap_sources()}   # the rest of the world in files of its own, by continent (the app picks the one of the place)
 def wreg(a):
@@ -453,6 +523,10 @@ def wreg(a):
     return 'am' if lo < -30 else 'oc' if lo > 110 and la < -9 else 'as' if lo >= 60 or la >= 36 else 'af'
 for fn_, sel in (('alerts.json', lambda a: a['cc'] not in ('CA', 'US') and a['cc'] not in WCC), ('alerts_ca.json', lambda a: a['cc'] == 'CA'), ('alerts_us.json', lambda a: a['cc'] == 'US'),
                  *[(f'alerts_w{k}.json', (lambda k_: lambda a: a['cc'] in WCC and wreg(a) == k_)(k)) for k in ('am', 'af', 'as', 'oc')]):
-    B_ = [x for x in A if sel(x)]
-    json.dump({'time': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': len(B_), 'alerts': B_}, open(os.path.join(LIVE, fn_), 'w'), ensure_ascii=False, separators=(',', ':'))
+    B_ = [x for x in A if sel(x)]; here = {x['sid'] for x in B_}
+    # the state of the sources of this file: those of its warnings, and for the files with fixed countries (Europe, Canada, USA) every source of those countries, also when it has no warning
+    ok_ = {k: v for k, v in SRC.items() if k in here or (not fn_.startswith('alerts_w') and sel({'cc': v['cc']}))}
+    write_json(os.path.join(LIVE, fn_), {'time': NOWS, 'n': len(B_), 'alerts': B_, 'src_ok': ok_})
     log('scritte', len(B_), 'allerte in', fn_, os.path.getsize(os.path.join(LIVE, fn_)) // 1024, 'kB')
+write_json(os.path.join(LIVE, 'alerts_src.json'), {'time': NOWS, 'keep_h': KEEP_H, 'src': SRC})
+sys.stdout.flush(); os._exit(0)      # a request still hanging in a thread must not keep the round alive
