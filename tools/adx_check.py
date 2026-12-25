@@ -25,6 +25,14 @@ def main(D):
         ri = 'radar' if cov[min(y // 4, cov.shape[0] - 1), min(x // 4, cov.shape[1] - 1)] > 128 else 'satellite'; kd = 'asciutto' if dry else 'neve' if 'SN' in wx or 'SG' in wx else 'pioviggine' if 'DZ' in wx and 'RA' not in wx else 'debole' if '-' in wx else 'forte'
         v = float(P[k][y - 2:y + 3, x - 2:x + 3].max()); d = T.setdefault((ri, kd), [0, 0, 0., []]); d[0] += 1; d[1] += v >= .1; d[3].append(v)
         if pr and v < .1: miss.append((ri, kd, s, round(la, 1), round(lo, 1), wx))
+    G = (I.get('wr') or {}).get('frames') or []; Q = {f['t']: adx.dec(np.array(Image.open(f"{D}/{f['r']}"))) for f in G if not f.get('fc')}; wr = I.get('wr')
+    for s, la, lo, t, wx, raw, el in M if Q else []:
+        if not (abs(la) < 70 and abs(lo) < 179.5) or (adx.LO0 < lo < adx.LO1 and adx.LA0 < la < adx.LA1): continue
+        k = min(Q, key=lambda q: abs(q / 1000 - t.timestamp())); v = Q[k]; h, w = v.shape; Y = float(adx.merc(wr['lat'])); y, x = int((Y - float(adx.merc(la))) / (2 * Y) * h), int((lo + 180) / 360 * w)
+        if abs(k / 1000 - t.timestamp()) > 1260 or not (2 <= y < h - 2 and 2 <= x < w - 2): continue
+        pr = re.search('(RA|SN|DZ|PL|SG|GR|GS)', wx) and not re.search('(^| )(VC|RE)', wx); dry = not wx and re.search(' (9999|CAVOK|10SM) ?', raw + ' ')
+        if not pr and not dry: continue
+        r = float(v[y - 1:y + 2, x - 1:x + 2].max()); d = T.setdefault(('mondo', 'asciutto' if dry else 'neve' if 'SN' in wx else 'debole' if '-' in wx else 'forte'), [0, 0, 0., []]); d[0] += 1; d[1] += r >= .1; d[3].append(r)
     print('zona      tipo         aeroporti  visti   mediana mm/h di quelli visti')
     for k, (n, h, _, V) in sorted(T.items()): print(k[0].ljust(10), k[1].ljust(12), str(n).rjust(6), f'{h / n:7.0%}', round(float(np.median([v for v in V if v >= .1])) if h else 0, 2))
     print('mancati:', *[' '.join(map(str, m)) for m in miss[:70]], sep='\n  ')

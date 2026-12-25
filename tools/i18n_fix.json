@@ -1606,7 +1606,10 @@
   "Fonti": "Quellen",
   "Raffiche": "Böen",
   "⚠ Partenza difficile per i modelli.": "⚠ Schwieriger Start für die Modelle.",
-  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Ein starkes Hoch zwischen den Azoren und der Iberischen Halbinsel: In 19 getesteten Wintern waren die Fehler von Tag 5 bis 9 bei diesem Start über dem Balkan, den Britischen Inseln und Skandinavien etwa 10 % größer als sonst."
+  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Ein starkes Hoch zwischen den Azoren und der Iberischen Halbinsel: In 19 getesteten Wintern waren die Fehler von Tag 5 bis 9 bei diesem Start über dem Balkan, den Britischen Inseln und Skandinavien etwa 10 % größer als sonst.",
+  "Dove non ci sono radar: stima da satellite e modelli": "Wo keine Radare sind: Schätzung aus Satellit und Modellen",
+  "stima da satellite e modelli": "Schätzung aus Satellit und Modellen",
+  "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europa, Kanada, den USA und auf Hawaii wird der Regen von Radaren gemessen. Wo sie nicht hinreichen (offenes Meer, Afrika, Asien, Südamerika), ist es eine Schätzung: Der Ort stammt aus den Wolken der Satellitenbilder, die Menge vor allem aus Modellen. Sie ist weniger genau. Tippe auf die Karte: Ist es eine Schätzung, steht es dort."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3215,7 +3218,10 @@
   "Fonti": "Fontes",
   "Raffiche": "Rajadas",
   "⚠ Partenza difficile per i modelli.": "⚠ Um começo difícil para os modelos.",
-  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Um forte anticiclone entre os Açores e a Península Ibérica: em 19 invernos de testes, com este começo os erros do 5.º ao 9.º dia foram cerca de 10% maiores do que o habitual nos Balcãs, nas Ilhas Britânicas e na Escandinávia."
+  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Um forte anticiclone entre os Açores e a Península Ibérica: em 19 invernos de testes, com este começo os erros do 5.º ao 9.º dia foram cerca de 10% maiores do que o habitual nos Balcãs, nas Ilhas Britânicas e na Escandinávia.",
+  "Dove non ci sono radar: stima da satellite e modelli": "Onde não há radares: estimativa de satélite e modelos",
+  "stima da satellite e modelli": "estimativa de satélite e modelos",
+  "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "Na Europa, Canadá, Estados Unidos e Havai a chuva é medida pelos radares. Onde não chegam (mar aberto, África, Ásia, América do Sul) é uma estimativa: o lugar vem das nuvens vistas pelos satélites, a quantidade sobretudo dos modelos. É menos precisa. Toca no mapa: se for uma estimativa, está escrito."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4651,7 +4657,10 @@
   "Fonti": "Sources",
   "Raffiche": "Rafales",
   "⚠ Partenza difficile per i modelli.": "⚠ Un départ difficile pour les modèles.",
-  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Un fort anticyclone entre les Açores et la péninsule Ibérique : sur 19 hivers de tests, avec ce départ les erreurs du 5e au 9e jour ont été environ 10 % plus grandes que d'habitude sur les Balkans, les îles Britanniques et la Scandinavie."
+  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Un fort anticyclone entre les Açores et la péninsule Ibérique : sur 19 hivers de tests, avec ce départ les erreurs du 5e au 9e jour ont été environ 10 % plus grandes que d'habitude sur les Balkans, les îles Britanniques et la Scandinavie.",
+  "Dove non ci sono radar: stima da satellite e modelli": "Là où il n'y a pas de radars : estimation par satellite et modèles",
+  "stima da satellite e modelli": "estimation par satellite et modèles",
+  "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "En Europe, au Canada, aux États-Unis et à Hawaï, la pluie est mesurée par les radars. Là où ils n'arrivent pas (pleine mer, Afrique, Asie, Amérique du Sud), c'est une estimation : l'endroit vient des nuages vus par les satellites, la quantité surtout des modèles. Elle est moins précise. Touche la carte : si c'est une estimation, c'est écrit."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6083,7 +6092,10 @@
   "Fonti": "Fuentes",
   "Raffiche": "Rachas",
   "⚠ Partenza difficile per i modelli.": "⚠ Un arranque difícil para los modelos.",
-  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Un fuerte anticiclón entre las Azores y la península ibérica: en 19 inviernos de pruebas, con este arranque los errores del día 5 al 9 fueron cerca de un 10 % mayores de lo normal en los Balcanes, las islas británicas y Escandinavia."
+  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Un fuerte anticiclón entre las Azores y la península ibérica: en 19 inviernos de pruebas, con este arranque los errores del día 5 al 9 fueron cerca de un 10 % mayores de lo normal en los Balcanes, las islas británicas y Escandinavia.",
+  "Dove non ci sono radar: stima da satellite e modelli": "Donde no hay radares: estimación por satélite y modelos",
+  "stima da satellite e modelli": "estimación por satélite y modelos",
+  "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "En Europa, Canadá, Estados Unidos y Hawái la lluvia la miden los radares. Donde no llegan (mar abierto, África, Asia, Sudamérica) es una estimación: el lugar viene de las nubes vistas por los satélites y la cantidad sobre todo de los modelos. Es menos precisa. Toca el mapa: si es una estimación, lo indica."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -7093,7 +7105,10 @@
   "Fonti": "Bronnen",
   "Raffiche": "Windstoten",
   "⚠ Partenza difficile per i modelli.": "⚠ Een lastige start voor de modellen.",
-  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Een krachtig hogedrukgebied tussen de Azoren en het Iberisch schiereiland: in 19 geteste winters waren de fouten van dag 5 tot 9 bij deze start ongeveer 10% groter dan normaal boven de Balkan, de Britse Eilanden en Scandinavië."
+  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Een krachtig hogedrukgebied tussen de Azoren en het Iberisch schiereiland: in 19 geteste winters waren de fouten van dag 5 tot 9 bij deze start ongeveer 10% groter dan normaal boven de Balkan, de Britse Eilanden en Scandinavië.",
+  "Dove non ci sono radar: stima da satellite e modelli": "Waar geen radars zijn: schatting uit satelliet en modellen",
+  "stima da satellite e modelli": "schatting uit satelliet en modellen",
+  "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europa, Canada, de Verenigde Staten en Hawaï wordt de regen door radars gemeten. Waar die niet reiken (open zee, Afrika, Azië, Zuid-Amerika) is het een schatting: de plaats komt van de wolken die satellieten zien, de hoeveelheid vooral van modellen. Die is minder nauwkeurig. Tik op de kaart: bij een schatting staat dat erbij."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -8103,6 +8118,9 @@
   "Fonti": "Źródła",
   "Raffiche": "Porywy",
   "⚠ Partenza difficile per i modelli.": "⚠ Trudny start dla modeli.",
-  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Silny wyż między Azorami a Półwyspem Iberyjskim: w 19 zbadanych zimach przy takim starcie błędy od 5. do 9. dnia były o około 10% większe niż zwykle nad Bałkanami, Wyspami Brytyjskimi i Skandynawią."
+  "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "Silny wyż między Azorami a Półwyspem Iberyjskim: w 19 zbadanych zimach przy takim starcie błędy od 5. do 9. dnia były o około 10% większe niż zwykle nad Bałkanami, Wyspami Brytyjskimi i Skandynawią.",
+  "Dove non ci sono radar: stima da satellite e modelli": "Gdzie nie ma radarów: szacunek z satelity i modeli",
+  "stima da satellite e modelli": "szacunek z satelity i modeli",
+  "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "W Europie, Kanadzie, USA i na Hawajach deszcz mierzą radary. Tam, gdzie nie sięgają (otwarte morze, Afryka, Azja, Ameryka Południowa), to szacunek: miejsce wynika z chmur widzianych przez satelity, a ilość głównie z modeli. Jest mniej dokładny. Dotknij mapy: jeśli to szacunek, będzie to napisane."
  }
 }
