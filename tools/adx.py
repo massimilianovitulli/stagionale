@@ -76,14 +76,26 @@ def national(now, cache):
             if raw: open(q, 'wb').write(raw)
     for f in glob.glob(os.path.join(cache, 'i*.png')):
         if now - dt.datetime.strptime(os.path.basename(f)[-16:-4], '%Y%m%d%H%M').replace(tzinfo=UTC) > dt.timedelta(hours=4): os.remove(f)
+_NM = {}
+def nat_pic(q, r):
+    """one national picture on our grid: window, rain, where the radars see"""
+    d, w0, dw, n0, dh = NAT[r]; lo, la = lonlat(W, H); a = np.array(Image.open(q).convert('RGB'))[..., 0]; h, w = a.shape; j, i = np.floor((lo - w0) / dw * w).astype(int), np.floor((n0 - la) / dh * h).astype(int); J, I = np.nonzero((j >= 0) & (j < w))[0], np.nonzero((i >= 0) & (i < h))[0]
+    see = a != 255; k = max(1, round(PX / (dw / w))); v = ndimage.uniform_filter(dec(np.where(see, a, 0)), k); return np.s_[I[0]:I[-1] + 1, J[0]:J[-1] + 1], v[i[I]][:, j[J]], see[i[I]][:, j[J]]
 def overlay(R, C, t, cache):
-    """the national pictures over the rain R (mm/h) and the mask C of what the radars see"""
-    lo, la = lonlat(W, H)
-    for r, (d, w0, dw, n0, dh) in NAT.items():
-        q = os.path.join(cache, f'i{r}{t:%Y%m%d%H%M}.png')
-        if not os.path.exists(q): continue
-        a = np.array(Image.open(q).convert('RGB'))[..., 0]; h, w = a.shape; j, i = np.floor((lo - w0) / dw * w).astype(int), np.floor((n0 - la) / dh * h).astype(int); J, I = np.nonzero((j >= 0) & (j < w))[0], np.nonzero((i >= 0) & (i < h))[0]
-        see = a != 255; v = dec(np.where(see, a, 0)); k = max(1, round(PX / (dw / w))); v = ndimage.uniform_filter(v, k); v = v[i[I]][:, j[J]]; m = see[i[I]][:, j[J]]; S = np.s_[I[0]:I[-1] + 1, J[0]:J[-1] + 1]; R[S] = np.where(m, v, R[S]); C[S] |= m
+    """the national pictures over the rain R (mm/h) and the mask C of what the radars see. A picture that is late (up to an hour) is replaced by the last one carried forward along its own motion"""
+    T = lambda f: dt.datetime.strptime(os.path.basename(f)[-16:-4], '%Y%m%d%H%M').replace(tzinfo=UTC)
+    for r in NAT:
+        q = os.path.join(cache, f'i{r}{t:%Y%m%d%H%M}.png'); late = 0
+        if not os.path.exists(q):
+            F = sorted(f for f in glob.glob(os.path.join(cache, f'i{r}*.png')) if T(f) < t)
+            if not F or t - T(F[-1]) > dt.timedelta(minutes=60): continue
+            q = F[-1]; late = (t - T(q)).total_seconds() / 60
+            if q not in _NM:
+                _NM[q] = None
+                if len(F) > 2: a, b = nat_pic(F[-3], r)[1], nat_pic(q, r)[1]; u, v, n = motion(np.log1p(a), np.log1p(b), (T(q) - T(F[-3])).total_seconds() / 60, 40, 20); _NM[q] = (u, v)
+        S, v, m = nat_pic(q, r)
+        if late and _NM.get(q): v = carry(v, *_NM[q], late)
+        R[S] = np.where(m, v, R[S]); C[S] |= m
     return R, C
 
 # ------------------------------------------------------------------ satellite: EUMETView pictures, always with their time (without it the tiles of two times are mixed)
