@@ -8364,6 +8364,12 @@ function placeClimate(S, elev, L, from = 0) {
 }
 function getPlace() { const d = REG_PLACE[myReg()]; return store.get('place', d ? { name: d[0], prov: d[1], cc: d[1], lat: d[2], lon: d[3], elev: d[4] } : { name: 'Roma', prov: 'RM', lat: 41.8928, lon: 12.4837, elev: 38 }); }
 function setPlace(p) { store.set('place', p); placeElev(); }
+// December 2026: the heights (and some positions) of the towns were corrected on a 90 m terrain model; places saved before that take the new values, once
+async function fixPlaces() { if (store.get('elv1', 0)) return; const P = store.get('place', null), F = favs(); if (!P && !F.length) { store.set('elv1', 1); return; }
+  const get = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); }); let C, Q; try { [C, Q] = await Promise.all([ensureComuni(), get('data/quote.json')]); } catch (e) { return; } if (!C.length) return;
+  const near = (p, la, lo) => Math.abs(p.lat - la) < .012 && Math.abs(p.lon - lo) < .012, one = p => { if (!p || p.lat == null) return p; const c = C.find(q => q[0] === p.name && near(p, q[2], q[3])); if (c) return { ...p, elev: c[4] }; const q = Q.find(q => near(p, q[2], q[3]) && (p.cc || p.prov) === q[1]); return q ? { ...p, lat: q[4], lon: q[5], elev: q[6] } : p; };
+  const P2 = one(P), F2 = F.map(one), ch = JSON.stringify([P, F]) !== JSON.stringify([P2, F2]); if (P) store.set('place', P2); if (F.length) store.set('favs', F2); store.set('elv1', 1); if (ch && ['home', 'citta'].includes(page)) render(); }
+setTimeout(() => fixPlaces().catch(() => {}), 2500);
 // A place without a height ("La mia posizione" away from any town of our lists): the weather requests go out with the point rounded to about
 // 1 km, and Open-Meteo would correct the temperature for the height of THAT point, not of the place. So the height of the exact point is asked
 // once (4 decimals, the same precision as the heights of a route) and kept with the place; from then on every request carries it.
