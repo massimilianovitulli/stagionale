@@ -1463,7 +1463,15 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Kürzestfristvorhersage: der gemessene Regen entlang seiner Bewegung verschoben, keine Messung",
   "Pioggia e neve misurate dal radar": "Vom Radar gemessener Regen und Schnee",
   "Riprova": "Erneut versuchen",
-  "adesso": "jetzt"
+  "adesso": "jetzt",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "Der Vorhersagedienst ist stark ausgelastet: Ich versuche es in etwa einer Minute selbst noch einmal.",
+  "Il meteo tarda ad arrivare: riprovo.": "Das Wetter lässt auf sich warten: neuer Versuch.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "Der Vorhersagedienst nimmt aus diesem Netz bis {h} keine Anfragen an.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Das ist keine Entwarnung: Prüfe vor der Abfahrt die amtlichen Warnungen und die Straßenlage.",
+  "Il servizio principale non risponde: chiedo a quello di riserva.": "Der Hauptdienst antwortet nicht: Ich frage den Ersatzdienst.",
+  "Previsione di riserva": "Ersatzvorhersage",
+  "Riprova con quello principale": "Hauptdienst erneut versuchen",
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Der Hauptdienst antwortet nicht: Diese Daten stammen von MET Norway. Straßentemperatur und bereits liegender Schnee fehlen, und die Böen sind aus dem mittleren Wind abgeleitet: Sei bei Glätte und Wind vorsichtiger. Die anderen Routen werden nicht verglichen."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2929,7 +2937,15 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Previsão a muito curto prazo: a chuva medida deslocada segundo o seu movimento, não uma medição",
   "Pioggia e neve misurate dal radar": "Chuva e neve medidas pelo radar",
   "Riprova": "Tentar de novo",
-  "adesso": "agora"
+  "adesso": "agora",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "O serviço de previsões está muito solicitado: volto a tentar sozinho dentro de cerca de um minuto.",
+  "Il meteo tarda ad arrivare: riprovo.": "A meteorologia está a demorar: volto a tentar.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "O serviço de previsões não aceita pedidos desta rede até às {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Não é luz verde: antes de partir, consulta os avisos oficiais e o estado das estradas.",
+  "Il servizio principale non risponde: chiedo a quello di riserva.": "O serviço principal não responde: pergunto ao de reserva.",
+  "Previsione di riserva": "Previsão de reserva",
+  "Riprova con quello principale": "Tentar de novo com o principal",
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "O serviço principal não responde: estes dados são do MET Norway. Faltam a temperatura da estrada e a neve já no chão, e as rajadas são calculadas a partir do vento médio: tem mais cuidado com o gelo e o vento. Os outros percursos não são comparados."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4222,7 +4238,15 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Prévision à très court terme : la pluie mesurée déplacée selon son mouvement, pas une mesure",
   "Pioggia e neve misurate dal radar": "Pluie et neige mesurées par le radar",
   "Riprova": "Réessayer",
-  "adesso": "maintenant"
+  "adesso": "maintenant",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "Le service de prévisions est très sollicité : je réessaie tout seul dans environ une minute.",
+  "Il meteo tarda ad arrivare: riprovo.": "La météo tarde à arriver : je réessaie.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "Le service de prévisions n'accepte plus de demandes depuis ce réseau jusqu'à {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Ce n'est pas un feu vert : avant de partir, consulte les vigilances officielles et l'état des routes.",
+  "Il servizio principale non risponde: chiedo a quello di riserva.": "Le service principal ne répond pas : je demande au service de secours.",
+  "Previsione di riserva": "Prévision de secours",
+  "Riprova con quello principale": "Réessayer avec le principal",
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Le service principal ne répond pas : ces données viennent de MET Norway. La température de la route et la neige déjà au sol manquent, et les rafales sont déduites du vent moyen : sois plus prudent avec le verglas et le vent. Les autres itinéraires ne sont pas comparés."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -5511,7 +5535,15 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Previsión a muy corto plazo: la lluvia medida desplazada según su movimiento, no una medida",
   "Pioggia e neve misurate dal radar": "Lluvia y nieve medidas por el radar",
   "Riprova": "Reintentar",
-  "adesso": "ahora"
+  "adesso": "ahora",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "El servicio de previsiones está muy solicitado: lo reintento solo en un minuto.",
+  "Il meteo tarda ad arrivare: riprovo.": "El tiempo tarda en llegar: lo reintento.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "El servicio de previsiones no acepta peticiones desde esta red hasta las {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "No es luz verde: antes de salir, mira los avisos oficiales y el estado de las carreteras.",
+  "Il servizio principale non risponde: chiedo a quello di riserva.": "El servicio principal no responde: pregunto al de reserva.",
+  "Previsione di riserva": "Previsión de reserva",
+  "Riprova con quello principale": "Reintentar con el principal",
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "El servicio principal no responde: estos datos son de MET Norway. Faltan la temperatura de la carretera y la nieve ya en el suelo, y las rachas se calculan a partir del viento medio: ten más cuidado con el hielo y el viento. Las otras rutas no se comparan."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -6378,7 +6410,15 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Verwachting voor de korte termijn: de gemeten regen verplaatst volgens zijn beweging, geen meting",
   "Pioggia e neve misurate dal radar": "Door radar gemeten regen en sneeuw",
   "Riprova": "Opnieuw proberen",
-  "adesso": "nu"
+  "adesso": "nu",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "De weerdienst is erg druk: ik probeer het over ongeveer een minuut vanzelf opnieuw.",
+  "Il meteo tarda ad arrivare: riprovo.": "Het weer laat op zich wachten: ik probeer het opnieuw.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "De weerdienst accepteert tot {h} geen verzoeken van dit netwerk.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Dit is geen groen licht: bekijk voor vertrek de officiële waarschuwingen en de wegsituatie.",
+  "Il servizio principale non risponde: chiedo a quello di riserva.": "De hoofddienst antwoordt niet: ik vraag de reservedienst.",
+  "Previsione di riserva": "Reserveverwachting",
+  "Riprova con quello principale": "Opnieuw proberen met de hoofddienst",
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "De hoofddienst antwoordt niet: deze gegevens komen van MET Norway. De temperatuur van de weg en de sneeuw die al ligt ontbreken, en de windstoten zijn afgeleid van de gemiddelde wind: wees voorzichtiger met ijs en wind. De andere routes worden niet vergeleken."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -7245,6 +7285,14 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Prognoza krótkoterminowa: zmierzony deszcz przesunięty zgodnie z ruchem, nie pomiar",
   "Pioggia e neve misurate dal radar": "Deszcz i śnieg zmierzone przez radar",
   "Riprova": "Spróbuj ponownie",
-  "adesso": "teraz"
+  "adesso": "teraz",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "Serwis prognoz jest bardzo obciążony: za około minutę spróbuję ponownie.",
+  "Il meteo tarda ad arrivare: riprovo.": "Pogoda wczytuje się powoli: próbuję ponownie.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "Serwis prognoz nie przyjmuje zapytań z tej sieci do {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "To nie jest zielone światło: przed wyjazdem sprawdź oficjalne ostrzeżenia i sytuację na drogach.",
+  "Il servizio principale non risponde: chiedo a quello di riserva.": "Główny serwis nie odpowiada: pytam zapasowy.",
+  "Previsione di riserva": "Prognoza zapasowa",
+  "Riprova con quello principale": "Spróbuj ponownie z głównym",
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Główny serwis nie odpowiada: te dane pochodzą z MET Norway. Brakuje temperatury drogi i śniegu już leżącego, a porywy wyliczono ze średniego wiatru: bardziej uważaj na lód i wiatr. Inne trasy nie są porównywane."
  }
 }
