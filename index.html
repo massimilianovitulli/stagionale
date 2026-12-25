@@ -9228,7 +9228,7 @@ function jumpToMap(tries = 0) {
 }
 const goMap = (mode, extra) => { MG.open = false;  if (extra) extra(); store.set('mapMode', mode); render.keepMap = true; goHash('mappe'); jumpToMap(); };
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-boraase]')) goPrem('ase'); });
-const goFen = () => { store.set('mapMode', 'fen'); goHash('mappe'); window.scrollTo(0, 0); };
+const goFen = () => { store.set('mapMode', 'fen'); render.keepMap = true; goHash('mappe'); window.scrollTo(0, 0); };
 const goPrem = m => goMap('prem', () => { const sec = (PSEC.find(x => x[2].includes(m)) || PSEC[0])[0]; store.set('prem1', Object.assign(premState(), { sec, ty: '', m, i: 0, ex: false })); });
 const goDeep = (v, z) => goMap('deep', () => store.set('syn1', Object.assign(synState(), { h3: 1, v, ...(z ? { z } : {}) })));
 const goAds = (k, r) => { ADS.k = k; if (r) ADS.r = r; goHash('adesso'); };
@@ -9398,7 +9398,8 @@ function render() {
   render.keepMap = false;
   render.prev = render.last; render.last = page; chatTab(); setTimeout(radOff, 0);
   { const h = document.querySelector('header'); if (h) h.classList.toggle('mapc', page === 'radar' || page === 'viaggio' || (page === 'mappe' && store.get('mapMode', 'deep') === 'mare')); }   // pages that are one large map: the low header, more room for the map
-  if (page === 'fenomeni') { store.set('mapMode', 'fen'); page = 'mappe'; history.replaceState(null, '', '#mappe'); }
+  if (page === 'fenomeni') { store.set('mapMode', 'fen'); page = render.last = 'mappe'; }
+  if (page === 'mappe') { const h = store.get('mapMode', 'deep') === 'fen' ? '#fenomeni' : '#mappe'; if (location.hash !== h && ['#mappe', '#fenomeni'].includes(location.hash)) history.replaceState(null, '', location.pathname + location.search + h); }   // Fenomeni has its own address: back, reload and shared links return there
   { const m = /^mv[-\/]([a-z]+)$/.exec(page); if (m) { mvOpen(m[1]); page = 'mv'; history.replaceState(null, '', '#mv'); } }   /* #mv-ana: the page Tendenze with that row open */
   if (!PAGES[page]) page = 'home';
   setTimeout(() => usage(page), 1500);
