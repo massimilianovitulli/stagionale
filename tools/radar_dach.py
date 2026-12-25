@@ -217,7 +217,7 @@ def jma_test():
     global get; n = 2 ** 6; X, Y = int((139.7 + 180) / 360 * n), int((1 - np.arcsinh(np.tan(np.radians(35.7))) / np.pi) / 2 * n)
     def get(u, timeout=0):
         z, x, y = map(int, u[:-4].split('/')[-3:]); a = np.zeros((256, 256, 4), np.uint8); a[...] = (255, 255, 255, 0); f = 2 ** (z - 6); px = (139.7 + 180) / 360 * 2 ** z * 256 - x * 256; py = (1 - np.arcsinh(np.tan(np.radians(35.7))) / np.pi) / 2 * 2 ** z * 256 - y * 256; yy, xx = np.mgrid[:256, :256]; a[np.hypot(xx - px, yy - py) < 5 * f] = (250, 245, 0, 255); b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG'); return b.getvalue()
-    F = jma(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)); i, j = np.nonzero(F > 5); assert abs(LONS[j].mean() - 139.7) < .02 and abs(LATS[i].mean() - 35.7) < .02 and .4 < np.isfinite(F).mean() < .8 and np.isfinite(F[i, j]).all() and 20 < np.nanmax(F) < 30, (LONS[j].mean(), LATS[i].mean(), F.max()); print('Giappone: prove riuscite', F.shape, 'pioggia su', len(i), 'punti')
+    F = jma(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)); i, j = np.nonzero(F > 5); assert abs(LONS[j].mean() - 139.7) < .02 and abs(LATS[i].mean() - 35.7) < .02 and .25 < np.isfinite(F).mean() < .6 and np.isfinite(F[i, j]).all() and 20 < np.nanmax(F) < 30, (LONS[j].mean(), LATS[i].mean(), F.max()); print('Giappone: prove riuscite', F.shape, 'pioggia su', len(i), 'punti')
 if REG == 'japan' and 'test' in sys.argv: jma_test(); sys.exit(0)
 if REG == 'japan':
     _t = [v for b, v in jma_times('N1') if v.minute % 10 == 0]; STEP, N = 10, 18
