@@ -5,18 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          python3 - <<'P'
-          import re,json,urllib.request,urllib.error
-          h=open('index.html').read()+open('questionario.html').read()
-          import glob
-          for f in glob.glob('*.js')+glob.glob('data/*.json'):
-              if 'supa' in f or 'config' in f: h+=open(f).read()
-          u=re.search(r'https://[a-z0-9]+\.supabase\.co',h); k=re.search(r'sb_publishable_[\w-]+|eyJ[\w-]+\.[\w-]+\.[\w-]+',h); print('url',bool(u),'key',bool(k))
-          u,k=u.group(0),k.group(0); H={'apikey':k,'Content-Type':'application/json','Prefer':'return=minimal'}
-          if k.startswith('eyJ'): H['Authorization']='Bearer '+k
-          # every request breaks a rule of the table on purpose: nothing can be saved
-          for t,b in (('survey',{'version':'provaprovaprova','source':'prova','answers':{}}),('contacts',{'kind':'prova','consent':True,'lang':'it'})):
-              try: r=urllib.request.urlopen(urllib.request.Request(f'{u}/rest/v1/{t}',data=json.dumps(b).encode(),headers=H,method='POST'),timeout=30); print('PROVA',t,r.status)
-              except urllib.error.HTTPError as e: print('PROVA',t,e.code,e.read().decode()[:300])
-          P
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow
+      - run: git clone -q --depth 1 -b adx "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/adx && python tools/adx_check.py /tmp/adx
