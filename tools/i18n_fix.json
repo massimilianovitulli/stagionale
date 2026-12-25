@@ -1686,7 +1686,17 @@
   "🎈 500 hPa e pressione": "🎈 500 hPa und Luftdruck",
   "Dati a 500 hPa non disponibili a questo passo": "500-hPa-Daten für diesen Schritt nicht verfügbar",
   "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Farben: Höhe der 500 hPa (etwa 5500 m), ein Ton alle 4 Dekameter: Violett und Grün Kaltluft in der Höhe, Honig und Rot Warmluft. Weiße Linien: Bodendruck. Dunkle gepunktete Linie: 552. Violetter Kreis: Kältezentrum in der Höhe (möglicher Kaltlufttropfen).",
-  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blau gestrichelte Linien: Temperatur in 500 hPa alle 5 Grad."
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blau gestrichelte Linien: Temperatur in 500 hPa alle 5 Grad.",
+  "Vento forte": "Starker Wind",
+  "allerta ufficiale": "amtliche Warnung",
+  "Previsione difficile": "Schwierige Vorhersage",
+  "previsione difficile, i modelli non concordano": "schwierige Vorhersage, die Modelle sind sich uneinig",
+  "massima tra": "Höchstwert zwischen",
+  "minima tra": "Tiefstwert zwischen",
+  "pioggia da 0 a": "Regen von 0 bis",
+  "Neve prevista": "Schnee erwartet",
+  "Barre rosa e ❄ = neve fresca in cm.": "Rosa Balken und ❄ = Neuschnee in cm.",
+  "previsioni e tendenza": "Vorhersage und Trend"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3375,7 +3385,17 @@
   "🎈 500 hPa e pressione": "🎈 500 hPa e pressão",
   "Dati a 500 hPa non disponibili a questo passo": "Dados a 500 hPa indisponíveis neste passo",
   "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Cores: altura dos 500 hPa (cerca de 5500 m), um tom a cada 4 decâmetros: violeta e verde ar frio em altitude, mel e vermelho ar quente. Linhas brancas: pressão à superfície. Linha escura pontilhada: 552. Círculo violeta: centro frio em altitude (possível gota fria).",
-  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Linhas azuis tracejadas: temperatura a 500 hPa a cada 5 graus."
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Linhas azuis tracejadas: temperatura a 500 hPa a cada 5 graus.",
+  "Vento forte": "Vento forte",
+  "allerta ufficiale": "alerta oficial",
+  "Previsione difficile": "Previsão difícil",
+  "previsione difficile, i modelli non concordano": "previsão difícil, os modelos não concordam",
+  "massima tra": "máxima entre",
+  "minima tra": "mínima entre",
+  "pioggia da 0 a": "chuva de 0 a",
+  "Neve prevista": "Neve prevista",
+  "Barre rosa e ❄ = neve fresca in cm.": "Barras rosa e ❄ = neve fresca em cm.",
+  "previsioni e tendenza": "previsão e tendência"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4891,7 +4911,17 @@
   "🎈 500 hPa e pressione": "🎈 500 hPa et pression",
   "Dati a 500 hPa non disponibili a questo passo": "Données à 500 hPa indisponibles à cette échéance",
   "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Couleurs : altitude des 500 hPa (environ 5 500 m), une teinte tous les 4 décamètres : violet et vert air froid en altitude, miel et rouge air chaud. Lignes blanches : pression au sol. Ligne sombre pointillée : 552. Cercle violet : centre froid en altitude (goutte froide possible).",
-  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Lignes bleues tiretées : température à 500 hPa tous les 5 degrés."
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Lignes bleues tiretées : température à 500 hPa tous les 5 degrés.",
+  "Vento forte": "Vent fort",
+  "allerta ufficiale": "alerte officielle",
+  "Previsione difficile": "Prévision difficile",
+  "previsione difficile, i modelli non concordano": "prévision difficile, les modèles divergent",
+  "massima tra": "maximale entre",
+  "minima tra": "minimale entre",
+  "pioggia da 0 a": "pluie de 0 à",
+  "Neve prevista": "Neige prévue",
+  "Barre rosa e ❄ = neve fresca in cm.": "Barres roses et ❄ = neige fraîche en cm.",
+  "previsioni e tendenza": "prévisions et tendance"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6403,7 +6433,17 @@
   "🎈 500 hPa e pressione": "🎈 500 hPa y presión",
   "Dati a 500 hPa non disponibili a questo passo": "Datos a 500 hPa no disponibles en este paso",
   "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Colores: altura de 500 hPa (unos 5500 m), un tono cada 4 decámetros: violeta y verde aire frío en altura, miel y rojo aire cálido. Líneas blancas: presión en superficie. Línea oscura punteada: 552. Círculo violeta: centro frío en altura (posible DANA).",
-  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Líneas azules discontinuas: temperatura a 500 hPa cada 5 grados."
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Líneas azules discontinuas: temperatura a 500 hPa cada 5 grados.",
+  "Vento forte": "Viento fuerte",
+  "allerta ufficiale": "alerta oficial",
+  "Previsione difficile": "Previsión difícil",
+  "previsione difficile, i modelli non concordano": "previsión difícil, los modelos no coinciden",
+  "massima tra": "máxima entre",
+  "minima tra": "mínima entre",
+  "pioggia da 0 a": "lluvia de 0 a",
+  "Neve prevista": "Nieve prevista",
+  "Barre rosa e ❄ = neve fresca in cm.": "Barras rosas y ❄ = nieve fresca en cm.",
+  "previsioni e tendenza": "previsión y tendencia"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -7493,7 +7533,17 @@
   "🎈 500 hPa e pressione": "🎈 500 hPa en luchtdruk",
   "Dati a 500 hPa non disponibili a questo passo": "500 hPa-gegevens niet beschikbaar voor deze stap",
   "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Kleuren: hoogte van 500 hPa (ongeveer 5500 m), één tint per 4 decameter: violet en groen koude lucht op hoogte, honing en rood warme lucht. Witte lijnen: luchtdruk op zeeniveau. Donkere stippellijn: 552. Violette ring: koud centrum op hoogte (mogelijke koudeput).",
-  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blauwe streepjeslijnen: temperatuur op 500 hPa per 5 graden."
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blauwe streepjeslijnen: temperatuur op 500 hPa per 5 graden.",
+  "Vento forte": "Harde wind",
+  "allerta ufficiale": "officiële waarschuwing",
+  "Previsione difficile": "Moeilijke verwachting",
+  "previsione difficile, i modelli non concordano": "moeilijke verwachting, de modellen verschillen",
+  "massima tra": "maximum tussen",
+  "minima tra": "minimum tussen",
+  "pioggia da 0 a": "regen van 0 tot",
+  "Neve prevista": "Sneeuw verwacht",
+  "Barre rosa e ❄ = neve fresca in cm.": "Roze balken en ❄ = verse sneeuw in cm.",
+  "previsioni e tendenza": "verwachting en trend"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -8583,6 +8633,16 @@
   "🎈 500 hPa e pressione": "🎈 500 hPa i ciśnienie",
   "Dati a 500 hPa non disponibili a questo passo": "Dane 500 hPa niedostępne dla tego kroku",
   "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Kolory: wysokość 500 hPa (około 5500 m), odcień co 4 dekametry: fiolet i zieleń to zimne powietrze w górze, miód i czerwień ciepłe. Białe linie: ciśnienie przy ziemi. Ciemna linia kropkowana: 552. Fioletowy okrąg: zimne centrum w górze (możliwa kropla chłodu).",
-  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Niebieskie linie przerywane: temperatura na 500 hPa co 5 stopni."
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Niebieskie linie przerywane: temperatura na 500 hPa co 5 stopni.",
+  "Vento forte": "Silny wiatr",
+  "allerta ufficiale": "oficjalne ostrzeżenie",
+  "Previsione difficile": "Trudna prognoza",
+  "previsione difficile, i modelli non concordano": "trudna prognoza, modele się różnią",
+  "massima tra": "maksimum między",
+  "minima tra": "minimum między",
+  "pioggia da 0 a": "deszcz od 0 do",
+  "Neve prevista": "Prognozowany śnieg",
+  "Barre rosa e ❄ = neve fresca in cm.": "Różowe słupki i ❄ = świeży śnieg w cm.",
+  "previsioni e tendenza": "prognoza i trend"
  }
 }
