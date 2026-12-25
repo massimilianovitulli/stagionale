@@ -18,7 +18,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4 shapely
       - run: git clone -q --depth 1 -b premhd "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/premhd && rm -rf /tmp/premhd/.git || mkdir -p /tmp/premhd
-      - run: cp /tmp/premhd/*.json /tmp/ 2>/dev/null; FORCE='${{ inputs.force }}' python -u tools/prem_hd.py /tmp/premhd ${{ inputs.areas }}
+      - run: cp /tmp/premhd/*.json /tmp/ 2>/dev/null || true; FORCE='${{ inputs.force }}' python -u tools/prem_hd.py /tmp/premhd ${{ inputs.areas }}
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cd /tmp/premhd; ls *.json || exit 0
