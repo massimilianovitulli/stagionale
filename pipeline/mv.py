@@ -16,7 +16,7 @@ import core as C
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 STATE = os.path.join(HERE, 'static', 'mv_state.json'); NORMS = os.path.join(HERE, 'static', 'mv_norms.json')
 OUT = os.path.join(ROOT, 'data', 'mv.json'); GRID = os.path.join(ROOT, 'grid')
-VERSION = 'beta 0.2'
+VERSION = 'beta 0.3'
 NORM_YEARS = ('2011-01-01', '2020-12-31')   # ERA5 normals (10 years, close to the hindcast period of the models)
 NORMS_PER_RUN = 30                          # one-off normals are downloaded progressively to respect the free API limits
 NSYN = 50                                   # synthetic members in the spaghetti
@@ -35,7 +35,7 @@ C3S_NPZ = os.path.join(HERE, 'static', 'c3s.npz'); C3S_META = os.path.join(HERE,
 PRIOR_N = 30
 # predictors: (key in data.json indices name prefix, label, prior coefficient °C per unit, range, scale used to normalise)
 PRED = [('NAO', 'NAO', 0.25, (0.0, 0.5)), ('AO', 'AO', 0.2, (0.0, 0.4)), ('Vortice', 'Vortice polare (anomalia vento 10 hPa)', 0.03, (0.0, 0.06)),
-        ('QBO', 'QBO (vento a 30 hPa)', 0.01, (-0.005, 0.025)), ('Circolazione', 'Flusso zonale', 0.15, (0.0, 0.3)),
+        ('QBO', 'QBO (vento a 30 hPa)', 0.01, (-0.005, 0.025)), ('Circolazione', 'Flusso di calore a 100 hPa (in prova, non entra nel calcolo)', 0.0, (0.0, 0.0)),   # until 24 Dec 2026 it entered as a raw value (not a departure from its mean) and with the wrong sign: it warmed the forecast by up to +3.7 °C. Its place stays, so the archived forecasts can still be read
         ('MJO', 'MJO (ampiezza)', 0.0, (-0.15, 0.15)), ('NAM – modo anulare a 100', 'NAM a 100 hPa', 0.25, (0.05, 0.45)), ('El Niño', 'El Niño (Niño 3.4)', -0.05, (-0.15, 0.05)), ('Neve', 'Neve in Eurasia', -0.1, (-0.25, 0.0))]
 def log(*a): print('[mv]', *a, flush=True)
 def frange(a, b, s): return [round(a + i * s, 3) for i in range(int(round((b - a) / s)) + 1)]
@@ -158,6 +158,7 @@ def learn_beta(hist, beta0):
     b0 = np.array(beta0)
     if len(y) < 200: return b0, len(y)
     X, y = np.array(X), np.array(y); lam = 400.0
+    X = X * np.array([float(q[3][1] > q[3][0]) for q in PRED])   # a predictor with an empty range is out: it must not take part in the learning either
     b = np.linalg.solve(X.T @ X + lam * np.eye(len(b0)), X.T @ y + lam * b0)
     lo, hi = np.array([r[3][0] for r in PRED]), np.array([r[3][1] for r in PRED])
     return np.clip(b, lo - (hi - lo), hi + (hi - lo)), len(y)
