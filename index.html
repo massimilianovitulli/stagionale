@@ -2321,8 +2321,8 @@ function fill14(d) {
   hardDays(getPlace(), d); HR.d = d; fillHours(); if (HR.focus) { const c = el.querySelector('.dcol.now'), b = el.querySelector('.d14'); if (c && b) b.scrollLeft = Math.max(0, c.offsetLeft - b.offsetLeft - b.clientWidth / 2 + c.offsetWidth / 2); }
 }
 // a day among the next five that is much harder to forecast than usual: the runs of the four ensembles are far apart. HARD: width of the band that holds 8 runs out of 10 (mean of high and low, °C) reached by one
-// place out of ten at that distance in time (160 cities, 25 December 2026); or rain that may be heavy and may not come at all
-const HARD = [3.5, 4, 4.5, 5.5, 6.5, 7.5];
+// place out of ten at that distance in time (100 cities, 25 December 2026); or rain that may be heavy and may not come at all
+const HARD = [4, 4.2, 4.4, 4.9, 5, 5.2];
 async function hardDays(p, d) { HR.hard = {}; const R = await fc20(p).catch(() => null), g = getPlace(); if (!R || g.lat !== p.lat || g.lon !== p.lon) return; const o = {};
   R.T.forEach((t, i) => { if (i < 1 || i > 5) return; const x = R.x[i], n = R.n[i], q = R.rain[i]; if (!x || !n || x.a == null || n.a == null) return; const w = (x.b - x.a + n.b - n.a) / 2, tr = w >= HARD[i], rr = q.pr != null && q.pr >= .25 && q.pr <= .75 && q.b >= 10; if (!tr && !rr) return;
     const f = v => String(Math.round(v)).replace('-', '−') + '°', D1 = x.b - x.a >= n.b - n.a; o[t] = [tr ? `${trText(D1 ? 'massima tra' : 'minima tra')} ${f((D1 ? x : n).a)} ${trText('e')} ${f((D1 ? x : n).b)}` : '', rr ? `${trText('pioggia da 0 a')} ${Math.round(q.b)} mm` : ''].filter(Boolean).join(' · '); });
