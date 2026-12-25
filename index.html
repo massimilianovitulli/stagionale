@@ -209,6 +209,7 @@ body.radon{overflow:hidden}
 .radcr{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-top:2px}.radcr .note{margin:0;font-size:10.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.radcr .ib{flex:none}
 body.radon #chatTab{bottom:calc(var(--radbot,58px) + var(--raddock,110px) + 8px + env(safe-area-inset-bottom))}body.radon:has(.radfull) #chatTab{display:none}
 @media(min-width:900px){.raddock{left:50%;right:auto;transform:translateX(-50%);width:min(620px,calc(100% - 140px));bottom:10px;border-radius:14px}}
+.mapbox>img,.mapbox>canvas,.zbox>img,.zbox>canvas,[data-mapkey]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}[data-mapkey]:focus-visible{outline:3px solid #f6b63c;outline-offset:-3px}
 .mfsay{position:fixed;right:64px;top:calc(max(12px,env(safe-area-inset-top)) + 102px);z-index:10003;max-width:min(260px,calc(100vw - 84px));background:rgba(19,32,47,.94);color:#fff;font-size:13px;font-weight:600;line-height:1.3;padding:8px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .mchips button[data-mchip=what]{flex:0 1 auto;max-width:min(100%,74vw);white-space:normal;text-align:left;line-height:1.2;overflow:visible}.mchips button[data-mchip=where],.mchips button[data-mchip=fixed]{flex:0 2 auto;min-width:72px}.mchips button[data-mchip=fixed]{cursor:default}   /* the name of the map is never cut for the area next to it */
 .mfz button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#13202f;font-size:20px;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;padding:0}
@@ -764,7 +765,7 @@ const EN = {
  // maps
  'T massima': 'Max temp', 'T minima': 'Min temp', 'Neve': 'Snow', 'Nebbia': 'Fog', 'Ristagno aria': 'Air stagnation', 'Pressione': 'Pressure', 'Getto': 'Jet stream', 'Incertezza': 'Uncertainty', 'Media': 'Mean', 'Media pesata': 'Weighted mean',
  'settimana in corso': 'current week', 'Salva': 'Save', 'Salvato': 'Saved', 'Apri grafici': 'Open charts', 'quota': 'elevation', 'cella di 5 km': '5-km cell', 'fino in pianura': 'down to the lowlands', 'da': 'from', 'giorni': 'days', 'basso': 'low', 'moderato': 'moderate', 'alto': 'high', 'elevato': 'elevated',
- 'Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, Media = pesata con le probabilità.': 'Tap a point to read the value · two fingers or double tap to zoom · ▶ animates the periods (6 weeks, then 3 fortnights). A = mild scenario, B = cold, Mean = probability-weighted.',
+ 'Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i periodi (6 settimane, poi 3 quindicine). A = scenario mite, B = freddo, Media = pesata con le probabilità.': 'Tap a point to read the value · two fingers to zoom, two quick taps to open it full screen · ▶ animates the periods (6 weeks, then 3 fortnights). A = mild scenario, B = cold, Mean = probability-weighted.',
  'Anomalia della temperatura massima giornaliera (°C, media della quindicina) · bianco = entro ±0,25 °C': 'Daily maximum temperature anomaly (°C, period mean) · white = within ±0.25 °C',
  'Anomalia della temperatura minima giornaliera (°C, media della quindicina) · bianco = entro ±0,25 °C': 'Daily minimum temperature anomaly (°C, period mean) · white = within ±0.25 °C',
  'Anomalia di precipitazione (% rispetto alla norma 1991–2020) · marrone = più secco, verde = più umido': 'Precipitation anomaly (% of 1991–2020 normal) · brown = drier, green = wetter',
@@ -1754,7 +1755,7 @@ Object.assign(EN, {"tocca un giorno": "tap a day", " · ora per ora": " · hour 
 Object.assign(EN, {"↑ Altri sentieri": "↑ Other trails", " · pronto": " · ready"});
 Object.assign(EN, {"🇮🇹 ICON-2I · 2 km": "🇮🇹 ICON-2I · 2 km", "🌧 Pioggia": "🌧 Rain", "❄ Neve fresca": "❄ Fresh snow", "Totale 72 h": "72 h total", "Nord-Ovest": "North-West", "Nord-Est": "North-East", "Centro": "Centre", "Sud": "South", "Sicilia": "Sicily", "Sardegna": "Sardinia"});
 Object.assign(EN, {"0–3 giorni · 2 km": "0–3 days · 2 km", "0–10 giorni": "0–10 days", "🎲 Probabilità": "🎲 Probability", "🗺 MV Standard": "🗺 MV Standard", "🎯 MV Deep": "🎯 MV Deep"});
-Object.assign(EN, {" · prossimi 5 giorni": " · next 5 days", "Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "The slider moves day by day: each map is the average of the 5 days starting on that day. Tap a point to read the value · two fingers or double tap to zoom · ▶ animates the days. A = mild scenario, B = cold, Average = weighted by probability."});
+Object.assign(EN, {" · prossimi 5 giorni": " · next 5 days", "Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "The slider moves day by day: each map is the average of the 5 days starting on that day. Tap a point to read the value · two fingers to zoom, two quick taps to open it full screen · ▶ animates the days. A = mild scenario, B = cold, Average = weighted by probability."});
 Object.assign(EN, {"🔍 Cerca": "🔍 Search", "Cerca un comune o una città europea…": "Search a town or a European city…", "Tutti i comuni italiani e le principali città europee · scegli un luogo per aprire le sue previsioni.": "All Italian towns and the main European cities · choose a place to open its forecast.", "★ Preferiti": "★ Favourites", "🎚️ Scenari": "🎚️ Scenarios", "Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.": "Choose which scenarios to show in the charts and whether to weight them by probability.", "Scegli gli scenari ›": "Choose scenarios ›", "Cerca": "Search"});
 Object.assign(EN, {"📅 Giorno per giorno": "📅 Day by day", "🕒 Ogni 3 ore": "🕒 Every 3 hours", "🌧 Pioggia in 3 ore": "🌧 Rain in 3 hours", "❄ Neve fresca in 3 ore": "❄ Fresh snow in 3 hours", "🌨 Tipo di precipitazione": "🌨 Precipitation type", "☁ Nuvolosità e cumulonembi": "☁ Clouds and cumulonimbus", "🌬 Vento medio a 10 m": "🌬 Mean wind at 10 m", "💨 Raffiche": "💨 Gusts", "mista": "mixed", "gelicidio": "freezing rain", "basse": "low", "medie": "middle", "alte": "high", "cumulonembi": "cumulonimbus", "🌧 Pioggia e pressione": "🌧 Rain and pressure", "🌡 Temperatura 850 hPa": "🌡 Temperature 850 hPa", "Mediterraneo": "Mediterranean"});
 Object.assign(EN, {"neve, modelli d'accordo": "snow, models agree", "solo alcuni modelli": "only some models", "da minimo a massimo dei modelli": "model minimum to maximum", "Nessuna nevicata significativa nei prossimi 16 giorni": "No significant snowfall in the next 16 days"});
@@ -3026,7 +3027,6 @@ function setupRisk() {
   cv.addEventListener('wheel', e => { e.preventDefault(); const [X, Y] = at(e); rkZoom(e.deltaY < 0 ? 1.25 : 0.8, X, Y); }, { passive: false });
   cv.addEventListener('pointerup', async e => { const had = pts.size; pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (had > 1) { if (pts.size === 1) { const [q] = [...pts.values()]; st0 = { x: q[0], y: q[1], ox: RK.view.ox, oy: RK.view.oy }; } return; }
     const s = st0; st0 = null; if (!s || moved) return; const [X, Y] = at(e), now = Date.now();
-    if (lastTap && now - lastTap[0] < 320 && Math.hypot(X - lastTap[1], Y - lastTap[2]) < 28) { lastTap = null; rkZoom(RK.view.z > 5 ? 1 / RK.view.z : 2.2, X, Y); return; } lastTap = [now, X, Y];
     const G = rkG(cv), V = RK.view, px = ((X - V.ox) / V.z - G.fx) / G.s0, py = ((Y - V.oy) / V.z - G.fy) / G.s0, x = cv.getContext('2d');
     const i = RK.geo.findIndex(f => x.isPointInPath(f.path, px, py)); if (i < 0) { RK.tip = null; $('#rkTip').style.display = 'none'; drawRisk(); return; }
     const f = RK.geo[i], L = (await riskLevelsFrame(rkFrame()))[i]; RK.tip = f;
@@ -4219,7 +4219,7 @@ function zoomImg(box) { if (!box || ZI.has(box)) return; const img = box.querySe
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; }; box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   box.addEventListener('wheel', e => { if (box.classList.contains('mapfull')) return; e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   box.mfReset = () => { V.z = 1; V.x = 0; V.y = 0; pts.clear(); pinch = null; img.style.transform = ''; };
-  box.addEventListener('dblclick', e => { if (box.classList.contains('mapfull')) return; const r = box.getBoundingClientRect(); zoomAt(V.z > 2.5 ? 0.2 : 2, e.clientX - r.left, e.clientY - r.top); });}
+}
 // synoptic charts: frames whose time is more than 3 hours ago are not shown (the run starts the day before)
 const synLive = F => { const L = F.filter(fr => new Date(fr[1]).getTime() > Date.now() - 3 * 36e5); return L.length ? L : F.slice(-1); };
 function synSet(i) { const st = synState(), F = synLive(((SYN.idx[st.m] || {}).frames) || []); if (!F.length) return; st.i = (i + F.length) % F.length; store.set('syn1', st); render(); }
@@ -4487,7 +4487,7 @@ function zoomCtl(S, draw) {
     const up = e => { pt.delete(e.pointerId); d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); moved = 0; } }, true);
     cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.25 : 0.8, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
-    cv.addEventListener('dblclick', e => { const r = cv.getBoundingClientRect(); zoom(2, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }); };
+  };
   const win = (x0, x1, y0, y1) => { const V = S.vw || (S.vw = { z: 1, fx: 0.5, fy: 0.5 }), w = (x1 - x0) / V.z, h = (y1 - y0) / V.z;   // view window inside [x0..x1] × [y0..y1]
     V.fx = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fx)); V.fy = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fy)); const a = x0 + V.fx * (x1 - x0) - w / 2, b = y0 + V.fy * (y1 - y0) - h / 2; return [a, a + w, b, b + h]; };
   return { zoom, bind, redraw, win, reset: () => { S.vw = { z: 1, fx: 0.5, fy: 0.5 }; redraw(); } };
@@ -4874,7 +4874,7 @@ async function setupGlobe() {
   const up = e => { GL.ptr.delete(e.pointerId); if (GL.ptr.size < 2) GL.pin = null; if (GL.ptr.size === 1) { const [q] = [...GL.ptr.values()]; GL.drag = { x: q.x, y: q.y, lon: GL.lon0, lat: GL.lat0 }; } else GL.drag = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { if (ADS.k === 'r') return; e.preventDefault(); zoomTo(GL.z * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
-  cv.addEventListener('dblclick', () => zoomTo(GL.z < 2 ? 3 : 1));
+  GL.zoomTo = zoomTo;
   document.querySelectorAll('[data-glz]').forEach(b => b.onclick = e => { e.stopPropagation(); const v = b.dataset.glz; zoomTo(v === '0' ? 1 : GL.z * (v === '+' ? 1.5 : 1 / 1.5)); if (v === '0') { GL.lon0 = 10; GL.lat0 = 38; } });
   zoomTo(GL.z);
   cancelAnimationFrame(GL.raf); GL.raf = requestAnimationFrame(drawGlobe);
@@ -5200,7 +5200,7 @@ function snowPointer() { const cv = $('#snwCv'); if (!cv || cv.dataset.ptr) retu
     V.cx -= (e.offsetX - p0[0]) / cv.clientWidth * (Z[1] - Z[0]) / V.z; V.cy += (e.offsetY - p0[1]) / cv.clientHeight * (Z[3] - Z[2]) / V.z; snowClamp(Z); redraw(); });
   const up = e => { SNW.pts.delete(e.pointerId); if (SNW.pts.size < 2) pinch = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); snowZoom(e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY); }, { passive: false });
-  cv.addEventListener('dblclick', e => snowZoom(2, e.offsetX, e.offsetY)); }
+ }
 // ================= weather along a hiking route =================
 // route from a GPX file or from an OpenStreetMap hiking relation; walking times with the DIN 33466 rule; weather at the right height and hour
 const RT = { r: null, day: 0, start: 8, pace: 1, wx: null, wxKey: '', near: null, nearQ: null, busy: false };
@@ -8438,7 +8438,7 @@ function setupMap() {
     else if (start && Math.abs(e.offsetX - start.x) + Math.abs(e.offsetY - start.y) > 8) moved = true; });
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
     if (pts.size === 0 && start && !moved && Date.now() - start.t < 400) { const now = Date.now();
-      if (MV.lastTap && now - MV.lastTap < 300) { zoomAt(cv, 2, e.offsetX, e.offsetY); MV.lastTap = 0; } else { MV.lastTap = now; mapTap(cv, e.offsetX, e.offsetY); } }
+      mapTap(cv, e.offsetX, e.offsetY); }
     if (pts.size === 0) start = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { if (ADS.k === 'r') return; e.preventDefault(); zoomAt(cv, e.deltaY < 0 ? 1.25 : 0.8, e.offsetX, e.offsetY); }, { passive: false });
@@ -8479,7 +8479,7 @@ function mapPage() {
       <div style="flex:1"><b id="perLab">${lrName(st.dd || 0)}</b><input type="range" min="0" max="${lrMax()}" step="1" value="${Math.min(st.dd || 0, lrMax())}" id="perRange" aria-label="Giorno di partenza della settimana">
       <div class="plabels" style="position:relative;height:14px">${[...Array(Math.floor(lrMax() / 14) + 1).keys()].map(q => { const dd = q * 14, t = new Date(new Date(D.d0 + 'T12:00:00').getTime() + (lrT0() + dd) * 864e5); return `<span style="position:absolute;left:${dd / Math.max(1, lrMax()) * 100}%;transform:translateX(${dd ? '-50%' : '0'})">${t.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span>`; }).join('')}</div></div></div>
     ${legendHtml(st.k)}
-    <p class="note">Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita o doppio tocco per ingrandire · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
+    <p class="note">Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
 }
 function setMap(ch) { if (!MV.st) MV.st = mapState(); /* also before the seasonal map was ever opened: a period tab pressed from another period */ Object.assign(MV.st, ch);  store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(dd) {
@@ -8759,9 +8759,40 @@ function mfBack() { if (MF.y == null) return; const y = MF.y, top = MF.top, i0 =
   const want = () => { const bx = [...document.querySelectorAll('#main .mfull')].map(q => q.parentElement)[i0]; return bx && top != null ? Math.max(0, window.scrollY + bx.getBoundingClientRect().top - top) : y; };
   const go = () => { if (document.querySelector('.mapfull')) return; const w = want(); if (Math.abs(window.scrollY - w) > 1) window.scrollTo(0, w); };
   go(); [90, 220, 400, 700].forEach(t => setTimeout(go, t)); }
+// ---- ONE double tap for every map. In a card: two quick taps (or a double click) on the map open it on the whole screen. On the whole screen:
+// they zoom in there, and at a high zoom go back to the whole view (the maps that draw themselves here; the others in mfView). A single tap still reads
+// the value of the point; a drag, a pinch, two taps far from each other or on buttons, bars and chips are not a double tap. No map has a detector of its own.
+const DT = { ids: new Set(), down: null, last: null, eat: 0 };
+function dtBox(t) { if (!t || !t.closest || t.closest('button, a, label, input, select, summary, .mfdock, .raddock, .mfleg, .mflist, .mchips, .radtop, .radlay, .radmsg, .maptip2, #tvFS')) return null;
+  const tip = t.closest('.maptip'); if (tip) t = tip; else if (!/^(CANVAS|IMG)$/.test(t.tagName)) return null;   // the little box with the value of a point opens under the finger: a second tap on it still counts as on the map
+  const rb = t.closest('.radbig'); if (rb) return rb;
+  let b = t.parentElement; for (let n = 0; b && n < 3; n++, b = b.parentElement) if (b.querySelector(':scope > .mfull')) return b; return null; }
+function tipDone() { }
+function mapDbl(box, t, cx, cy) {
+  if (!/^(CANVAS|IMG)$/.test(t.tagName)) t = mfMedia(box) || t;
+  if (box.classList.contains('radbig')) { if (!box.classList.contains('radfull')) { radFull(true); return true; } const r = t.getBoundingClientRect(), z0 = adsZ0(); adsZoom(ADS.v.z > z0 * 4 ? z0 / ADS.v.z : 2, cx - r.left, cy - r.top); return true; }
+  if (!box.classList.contains('mapfull')) { tipDone(); mapFull(box, true); return true; }
+  const r = t.getBoundingClientRect(), X = cx - r.left, Y = cy - r.top;
+  if (t.id === 'rkCv') { rkZoom(RK.view.z > 5 ? 1 / RK.view.z : 2.2, X, Y); return true; }
+  if (t.id === 'pmCv') { if (PM.vw && PM.vw.z > 5) PMZ.reset(); else PMZ.zoom(2, X / r.width, Y / r.height); return true; }
+  if (t.id === 'globeCv' && GL.zoomTo) { GL.zoomTo(GL.z < 2 ? 3 : 1); return true; }
+  return false; }   // the other maps: mfView zooms them
+document.addEventListener('pointerdown', e => { if (!e.isTrusted || e.pointerType === 'mouse') return; DT.ids.add(e.pointerId); if (DT.ids.size > 1) { DT.down = null; DT.last = null; return; } DT.down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), el: e.target }; }, true);
+document.addEventListener('pointermove', e => { const d = DT.down; if (d && d.id === e.pointerId && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) DT.down = null; }, true);
+document.addEventListener('pointercancel', e => { if (!e.isTrusted) return; DT.ids.delete(e.pointerId); DT.down = null; }, true);
+document.addEventListener('pointerup', e => { if (!e.isTrusted || e.pointerType === 'mouse') return; DT.ids.delete(e.pointerId); const d = DT.down; DT.down = null; if (!d || d.id !== e.pointerId || DT.ids.size) return;
+  const now = Date.now(), box = now - d.t < 400 ? dtBox(d.el) : null, l = DT.last; if (!box) { DT.last = null; return; }
+  if (l && l.box === box && now - l.t < 340 && Math.hypot(e.clientX - l.x, e.clientY - l.y) < 30) { DT.last = null;
+    if (mapDbl(box, d.el, e.clientX, e.clientY)) { DT.eat = now; e.stopImmediatePropagation(); try { d.el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true })); } catch (er) { } } }   // the map's own handlers forget the second tap
+  else DT.last = { t: now, x: e.clientX, y: e.clientY, box }; }, true);
+document.addEventListener('click', e => { if (Date.now() - DT.eat < 400 && dtBox(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+document.addEventListener('dblclick', e => { const box = dtBox(e.target); if (!box) return; if (Date.now() - DT.eat < 700) { e.stopImmediatePropagation(); return; }   // the touch double tap was already taken
+  if (mapDbl(box, e.target, e.clientX, e.clientY)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || !e.target.matches || !e.target.matches('canvas[data-mapkey], img[data-mapkey]')) return; const box = dtBox(e.target); if (box && !box.classList.contains('mapfull') && !box.classList.contains('radfull')) { e.preventDefault(); mapDbl(box, e.target, 0, 0); } });
 function mapFull(box, on, again) {
   if (!box) return; const was = box.classList.contains('mapfull'); if (on && !was && !again) { MF.y = window.scrollY; MF.top = box.getBoundingClientRect().top; MF.i0 = [...document.querySelectorAll('#main .mfull')].map(q => q.parentElement).indexOf(box); }
   box.classList.toggle('mapfull', on); document.body.style.overflow = on ? 'hidden' : ''; document.body.classList.toggle('mfon', !!on); document.documentElement.style.overscrollBehavior = on ? 'none' : '';
+  { const m0 = mfMedia(box), id = m0 && m0.id; if (on && !was) MF.z0 = id === 'rkCv' ? RK.view.z : id === 'pmCv' ? (PM.vw ? PM.vw.z : 1) : id === 'globeCv' ? GL.z : null; else if (!on && was && MF.z0 != null) { if (id === 'rkCv' && MF.z0 <= 1.01) rkZoom(0); if (id === 'pmCv' && MF.z0 <= 1.01) PMZ.reset(); if (id === 'globeCv' && GL.zoomTo) GL.zoomTo(MF.z0); MF.z0 = null; } }   // a zoom made on the whole screen is not left behind in the card
   globeFull(box, on); mfDock(box, on);
   if (on) { const m = mfMedia(box);
     if (!box.querySelector(':scope > .mftop')) box.insertAdjacentHTML('beforeend', `<div class="mftop"></div><div class="mflist" role="listbox"></div><div class="mfleg" data-mfleg="1"></div><div class="mfz"><button data-mfshare="1" aria-label="Condividi la mappa" title="Condividi la mappa">${SHARE_ICO}</button>${m && m.id === 'globeCv' ? '' : '<button data-mfz="1.6" aria-label="Ingrandisci">+</button><button data-mfz="0.625" aria-label="Riduci">−</button><button data-mfz="0" aria-label="Vista iniziale">⟲</button>'}</div>`);
@@ -8929,6 +8960,7 @@ function addShareBtns() {   // a share button on every map of the page that has 
     box.insertAdjacentHTML('beforeend', '<button class="ib" data-share="1" aria-label="Condividi il grafico">⤴</button>');
   });
   document.querySelectorAll('#main .zbox, #main .mapbox, #main div[style*="position:relative"]').forEach(b => {
+    { const md = b.querySelector(':scope > img, :scope > canvas'); if (md && !md.dataset.mapkey && !b.closest('.mshare-no') && md.id !== 'favCv') { md.dataset.mapkey = 1; md.tabIndex = 0; if (!md.getAttribute('aria-label') && !md.getAttribute('alt')) md.setAttribute('aria-label', trText('Mappa: Invio per aprirla a tutto schermo')); } }
     if (!b.closest('.mshare-no') && b.querySelector(':scope > img, :scope > canvas') && !b.querySelector('.mfull') && !b.querySelector(':scope > canvas#favCv')) b.insertAdjacentHTML('beforeend', '<button class="mfull" data-mfull="1" aria-label="Ingrandisci a tutto schermo" title="Tutto schermo">⤢</button><button class="mfx" data-mfx="1" aria-label="Chiudi il tutto schermo">✕</button>');
     if (b.querySelector('.mshare') || b.closest('.mshare-no') || !(b.querySelector(':scope > img, :scope > canvas'))) return;
     if (b.querySelector(':scope > canvas#favCv')) return;
