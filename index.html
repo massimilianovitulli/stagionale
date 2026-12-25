@@ -110,7 +110,7 @@ a{color:var(--navy)}
 .famh{font-size:15px;margin:6px 2px 8px;color:var(--navy)}
 header h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw;font-size:10.5px;font-weight:400;opacity:.75;letter-spacing:.2px}
 .chart{position:relative;touch-action:pan-y}
-.ctip{position:absolute;top:4px;display:none;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12);width:150px;pointer-events:none;z-index:5}
+.c20{background:#0b0e13;border-radius:12px;padding:4px 2px 2px;overflow:hidden}.c20 .ctip{color:#13202f}.ctip{position:absolute;top:4px;display:none;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:11.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.12);width:150px;pointer-events:none;z-index:5}
 .hbtn{float:right;display:inline-flex;gap:6px}.card>h2,.card .row>h2{display:flow-root}.ptbl summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:6px 0}.slowbox{margin-top:8px;padding:9px 11px;border:1px dashed var(--line);border-radius:10px;font-size:13px;line-height:1.45}.slowbox .st{display:block;font-weight:700;margin-bottom:2px}
 .ib{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font:600 13px/1 Georgia,serif;cursor:pointer;padding:0}
 .search{position:relative;flex:1}
@@ -494,6 +494,9 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "massima": "high", "minima": "low", "Dati Open-Meteo.": "Data: Open-Meteo.",
+ "nei prossimi 20 giorni": "in the next 20 days", "di solito": "usually",
+ "I prossimi 20 giorni": "The next 20 days", "Massime e minime (°C), pioggia e neve giorno per giorno · tocca un giorno per i valori": "Highs and lows (°C), rain and snow day by day · tap a day for the values", "Massime e minime dei prossimi 20 giorni": "Highs and lows of the next 20 days", "previsioni a 20 giorni e tendenza": "20-day forecast and trend", "indicativa": "indicative", "pioggia (mm) e neve (cm)": "rain (mm) and snow (cm)", "8 corse dei modelli su 10": "8 model runs out of 10", "dalla corsa più fredda alla più calda": "from the coldest run to the warmest", "media normale del giorno": "normal average of the day", "media normale": "normal average", "Da dove arrivano queste curve?": "Where do these curves come from?", "Giorni 1–7.": "Days 1–7.", "Giorni 8–15.": "Days 8–15.", "Giorni 16–20.": "Days 16–20.", "Le linee sono la previsione del tempo dell'app, la stessa della pagina Home, alla quota della località.": "The lines are the app's weather forecast, the same as on the Home page, at the height of the place.", "Le linee sono il valore centrale di quattro sistemi di previsione: ECMWF, ECMWF con intelligenza artificiale, GEFS (Stati Uniti) e GEPS (Canada). Ogni sistema ripete il calcolo decine di volte con partenze un po' diverse.": "The lines are the middle value of four forecasting systems: ECMWF, ECMWF with artificial intelligence, GEFS (United States) and GEPS (Canada). Each system repeats the calculation dozens of times from slightly different starts.", "Arrivano così lontano solo pochi modelli": "Only a few models reach this far", "leggi la tendenza, non il singolo giorno.": "read the trend, not the single day.", "Le fasce.": "The bands.", "In quella più scura cadono 8 corse su 10; quella chiara va dalla corsa più fredda alla più calda. Più la fascia è larga, meno la previsione è sicura.": "8 runs out of 10 fall in the stronger one; the fainter one goes from the coldest run to the warmest. The wider the band, the less certain the forecast.", "Pioggia e neve.": "Rain and snow.", "Nei primi 7 giorni è la previsione dell'app, poi la media delle corse. Una barra sbiadita vuol dire che poche corse la prevedono.": "For the first 7 days it is the app's forecast, then the average of the runs. A faded bar means that few runs expect it.", "Corse usate": "Runs used", "nei primi 15 giorni": "in the first 15 days", "dopo": "after that", "pioggia o neve in": "rain or snow in", "delle corse": "of the runs", "notte sotto zero": "night below zero", "notti sotto zero": "nights below zero", "Giorni nei prossimi 20 giorni": "Days in the next 20 days", "Previsione non disponibile in questo momento: riprova tra poco.": "Forecast not available right now: try again shortly.",
  "frecce: vento a 10 m (km/h)": "arrows: wind at 10 m (km/h)",
  "Nel mondo, adesso": "Around the world, now",
  "vicino ai nomi: temperatura · in rosa: raffiche (km/h)": "next to the names: temperature · in pink: gusts (km/h)", "Le nubi si ammassano sul versante da cui arriva il vento e si dissolvono scendendo dall'altra parte: lì l'aria è secca e più calda.": "Clouds pile up on the side the wind comes from and dissolve on the way down the other side, where the air is dry and warmer.", "Raffiche (km/h) del vento da questa direzione": "Gusts (km/h) of the wind from this direction", "km/h, raffica più forte nelle 3 ore": "km/h, strongest gust in the 3 hours", "nelle 3 ore indicate": "in the 3 hours shown", "nelle 6 ore da qui in avanti": "in the 6 hours from here on", "❄ Neve accumulata": "❄ Snow accumulation", "Neve in 6 ore (cm, circa)": "Snow in 6 hours (cm, approx.)", "Neve in 3 ore (cm, circa)": "Snow in 3 hours (cm, approx.)", "Pioggia in 6 ore (mm)": "Rain in 6 hours (mm)", "Pioggia in 3 ore (mm)": "Rain in 3 hours (mm)", "neve in 6 ore (cm)": "snow in 6 hours (cm)", "neve in 3 ore (cm)": "snow in 3 hours (cm)", "onde grosse, non giganti": "big waves, not giant ones", "mare senza onde giganti": "sea without giant waves", "al massimo circa": "at most about", "nei prossimi 7 giorni": "in the next 7 days", "Previsti nel resto del mondo": "Expected in the rest of the world",
@@ -2081,7 +2084,6 @@ function niceTicks(lo, hi, n = 5) {
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
   return out;
 }
-// maxima and minima in one chart: two mean lines with their scenario spread, the normals dashed, 0 °C marked
 // fresh snow over the next 16 days at the height of the place: five models, centre value and spread
 async function fillSnowFc(p) {
   const el = $('#snowFc'); if (!el) return; const MODS = ['icon_seamless', 'ecmwf_ifs025', 'gfs_seamless', 'meteofrance_seamless', 'ukmo_seamless'];
@@ -2102,41 +2104,57 @@ async function fillSnowFc(p) {
     <div class="legend"><span><span class="sq" style="background:#6c55c2"></span>neve, modelli d'accordo</span><span><span class="sq" style="background:#b4a7d6"></span>solo alcuni modelli</span><span><i style="border-color:#7f6fb3;border-top-style:solid"></i>da minimo a massimo dei modelli</span></div>
     <p class="note" style="margin:4px 0 0">Valore centrale dei modelli ICON, ECMWF, GFS, Météo-France e UKMO alla quota della località (scala compressa per leggere anche le nevicate deboli). Oltre i 7–10 giorni restano solo ECMWF e GFS: più incerto.</p>`; if (snowy.length) el.insertAdjacentHTML('beforeend', '<div class="chips" style="margin-top:8px"><button class="chip" data-snowlv>🏔 Quota neve ogni 3 ore ›</button></div>');
 }
-function tminmax(TX, TN, nX, nN, ylo, yhi, X = null) {
-  const W = 340, H = 268, l = 34, r = 6, t = 8, b = 98, n = TX.A.length, id = 'g' + (++gid), on = shown(TX);
-  const x = i => l + i / (n - 1) * (W - l - r), y = v => t + (yhi - v) / (yhi - ylo) * (H - t - b);
-  const sm = a => a.map((v, i) => { let q = 0, c = 0; for (let k = -1; k <= 1; k++) { const z = a[i + k]; if (z != null) { q += z; c++; } } return q / c; });
-  const band = (S, fillc) => { const lo = sm(S.A.map((_, i) => Math.min(...on.map(z => S[z][i])))), hi = sm(S.A.map((_, i) => Math.max(...on.map(z => S[z][i]))));
-    return `<polygon points="${hi.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).concat(lo.map((v, i) => [i, v]).reverse().map(([i, v]) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join(' ')}" fill="${fillc}" opacity=".35"/>`; };
-  const line = (A, attr) => `<polyline fill="none" points="${A.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" ${attr}/>`;
-  const MX = mean(TX), MN = mean(TN);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><defs><clipPath id="c${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${H - t - b}"/></clipPath></defs>`;
-  ticks(n).forEach(([d, lb], k) => s += `<line x1="${x(d)}" x2="${x(d)}" y1="${t}" y2="${H - 6}" stroke="#eceff3"/><text x="${x(d)}" y="${H - b + 12}" font-size="9" text-anchor="${k === 0 ? 'start' : 'middle'}" fill="#677284">${lb}</text>`);
-  niceTicks(ylo, yhi).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#7fa7d9' : '#eceff3'}" stroke-width="${v === 0 ? 1.2 : .7}"/><text x="${l - 4}" y="${y(v) + 3}" font-size="9" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#2166ac'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−')}°</text>`);
-  s += `<g clip-path="url(#c${id})">` + band(TX, '#f4a582') + band(TN, '#92c5de')
-    + line(nX, 'stroke="#b2182b" stroke-width="1" stroke-dasharray="3 3" opacity=".7"') + line(nN, 'stroke="#2166ac" stroke-width="1" stroke-dasharray="3 3" opacity=".7"')
-    + line(sm(MX), 'stroke="#c0392b" stroke-width="2.4" stroke-linejoin="round"') + line(sm(MN), 'stroke="#2166ac" stroke-width="2.4" stroke-linejoin="round"') + '</g>';
-  if (X) {  // lower panel: precipitation (bars, mm) and snow (light blue, cm) day by day; lighter = seasonal trend
-    const p0 = H - b + 26, p1 = H - 6, pm = Math.max(5, ...X.P, ...X.S) * 1.1, yp = v => p1 - Math.min(v, pm) / pm * (p1 - p0), bw = (W - l - r) / n;
-    s += `<text x="${W - r}" y="${p0 - 4}" font-size="9" text-anchor="end" fill="#677284">pioggia e neve al giorno</text><rect x="${l}" y="${p0}" width="${W - l - r}" height="${p1 - p0}" fill="#f6f7f9"/>`;
-    [0, Math.round(pm / 2), Math.floor(pm)].forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${yp(v)}" y2="${yp(v)}" stroke="#e3e7ed"/><text x="${l - 4}" y="${yp(v) + 3}" font-size="8.5" text-anchor="end" fill="#677284">${v}</text>`);
-    X.P.forEach((v, k) => { const op = X.det[k] ? 1 : .45, xx = x(k) - bw * .42;
-      if (v >= 0.2) s += `<rect x="${xx.toFixed(1)}" y="${yp(v).toFixed(1)}" width="${(bw * .84).toFixed(1)}" height="${(p1 - yp(v)).toFixed(1)}" fill="#3d85c6" opacity="${op}" rx="1"/>`;
-      if (X.S[k] >= 0.5) s += `<rect x="${xx.toFixed(1)}" y="${yp(X.S[k]).toFixed(1)}" width="${(bw * .84).toFixed(1)}" height="${(p1 - yp(X.S[k])).toFixed(1)}" fill="#a9def5" stroke="#5aa9cf" stroke-width=".5" opacity="${op}" rx="1"/><text x="${x(k).toFixed(1)}" y="${(yp(X.S[k]) - 2).toFixed(1)}" font-size="7" text-anchor="middle" fill="#2b86b5">❄</text>`; });
-    if (X.off >= 0 && X.off < n) s += `<line x1="${x(X.off)}" x2="${x(X.off)}" y1="${t}" y2="${p1}" stroke="#8a94a6" stroke-width=".8" stroke-dasharray="2 3"/><text x="${x(X.off) + 2}" y="${t + 9}" font-size="8" fill="#677284">oggi</text>`;
-  } else {
-  const AX = sm(MX.map((v, i) => v - nX[i])), AN = sm(MN.map((v, i) => v - nN[i])), al = Math.max(2, ...AX.map(Math.abs), ...AN.map(Math.abs)) * 1.15;
-  const p0 = H - b + 30, p1 = H - 6, ya = v => p0 + (al - v) / (2 * al) * (p1 - p0);
-  s += `<text x="${W - r}" y="${p0 - 3}" font-size="9" text-anchor="end" fill="#677284">scostamento dalla norma</text><rect x="${l}" y="${p0}" width="${W - l - r}" height="${p1 - p0}" fill="#f6f7f9"/>`;
-  [-Math.floor(al), 0, Math.floor(al)].forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${ya(v)}" y2="${ya(v)}" stroke="${v ? '#e3e7ed' : '#8a94a6'}"/><text x="${l - 4}" y="${ya(v) + 3}" font-size="8.5" text-anchor="end" fill="${v > 0 ? '#b2182b' : v < 0 ? '#2166ac' : '#333'}">${v > 0 ? '+' : ''}${String(v).replace('-', '−')}°</text>`);
-  s += `<polygon points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(Math.max(0, v)).toFixed(1)}`).concat(AX.map((v, i) => [i, v]).reverse().map(([i]) => `${x(i).toFixed(1)},${ya(0).toFixed(1)}`)).join(' ')}" fill="#f4a582" opacity=".35"/>`;
-  s += `<polygon points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(Math.min(0, v)).toFixed(1)}`).concat(AX.map((v, i) => [i, v]).reverse().map(([i]) => `${x(i).toFixed(1)},${ya(0).toFixed(1)}`)).join(' ')}" fill="#92c5de" opacity=".35"/>`;
-  s += line.call(null, AX, '').replace(/points="[^"]*"/, `points="${AX.map((v, i) => `${x(i).toFixed(1)},${ya(v).toFixed(1)}`).join(' ')}"`).replace('/>', ' stroke="#c0392b" stroke-width="1.8"/>');
-  s += line.call(null, AN, '').replace(/points="[^"]*"/, `points="${AN.map((v, i) => `${x(i).toFixed(1)},${ya(v).toFixed(1)}`).join(' ')}"`).replace('/>', ' stroke="#2166ac" stroke-width="1.8" stroke-dasharray="4 2"/>');
-  }
-  s += `<text x="${x(0) + 2}" y="${y(MX[0]) - 6}" font-size="9.5" font-weight="700" fill="#c0392b">${fmt(MX[0], 0).replace('+', '')}°</text><text x="${x(0) + 2}" y="${y(MN[0]) + 13}" font-size="9.5" font-weight="700" fill="#2166ac">${fmt(MN[0], 0).replace('+', '')}°</text>`;
-  regChart(id, { mm: 1, TX, TN, MX, MN, nX, nN, on, W, H, l, r, t, b, n, X });
-  return `<div class="chart" data-cid="${id}">` + s + `</svg></div><div class="legend"><span><i style="border-color:#c0392b;border-top-style:solid;border-top-width:3px"></i>massima</span><span><i style="border-color:#2166ac;border-top-style:solid;border-top-width:3px"></i>minima</span><span><i style="border-color:#888"></i>norma</span><span><span class="sq" style="background:#f4c7b4"></span><span class="sq" style="background:#c6e0ee"></span>forbice tra gli scenari</span>${X ? '<span><span class="sq" style="background:#3d85c6"></span>pioggia (mm)</span><span><span class="sq" style="background:#a9def5"></span>❄ neve (cm)</span>' : ''}</div><p class="note" style="margin:4px 0 0">${X ? 'Sotto: pioggia e neve giorno per giorno. Barre piene: previsione dei prossimi 16 giorni; più chiare: tendenza degli scenari stagionali.' : 'Sotto: quanto massime (rossa) e minime (blu tratteggiata) si discostano dalla norma 1991–2020.'}</p>`;
+// ---- the next 20 days of a place. Days 1-7: the forecast of the app; then the middle of the ensemble runs of four systems (ECMWF, ECMWF AI, NOAA GEFS, Canada GEPS), each system weighing the same.
+// Bands: where 8 runs out of 10 fall, and the lowest and highest run. The runs have a coarse grid: they are moved to the level of the local forecast of the first week.
+const ENS = [['ecmwf_ifs025_ensemble', 'ECMWF'], ['ecmwf_aifs025_ensemble', 'ECMWF AI'], ['ncep_gefs05', 'GEFS'], ['gem_global', 'GEPS']], C20N = 20;
+async function fc20(p) {
+  const key = 'c20:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2) + ',' + (p.elev ?? ''), c = fc20.c && fc20.c.key === key && Date.now() - fc20.c.t < 36e5 * 2 ? fc20.c : null; if (c) return c.p;
+  const run = (async () => {
+    const q = `latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&timezone=auto`;
+    const [E, F] = await Promise.all([netFetch(`https://ensemble-api.open-meteo.com/v1/ensemble?${q}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&forecast_days=${C20N}&models=${ENS.map(e => e[0]).join(',')}`, { ms: 20000 }).then(r => r.ok ? r.json() : null).catch(() => null), fcst(p).catch(() => null)]);
+    const T = (E && E.daily || F && F.daily || {}).time; if (!T) return null; const f = F && F.daily, at = (v, i) => { if (!f) return null; const j = f.time.indexOf(T[i]), x = j < 0 ? null : f[v][j]; return x == null ? null : x; };
+    const G = v => ENS.map(([m]) => E && E.daily ? Object.keys(E.daily).filter(k => k.startsWith(v) && k.endsWith('_' + m)).map(k => E.daily[k]) : []);
+    const V = { x: G('temperature_2m_max'), n: G('temperature_2m_min'), p: G('precipitation_sum'), s: G('snowfall_sum') };
+    const day = (g, i) => { const o = []; g.forEach(A => { const v = A.map(a => a[i]).filter(z => z != null); v.forEach(z => o.push([z, 1 / v.length])); }); return o.sort((a, b) => a[0] - b[0]); };
+    const qu = (d, f) => { const W = d.reduce((a, z) => a + z[1], 0); let c = 0; for (const z of d) { c += z[1]; if (c >= f * W - 1e-9) return z[0]; } return d.length ? d[d.length - 1][0] : null; }, avg = d => d.length ? d.reduce((a, z) => a + z[0] * z[1], 0) / d.reduce((a, z) => a + z[1], 0) : null;
+    const out = { T, runs: T.map((_, i) => day(V.x, i).length), sys: T.map((_, i) => ENS.filter((_, k) => V.x[k].some(a => a[i] != null)).map(e => e[1])) };
+    for (const [k, v] of [['x', 'temperature_2m_max'], ['n', 'temperature_2m_min']]) {
+      const D_ = T.map((_, i) => day(V[k], i)), M = D_.map(d => qu(d, .5)), dl = T.map((_, i) => at(v, i) != null && M[i] != null ? at(v, i) - M[i] : null), w1 = dl.slice(0, 7).filter(z => z != null), m = w1.length ? w1.reduce((a, b) => a + b, 0) / w1.length : 0;
+      const sh = dl.map((z, i) => { const w = i < 7 ? 1 : i === 7 ? .66 : i === 8 ? .33 : 0; return z == null ? m : w * z + (1 - w) * m; });
+      out[k] = D_.map((d, i) => d.length ? { v: M[i] + sh[i], a: qu(d, .1) + sh[i], b: qu(d, .9) + sh[i], lo: d[0][0] + sh[i], hi: d[d.length - 1][0] + sh[i] } : at(v, i) != null ? { v: at(v, i) } : null);
+    }
+    const rain = T.map((_, i) => { const d = day(V.p, i), s = day(V.s, i), W = d.reduce((a, z) => a + z[1], 0), pr = d.length ? d.filter(z => z[0] >= 1).reduce((a, z) => a + z[1], 0) / W : null, f1 = i < 7 ? at('precipitation_sum', i) : null, f2 = i < 7 ? at('snowfall_sum', i) : null;
+      return { mm: f1 != null ? f1 : avg(d), cm: f2 != null ? f2 : avg(s), pr }; });
+    return Object.assign(out, { rain });
+  })();
+  fc20.c = { key, t: Date.now(), p: run }; run.then(r => { if (!r && fc20.c && fc20.c.key === key) fc20.c = null; }); return run;
+}
+function c20Svg(R, nm, wide) {   // black chart: one column per day, with the weekday and the date under each
+  const n = R.T.length, W = wide ? 960 : 360, H = wide ? 400 : 372, l = wide ? 34 : 24, r = wide ? 10 : 4, t = 24, y1 = H - (wide ? 122 : 116), cw = (W - l - r) / n, X = i => l + (i + .5) * cw, id = 'g' + (++gid), fs = wide ? 12 : 8.8;
+  const all = R.x.concat(R.n).filter(Boolean).flatMap(d => [d.v, d.a ?? d.v, d.b ?? d.v]), lo = Math.floor(Math.min(...all, ...(nm || [])) - 2), hi = Math.ceil(Math.max(...all, ...(nm || [])) + 2), Y = v => t + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (y1 - t);
+  const poly = (S, a, b, col, op) => { const I = S.map((d, i) => d && d[a] != null ? i : -1).filter(i => i >= 0); return I.length < 2 ? '' : `<polygon points="${I.map(i => `${X(i).toFixed(1)},${Y(S[i][b]).toFixed(1)}`).concat(I.slice().reverse().map(i => `${X(i).toFixed(1)},${Y(S[i][a]).toFixed(1)}`)).join(' ')}" fill="${col}" opacity="${op}"/>`; };
+  const ln = (S, col, a, b, ex) => `<polyline fill="none" stroke="${col}" stroke-width="${wide ? 2.6 : 2.2}" stroke-linejoin="round" stroke-linecap="round" ${ex} points="${S.map((d, i) => d && i >= a && i <= b ? `${X(i).toFixed(1)},${Y(d.v).toFixed(1)}` : '').filter(Boolean).join(' ')}"/>`;
+  const D8 = R.T.map(z => new Date(z + 'T12:00:00')); let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${trText('Massime e minime dei prossimi 20 giorni')}" style="display:block;font-family:inherit">`;
+  D8.forEach((d, i) => { if ([0, 6].includes(d.getDay())) s += `<rect x="${(l + i * cw).toFixed(1)}" y="${t}" width="${cw.toFixed(1)}" height="${H - t - 4}" fill="#fff" opacity=".07"/>`; });
+  [[0, 7, 'previsione'], [7, 15, 'indicativa'], [15, n, 'tendenza']].forEach(([a, b, q], k) => { if (b > n) b = n; if (a >= b) return; s += `<rect x="${l + a * cw + 1}" y="2" width="${(b - a) * cw - 2}" height="16" rx="5" fill="#fff" opacity="${[.2, .13, .08][k]}"/><text x="${l + (a + b) / 2 * cw}" y="13.500" font-size="${wide ? 11 : 9.5}" text-anchor="middle" fill="#e8eef7">${trText(q)}</text>`; if (a) s += `<line x1="${l + a * cw}" x2="${l + a * cw}" y1="${t - 4}" y2="${H - 34}" stroke="#7d8896" stroke-width=".8" stroke-dasharray="2 3"/>`; });
+  niceTicks(lo, hi).forEach(v => s += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? '#7cc4ff' : '#2b3038'}" stroke-width="${v === 0 ? 1.2 : .8}"/><text x="${l - 4}" y="${Y(v) + 3}" font-size="${fs}" text-anchor="end" fill="${v === 0 ? '#7cc4ff' : '#aab4c2'}">${String(v).replace('-', '−')}°</text>`);
+  s += `<clipPath id="c${id}"><rect x="${l}" y="${t}" width="${W - l - r}" height="${y1 - t}"/></clipPath><g clip-path="url(#c${id})">` + poly(R.x, 'lo', 'hi', '#ff8f5e', .16) + poly(R.n, 'lo', 'hi', '#4aa8ff', .16) + poly(R.x, 'a', 'b', '#ff8f5e', .34) + poly(R.n, 'a', 'b', '#4aa8ff', .34) + (nm ? `<polyline fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="3 3" opacity=".65" points="${nm.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}"/>` : '') + '</g>';
+  [[R.x, '#ff8f5e', -1], [R.n, '#5fb4ff', 1]].forEach(([S, col, u]) => { s += ln(S, col, 0, 14, '') + ln(S, col, 14, n, 'stroke-dasharray="4 4"'); S.forEach((d, i) => { if (d) s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(d.v).toFixed(1)}" r="${wide ? 3 : 2}" fill="${col}"/><text x="${X(i).toFixed(1)}" y="${(Y(d.v) + (u < 0 ? -6 : fs + 4)).toFixed(1)}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="#fff" stroke="#0b0e13" stroke-width="2.4" paint-order="stroke">${String(Math.round(d.v)).replace('-', '−')}</text>`; }); });
+  // rain (mm) and snow (cm) of each day, faded when few runs give it
+  const p0 = y1 + 24, p1 = H - 34, top = Math.max(5, ...R.rain.map(d => Math.max(d.mm || 0, d.cm || 0))), h = v => Math.sqrt(Math.min(v, top) / top) * (p1 - p0);
+  s += `<line x1="${l}" x2="${W - r}" y1="${p1}" y2="${p1}" stroke="#566070"/><text x="${l}" y="${y1 + 13}" font-size="${wide ? 11 : 9}" fill="#aab4c2">${trText('pioggia (mm) e neve (cm)')}</text>`;
+  R.rain.forEach((d, i) => { const sn = (d.cm || 0) >= .5, v = sn ? d.cm : d.mm || 0; if (v < .3) return; const op = d.pr == null ? .9 : Math.max(.3, Math.min(1, .2 + d.pr)); s += `<rect x="${(X(i) - cw * .34).toFixed(1)}" y="${(p1 - h(v)).toFixed(1)}" width="${(cw * .68).toFixed(1)}" height="${h(v).toFixed(1)}" rx="2" fill="${sn ? '#e9f6ff' : '#2f8cff'}" opacity="${op.toFixed(2)}"/>`; if (v >= (wide ? .5 : .95)) s += `<text x="${X(i).toFixed(1)}" y="${(p1 - h(v) - 3).toFixed(1)}" font-size="${fs - .6}" text-anchor="middle" fill="${sn ? '#fff' : '#a9d0ff'}">${v < 1 ? '<1' : Math.round(v)}${sn ? '❄' : ''}</text>`; });
+  D8.forEach((d, i) => { const we = [0, 6].includes(d.getDay()), wd = d.toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '').slice(0, wide ? 3 : 2); s += `<text x="${X(i).toFixed(1)}" y="${H - 21}" font-size="${wide ? 11 : 8.4}" text-anchor="middle" fill="${we ? '#ffc94d' : '#aab4c2'}">${wd}</text><text x="${X(i).toFixed(1)}" y="${H - 9}" font-size="${wide ? 13 : 10}" font-weight="700" text-anchor="middle" fill="${we ? '#ffc94d' : '#fff'}">${d.getDate()}</text>`; });
+  regChart(id, { c20: R, nm, W, H, l, r, t, b: 34, n, cw }); return `<div class="chart c20" data-cid="${id}">${s}</svg></div>`;
+}
+const c20Norm = async p => { const S = await pointSeries(p.lat, p.lon).catch(() => null); if (!S) return null; const o = lrT0(), t0 = S.tjan - 0.0055 * (p.elev || 0); return [...Array(C20N).keys()].map(i => t0 + (D.coffDaily ? D.coffDaily[Math.min(o + i, D.coffDaily.length - 1)] : 0)); };
+async function fillC20(p) {
+  const el = $('#c20'); if (!el) return; const [R, nm] = await Promise.all([fc20(p), c20Norm(p)]); if (!el.isConnected) return;
+  if (!R || !R.x.some(Boolean)) { el.innerHTML = '<p class="note">Previsione non disponibile in questo momento: riprova tra poco.</p>'; return; }
+  const k = R.runs[0], k2 = R.runs[17] || 0, far = (R.sys[17] || []).join(', ') || 'GEFS';
+  el.innerHTML = c20Svg(R, nm, el.clientWidth > 640) + `<div class="legend"><span><i style="border-color:#e8703a;border-top-style:solid;border-top-width:3px"></i>massima</span><span><i style="border-color:#2f8cff;border-top-style:solid;border-top-width:3px"></i>minima</span><span><span class="sq" style="background:#ff8f5e88"></span><span class="sq" style="background:#4aa8ff88"></span>8 corse dei modelli su 10</span><span><span class="sq" style="background:#ff8f5e40"></span><span class="sq" style="background:#4aa8ff40"></span>dalla corsa più fredda alla più calda</span>${nm ? '<span><i style="border-color:#888"></i>media normale del giorno</span>' : ''}</div>
+    <details class="plain" style="margin-top:8px"><summary>Da dove arrivano queste curve?</summary><div><p><b>Giorni 1–7.</b> <span>Le linee sono la previsione del tempo dell'app, la stessa della pagina Home, alla quota della località.</span></p><p><b>Giorni 8–15.</b> <span>Le linee sono il valore centrale di quattro sistemi di previsione: ECMWF, ECMWF con intelligenza artificiale, GEFS (Stati Uniti) e GEPS (Canada). Ogni sistema ripete il calcolo decine di volte con partenze un po' diverse.</span></p><p><b>Giorni 16–20.</b> <span>Arrivano così lontano solo pochi modelli</span> (${far}): <span>leggi la tendenza, non il singolo giorno.</span></p><p><b>Le fasce.</b> <span>In quella più scura cadono 8 corse su 10; quella chiara va dalla corsa più fredda alla più calda. Più la fascia è larga, meno la previsione è sicura.</span></p><p><b>Pioggia e neve.</b> <span>Nei primi 7 giorni è la previsione dell'app, poi la media delle corse. Una barra sbiadita vuol dire che poche corse la prevedono.</span></p><p class="note">${k ? `${trText('Corse usate')}: ${k} ${trText('nei primi 15 giorni')}, ${k2} ${trText('dopo')}. ` : ''}<span>Dati Open-Meteo.</span></p></div></details>`;
+  decorate(el);
 }
 function tchart({ S, lim, ylo, yhi, unit = '', H = 170, eps = 0.03, extra = [], top = '', bottom = '', single = false, fill = null, grid = false, live = false, weak = 0 }) {
   if (live) H += 18;
@@ -7927,10 +7945,11 @@ const PAGES = {
     return `${HR.focus ? `<div class="card hfocus"><h2 class="notr">${p.name}</h2>${days}</div>` : ''}<div class="card">
       <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
       <p class="note" style="margin:4px 0 0">Tutti i comuni italiani e le città del mondo: scrivi il nome, la bandierina indica il paese</p>
-      <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div style="flex:1;min-width:0"><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'prossimi 45 giorni · scorri i grafici verso sinistra'}</div></div>
+      <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div style="flex:1;min-width:0"><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'previsioni a 20 giorni e tendenza'}</div></div>
       <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button><div id="hToday" class="phToday"></div></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
       ${HR.focus ? '' : `<div class="card"><h2>Prossimi 14 giorni</h2>${days}</div>`}
+      <div class="card"><h2>I prossimi 20 giorni</h2><p class="sub">Massime e minime (°C), pioggia e neve giorno per giorno · tocca un giorno per i valori</p><div id="c20"><div class="skel"></div></div></div>
       ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
       <div id="cOff"></div><div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
@@ -8301,13 +8320,13 @@ async function pointSeries(lat, lon) {
   return o;
 }
 // climate-based extras for any place: frost/ice days, heating degree days
-function placeClimate(S, elev, L) {
+function placeClimate(S, elev, L, from = 0) {
   const N = L || ND(), t0 = S.tjan - 0.0055 * (elev || 0), out = { frost: { N: 0 }, ice: { N: 0 }, hdd: { N: [] , gg: Math.max(300, 183 * (20 - t0 - 4.5)) } };
   const ia = i => { let k = 0; while (k < NP() - 1 && i >= D.edges[k + 1]) k++; return k; };
   const Phi = x => 0.5 * (1 + Math.tanh(0.7978845608 * (x + 0.044715 * x ** 3)));
   SC3.forEach(z => { out.frost[z] = 0; out.ice[z] = 0; out.hdd[z] = []; });
   let hn = 0; const hz = { A: 0, B: 0, C: 0, D: 0 };
-  for (let i = 0; i < N; i++) {
+  for (let i = from; i < N; i++) {
     const cm = t0 + (D.coffDaily ? D.coffDaily[i] : 0), k = ia(i);
     out.frost.N += Phi((0 - (cm - 4)) / 3); out.ice.N += Phi((0 - (cm + 4)) / 3); hn += Math.max(0, 20 - cm); out.hdd.N.push(hn);
     SC3.forEach(z => { const tx = S.tmax[z][k], tn = S.tmin[z][k], tm = (tx + tn) / 2;
@@ -8357,45 +8376,29 @@ async function fillPlace(el, p, full) {
   if (!full) { el.innerHTML = cityHist(cut(S.tmax, n2), ho); return; }
   const sdS = {}; SC3.forEach(z => sdS[z] = S.snow[z].map((a, k) => a - S.snowClim[k]).slice(0, n2));
   const snowLim = Math.max(3, ...SC3.flatMap(z => sdS[z].map(Math.abs))) * 1.15, rare = Math.max(...SC3.flatMap(z => S.snow[z].slice(0, n2)), ...S.snowClim.slice(0, n2)) < 3;
-  // absolute curves
   const t0 = S.tjan - 0.0055 * (p.elev || 0), cof = i => D.coffDaily ? D.coffDaily[i] : 0;
-  const tmaxN = [...Array(L).keys()].map(i => t0 + cof(i) + 4), tminN = [...Array(L).keys()].map(i => t0 + cof(i) - 4);
-  const abs = (A, N) => { const o = {}; SC3.forEach(z => o[z] = dailyOf(A[z], L).map((v, i) => v + N[i])); return o; };
-  const TX = abs(S.tmax, tmaxN), TN = abs(S.tmin, tminN), rngT = [...SC3.flatMap(z => TX[z].concat(TN[z]))];
-  const tlo = Math.floor(Math.min(...rngT, ...tminN) - 2), thi = Math.ceil(Math.max(...rngT, ...tmaxN) + 2);
   const days = k => D.edges[k + 1] - D.edges[k];
-  const PR = {}; SC3.forEach(z => PR[z] = dailyOf(S.prec[z].map(v => S.pclim / 30.5 * (1 + v / 100)), L));
-  const prN = [...Array(L).keys()].map(() => S.pclim / 30.5);
   const SN = {}; SC3.forEach(z => SN[z] = dailyOf(S.snow[z].map((v, k) => v / days(k) * 7), L));
-  const snN = dailyOf(S.snowClim.map((v, k) => v / days(k) * 7), L);
-  const pmax = Math.ceil(Math.max(...SC3.flatMap(z => PR[z]), ...prN) * 1.3 + 0.5), smax = Math.ceil(Math.max(...SC3.flatMap(z => SN[z]), ...snN) * 1.3 + 1);
   const card = (t, sub, body) => `<div class="card"><h2>${t}</h2><p class="sub">${sub}</p>${body}</div>`;
-  const C = placeClimate(S, p.elev, L);
+  const off20 = lrT0(), C = placeClimate(S, p.elev, off20 + C20N, off20), R20 = await Promise.race([fc20(p).catch(() => null), new Promise(r => setTimeout(r, 9000))]); if (!el.isConnected) return;   // frost: the next 20 days, from the same runs as the chart
+  const cnt = (k, q) => R20 ? R20[k].filter(d => d && (d[q] ?? d.v) < 0).length : null, FR = R20 ? { n: cnt('n', 'v'), a: cnt('n', 'b'), b: cnt('n', 'a') } : null, IC = R20 ? { n: cnt('x', 'v'), a: cnt('x', 'b'), b: cnt('x', 'a') } : null;
   const ws = wSeason(), on = SC3.filter(z => sel[z] && av(z)), fx = o => Math.round(on.reduce((t, z) => t + ws[z] * o[z], 0) / (on.reduce((t, z) => t + ws[z], 0) || 1));
   const rg = o => `${Math.min(...on.map(z => o[z]))}–${Math.max(...on.map(z => o[z]))}`;
   // smart page: what matters for this place now comes first, what does not apply is left out
   const ia = i => { let k = 0; while (k < NP() - 1 && i >= D.edges[k + 1]) k++; return k; }, k0 = ia(lrT0()), wsum = on.reduce((t, z) => t + ws[z], 0) || 1;
   const wm = (A, k) => on.reduce((t, z) => t + ws[z] * A[z][k], 0) / wsum;
   const elev = p.elev || 0, slMin = Math.min(...SC3.flatMap(z => (S.snowlevel[z] || []).slice(k0, k0 + 4)).filter(v => v != null), 9999);
-  const snowRel = !rare || elev > 700 || slMin < elev + 500, frostRel = fx(C.frost) > 0 || C.frost.N > 0, heatRel = t0 + cof(lrT0()) < 15;
+  const snowRel = !rare || elev > 700 || slMin < elev + 500, frostRel = (FR ? FR.b : fx(C.frost)) > 0 || C.frost.N > 0, heatRel = t0 + cof(lrT0()) < 15;
   const tA = [k0, k0 + 1].map(k => wm(S.tmax, k)), pA = [k0, k0 + 1].map(k => wm(S.prec, k));
   const hi = [];
   const wk = j => j ? 'la prossima settimana' : 'questa settimana';
   tA.forEach((v, j) => { if (Math.abs(v) >= 1 && !hi.some(x => x[0] === 't')) hi.push(['t', `${v > 0 ? '🌡 Più mite' : '🥶 Più freddo'} del normale ${wk(j)} <b>(${v > 0 ? '+' : '−'}${String(fmt(Math.abs(v), 1)).replace(/^[+−-]/, '')} °C)</b>`, Math.abs(v)]); });
   pA.forEach((v, j) => { if (Math.abs(v) >= 30 && !hi.some(x => x[0] === 'p')) hi.push(['p', `${v > 0 ? '🌧 Più piovoso' : '☀ Più secco'} del normale ${wk(j)} <b>(${v > 0 ? '+' : '−'}${Math.round(Math.abs(v))}%)</b>`, Math.abs(v) / 30]); });
-  if (frostRel && fx(C.frost) >= 3) hi.push(['f', `❄ <b>${fx(C.frost)} giorni di gelo</b> nei prossimi 45 giorni (di solito ${C.frost.N})`, fx(C.frost) > C.frost.N + 2 ? 1.5 : 0.5]);
+  if (FR && FR.n >= 1) hi.push(['f', `❄ <b>${FR.n} ${FR.n === 1 ? 'notte sotto zero' : 'notti sotto zero'}</b> ${trText('nei prossimi 20 giorni')} (${trText('di solito')} ${C.frost.N})`, FR.n > C.frost.N + 2 ? 1.5 : 0.5]);
   if (!hi.length) hi.push(['n', '✓ Nessuna anomalia rilevante: tempo in linea con il periodo', 0]);
   const sc = { t: Math.max(...tA.map(Math.abs)) / 2, p: Math.max(...pA.map(Math.abs)) / 40 };
   const F = [];
   const snowRel0 = !rare || (p.elev || 0) > 700;
-  // precipitation and snow per day: forecast of the next 16 days, then the weighted scenarios
-  const om = await omJ(p, 'daily=precipitation_sum,snowfall_sum&forecast_days=16'), off0 = lrT0(), wday = i => { const w = weights(i), t = SC3.reduce((a, z) => a + w[z], 0) || 1; return z => w[z] / t; };
-  const PD = [], SD = [], DET = [];
-  for (let i = 0; i < TX.A.length; i++) { const j = i - off0, f = wday(i);
-    if (j < 0) { PD.push(0); SD.push(0); DET.push(1); continue; }
-    if (om && om.daily && j >= 0 && j < om.daily.time.length && om.daily.precipitation_sum[j] != null) { PD.push(om.daily.precipitation_sum[j]); SD.push(om.daily.snowfall_sum[j] || 0); DET.push(1); }
-    else { PD.push(SC3.reduce((a, z) => a + f(z) * PR[z][i], 0)); SD.push(snowRel0 ? SC3.reduce((a, z) => a + f(z) * SN[z][i], 0) / 7 : 0); DET.push(0); } }
-  const hTop = famC('🌡 Temperature, pioggia e neve', [card('Il tempo dei prossimi 45 giorni', 'Massime e minime (°C) · sotto: pioggia e neve giorno per giorno · tocca il grafico per i valori', tminmax(TX, TN, tmaxN, tminN, tlo, thi, { P: PD, S: SD, det: DET, off: off0 }))]);
   const pc = [];
   if (snowRel) pc.push([
     card('Neve prevista', `Neve fresca giorno per giorno a ${p.elev != null ? p.elev + ' m' : 'quota della località'} · 5 modelli`, `<div id="snowFc"><div class="skel"></div></div>` + (() => { const w = mean(SN), n = (w || []).length; const L2 = []; for (let d = lrT0() + 16; d < n; d += 7) L2.push([d, w[d]]); return L2.length ? `<p class="note" style="margin:8px 0 0">Dopo il 16° giorno, tendenza indicativa (cm a settimana): ${L2.slice(0, 5).map(([d, v]) => { const t = new Date(new Date(D.d0 + 'T12:00:00').getTime() + d * 864e5); return `${t.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })} <b>${v < 0.5 ? '0' : String(Math.round(v * 10) / 10).replace('.', ',')}</b>`; }).join(' · ')}</p>` : ''; })()),
@@ -8403,11 +8406,11 @@ async function fillPlace(el, p, full) {
     card('Quota neve', `Quota a cui può nevicare durante le precipitazioni · il punto è a ${p.elev ?? '?'} m`, levelBars(cut(S.snowlevel, n2), p.elev, n2))]);
   if (pc.length) F.push([sc.p + (snowRel && !rare ? 0.3 : 0), famC('❄ Neve', pc.flat())]);
   const gc = [];
-  if (frostRel) gc.push(card('Gelo e ghiaccio', 'Giorni nei prossimi 45 giorni', `<div class="kpi"><div>Giorni di gelo (min &lt; 0 °C)<b>${fx(C.frost)}</b>norma ${C.frost.N} · range ${rg(C.frost)}</div><div>Giorni di ghiaccio (max &lt; 0 °C)<b>${fx(C.ice)}</b>norma ${C.ice.N} · range ${rg(C.ice)}</div></div>`));
+  if (frostRel && FR) gc.push(card('Gelo e ghiaccio', 'Giorni nei prossimi 20 giorni', `<div class="kpi"><div>Giorni di gelo (min &lt; 0 °C)<b>${FR.n}</b>${trText('di solito')} ${C.frost.N} · ${trText('possibili')} ${FR.a}–${FR.b}</div><div>Giorni di ghiaccio (max &lt; 0 °C)<b>${IC.n}</b>${trText('di solito')} ${C.ice.N} · ${trText('possibili')} ${IC.a}–${IC.b}</div></div>`));
   gc.push(card('Qualità dell\'aria', 'Prossimi 4 giorni · indice europeo (EAQI), dati Copernicus CAMS', '<div id="aqBox"><div class="skel"></div></div>'));
-  F.push([frostRel && fx(C.frost) > C.frost.N + 2 ? 0.8 : 0.1, famC(frostRel ? (heatRel ? '🧊 Gelo, riscaldamento e aria' : '🧊 Gelo e aria') : heatRel ? '🔥 Riscaldamento e aria' : '🌫 Qualità dell\'aria', gc)]);
+  F.push([frostRel && FR && FR.n > C.frost.N + 2 ? 0.8 : 0.1, famC(frostRel ? (heatRel ? '🧊 Gelo, riscaldamento e aria' : '🧊 Gelo e aria') : heatRel ? '🔥 Riscaldamento e aria' : '🌫 Qualità dell\'aria', gc)]);
   let h = `<div class="card hilite"><h2>In evidenza</h2>${hi.sort((x, y) => y[2] - x[2]).slice(0, 3).map(x => `<p style="margin:6px 0">${x[1]}</p>`).join('')}</div>`;
-  h += hTop + famC(heatRel ? '📈 Tendenza e riscaldamento' : '📈 Tendenza stagionale', [card('Freddo e caldo anomalo', 'Probabilità (%) per l\'Italia, settimana per settimana · tratteggio = frequenza normale', coldWarm() + '<div class="legend"><span style="color:var(--red)">▲ caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div>')].concat(heatRel ? [card('Riscaldamento', 'Giorni in cui puoi abbassare il riscaldamento', '<div id="heatDays"><div class="skel"></div></div><button class="chip" data-go="bolletta" style="margin-top:6px">💶 Calcola la tua bolletta ›</button>')] : []));
+  h += famC(heatRel ? '📈 Tendenza e riscaldamento' : '📈 Tendenza stagionale', [card('Freddo e caldo anomalo', 'Probabilità (%) per l\'Italia, settimana per settimana · tratteggio = frequenza normale', coldWarm() + '<div class="legend"><span style="color:var(--red)">▲ caldo anomalo</span><span style="color:var(--blue)">▼ episodio freddo</span></div>')].concat(heatRel ? [card('Riscaldamento', 'Giorni in cui puoi abbassare il riscaldamento', '<div id="heatDays"><div class="skel"></div></div><button class="chip" data-go="bolletta" style="margin-top:6px">💶 Calcola la tua bolletta ›</button>')] : []));
   h += F.map((f, i) => [f[0] + (i === 0 ? 0.25 : 0), f[1]]).sort((x, y) => y[0] - x[0]).map(f => f[1]).join('');
 
   el.innerHTML = h; { const hl = el.querySelector('.hilite'), tc = $('#placeHead'); if (hl && tc) tc.closest('.card').after(hl); } decorate(el); airQuality(p); if (snowRel) fillSnowFc(p); if (heatRel) fillHeatDays(p, S, "heatDays", true);
@@ -8666,11 +8669,11 @@ function chartTip(el, clientX) {
     const w = pPer(k); tip.innerHTML = `<b>${D.periods[k]}</b><br>${o.single ? 'valore' : 'media'} <b>${fmt(o.mean[k], o.dec)}${o.u}</b>` + (o.single ? '' : `<br>${o.on.map(z => `<span style="color:${SCOL[z]}">${z} ${fmt(o.S[z][k], o.dec)}</span>`).join(' · ')}<br><span class="note">prob. ${pctTxt(w)}</span>`);
     const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const vx = (clientX - rc.left) / rc.width * o.W, i = Math.max(0, Math.min(o.n - 1, Math.round((vx - o.l) / (o.W - o.l - o.r) * (o.n - 1))));
-  if (o.mm) { const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r); let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
-    cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - 6); cur.setAttribute('stroke', '#111'); cur.setAttribute('stroke-dasharray', '2 2');
+  if (o.c20) { const R = o.c20, k = Math.max(0, Math.min(o.n - 1, Math.floor((vx - o.l) / o.cw))), x = o.l + (k + .5) * o.cw; let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
+    cur.setAttribute('x1', x); cur.setAttribute('x2', x); cur.setAttribute('y1', o.t); cur.setAttribute('y2', o.H - 34); cur.setAttribute('stroke', '#fff'); cur.setAttribute('stroke-dasharray', '2 2');
     let tip = el.querySelector('.ctip'); if (!tip) { tip = document.createElement('div'); tip.className = 'ctip'; el.appendChild(tip); }
-    const rg = S => { if (o.on.length < 2) return ''; const v = o.on.map(z => S[z][i]); return ` <span class="note">(scenari ${fmt(Math.min(...v), 0).replace('+', '')}…${fmt(Math.max(...v), 0).replace('+', '')}°)</span>`; };
-    tip.innerHTML = `<b>${dayLabel(i)}</b><br><span style="color:#c0392b">max <b>${fmt(o.MX[i], 1).replace('+', '')}°</b> (${fmt(o.MX[i] - o.nX[i], 1)}° sulla norma)</span>${rg(o.TX)}<br><span style="color:#2166ac">min <b>${fmt(o.MN[i], 1).replace('+', '')}°</b> (${fmt(o.MN[i] - o.nN[i], 1)}°)</span>${rg(o.TN)}${o.X ? `<br><span style="color:#3d85c6">🌧 ${fmtN(o.X.P[i], 1)} mm</span>${o.X.S[i] >= 0.5 ? ` <span style="color:#2b86b5">❄ ${fmtN(o.X.S[i], 0)} cm</span>` : ''}${o.X.det[i] ? '' : ' <span class="note">(tendenza)</span>'}` : ''}`;
+    const g = v => String(Math.round(v)).replace('-', '−') + '°', row = (n, d, c) => d ? `<br><span style="color:${c}">${trText(n)} <b>${g(d.v)}</b></span>${d.a != null ? ` <span class="note">(${g(d.a)} … ${g(d.b)})</span>` : ''}` : '', w = R.rain[k];
+    tip.innerHTML = `<b>${dayName(R.T[k], true)}</b>${row('massima', R.x[k], '#b8420f')}${row('minima', R.n[k], '#1f5fae')}${o.nm ? `<br><span class="note">${trText('media normale')} ${g(o.nm[k])}</span>` : ''}<br><span style="color:#1f5fae">🌧 ${fmtN(w.mm || 0, 1)} mm</span>${w.cm >= .5 ? ` ❄ ${fmtN(w.cm, 0)} cm` : ''}${w.pr != null ? `<br><span class="note">${trText('pioggia o neve in')} ${Math.round(w.pr * 100)}% ${trText('delle corse')}</span>` : ''}`;
     const left = x / o.W * rc.width; tip.style.left = Math.min(Math.max(0, left - 70), rc.width - 150) + 'px'; tip.style.display = 'block'; return; }
   const x = o.l + i / (o.n - 1) * (o.W - o.l - o.r);
   let cur = svg.querySelector('.cur'); if (!cur) { cur = document.createElementNS('http://www.w3.org/2000/svg', 'line'); cur.setAttribute('class', 'cur'); svg.appendChild(cur); }
@@ -9538,7 +9541,7 @@ function render() {
   if (page === 'chiedi') fillAsk();
   if (page !== 'mappe') { SYN.k3 = null; SEA.fromOut = false; }
   if (page !== 'home' && GL.raf) { cancelAnimationFrame(GL.raf); GL.raf = null; }
-  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); fillAurCity(getPlace()); fillHot($('#cHot'), getPlace()); offAlerts('#cOff', true); }
+  if (page === 'citta') { fillPlace($('#placeFull'), getPlace(), true); fillC20(getPlace()); cityPhoto(getPlace()); favMap(); fillCityTop(getPlace()); fillTimeline(getPlace()); fillAurCity(getPlace()); fillHot($('#cHot'), getPlace()); offAlerts('#cOff', true); }
   if (page === 'bolletta') { fillBill(); fillCool(); }
   if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
