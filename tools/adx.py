@@ -101,16 +101,20 @@ def carry(F, U, V, minutes, order=1):
     h, w = F.shape; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); return ndimage.map_coordinates(F, [yy - V * minutes, xx - U * minutes], order=order, mode='constant', cval=0.0)
 
 # ------------------------------------------------------------------ models: kind of precipitation, clouds, hourly rain
+_D2 = []
 def icon(run, h, names):
-    """ICON-EU fields on its own 0.0625 grid {name: array}, lat, lon"""
-    import bz2, eccodes
-    o = {}
-    for n, lev in names:
-        f = f'icon-eu_europe_regular-lat-lon_{"pressure-level" if lev else "time-invariant" if n == "hsurf" else "single-level"}_{run:%Y%m%d%H}' + ('' if n == 'hsurf' else f'_{h:03d}') + (f'_{lev}' if lev else '') + f'_{n.upper()}.grib2.bz2'; raw = get(f'https://opendata.dwd.de/weather/nwp/icon-eu/grib/{run:%H}/{n}/{f}')
-        if not raw: continue
-        p = f'/tmp/adx_{os.getpid()}.grb'; open(p, 'wb').write(bz2.decompress(raw))
-        with open(p, 'rb') as fh: g = eccodes.codes_grib_new_from_file(fh)
-        ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj'); v = eccodes.codes_get_values(g).reshape(nj, ni).astype(np.float32); la, lo = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees'); lo = lo - 360 if lo > 180 else lo; eccodes.codes_release(g); o[n + (str(lev) if lev else '')] = (v, la, lo, .0625)
+    """ICON-EU fields on a 0.0625 grid {name: (array, first latitude, first longitude, step)}, with the reader of the ICON-EU maps (tools/icon_d2.py)"""
+    if not _D2:
+        sys.path.insert(0, HERE); os.environ['MODEL'] = 'eu'; av = sys.argv; sys.argv = [av[0], '/tmp/adx_unused']
+        try: import icon_d2 as D2
+        finally: sys.argv = av
+        D2.LAT = np.arange(29.5, 70.51, .0625); D2.LON = np.arange(-23.5, 62.01, .0625); D2._IDX = None; _D2.append(D2)
+    D2 = _D2[0]; D2.RUN = run.replace(tzinfo=None); o = {}
+    for n in names:
+        try: f = D2.field(D2.RUN, n, 0 if n == 'hsurf' else h)
+        except Exception as e: log('ICON-EU', n, 'non letto', repr(e)[:90]); f = None
+        if f is not None: o[n] = (np.asarray(f[2], np.float32).reshape(D2.LAT.size, D2.LON.size), float(D2.LAT[0]), float(D2.LON[0]), .0625)
+        elif n == 't_2m': break
     return o
 def gfs(run, h):
     import eccodes
@@ -194,12 +198,6 @@ def main(out):
     st = sorted(sat_f); SU = SV = np.zeros((h2, w2), np.float32)
     if len(st) >= 4:
         a, b = shrink(lg(sat_f[st[-4]]), 2), shrink(lg(sat_f[st[-1]]), 2); u, v, n = motion(a, b, (st[-1] - st[-4]).total_seconds() / 60); SU, SV = 2 * grow(u, h2, w2), 2 * grow(v, h2, w2); log('moto dal satellite,', n, 'riquadri')
-    def frame(t):
-        C = cov(HO[t]); R = np.where(C, dec(ld(HO[t])), 0); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; return m * R + (1 - m) * grow(sat_at(t), H, W), m
-    P, meta = {}, []
-    for t in base: P[t], M = frame(t)
-    # ---- the next two hours
-    a, b = base[-4] if len(base) > 3 else base[0], base[-1]; mins = max(15, (b - a).total_seconds() / 60); u, v, n = motion(shrink(lg(P[a]), 4), shrink(lg(P[b]), 4), mins); U, V = 4 * grow(u, H, W), 4 * grow(v, H, W); kmh = float(np.median(np.hypot(u, v)[shrink(lg(P[b]), 4) > .1])) * 4 * PX * 111 * .65 * 60 if (P[b] > .1).any() else 0; log('moto delle piogge,', n, 'riquadri, velocità tipica', round(kmh), 'km/h')
     I, Bu = model_rain(now); MH = {}
     def mod(t):
         if not I: return None
@@ -210,6 +208,15 @@ def main(out):
             if raw:      # R rain, G snow on the log scale, B 255 = outside
                 g = np.array(Image.open(io.BytesIO(raw)).convert('RGB')); q = np.where(g[..., 2] == 255, 0, dec(g[..., 0]) + dec(g[..., 1])); MH[i] = ndimage.gaussian_filter(np.nan_to_num(onto((q[::-1], I['box'][3], I['box'][0], I['step'][0]), w4, h4)), 1.5)
         return MH[i]
+    lx, ly = lonlat(w2, h2); inside = (lx[None, :] > -23.5) & (lx[None, :] < 35.5) & (ly[:, None] > 30) & (ly[:, None] < 71)
+    def frame(t):
+        C = cov(HO[t]); R = np.where(C, dec(ld(HO[t])), 0); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
+        # cold cloud shields of winter fronts look like heavy rain to the infrared: where ICON-EU sees the hour, the estimate cannot go far beyond it (3 times its rain plus 1.5 mm/h)
+        S = np.minimum(S, np.where(inside, 1.5 + 3 * grow(A, h2, w2), 15) if A is not None else 15); return m * R + (1 - m) * grow(S, H, W), m
+    P, meta = {}, []
+    for t in base: P[t], M = frame(t)
+    # ---- the next two hours
+    a, b = base[-4] if len(base) > 3 else base[0], base[-1]; mins = max(15, (b - a).total_seconds() / 60); u, v, n = motion(shrink(lg(P[a]), 4), shrink(lg(P[b]), 4), mins); U, V = 4 * grow(u, H, W), 4 * grow(v, H, W); kmh = float(np.median(np.hypot(u, v)[shrink(lg(P[b]), 4) > .1])) * 4 * PX * 111 * .65 * 60 if (P[b] > .1).any() else 0; log('moto delle piogge,', n, 'riquadri, velocità tipica', round(kmh), 'km/h')
     for k in range(1, FUT + 1):
         t = b + dt.timedelta(minutes=15 * k); F = carry(P[b], U, V, 15 * k) * .97 ** k; A = mod(t)
         if A is not None: g = np.clip((A + .3) / (carry(A, u, v, 15 * k) + .3), .3, 2.5) ** .7; F = F * grow(g, H, W)
@@ -223,7 +230,7 @@ def main(out):
         for bk in (3, 9):
             r = now - dt.timedelta(hours=bk); r = r.replace(hour=r.hour // 6 * 6, minute=0, second=0, microsecond=0)
             if v_ < r: r -= dt.timedelta(hours=6)
-            E = icon(r, int((v_ - r).total_seconds() // 3600), [('t_2m', 0), ('td_2m', 0), ('t', 850), ('clcl', 0), ('clcm', 0), ('clch', 0)] + ([('hsurf', 0)] if 'hs' not in _MAP else []))
+            E = icon(r, int((v_ - r).total_seconds() // 3600), ['t_2m', 'td_2m', 'clcl', 'clcm', 'clch'] + (['hsurf'] if 'hs' not in _MAP else []))
             if 't_2m' in E: break
         if 'hsurf' in E: _MAP['hs'] = E['hsurf']
         if 'hs' in _MAP: E['hsurf'] = _MAP['hs']
@@ -232,7 +239,7 @@ def main(out):
             if v_ < r: r -= dt.timedelta(hours=6)
             G = gfs(r, int((v_ - r).total_seconds() // 3600))
             if 't_2m' in G: break
-        X = {n_: both(E, G, n_, w4, h4) for n_ in ('t_2m', 'td_2m', 't850', 'hsurf', 'clcl', 'clcm', 'clch')}
+        X = {n_: both(E, G, n_, w4, h4) for n_ in ('t_2m', 'td_2m', 't850', 'hsurf', 'clcl', 'clcm', 'clch')}      # the height of the ground is joined in the same way as the temperature, so the pair stays consistent
         if any(X[n_] is None for n_ in ('t_2m', 'td_2m', 't850', 'hsurf')): log('tipo di precipitazione non disponibile per', v_, sorted(E), sorted(G)); continue
         s, fr = kind(X['t_2m'] - 273.15, X['td_2m'] - 273.15, X['t850'] - 273.15, X['hsurf'], z); save(np.round(np.nan_to_num(np.stack([s, fr, 0 * s], -1)) * 255).astype(np.uint8), f)
         if all(X[n_] is not None for n_ in ('clcl', 'clcm', 'clch')): c = np.clip(np.nan_to_num(np.stack([X['clcl'], X['clcm'], X['clch']], -1)) / 100, 0, 1); ML[v_] = c.astype(np.float32); np.savez_compressed(g, c=np.round(c * 255).astype(np.uint8))
