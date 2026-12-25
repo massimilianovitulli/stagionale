@@ -1,0 +1,25 @@
+name: Pesi dei modelli dagli errori recenti (ogni settimana)
+on:
+  schedule: [{ cron: '41 14 * * 0' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: sysw
+jobs:
+  sysw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy
+      - name: Le corse archiviate degli ultimi tre mesi
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/runs; cd /tmp/runs
+          for k in 0 1 2; do t="archivio-$(date -u -d "$(date -u +%Y-%m-15) -$k month" +%Y%m)"; gh release download "$t" -p 'mv_*.tar' -R "$GITHUB_REPOSITORY" --clobber || echo "$t non c'è"; done
+          for f in mv_*.tar; do [ -f "$f" ] && tar xf "$f" && rm "$f"; done; ls | wc -l
+      - run: python tools/sysw.py /tmp/runs data/sysw.json
+      - run: |
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add data/sysw.json; git diff --cached --quiet || { git commit -qm "Pesi dei modelli dagli errori recenti"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 10; done; }

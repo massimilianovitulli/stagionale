@@ -1,0 +1,70 @@
+{
+"about": "High between Azores and Iberia (35-50N 30-10W) minus low Labrador-Greenland (62.5-70N 60-45W), 500 hPa height in standard deviations of the month. From 19 winters of GEFSv12 reforecasts (2001-2019, 1428 starts, Nov-Mar): above q80 the errors of days 5-9 are larger by eff (90% interval excludes 0 only for the areas in say).",
+"clim": {
+"1": [
+5641.8,
+88.0,
+5108.6,
+139.4
+],
+"2": [
+5615.2,
+99.6,
+5117.0,
+147.1
+],
+"3": [
+5609.3,
+99.9,
+5173.2,
+157.8
+],
+"4": [
+5612.8,
+85.4,
+5254.1,
+116.0
+],
+"10": [
+5701.6,
+87.0,
+5323.9,
+124.2
+],
+"11": [
+5672.2,
+98.1,
+5221.2,
+120.9
+],
+"12": [
+5643.1,
+98.0,
+5151.6,
+155.6
+]
+},
+"q80": 1.44,
+"eff": {
+"5_it": 0.049,
+"5_balc": 0.128,
+"5_uk": 0.132,
+"5_scan": 0.064,
+"5_eu": 0.079,
+"7_it": 0.007,
+"7_balc": 0.133,
+"7_uk": 0.09,
+"7_scan": 0.11,
+"7_eu": 0.096,
+"9_it": 0.013,
+"9_balc": 0.141,
+"9_uk": 0.044,
+"9_scan": -0.001,
+"9_eu": 0.037
+},
+"say": {
+"balc": 13,
+"uk": 9,
+"scan": 11
+}
+}

@@ -374,10 +374,13 @@ def ens_step(cyc, f, prev, kind='ifs'):
     return out
 
 # ---------------- consensus
+SYSW = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'sysw.json')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def consensus(M, sl, f, LAT=LAT):
     """M = members, sl = slice of the common grid for one area. Returns one or two families (dicts of fields + weight) and the stats."""
     n = len(M); sysn = {s: sum(m['sys'] == s for m in M) for s in ('gefs', 'ens', 'aifs')}; ns = sum(1 for v in sysn.values() if v)
-    W = np.array([1 / (ns * sysn[m['sys']]) for m in M])                     # each system present (GEFS, ENS, AIFS) weighs the same
+    import sysw; sw = sysw.weights(SYSW, f); tot = sum(sw[s_] for s_ in sysn if sysn[s_]) or 1
+    W = np.array([sw[m['sys']] / (tot * sysn[m['sys']]) for m in M])         # each system (GEFS, ENS, AIFS) weighs the same until its own errors, archived every day, say otherwise (tools/sysw.py, data/sysw.json)
     X = np.stack([m['msl'][sl] for m in M]); cw = np.cos(np.radians(LAT[sl[0]]))[:, None] * np.ones(X.shape[2])
     ok = np.isfinite(X).all(0); cw = np.where(ok, cw, 0); cw /= cw.sum()
     Xf = np.nan_to_num(X)
@@ -1202,6 +1205,15 @@ def index_notes(I):
     if NORAIN: I['norain'] = NORAIN
     if STOPPED: I['stopped'] = {'at': STOPPED[0], 'why': 'time'}
     return I
+START_X = {}
+def start_step(M, f):
+    """a start of the forecast that misleads the models: strong high between the Azores and Iberia with low pressure from Labrador to Greenland (tools/avvio.json, 19 winters of reforecasts). November-March"""
+    if WORLD or f != 6 or CYC[0] is None or CYC[0].month not in (11, 12, 1, 2, 3): return
+    try:
+        J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'avvio.json'))); c = J['clim'][str(CYC[0].month)]; Z = np.mean([m['z500'] for m in M if np.isfinite(m['z500']).any()], 0) * 10; cw = np.cos(np.radians(LAT))[:, None] * np.ones(len(LON))
+        b = lambda a0, a1, o0, o1: float(np.average(Z[(LAT >= a0) & (LAT <= a1)][:, (LON >= o0) & (LON <= o1)], weights=cw[(LAT >= a0) & (LAT <= a1)][:, (LON >= o0) & (LON <= o1)])); x = (b(35, 50, -30, -10) - c[0]) / c[1] - (b(62.5, 70, -60, -45) - c[2]) / c[3]
+        START_X.update(x=round(x, 2), hard=int(x >= J['q80']), say=J['say']); log('partenza della previsione: indice', round(x, 2), 'soglia', J['q80'])
+    except Exception as e: log('partenza non valutata', repr(e)[:150])
 LOWS = [None]
 def lows_step(M, f):
     """chance of a low in each part of the Mediterranean (tools/lows.py): an extra, it never stops the run"""
@@ -1280,7 +1292,7 @@ def main():
         try: save_members(M, f)
         except Exception as e: log('scenari: membri non salvati', f, str(e)[:120])
         T['membri su disco'] += time.time() - t2
-        lows_step(M, f)
+        lows_step(M, f); start_step(M, f)
         if MEM is not None:
             try: t3 = time.time(); mem_step(MEM, M, f); T['pericoli per membro'] += time.time() - t3
             except Exception as e: log('pericoli per membro non scritti', f, repr(e)[:150])
@@ -1304,6 +1316,9 @@ def main():
     I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
     lw = lows_index()
     if lw: I['lows'] = lw
+    if START_X: I['start'] = dict(START_X)
+    try: I['sysw'] = {str(f_): {k_: round(v_, 2) for k_, v_ in __import__('sysw').weights(SYSW, f_).items()} for f_ in (72, 120, 168, 240)}
+    except Exception: pass
     write_index(index_notes(I)); log('fatto', len(frames), 'passi')
     try:   # hazards member by member: an extra, added to the index that is already complete
         mi = mem_index(MEM)
