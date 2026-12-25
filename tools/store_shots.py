@@ -13,7 +13,7 @@ Needs: pip install playwright && playwright install chromium"""
 import os, re, sys, json, time, asyncio, argparse, collections
 from urllib.parse import urlparse
 ap = argparse.ArgumentParser()
-ap.add_argument('--url', default='https://foreclime.com/'); ap.add_argument('--out', default='/tmp/shots'); ap.add_argument('--mode', default='shots', choices=['shots', 'check'])
+ap.add_argument('--url', default='https://foreclime.com/'); ap.add_argument('--out', default='/tmp/shots'); ap.add_argument('--mode', default='shots', choices=['shots', 'check', 'mappa'])
 ap.add_argument('--place', default='Bologna,BO,44.4949,11.3426,54'); ap.add_argument('--from', dest='a', default='Milano,45.4642,9.19'); ap.add_argument('--to', dest='b', default='Bologna,44.4949,11.3426')
 ap.add_argument('--question', default="Mi serve l'ombrello domani?"); ap.add_argument('--harness', default=''); A = ap.parse_args()
 URL = A.url if A.url.endswith('/') else A.url + '/'; os.makedirs(A.out, exist_ok=True)
@@ -135,5 +135,20 @@ async def check():
     L += ['', '## Richieste fallite (le prime 40)', ''] + ([f'- {n}× {pg_} · {h}{pa} · {why}' for (pg_, h, pa, why), n in failed.most_common(40)] or ['Nessuna.'])
     open(os.path.join(A.out, 'report.md'), 'w').write('\n'.join(L) + '\n'); print('\n'.join(L[:14]), flush=True)
     return True
+async def mappa():
+    """--mode mappa: the full-screen map of "Adesso" with its real streets and names, a few views, on a phone and on a wide screen"""
+    os.makedirs(A.out, exist_ok=True); V = [('citta', '1'), ('europa', "document.querySelector('[data-ax=eu]').click()"), ('strade', "AX.map.jumpTo({center:[getPlace().lon,getPlace().lat],zoom:9})"), ('futuro', "axSeek(AX.I.last+90*6e4);AX.map.jumpTo({center:[14,42],zoom:5})"),
+        ('strati', "store.set('axL',{tc:1,st:1,wind:1,vx:1,lt:1,cl:0,cm:0,ch:0});axShow();axObs();axLows();axWind();AX.map.jumpTo({center:[12,45],zoom:4.5})"), ('mondo', "AX.map.jumpTo({center:[0,25],zoom:1.2})")]
+    async with async_playwright() as p:
+        for tag, w, h in (('tel', 390, 844), ('pc', 1440, 860)):
+            b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']); cx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if w < 900 else 1, is_mobile=w < 900, has_touch=w < 900, locale='it-IT', timezone_id='Europe/Rome', service_workers='block'); pg = await cx.new_page(); E = []
+            pg.on('pageerror', lambda e: E.append(str(e)[:300])); pg.on('console', lambda m: E.append(m.text[:300]) if m.type == 'error' else None)
+            await pg.add_init_script("localStorage.setItem('lang','\"it\"');localStorage.setItem('onb','1');localStorage.setItem('stats','false');localStorage.setItem('tutorialDone','1');localStorage.setItem('installDismissed',String(Date.now()+1e10))"); await pg.goto(A.url + '#adesso'); await pg.wait_for_timeout(15000)
+            for n, js in V:
+                try: await pg.evaluate(js); await pg.wait_for_timeout(9000); await pg.screenshot(path=os.path.join(A.out, f'{tag}-{n}.jpg'), type='jpeg', quality=85)
+                except Exception as e: E.append(n + ' ' + repr(e)[:200])
+            open(os.path.join(A.out, tag + '.txt'), 'w').write('\n'.join(E)); await b.close()
+    return True
+
 if __name__ == '__main__':
-    ok = asyncio.run(shots() if A.mode == 'shots' else check()); sys.exit(0 if ok or A.mode == 'check' else 2)
+    ok = asyncio.run(mappa() if A.mode == 'mappa' else shots() if A.mode == 'shots' else check()); sys.exit(0 if ok or A.mode == 'check' else 2)

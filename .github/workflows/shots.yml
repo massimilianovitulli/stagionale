@@ -29,7 +29,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           git clone -q --depth 1 -b shots "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/old 2>/dev/null || mkdir -p /tmp/old
-          for d in shots check; do test -d "/tmp/out/$d" || { test -d "/tmp/old/$d" && cp -r "/tmp/old/$d" "/tmp/out/$d"; } || true; done
+          for d in shots check mappa; do test -d "/tmp/out/$d" || { test -d "/tmp/old/$d" && cp -r "/tmp/old/$d" "/tmp/out/$d"; } || true; done
           cd /tmp/out && ls -R | head -40 && git init -q -b shots
           git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A && git commit -qm "Immagini e giro del sito $(date -u +%Y-%m-%d_%H%M) (${{ inputs.mode }})"
