@@ -1,0 +1,275 @@
+"""The one map of the page "Adesso": rain, snow and freezing rain now over a very large rectangle (Atlantic, Iceland, North Africa, Turkey, European Russia),
+the last 3 hours and the next 2, every 15 minutes, plus the clouds by height.   python tools/adx.py OUTDIR      python tools/adx.py test
+
+Rain     radar where there is one (EUMETNET OPERA composite, 2 km, CC BY 4.0), elsewhere the estimate from the satellite (H SAF H40B from Meteosat-12, EUMETSAT,
+         CC BY 4.0: rain rate from the cloud temperature, calibrated by the microwave satellites). The satellite picture has classes, not values: each class takes the mean
+         rate the radars measure under it. It arrives about 35 minutes late: the last one is carried forward with the motion of its own clouds.
+Kind     share of snow and of freezing rain from ICON-EU (DWD, CC BY 4.0) and GFS (NOAA) temperatures brought to the height of the ground.
+Next 2 h every point moves with the speed and direction measured in the last 45 minutes; growth and decay along the way from the hourly rain of ICON-EU, which knows the
+         mountains: rain grows on the windward slope and dies on the lee.
+Clouds   cloud top height every 15 minutes (EUMETSAT, CC BY 4.0) carried in the same way; under a high top the lower layers come from the models. No infrared picture is used.
+All pictures share one Mercator box, so the map draws them without distortion. Files:
+  r<time>.png   grey, half as fine as 0.02 degrees: 0 dry, 1-254 rain rate on the log scale of the radars (tools/radar.py)
+  k<hour>.png   RGB, a quarter of the size: R share of snow, G share of freezing rain (0-255)
+  c<time>.png   RGB, half of the size: R low, G middle, B high cloud (0-255)
+  cov.png       grey, a quarter of the size: how much of the last frame is radar (255) or satellite estimate (0)
+  index.json"""
+import os, sys, io, re, json, time, glob, math, datetime as dt, urllib.request, urllib.parse
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+HERE = os.path.dirname(os.path.abspath(__file__)); UTC = dt.timezone.utc; D2R = math.pi / 180
+LO0, LO1, LA0, LA1 = -45.0, 62.0, 20.0, 74.0; PX = 0.04
+merc = lambda la: np.log(np.tan(np.pi / 4 + np.asarray(la) * D2R / 2)) / D2R; inv = lambda y: (2 * np.arctan(np.exp(np.asarray(y) * D2R)) - np.pi / 2) / D2R
+W = int(round((LO1 - LO0) / PX / 4)) * 4; H = int(round((merc(LA1) - merc(LA0)) / PX / 4)) * 4
+RMAX = 150.0; PAST, FUT, STEP = 12, 8, 15
+def lonlat(w, h): return LO0 + (np.arange(w) + .5) * (LO1 - LO0) / w, inv(merc(LA1) - (np.arange(h) + .5) * (merc(LA1) - merc(LA0)) / h)
+def log(*a): print('[adx]', *a, flush=True)
+UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
+def get(url, timeout=90, tries=2):
+    for k in range(tries):
+        try: return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout).read()
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404): return None
+            log('riprovo', url[:60], e.code)
+        except Exception as e: log('riprovo', url[:60], str(e)[:60])
+        time.sleep(3)
+    return None
+def enc(r): v = np.round(1 + 253 * np.log1p(np.clip(np.nan_to_num(r), 0, RMAX)) / np.log1p(RMAX)); return np.where(np.nan_to_num(r) < 0.1, 0, v).astype(np.uint8)
+def dec(v): r = np.expm1((v.astype(np.float32) - 1) / 253 * np.log1p(RMAX)); r[v == 0] = 0; return r
+def save(a, p): Image.fromarray(a).save(p, optimize=True)
+def shrink(a, k): h, w = a.shape; return a[:h // k * k, :w // k * k].reshape(h // k, k, w // k, k).mean((1, 3))
+def grow(a, h, w): return np.array(Image.fromarray(a.astype(np.float32)).resize((w, h), Image.BILINEAR))
+iso = lambda t: f'{t:%Y-%m-%dT%H:%M}:00Z'
+
+# ------------------------------------------------------------------ radar: OPERA
+_OPL, _MAP = {}, {}
+def opera_links(now):
+    q = urllib.parse.urlencode({'datetime': f'{iso(now - dt.timedelta(hours=4))[:16]}Z/{iso(now)[:16]}Z', 'standard_name': 'RATE', 'format': 'ODIM'}); raw = get('https://api.meteogate.eu/eu-eumetnet-weather-radar/collections/observations/locations/0-20010-0-OPERA?' + q)
+    for l in (json.loads(raw).get('links', []) if raw else []):
+        m = re.search(r'OPERA@(\d{8}T\d{4})@0@RATE\.h5$', l.get('href', ''))
+        if m: _OPL[dt.datetime.strptime(m.group(1), '%Y%m%dT%H%M').replace(tzinfo=UTC)] = l['href']
+def opera(t):
+    """rain rate mm/h on our grid, NaN where no radar sees"""
+    raw = get(_OPL.get(t) or f'https://s3.r1.cloud.eumetsat.int/openradar-24h/{t:%Y/%m/%d}/OPERA/COMP/OPERA@{t:%Y%m%dT%H%M}@0@RATE.h5')
+    if not raw: return None
+    import h5py, pyproj
+    f = h5py.File(io.BytesIO(raw), 'r'); A = lambda g: {k: (v.decode() if isinstance(v, bytes) else v) for k, v in g.attrs.items()}; wh = A(f['where']); ds = f['dataset1']; d1 = ds['data1']; w = {**(A(ds['what']) if 'what' in ds else {}), **(A(d1['what']) if 'what' in d1 else {})}; a = d1['data'][()].astype(np.float32)
+    if 'ij' not in _MAP:
+        P = pyproj.Proj(wh['projdef']); x0, y0 = P(wh['UL_lon'], wh['UL_lat']); lo, la = lonlat(W, H); GX, GY = np.meshgrid(lo, la); xs, ys = P(GX, GY); j = np.floor((xs - x0) / wh['xscale']); i = np.floor((y0 - ys) / wh['yscale']); ok = np.isfinite(i) & np.isfinite(j) & (i >= 0) & (i < a.shape[0]) & (j >= 0) & (j < a.shape[1]); _MAP['ij'] = (np.where(ok, i, 0).astype(int), np.where(ok, j, 0).astype(int), ok)
+    i, j, ok = _MAP['ij']; v = a * float(w.get('gain', 1)) + float(w.get('offset', 0)); v[a == w.get('nodata')] = np.nan
+    if w.get('undetect') is not None: v[a == w['undetect']] = 0
+    return np.where(ok, np.maximum(v[i, j], 0), np.nan).astype(np.float32)
+
+# ------------------------------------------------------------------ satellite: EUMETView pictures, always with their time (without it the tiles of two times are mixed)
+EV = 'https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request='
+R_E = 6378137 * D2R
+def times():
+    t = (get(EV + 'GetCapabilities') or b'').decode('utf8', 'ignore'); o = {}
+    for n in ('mtg_fd:h40b', 'msg_fes:cth'):
+        i = t.find('<Name>' + n + '</Name>'); m = re.search(r'default="(\d{4}-\d\d-\d\dT\d\d:\d\d)', t[i:t.find('</Layer>', i)]) if i > 0 else None; o[n] = dt.datetime.strptime(m.group(1), '%Y-%m-%dT%H:%M').replace(tzinfo=UTC) if m else None
+    return o
+def wms(layer, t, w, h):
+    raw = get(EV + 'GetMap&crs=EPSG:3857&styles=&transparent=true&format=image/png&tiled=false&layers=%s&time=%s&width=%d&height=%d&bbox=%.1f,%.1f,%.1f,%.1f' % (layer, iso(t), w, h, LO0 * R_E, float(merc(LA0)) * R_E, LO1 * R_E, float(merc(LA1)) * R_E), 120)
+    return np.array(Image.open(io.BytesIO(raw)).convert('RGBA')) if raw and raw[:4] == b'\x89PNG' else None
+HCOL = np.array([[204, 255, 204], [153, 230, 153], [102, 204, 102], [51, 179, 51], [51, 153, 204], [51, 102, 255], [0, 0, 255], [102, 0, 204], [153, 51, 204], [204, 0, 153], [128, 0, 128]], np.float32)
+HVAL = np.array([0.6, 2.6, 5, 8, 12, 17, 22, 27, 34, 44, 55], np.float32)       # rates of the classes until the radars have corrected them
+def h40_classes(a):
+    """0 dry, 1-11 the class of the legend (0-2, 2-4, 4-7, 7-10, ... mm/h)"""
+    c = a[..., :3].astype(np.float32); k = ((c[..., None, :] - HCOL) ** 2).sum(-1).argmin(-1) + 1; return np.where(a[..., 3] > 120, k, 0).astype(np.uint8)
+# the colours of the cloud top height, from 320 m to 16 km in equal steps (read from the legend of the service)
+CLEG = np.array([(0, 0, 0), (26, 11, 0), (52, 23, 0), (79, 35, 0), (103, 47, 0), (122, 36, 42), (141, 32, 60), (157, 18, 117), (177, 8, 160), (192, 0, 192), (149, 0, 221), (117, 0, 216), (80, 0, 230), (41, 0, 241), (0, 0, 255), (0, 19, 255), (0, 45, 255), (0, 69, 255), (0, 95, 255), (0, 121, 255), (0, 147, 255), (0, 169, 255), (0, 195, 255), (0, 220, 255), (0, 255, 255), (0, 248, 226), (0, 237, 180), (0, 224, 128), (0, 211, 80), (0, 199, 36), (15, 195, 0), (34, 200, 0), (55, 205, 0), (77, 210, 0), (102, 217, 0), (125, 223, 0), (150, 229, 0), (174, 234, 0), (197, 240, 0), (220, 246, 0), (255, 255, 0), (254, 241, 0), (254, 217, 0), (254, 193, 0), (254, 170, 0), (254, 148, 0), (254, 125, 0), (254, 102, 0), (254, 78, 0), (254, 53, 0), (254, 28, 0), (254, 3, 0), (236, 30, 30), (218, 58, 58), (200, 90, 90), (183, 120, 120), (169, 169, 169), (181, 181, 181), (193, 193, 193), (205, 205, 205), (218, 218, 218), (230, 230, 230), (243, 243, 243)], np.float32)
+def cth_km(a):
+    """height of the cloud top in km, 0 where the sky is clear"""
+    c = a[..., :3].reshape(-1, 3); u, ix = np.unique(c, axis=0, return_inverse=True); k = np.concatenate([((u[i:i + 4000, None].astype(np.float32) - CLEG) ** 2).sum(-1).argmin(1) for i in range(0, len(u), 4000)]); z = (0.32 + k * (15.68 / (len(CLEG) - 1)))[ix.ravel()].reshape(a.shape[:2]); return np.where(a[..., 3] > 120, z, 0).astype(np.float32)
+
+# ------------------------------------------------------------------ motion
+def motion(a, b, minutes, T=48, M=24):
+    """displacement in pixels per minute from a to b (b later), a smooth field. Blocks of T pixels (every shift up to M, least squared difference); where nothing moves the field takes
+    the neighbours. a and b: fields already on a coarse grid; returns U (east), V (south), number of blocks"""
+    h, w = a.shape; ny, nx = (h - 2 * M) // T, (w - 2 * M) // T; core = b[M:M + ny * T, M:M + nx * T]; blk = lambda x: x.reshape(ny, T, nx, T).mean((1, 3)); act = blk((core > 0.1).astype(np.float32)); best = np.full((ny, nx), np.inf); by, bx = np.zeros((ny, nx)), np.zeros((ny, nx)); z0 = None
+    for dy in range(-M, M + 1):
+        for dx in range(-M, M + 1):
+            e = blk((core - a[M - dy:M - dy + ny * T, M - dx:M - dx + nx * T]) ** 2) + 2e-5 * (dy * dy + dx * dx)
+            if dy == dx == 0: z0 = e
+            u = e < best; best[u] = e[u]; by[u] = dy; bx[u] = dx
+    ok = (act > 0.04) & (best < 0.85 * z0 + 1e-9) & (np.abs(by) < M) & (np.abs(bx) < M) | (act > 0.04) & (by == 0) & (bx == 0)
+    def spread(v, s): return ndimage.gaussian_filter(np.where(ok, v * act, 0), s, mode='nearest')
+    n = ndimage.gaussian_filter(np.where(ok, act, 0), 1.2, mode='nearest'); n2 = ndimage.gaussian_filter(np.where(ok, act, 0), 5, mode='nearest'); f = lambda v: (spread(v, 1.2) + 0.05 * spread(v, 5)) / np.maximum(n + 0.05 * n2, 1e-6)
+    U, V = f(bx) / minutes, f(by) / minutes; yy, xx = (np.arange(h) - M - T / 2 + .5) / T, (np.arange(w) - M - T / 2 + .5) / T; G = np.meshgrid(yy, xx, indexing='ij'); return tuple(ndimage.map_coordinates(q, G, order=1, mode='nearest').astype(np.float32) for q in (U, V)) + (int(ok.sum()),)
+def carry(F, U, V, minutes, order=1):
+    h, w = F.shape; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); return ndimage.map_coordinates(F, [yy - V * minutes, xx - U * minutes], order=order, mode='constant', cval=0.0)
+
+# ------------------------------------------------------------------ models: kind of precipitation, clouds, hourly rain
+def icon(run, h, names):
+    """ICON-EU fields on its own 0.0625 grid {name: array}, lat, lon"""
+    import bz2, eccodes
+    o = {}
+    for n, lev in names:
+        f = f'icon-eu_europe_regular-lat-lon_{"pressure-level" if lev else "time-invariant" if n == "hsurf" else "single-level"}_{run:%Y%m%d%H}' + ('' if n == 'hsurf' else f'_{h:03d}') + (f'_{lev}' if lev else '') + f'_{n.upper()}.grib2.bz2'; raw = get(f'https://opendata.dwd.de/weather/nwp/icon-eu/grib/{run:%H}/{n}/{f}')
+        if not raw: continue
+        p = f'/tmp/adx_{os.getpid()}.grb'; open(p, 'wb').write(bz2.decompress(raw))
+        with open(p, 'rb') as fh: g = eccodes.codes_grib_new_from_file(fh)
+        ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj'); v = eccodes.codes_get_values(g).reshape(nj, ni).astype(np.float32); la, lo = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees'); lo = lo - 360 if lo > 180 else lo; eccodes.codes_release(g); o[n + (str(lev) if lev else '')] = (v, la, lo, .0625)
+    return o
+def gfs(run, h):
+    import eccodes
+    raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_TMP=on&var_DPT=on&var_LCDC=on&var_MCDC=on&var_HCDC=on&var_HGT=on&lev_2_m_above_ground=on&lev_850_mb=on&lev_low_cloud_layer=on&lev_middle_cloud_layer=on&lev_high_cloud_layer=on&lev_surface=on&subregion=&leftlon={LO0 - 1}&rightlon={LO1 + 1}&toplat={LA1 + 1}&bottomlat={LA0 - 1}')
+    if not raw or raw[:4] != b'GRIB': return {}
+    p = f'/tmp/adx_{os.getpid()}.grb'; open(p, 'wb').write(raw); o = {}
+    with open(p, 'rb') as fh:
+        while True:
+            g = eccodes.codes_grib_new_from_file(fh)
+            if g is None: break
+            s, lv, tl = eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'level'), eccodes.codes_get(g, 'typeOfLevel'); k = {'2t': 't_2m', '2d': 'td_2m', 'lcc': 'clcl', 'mcc': 'clcm', 'hcc': 'clch'}.get(s) or ('t850' if s == 't' and lv == 850 else 'hsurf' if s == 'orog' else None)
+            if k and k not in o: ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj'); la, lo = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees'); v = eccodes.codes_get_values(g).reshape(nj, ni).astype(np.float32); la2 = eccodes.codes_get(g, 'latitudeOfLastGridPointInDegrees'); o[k] = (v if la < la2 else v[::-1], min(la, la2), lo - 360 if lo > 180 else lo, .25)
+            eccodes.codes_release(g)
+    return o
+def onto(f, w, h):
+    v, la0, lo0, st = f; lo, la = lonlat(w, h); y, x = np.meshgrid((la - la0) / st, (lo - lo0) / st, indexing='ij'); return ndimage.map_coordinates(v, [y, x], order=1, mode='constant', cval=np.nan)
+def both(E, G, k, w, h):
+    """ICON-EU where it is, GFS around it, with a soft join"""
+    a = onto(E[k], w, h) if k in E else None; b = onto(G[k], w, h) if k in G else None
+    if a is None or b is None: return a if b is None else b
+    m = ndimage.uniform_filter(np.isfinite(a).astype(np.float32), 25); m = np.clip(2 * m - 1, 0, 1) * np.isfinite(a); return m * np.nan_to_num(a) + (1 - m) * b
+_DEM = {}
+def ground(w, h):
+    """height of the ground on a grid of ours, from the reliefs of the app (static-data)"""
+    if (w, h) not in _DEM:
+        lo, la = lonlat(w, h); z = np.zeros((h, w), np.float32); D = os.environ.get('DEM', '/tmp')
+        for f in ('dem_world', 'dem_eu'):
+            try: q = np.load(f'{D}/{f}.npz')
+            except Exception: continue
+            La, Lo = q['lat'].astype(float), q['lon'].astype(float); A = q['z'].astype(np.float32); k = max(1, int((LO1 - LO0) / w / (Lo[1] - Lo[0]))); A = ndimage.uniform_filter(A, k); i, j = (la - La[0]) / (La[1] - La[0]), (lo - Lo[0]) / (Lo[1] - Lo[0]); v = ndimage.map_coordinates(A, np.meshgrid(i, j, indexing='ij'), order=1, mode='constant', cval=np.nan); z = np.where(np.isfinite(v), np.maximum(v, 0), z)
+        _DEM[(w, h)] = z
+    return _DEM[(w, h)]
+def kind(t2, td, t850, zm, z):
+    """share of snow and of freezing rain. Temperature brought from the height of the model to the ground (6.5 °C/km), then the wet bulb (Tw = T - (T - Td) / 3): all snow below 0.5 °C, all rain above
+    2 °C. Freezing rain: below zero at the ground with air above zero at 850 hPa (or higher than the ground at that level)"""
+    T = t2 - .0065 * (z - zm); D = np.minimum(td - .0065 * (z - zm), T); Tw = T - (T - D) / 3; s = np.clip((2 - Tw) / 1.5, 0, 1); warm = np.clip((t850 - .3) / 1.2, 0, 1) * (z < 1200); fr = np.clip((.2 - T) / .7, 0, 1) * warm; return s * (1 - fr), fr
+
+def model_rain(now):
+    """hourly ICON-EU rain of our branch raingrid (mm/h) on the grid of the motion"""
+    try:
+        B = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/raingrid/eu/'; I = json.loads(get(B + 'index.json')); return I, B
+    except Exception as e: log('pioggia oraria non disponibile', repr(e)[:80]); return None, None
+
+def main(out):
+    os.makedirs(out, exist_ok=True); cache = os.path.join(out, 'src'); os.makedirs(cache, exist_ok=True); now = dt.datetime.now(UTC); T0 = time.time(); w2, h2, w4, h4 = W // 2, H // 2, W // 4, H // 4
+    opera_links(now); q15 = lambda t: t.replace(minute=t.minute // 15 * 15, second=0, microsecond=0); last = max(_OPL) if _OPL else None; last = q15(last) if last and now - last < dt.timedelta(minutes=50) else q15(now - dt.timedelta(minutes=12)); base = [last - dt.timedelta(minutes=15 * k) for k in range(PAST, -1, -1)]
+    # ---- what we have not yet: radar and satellite at every step, kept in src/ until they are 4 hours old
+    p = lambda k, t: os.path.join(cache, f'{k}{t:%Y%m%d%H%M}.npz')
+    for t in base:
+        if not os.path.exists(p('o', t)):
+            F = opera(t)
+            if F is not None: np.savez_compressed(p('o', t), v=enc(F), m=np.packbits(np.isfinite(F)))
+    TT = times(); th, tc = TT['mtg_fd:h40b'], TT['msg_fes:cth']; log('ultimi dati: radar', max(_OPL) if _OPL else None, 'satellite pioggia', th, 'nubi', tc)
+    sat = [th - dt.timedelta(minutes=10 * k) for k in range(0, 21)] if th else []; cl = [q15(tc) - dt.timedelta(minutes=15 * k) for k in range(0, 13)] if tc else []
+    for L, k, lay, fn in ((sat, 'h', 'mtg_fd:h40b', h40_classes), (cl, 'c', 'msg_fes:cth', lambda a: np.round(cth_km(a) * 15).astype(np.uint8))):
+        for t in L:
+            if os.path.exists(p(k, t)): continue
+            if time.time() - T0 > 420: log('tempo: rimando il resto delle immagini da satellite'); break
+            a = wms(lay, t, w2, h2)
+            if a is not None: np.savez_compressed(p(k, t), v=fn(a))
+    have = lambda k: {dt.datetime.strptime(os.path.basename(f)[1:-4], '%Y%m%d%H%M').replace(tzinfo=UTC): f for f in glob.glob(os.path.join(cache, k + '*.npz'))}
+    for k in 'ohc':
+        for t, f in have(k).items():
+            if now - t > dt.timedelta(hours=4): os.remove(f)
+    HO, HH, HC = have('o'), have('h'), have('c'); base = [t for t in base if t in HO]
+    if not base: log('nessun radar: resta quello che è pubblicato'); return False
+    ld = lambda f: np.load(f)['v']; cov = lambda f: np.unpackbits(np.load(f)['m'])[:W * H].reshape(H, W).astype(bool)
+    # ---- rate of the satellite classes = what the radars measure under them, on the pictures at the same time (shrunk towards the first guess)
+    val = HVAL.copy(); num, den = np.zeros(12), np.zeros(12)
+    for t in base:
+        if t not in HH: continue
+        R = shrink(np.where(cov(HO[t]), dec(ld(HO[t])), np.nan), 2); K = ld(HH[t])[:h2, :w2]; ok = np.isfinite(R)
+        num += np.bincount(K[ok], R[ok], 12); den += np.bincount(K[ok], minlength=12)
+    val = (num[1:] + 3000 * HVAL) / (den[1:] + 3000); val = np.maximum.accumulate(np.clip(val, .15, 60)); log('classi del satellite in mm/h', np.round(val, 1).tolist())
+    LUT = np.concatenate([[0], val]).astype(np.float32); sat_f = {t: ndimage.gaussian_filter(LUT[ld(f)[:h2, :w2]], 1.0) for t, f in HH.items()}
+    lg = lambda r: np.log1p(r)
+    def sat_at(t):
+        """the satellite rain at a time: the nearest picture carried there"""
+        if not sat_f: return np.zeros((h2, w2), np.float32)
+        s = min(sat_f, key=lambda x: abs((x - t).total_seconds())); m = (t - s).total_seconds() / 60; return sat_f[s] if abs(m) < 1 else carry(sat_f[s], SU, SV, m)
+    st = sorted(sat_f); SU = SV = np.zeros((h2, w2), np.float32)
+    if len(st) >= 4:
+        a, b = shrink(lg(sat_f[st[-4]]), 2), shrink(lg(sat_f[st[-1]]), 2); u, v, n = motion(a, b, (st[-1] - st[-4]).total_seconds() / 60); SU, SV = 2 * grow(u, h2, w2), 2 * grow(v, h2, w2); log('moto dal satellite,', n, 'riquadri')
+    def frame(t):
+        C = cov(HO[t]); R = np.where(C, dec(ld(HO[t])), 0); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; return m * R + (1 - m) * grow(sat_at(t), H, W), m
+    P, meta = {}, []
+    for t in base: P[t], M = frame(t)
+    # ---- the next two hours
+    a, b = base[-4] if len(base) > 3 else base[0], base[-1]; mins = max(15, (b - a).total_seconds() / 60); u, v, n = motion(shrink(lg(P[a]), 4), shrink(lg(P[b]), 4), mins); U, V = 4 * grow(u, H, W), 4 * grow(v, H, W); kmh = float(np.median(np.hypot(u, v)[shrink(lg(P[b]), 4) > .1])) * 4 * PX * 111 * .65 * 60 if (P[b] > .1).any() else 0; log('moto delle piogge,', n, 'riquadri, velocità tipica', round(kmh), 'km/h')
+    I, Bu = model_rain(now); MH = {}
+    def mod(t):
+        if not I: return None
+        ms = t.timestamp() * 1000; i = next((i for i, x in enumerate(I['hours']) if x - 3600e3 <= ms < x), None)
+        if i is None: return None
+        if i not in MH:
+            raw = get(Bu + f'{dt.datetime.fromtimestamp(I["hours"][i] / 1000, UTC):%Y%m%d%H}.png'); MH[i] = None
+            if raw:      # R rain, G snow on the log scale, B 255 = outside
+                g = np.array(Image.open(io.BytesIO(raw)).convert('RGB')); q = np.where(g[..., 2] == 255, 0, dec(g[..., 0]) + dec(g[..., 1])); MH[i] = ndimage.gaussian_filter(np.nan_to_num(onto((q[::-1], I['box'][3], I['box'][0], I['step'][0]), w4, h4)), 1.5)
+        return MH[i]
+    for k in range(1, FUT + 1):
+        t = b + dt.timedelta(minutes=15 * k); F = carry(P[b], U, V, 15 * k) * .97 ** k; A = mod(t)
+        if A is not None: g = np.clip((A + .3) / (carry(A, u, v, 15 * k) + .3), .3, 2.5) ** .7; F = F * grow(g, H, W)
+        P[t] = ndimage.gaussian_filter(F, .25 * k)
+    # ---- kind of precipitation and clouds of the models, hour by hour
+    hours = sorted({t.replace(minute=0) for t in P} | {max(P).replace(minute=0) + dt.timedelta(hours=1)}); z = ground(w4, h4); ML = {}; run = now.replace(minute=0, second=0, microsecond=0)
+    for v_ in hours:
+        f = os.path.join(out, f'k{v_:%Y%m%d%H}.png'); g = p('m', v_)
+        if os.path.exists(f) and os.path.exists(g): ML[v_] = np.load(g)['c'].astype(np.float32) / 255; continue
+        E, G = {}, {}
+        for bk in (3, 9):
+            r = now - dt.timedelta(hours=bk); r = r.replace(hour=r.hour // 6 * 6, minute=0, second=0, microsecond=0)
+            if v_ < r: r -= dt.timedelta(hours=6)
+            E = icon(r, int((v_ - r).total_seconds() // 3600), [('t_2m', 0), ('td_2m', 0), ('t', 850), ('clcl', 0), ('clcm', 0), ('clch', 0)] + ([('hsurf', 0)] if 'hs' not in _MAP else []))
+            if 't_2m' in E: break
+        if 'hsurf' in E: _MAP['hs'] = E['hsurf']
+        if 'hs' in _MAP: E['hsurf'] = _MAP['hs']
+        for bk in (4, 10):
+            r = now - dt.timedelta(hours=bk); r = r.replace(hour=r.hour // 6 * 6, minute=0, second=0, microsecond=0)
+            if v_ < r: r -= dt.timedelta(hours=6)
+            G = gfs(r, int((v_ - r).total_seconds() // 3600))
+            if 't_2m' in G: break
+        X = {n_: both(E, G, n_, w4, h4) for n_ in ('t_2m', 'td_2m', 't850', 'hsurf', 'clcl', 'clcm', 'clch')}
+        if any(X[n_] is None for n_ in ('t_2m', 'td_2m', 't850', 'hsurf')): log('tipo di precipitazione non disponibile per', v_, sorted(E), sorted(G)); continue
+        s, fr = kind(X['t_2m'] - 273.15, X['td_2m'] - 273.15, X['t850'] - 273.15, X['hsurf'], z); save(np.round(np.nan_to_num(np.stack([s, fr, 0 * s], -1)) * 255).astype(np.uint8), f)
+        if all(X[n_] is not None for n_ in ('clcl', 'clcm', 'clch')): c = np.clip(np.nan_to_num(np.stack([X['clcl'], X['clcm'], X['clch']], -1)) / 100, 0, 1); ML[v_] = c.astype(np.float32); np.savez_compressed(g, c=np.round(c * 255).astype(np.uint8))
+        log('tipo e nubi', v_, 'ICON' if 't_2m' in E else '-', 'GFS' if 't_2m' in G else '-', round(time.time() - T0), 's')
+    # ---- clouds: what the satellite sees on top, the layers below from the models
+    ct = sorted(HC); CU = CV = np.zeros((h2, w2), np.float32); cz = {t: ld(HC[t])[:h2, :w2].astype(np.float32) / 15 for t in ct}
+    if len(ct) >= 3: a_, b_ = cz[ct[-3]], cz[ct[-1]]; u_, v2_, n = motion(shrink(a_, 2) / 6, shrink(b_, 2) / 6, (ct[-1] - ct[-3]).total_seconds() / 60); CU, CV = 2 * grow(u_, h2, w2), 2 * grow(v2_, h2, w2); log('moto delle nubi,', n, 'riquadri')
+    lo_, la_ = lonlat(w2, h2); seen = np.clip((np.hypot(np.sin(la_ * D2R)[:, None] * 1.0, np.cos(la_ * D2R)[:, None] * np.sin(lo_ * D2R)[None]) < .93).astype(np.float32), 0, 1); seen = ndimage.gaussian_filter(seen, 12)      # beyond it the satellite looks too low on the horizon
+    def clouds(t):
+        h0 = t.replace(minute=0); w_ = t.minute / 60; A, B_ = ML.get(h0), ML.get(h0 + dt.timedelta(hours=1)); A = B_ if A is None else A; B_ = A if B_ is None else B_
+        if A is None: return None
+        m = np.stack([grow((1 - w_) * A[..., i] + w_ * B_[..., i], h2, w2) for i in range(3)], -1)
+        if not cz: return m
+        s = min(cz, key=lambda x: abs((x - t).total_seconds())); d = (t - s).total_seconds() / 60; Z = cz[s] if abs(d) < 1 else carry(cz[s], CU, CV, d, order=0); on = lambda a, b: ndimage.gaussian_filter(((Z > a) & (Z <= b)).astype(np.float32), 1.0); lw, md, hi = on(.05, 2.5), on(2.5, 6.5), on(6.5, 30); anyc = np.clip(lw + md + hi, 0, 1)
+        o = np.stack([np.maximum(lw, m[..., 0] * np.clip(md + hi, 0, 1) * .9), np.maximum(md, m[..., 1] * hi * .9), hi], -1); return seen[..., None] * o + (1 - seen[..., None]) * m
+    old = set(glob.glob(os.path.join(out, '[rkc]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
+    for t in sorted(P):
+        f = f'r{t:%Y%m%d%H%M}.png'; save(enc(P[t]), os.path.join(out, f)); keep.add(f); it = {'t': int(t.timestamp() * 1000), 'r': f, 'k': f'k{(t + dt.timedelta(minutes=30)):%Y%m%d%H}.png', **({'fc': 1} if t > b else {})}; keep.add(it['k'])
+        if t.minute in (0, 30):
+            c = clouds(t)
+            if c is not None: g = f'c{t:%Y%m%d%H%M}.png'; Image.fromarray(np.round(np.clip(c, 0, 1) * 15).astype(np.uint8) * 17).save(os.path.join(out, g), optimize=True); keep.add(g); it['c'] = g
+        if not os.path.exists(os.path.join(out, it['k'])): it.pop('k')
+        meta.append(it)
+    save(np.round(shrink(M.astype(np.float32), 4) * 255).astype(np.uint8), os.path.join(out, 'cov.png')); uv = os.path.join(out, 'mot.png'); save(np.clip(np.round(np.stack([u, v, 0 * u], -1)[::4, ::4] * 4 * 60 / 1.2) + 128, 0, 255).astype(np.uint8), uv)
+    for f in old:
+        if os.path.basename(f) not in keep: os.remove(f)
+    json.dump({'v': 1, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
+               'src': 'EUMETNET OPERA · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
+    log('fatto', len(meta), 'immagini in', round(time.time() - T0), 's,', round(sum(os.path.getsize(os.path.join(out, f)) for f in keep if os.path.exists(os.path.join(out, f))) / 1e6, 1), 'MB'); return True
+
+def test():
+    ok = [0, 0]
+    def chk(c, n): ok[0] += bool(c); ok[1] += 1; print('ok ' if c else 'NO ', n)
+    lo, la = lonlat(W, H); chk(abs(la[0] - LA1) < .02 and abs(la[-1] - LA0) < .05 and abs(lo[0] + 45) < .03, f'grid {W}x{H}, corners'); r = np.array([[0, .05, .5, 5, 80]], np.float32); d = dec(enc(r)); chk(d[0, 0] == 0 and d[0, 1] == 0 and np.allclose(d[0, 2:], r[0, 2:], rtol=.03), 'rates back within 3 %')
+    y, x = np.mgrid[0:400, 0:600]; blob = lambda cx, cy: 2 * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 300) + np.exp(-((x - cx - 60) ** 2 + (y - cy + 90) ** 2) / 500); a, b = blob(250, 200).astype(np.float32), blob(262, 194).astype(np.float32); U, V, n = motion(a, b, 45); chk(abs(U[200, 262] * 45 - 12) < 1.5 and abs(V[200, 262] * 45 + 6) < 1.5, 'motion: 12 east, 6 north'); F = carry(b, U, V, 45); i = np.unravel_index(F.argmax(), F.shape); chk(abs(i[1] - 274) < 3 and abs(i[0] - 188) < 3, 'carried on in the same direction')
+    im = np.zeros((2, 3, 4), np.uint8); im[0, 0] = (204, 255, 204, 255); im[0, 1] = (102, 204, 102, 255); chk(h40_classes(im)[0].tolist() == [1, 3, 0], 'classes of the satellite rain'); im[1, 0] = (0, 0, 255, 255); im[1, 1] = (254, 3, 0, 255); q = cth_km(im)[1]; chk(3.3 < q[0] < 4.6 and 12 < q[1] < 14 and q[2] == 0, 'cloud top height from the colours')
+    k = lambda t, td, t8, zm, z: [round(float(v), 2) for v in kind(*(np.float32(v) for v in (t, td, t8, zm, z)))]; chk(k(5, 3, 0, 0, 0) == [0, 0], 'rain at 5 °C'); chk(k(5, 4, -2, 100, 1300)[0] == 1, 'snow 1200 m higher'); chk(k(-1, -1.5, 4, 50, 50)[1] == 1, 'freezing rain'); chk(k(-1, -1.5, -5, 50, 50) == [1, 0], 'snow in a cold column'); print(ok[0], 'su', ok[1]); return ok[0] == ok[1]
+if __name__ == '__main__':
+    if sys.argv[1:] == ['test']: sys.exit(0 if test() else 1)
+    sys.exit(0 if main(sys.argv[1]) else 1)
