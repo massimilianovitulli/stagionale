@@ -9,25 +9,25 @@
  ],
  "checks": {
   "NAO: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.86,
-  "EA: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.76,
-  "SCAND: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.84,
-  "EAWR: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.77,
-  "POL: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.78,
-  "PNA: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.88,
-  "NAO: correlazione giornaliera tra proiezione e CPC": 0.83,
+  "EA: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.75,
+  "SCAND: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.83,
+  "EAWR: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.79,
+  "POL: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.77,
+  "PNA: mesi Ott-Apr, correlazione tra indice proiettato e indice CPC": 0.89,
+  "NAO: correlazione giornaliera tra proiezione e CPC": 0.82,
   "PNA: correlazione giornaliera tra proiezione e CPC": 0.74,
   "AO CPC contro NAM a 1000 hPa (giornaliera)": 0.81
  },
  "sources": {
-  "ao_cpc": 16512,
-  "nao_cpc": 16511,
-  "pna_cpc": 16511
+  "ao_cpc": 17242,
+  "nao_cpc": 17241,
+  "pna_cpc": 17241
  },
  "events": {
-  "major": 28,
+  "major": 29,
   "final": 11,
   "minor": 27,
-  "strong": 19
+  "strong": 22
  },
  "series": [
   "ao_cpc",
