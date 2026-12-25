@@ -137,7 +137,7 @@ async def check():
     return True
 async def mappa():
     """--mode mappa: the full-screen map of "Adesso" with its real streets and names, a few views, on a phone and on a wide screen"""
-    os.makedirs(A.out, exist_ok=True); V = [('citta', '1'), ('europa', "document.querySelector('[data-ax=eu]').click()"), ('strade', "AX.map.jumpTo({center:[getPlace().lon,getPlace().lat],zoom:9})"), ('futuro', "axSeek(AX.I.last+90*6e4);AX.map.jumpTo({center:[14,42],zoom:5})"),
+    from playwright.async_api import async_playwright; V = [('citta', '1'), ('europa', "document.querySelector('[data-ax=eu]').click()"), ('strade', "AX.map.jumpTo({center:[getPlace().lon,getPlace().lat],zoom:9})"), ('futuro', "axSeek(AX.I.last+90*6e4);AX.map.jumpTo({center:[14,42],zoom:5})"),
         ('strati', "store.set('axL',{tc:1,st:1,wind:1,vx:1,lt:1,cl:0,cm:0,ch:0});axShow();axObs();axLows();axWind();AX.map.jumpTo({center:[12,45],zoom:4.5})"), ('mondo', "AX.map.jumpTo({center:[0,25],zoom:1.2})")]
     async with async_playwright() as p:
         for tag, w, h in (('tel', 390, 844), ('pc', 1440, 860)):
