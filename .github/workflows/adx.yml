@@ -1,5 +1,6 @@
 name: Mappa unica Adesso (pioggia, neve, nubi)
 on:
+  schedule: [{ cron: '37 */2 * * *' }]      # a guard: the rounds restart by themselves, this only if they have stopped
   workflow_dispatch:
     inputs: { giri: { description: 'quanti giri da 15 minuti', default: '4' }, rilancia: { description: '1 = alla fine riparte da solo', default: '0' } }
 permissions: { contents: write, actions: write }
@@ -23,6 +24,6 @@ jobs:
         if: always()
         with: { path: /tmp/adx, key: 'adx-${{ github.run_id }}' }
       - name: Riparte subito
-        if: always() && github.event.inputs.rilancia == '1'
+        if: always() && (github.event_name == 'schedule' || github.event.inputs.rilancia == '1')
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/adx.yml/dispatches" -f ref=main -f 'inputs[rilancia]=1'
