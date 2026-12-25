@@ -16,7 +16,7 @@ import core as C
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 STATE = os.path.join(HERE, 'static', 'mv_state.json'); NORMS = os.path.join(HERE, 'static', 'mv_norms.json')
 OUT = os.path.join(ROOT, 'data', 'mv.json'); GRID = os.path.join(ROOT, 'grid')
-VERSION = 'beta 0.3'
+VERSION = 'beta 0.4'
 NORM_YEARS = ('2011-01-01', '2020-12-31')   # ERA5 normals (10 years, close to the hindcast period of the models)
 NORMS_PER_RUN = 30                          # one-off normals are downloaded progressively to respect the free API limits
 NSYN = 50                                   # synthetic members in the spaghetti
@@ -34,9 +34,45 @@ C3S_NAME = {'ukmo': 'C3S-UKMO', 'meteo_france': 'C3S-MF', 'dwd': 'C3S-DWD', 'cmc
 C3S_NPZ = os.path.join(HERE, 'static', 'c3s.npz'); C3S_META = os.path.join(HERE, 'static', 'c3s.json')
 PRIOR_N = 30
 # predictors: (key in data.json indices name prefix, label, prior coefficient °C per unit, range, scale used to normalise)
-PRED = [('NAO', 'NAO', 0.25, (0.0, 0.5)), ('AO', 'AO', 0.2, (0.0, 0.4)), ('Vortice', 'Vortice polare (anomalia vento 10 hPa)', 0.03, (0.0, 0.06)),
-        ('QBO', 'QBO (vento a 30 hPa)', 0.01, (-0.005, 0.025)), ('Circolazione', 'Flusso di calore a 100 hPa (in prova, non entra nel calcolo)', 0.0, (0.0, 0.0)),   # until 24 Dec 2026 it entered as a raw value (not a departure from its mean) and with the wrong sign: it warmed the forecast by up to +3.7 °C. Its place stays, so the archived forecasts can still be read
-        ('MJO', 'MJO (ampiezza)', 0.0, (-0.15, 0.15)), ('NAM – modo anulare a 100', 'NAM a 100 hPa', 0.25, (0.05, 0.45)), ('El Niño', 'El Niño (Niño 3.4)', -0.05, (-0.15, 0.05)), ('Neve', 'Neve in Eurasia', -0.1, (-0.25, 0.0))]
+# All coefficients are ZERO since 25 Dec 2026. On eleven winters never used to choose anything (2016-2026) the old weights (NAO 0.25, AO 0.2, wind 0.03,
+# QBO 0.01, NAM 0.25, El Nino -0.05, snow -0.1) made the temperature worse than saying nothing beyond 20 days, in Italy and in most of Europe. Four of them are
+# the same signal counted four times. The single signal that replaces them (artico(), tools/idx_weight.py) runs in parallel, on trial: docs/studio-segnali.md.
+PRED = [('NAO', 'NAO', 0.0, (0.0, 0.0)), ('AO', 'AO', 0.0, (0.0, 0.0)), ('Vortice', 'Vortice polare (anomalia vento 10 hPa)', 0.0, (0.0, 0.0)),
+        ('QBO', 'QBO (vento a 30 hPa)', 0.0, (0.0, 0.0)), ('Circolazione', 'Flusso di calore a 100 hPa', 0.0, (0.0, 0.0)),       # the places stay, so the archived forecasts can still be read
+        ('MJO', 'MJO (ampiezza)', 0.0, (0.0, 0.0)), ('NAM – modo anulare a 100', 'NAM a 100 hPa', 0.0, (0.0, 0.0)), ('El Niño', 'El Niño (Niño 3.4)', 0.0, (0.0, 0.0)), ('Neve', 'Neve in Eurasia', 0.0, (0.0, 0.0))]
+ARTICO = os.path.join(HERE, 'static', 'mv_artico.json')
+def artico(D, today):
+    """the single Arctic signal of today (standard units, mean of five days around today), None out of November-March or when an index is missing"""
+    if today.month not in (11, 12, 1, 2, 3) or not os.path.exists(ARTICO): return None
+    J = json.load(open(ARTICO)); m = str(today.month); q = 0.0
+    try: i0 = (today - dt.date.fromisoformat(D['d0'])).days
+    except Exception: i0 = 0
+    # the wind is an anomaly in the app: its mean is already out
+    for key, n, v in zip(('NAO', 'AO', 'Vortice', 'NAM – modo anulare a 100'), J['names'], J['v']):
+        o = next((x for x in D.get('indices', []) if x['n'].startswith(key)), None)
+        if not o or o.get('today') is None: return None
+        a, b = o.get('A') or [], o.get('B') or []; w = [(x + y) / 2 for x, y in list(zip(a, b))[max(0, i0 - 2):i0 + 3] if x is not None and y is not None]; x = float(np.mean(w)) if len(w) >= 3 else float(o['today'])
+        q += v * (x - (0.0 if n == 'u60_10' else J['mu'][n][m])) / J['sd'][n][m]
+    return float(q)
+def artico_gain(lead):
+    """0 until day 17 (there the models already know the signal: adding it made GEFS worse), whole from day 24, fading out from day 50 to 63"""
+    return float(np.clip((lead - 17) / 7, 0, 1) * np.clip((63 - lead) / 13, 0, 1))
+def artico_weight(pts, lead):
+    """degC per unit of the signal at the points, between the fields of day 27 and day 42"""
+    J = json.load(open(ARTICO)); la, lo = np.array(J['lat']), np.array(J['lon']); f = float(np.clip((lead - J['days'][1]) / (J['days'][2] - J['days'][1]), 0, 1)); B = ((1 - f) * np.array(J['t'][1]) + f * np.array(J['t'][2])).reshape(len(la), len(lo)); out = []
+    for p in pts:
+        x, y = np.clip((p[0] - lo[0]) / 2.5, 0, len(lo) - 1.001), np.clip((p[1] - la[0]) / 2.5, 0, len(la) - 1.001); i, j = int(y), int(x); u, v = y - i, x - j
+        out.append((1 - u) * ((1 - v) * B[i, j] + v * B[i, j + 1]) + u * ((1 - v) * B[i + 1, j] + v * B[i + 1, j + 1]))
+    return np.array(out) * artico_gain(lead)
+def trial(hist, pts):
+    """the forecast with the signal against the one without, on the verified periods where it had a say (lead above 17 days)"""
+    a, b, n = [], [], 0
+    for h in hist:
+        if 'MV+A' not in h['fc'] or 'MV' not in h['fc'] or artico_gain(h['lead']) <= 0: continue
+        o, x, y = (np.array(v, float) for v in (h['obs']['t'], h['fc']['MV+A']['t'], h['fc']['MV']['t'])); ok = np.isfinite(o) & np.isfinite(x) & np.isfinite(y)
+        if ok.sum() < 5: continue
+        a.append(float(np.mean((x[ok] - o[ok]) ** 2))); b.append(float(np.mean((y[ok] - o[ok]) ** 2))); n += 1
+    return {'n': n, 'con': round(float(np.sqrt(np.mean(a))), 2) if n else None, 'senza': round(float(np.sqrt(np.mean(b))), 2) if n else None}
 def log(*a): print('[mv]', *a, flush=True)
 def frange(a, b, s): return [round(a + i * s, 3) for i in range(int(round((b - a) / s)) + 1)]
 
@@ -267,6 +303,9 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None):
     S = learn(hist)
     beta0 = [r[2] for r in PRED]; beta, nb = learn_beta(hist, beta0)
     pv = predictors(D)
+    try: art = artico(D, today)
+    except Exception as e: art = None; log('segnale artico non calcolato:', e)
+    log('segnale artico (in prova, non entra nella previsione):', None if art is None else round(art, 2))
     # ---- MV forecast
     W = {m: {'t': [], 'p': []} for m in mods}
     MV = {'t': np.full((len(pts), NP_), np.nan), 'p': np.full((len(pts), NP_), np.nan)}; MV0 = {'t': np.full((len(pts), NP_), np.nan)}
@@ -294,6 +333,8 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None):
         for m in mods: rec['fc'][m] = {v: [None if not np.isfinite(x) else round(float(x), 2) for x in mods[m][v][:, k]] for v in ('t', 'p')}
         rec['fc']['MV'] = {v: [None if not np.isfinite(x) else round(float(x), 2) for x in MV[v][:, k]] for v in ('t', 'p')}
         rec['fc']['MV0'] = {'t': [None if not np.isfinite(x) else round(float(x), 2) for x in MV0['t'][:, k]]}
+        if art is not None and artico_gain(rec['lead']) > 0:
+            rec['art'] = round(art, 2); rec['fc']['MV+A'] = {'t': [None if not np.isfinite(x) else round(float(x), 2) for x in MV['t'][:, k] + art * artico_weight(pts, rec['lead'])]}
         pend.append(rec)
     pend = [x for x in pend if dt.date.fromisoformat(x['end']) > today - dt.timedelta(days=60)][-200:]
     obs_cache = {k: v for k, v in obs_cache.items() if dt.date.fromisoformat(k.split('/')[1]) > today - dt.timedelta(days=120)}
@@ -341,7 +382,7 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None):
            'italy': {v: r2(np.nanmean(MV[v][it], 0)) for v in ('t', 'p')},
            'weights': W, 'lclass': LCNAME, 'stats': S, 'score': score, 'verif': vh, 'pending': len(pend), 'verified': len(hist),
            'pred': [{'k': r[0], 'n': r[1], 'today': round(pv[i], 2), 'beta': round(float(beta[i]), 4), 'prior': r[2], 'range': list(r[3]), 'effect': round(float(beta[i] * pv[i]), 2)} for i, r in enumerate(PRED)],
-           'predN': nb, 'spag': spag}
+           'predN': nb, 'trial': dict(trial(hist, pts), today=None if art is None else round(art, 2)), 'spag': spag}
     json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
     log('MV Model scritto:', len(pts), 'punti,', len(mods), 'modelli, Italia T', out['italy']['t'][:6], 'verifiche', len(hist), 'in attesa', len(pend))
     return {'v': dict(lev=[-5, -4, -3, -2.5, -2, -1.5, -1, -0.5, -0.25, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5], label='MV Model · temperatura media: scostamento dalla media (°C)', land=False),
@@ -352,7 +393,6 @@ PERT = [
     ('membro', 'EC46/SEAS5', 'membro reale di partenza, scelto a caso'),
     ('correzione', (0.5, 1.5), 'intensità della correzione verso il centro MV'),
     ('dispersione', (0.85, 1.3), 'gonfiamento della dispersione del membro'),
-    ('predittori', 'per indice', 'coefficienti degli 8 indici estratti nel loro intervallo'),
     ('sfasamento', (-4, 4), 'giorni di anticipo/ritardo delle ondate di caldo e freddo'),
     ('ssw', (10, 30), 'riscaldamento stratosferico improvviso: probabilità dal vortice, ritardo di discesa (giorni) e impulso freddo'),
     ('regimi', (5, 12), 'regimi europei (NAO+, NAO−, blocco scandinavo, dorsale atlantica) con persistenza in giorni'),
