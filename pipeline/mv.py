@@ -251,9 +251,9 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None):
     mods = {m: {'t': prod[m]['t'], 'p': pct(prod[m]['pmm'], pts, iv, nm)} for m in prod}
     norms_done = all(norm_of(nm, p) for p in list(pts) + [tuple(c) for c in CLUS])
     gem_cl = None
-    # ensemble models read from their members: GEFS (35 days), UK Met Office MOGREPS-G (8 days: first week only), GEM (up to 39 days, only once the normals are complete)
+    # ensemble models read from their members: GEFS (35 days), UK Met Office MOGREPS-G (8 days: first week only), GEM (up to 36 days, only once the normals are complete)
     for name, ids, days, nmem, extra in (('GEFS', ['ncep_gefs05'], 35, 31, False), ('UKMO', ['ukmo_global_ensemble_20km', 'ukmo_global_ensemble'], 8, 18, False),
-                                         ('GEM', ['gem_global_ensemble', 'gem_global'], 39, 21, True)):
+                                         ('GEM', ['gem_global_ensemble', 'gem_global'], 36, 21, True)):
         if name == 'GEM' and not norms_done: log('GEM rimandato: prima si completano le medie climatiche'); continue
         for mid_ in ids:
             try:
