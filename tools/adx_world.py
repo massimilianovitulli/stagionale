@@ -9,7 +9,7 @@ from PIL import Image
 from scipy import ndimage
 import adx
 from adx import merc, inv, log, get, UTC, D2R, enc
-LA = 72.0; W = 2880; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST, FUT = 6, 4
+LA = 72.0; W = 2880; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
 lon = -180 + (np.arange(W) + .5) * 360 / W; lat = inv(float(merc(LA)) - (np.arange(H) + .5) * 2 * float(merc(LA)) / H)
 _IX = {}
 def geos(name, lon0, sweep, x, y, h=35786023.0):
@@ -74,10 +74,10 @@ def rain(A, Z, eye, h40=None):
     z = np.nan_to_num(Z); q = 250 / 111 * W / 360; g = lambda x, s: ndimage.gaussian_filter(x, s, mode=('nearest', 'wrap')); cold = np.clip((z - 2) / 9, 0, 1) ** 1.6; m = g(cold, q / 2); a = g(A, q / 2); r = a * np.minimum(cold / (m + .04), 5); r = .6 * r + .4 * np.where(z > .5, A, .25 * A)
     if h40 is not None: k, w = h40; r = np.where(w > 0, r * (1 - .5 * w) + .5 * w * np.minimum(k, 1.2 + 4 * g(ndimage.maximum_filter(A, 9), 3) + 6 * (np.abs(lat)[:, None] < 28)), r)
     r = eye * r + (1 - eye) * A; r = g(r, .7); return np.where(r < .06, 0, r)
-def main(out, cache, now, T0, budget=300):
+def main(out, cache, now, T0, until, budget=420):
     ld = lambda p: np.load(p)['v'].astype(np.float32); base = now.replace(minute=now.minute // 30 * 30, second=0, microsecond=0)
     if now - base < dt.timedelta(minutes=17): base -= STEP
-    hrs = [base.replace(minute=0) + dt.timedelta(hours=k) for k in range(-3, 4)]; G = {}
+    hrs = [base.replace(minute=0) + dt.timedelta(hours=k) for k in range(-4, 5)]; G = {}
     for h in hrs:
         p = f'{cache}/g{h:%Y%m%d%H}.npz'
         if not os.path.exists(p):
@@ -122,14 +122,12 @@ def main(out, cache, now, T0, budget=300):
         n = f'{t:%Y%m%d%H%M}.png'; Image.fromarray(enc(R)).save(f'{out}/W{n}', optimize=True); Image.fromarray((np.round(np.clip(C, 0, 1) * 9) * 28).astype(np.uint8)).save(f'{out}/C{n}', optimize=True); names.append({'t': int(t.timestamp() * 1000), 'r': 'W' + n, 'c': 'C' + n, **({'fc': 1} if fc else {})})
     for t in T: M = at(t); R = rain(M[0], Z[t][0], Z[t][1], hk(t)); put(t, R, Z[t][0], Z[t][1], M, 0)
     A0 = at(b)[0]
-    for k in range(1, FUT + 1 + int((adx_last(out) - b.timestamp()) // 1800 if adx_last(out) else 0)):
+    for k in range(1, int(math.ceil((until - b) / STEP)) + 1):
         t = b + STEP * k; m = 30 * k; M = at(t); w = min(.15 * k, .75); put(t, (1 - w) * roll(R, m) + w * rain(M[0], roll(Z[b][0], m), Z[b][1]), roll(Z[b][0], m), Z[b][1], M, 1)
     keep = {q[k] for q in names for k in 'rc'}
     for f in glob.glob(f'{out}/[WC]2*.png'):
         if os.path.basename(f) not in keep: os.remove(f)
     log('mondo:', len(names), 'immagini,', round(sum(os.path.getsize(f'{out}/{k}') for k in keep) / 1e6, 1), 'MB,', round(time.time() - T0), 's'); return {'lat': LA, 'w': W, 'h': H, 'last': int(b.timestamp() * 1000), 'frames': names}
-_L = [0]
-def adx_last(out): return _L[0]
 def test():
     ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t)); c(f'grid {W}x{H}', abs(lat[0] - LA) < .1 and abs(lat[-1] + LA) < .1)
     A = np.zeros((H, W), np.float32); i, j = H // 2, W // 2; A[i - 8:i + 8, j - 8:j + 8] = 2; Z = np.zeros((H, W), np.float32); Z[i - 10:i + 10, j + 2:j + 12] = 11; R = rain(A, Z, np.ones((H, W), np.float32)); c('rain goes under the high cloud', R[i, j + 7] > 1 and R[i, j - 6] < .8); c('where no satellite sees, the model', abs(rain(A, Z, np.zeros((H, W), np.float32))[i, j] - 2) < .2)
