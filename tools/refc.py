@@ -4,7 +4,8 @@ Every day the first field (hour 3); every second day the forecast at 5, 6, 7, 8 
 import os, sys, re, time, datetime as dt, urllib.request, concurrent.futures as cf
 import numpy as np, eccodes
 B = 'https://noaa-gefs-retrospective.s3.amazonaws.com/GEFSv12/reforecast/{d:%Y}/{d:%Y%m%d}00/c00/Days%3A1-10/hgt_pres_abv700mb_{d:%Y%m%d}00_c00.grib2'
-A0 = 3; LEADS = tuple(h + A0 for h in (120, 144, 168, 192, 240))      # the files start at hour 3: it stands for the analysis, and the forecasts are read 3 hours later too; LAT = np.arange(20, 90.01, 2.5); LON = np.arange(0, 360, 2.5)
+A0 = 3; LEADS = tuple(h + A0 for h in (120, 144, 168, 192, 240))      # the files start at hour 3: it stands for the analysis, and the forecasts are read 3 hours later too
+LAT = np.arange(20, 90.01, 2.5); LON = np.arange(0, 360, 2.5)
 def get(u, rng=None, tries=4):
     for k in range(tries):
         try: return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0', **({'Range': f'bytes={rng[0]}-{rng[1]}'} if rng else {})}), timeout=90).read()
