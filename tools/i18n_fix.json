@@ -1682,7 +1682,11 @@
   "piove nel": "es regnet in",
   "Un punto ogni 12 ore (0–12 e 12–24 UTC): la differenza tra le due metà del giorno viene dai membri reali di ECMWF e, oltre i 15 giorni, di GEFS; per la pioggia dallo stesso membro EC46.": "Ein Punkt alle 12 Stunden (0–12 und 12–24 UTC): Der Unterschied zwischen den Tageshälften stammt aus echten ECMWF-Läufen und nach 15 Tagen aus GEFS; beim Regen aus demselben EC46-Lauf.",
   "Il grafico si ferma a 25 giorni: più in là le singole linee non dicono nulla. Il calcolo stagionale continua e alimenta le tendenze.": "Das Diagramm endet nach 25 Tagen: Danach sagen einzelne Linien nichts aus. Die Saisonrechnung läuft weiter und speist die Trends.",
-  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 Mitglieder des MV Model: Temperatur in 850 hPa und Regen der nächsten 25 Tage"
+  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 Mitglieder des MV Model: Temperatur in 850 hPa und Regen der nächsten 25 Tage",
+  "🎈 500 hPa e pressione": "🎈 500 hPa und Luftdruck",
+  "Dati a 500 hPa non disponibili a questo passo": "500-hPa-Daten für diesen Schritt nicht verfügbar",
+  "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Farben: Höhe der 500 hPa (etwa 5500 m), ein Ton alle 4 Dekameter: Violett und Grün Kaltluft in der Höhe, Honig und Rot Warmluft. Weiße Linien: Bodendruck. Dunkle gepunktete Linie: 552. Violetter Kreis: Kältezentrum in der Höhe (möglicher Kaltlufttropfen).",
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blau gestrichelte Linien: Temperatur in 500 hPa alle 5 Grad."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3367,7 +3371,11 @@
   "piove nel": "chove em",
   "Un punto ogni 12 ore (0–12 e 12–24 UTC): la differenza tra le due metà del giorno viene dai membri reali di ECMWF e, oltre i 15 giorni, di GEFS; per la pioggia dallo stesso membro EC46.": "Um ponto a cada 12 horas (0–12 e 12–24 UTC): a diferença entre as duas metades do dia vem de membros reais do ECMWF e, além dos 15 dias, do GEFS; para a chuva, do mesmo membro EC46.",
   "Il grafico si ferma a 25 giorni: più in là le singole linee non dicono nulla. Il calcolo stagionale continua e alimenta le tendenze.": "O gráfico termina aos 25 dias: além disso as linhas isoladas não dizem nada. O cálculo sazonal continua e alimenta as tendências.",
-  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 membros do MV Model: temperatura a 850 hPa e chuva nos próximos 25 dias"
+  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 membros do MV Model: temperatura a 850 hPa e chuva nos próximos 25 dias",
+  "🎈 500 hPa e pressione": "🎈 500 hPa e pressão",
+  "Dati a 500 hPa non disponibili a questo passo": "Dados a 500 hPa indisponíveis neste passo",
+  "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Cores: altura dos 500 hPa (cerca de 5500 m), um tom a cada 4 decâmetros: violeta e verde ar frio em altitude, mel e vermelho ar quente. Linhas brancas: pressão à superfície. Linha escura pontilhada: 552. Círculo violeta: centro frio em altitude (possível gota fria).",
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Linhas azuis tracejadas: temperatura a 500 hPa a cada 5 graus."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4879,7 +4887,11 @@
   "piove nel": "il pleut dans",
   "Un punto ogni 12 ore (0–12 e 12–24 UTC): la differenza tra le due metà del giorno viene dai membri reali di ECMWF e, oltre i 15 giorni, di GEFS; per la pioggia dallo stesso membro EC46.": "Un point toutes les 12 heures (0–12 et 12–24 UTC) : la différence entre les deux moitiés du jour vient de membres réels d'ECMWF et, au-delà de 15 jours, de GEFS ; pour la pluie, du même membre EC46.",
   "Il grafico si ferma a 25 giorni: più in là le singole linee non dicono nulla. Il calcolo stagionale continua e alimenta le tendenze.": "Le graphique s'arrête à 25 jours : au-delà, les lignes isolées ne disent rien. Le calcul saisonnier continue et alimente les tendances.",
-  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 membres du MV Model : température à 850 hPa et pluie des 25 prochains jours"
+  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 membres du MV Model : température à 850 hPa et pluie des 25 prochains jours",
+  "🎈 500 hPa e pressione": "🎈 500 hPa et pression",
+  "Dati a 500 hPa non disponibili a questo passo": "Données à 500 hPa indisponibles à cette échéance",
+  "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Couleurs : altitude des 500 hPa (environ 5 500 m), une teinte tous les 4 décamètres : violet et vert air froid en altitude, miel et rouge air chaud. Lignes blanches : pression au sol. Ligne sombre pointillée : 552. Cercle violet : centre froid en altitude (goutte froide possible).",
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Lignes bleues tiretées : température à 500 hPa tous les 5 degrés."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6387,7 +6399,11 @@
   "piove nel": "llueve en el",
   "Un punto ogni 12 ore (0–12 e 12–24 UTC): la differenza tra le due metà del giorno viene dai membri reali di ECMWF e, oltre i 15 giorni, di GEFS; per la pioggia dallo stesso membro EC46.": "Un punto cada 12 horas (0–12 y 12–24 UTC): la diferencia entre las dos mitades del día viene de miembros reales de ECMWF y, más allá de 15 días, de GEFS; para la lluvia, del mismo miembro EC46.",
   "Il grafico si ferma a 25 giorni: più in là le singole linee non dicono nulla. Il calcolo stagionale continua e alimenta le tendenze.": "El gráfico se detiene a los 25 días: más allá las líneas sueltas no dicen nada. El cálculo estacional continúa y alimenta las tendencias.",
-  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 miembros del MV Model: temperatura a 850 hPa y lluvia en los próximos 25 días"
+  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 miembros del MV Model: temperatura a 850 hPa y lluvia en los próximos 25 días",
+  "🎈 500 hPa e pressione": "🎈 500 hPa y presión",
+  "Dati a 500 hPa non disponibili a questo passo": "Datos a 500 hPa no disponibles en este paso",
+  "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Colores: altura de 500 hPa (unos 5500 m), un tono cada 4 decámetros: violeta y verde aire frío en altura, miel y rojo aire cálido. Líneas blancas: presión en superficie. Línea oscura punteada: 552. Círculo violeta: centro frío en altura (posible DANA).",
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Líneas azules discontinuas: temperatura a 500 hPa cada 5 grados."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -7473,7 +7489,11 @@
   "piove nel": "het regent in",
   "Un punto ogni 12 ore (0–12 e 12–24 UTC): la differenza tra le due metà del giorno viene dai membri reali di ECMWF e, oltre i 15 giorni, di GEFS; per la pioggia dallo stesso membro EC46.": "Eén punt per 12 uur (0–12 en 12–24 UTC): het verschil tussen de twee helften van de dag komt van echte ECMWF-leden en na 15 dagen van GEFS; voor regen van hetzelfde EC46-lid.",
   "Il grafico si ferma a 25 giorni: più in là le singole linee non dicono nulla. Il calcolo stagionale continua e alimenta le tendenze.": "De grafiek stopt na 25 dagen: daarna zeggen losse lijnen niets. De seizoensberekening gaat door en voedt de trends.",
-  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 leden van het MV Model: temperatuur op 850 hPa en regen in de komende 25 dagen"
+  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 leden van het MV Model: temperatuur op 850 hPa en regen in de komende 25 dagen",
+  "🎈 500 hPa e pressione": "🎈 500 hPa en luchtdruk",
+  "Dati a 500 hPa non disponibili a questo passo": "500 hPa-gegevens niet beschikbaar voor deze stap",
+  "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Kleuren: hoogte van 500 hPa (ongeveer 5500 m), één tint per 4 decameter: violet en groen koude lucht op hoogte, honing en rood warme lucht. Witte lijnen: luchtdruk op zeeniveau. Donkere stippellijn: 552. Violette ring: koud centrum op hoogte (mogelijke koudeput).",
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blauwe streepjeslijnen: temperatuur op 500 hPa per 5 graden."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -8559,6 +8579,10 @@
   "piove nel": "pada w",
   "Un punto ogni 12 ore (0–12 e 12–24 UTC): la differenza tra le due metà del giorno viene dai membri reali di ECMWF e, oltre i 15 giorni, di GEFS; per la pioggia dallo stesso membro EC46.": "Jeden punkt co 12 godzin (0–12 i 12–24 UTC): różnica między połowami dnia pochodzi z rzeczywistych członków ECMWF, a po 15 dniach z GEFS; dla deszczu z tego samego członka EC46.",
   "Il grafico si ferma a 25 giorni: più in là le singole linee non dicono nulla. Il calcolo stagionale continua e alimenta le tendenze.": "Wykres kończy się na 25 dniach: dalej pojedyncze linie nic nie mówią. Obliczenia sezonowe trwają i zasilają trendy.",
-  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 członków MV Model: temperatura na 850 hPa i deszcz w ciągu najbliższych 25 dni"
+  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 członków MV Model: temperatura na 850 hPa i deszcz w ciągu najbliższych 25 dni",
+  "🎈 500 hPa e pressione": "🎈 500 hPa i ciśnienie",
+  "Dati a 500 hPa non disponibili a questo passo": "Dane 500 hPa niedostępne dla tego kroku",
+  "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Kolory: wysokość 500 hPa (około 5500 m), odcień co 4 dekametry: fiolet i zieleń to zimne powietrze w górze, miód i czerwień ciepłe. Białe linie: ciśnienie przy ziemi. Ciemna linia kropkowana: 552. Fioletowy okrąg: zimne centrum w górze (możliwa kropla chłodu).",
+  "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Niebieskie linie przerywane: temperatura na 500 hPa co 5 stopni."
  }
 }

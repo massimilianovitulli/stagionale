@@ -925,8 +925,8 @@ def off_ens(cyc, kind, num, f, want, get):
             L = [x for x in L if x.get('type') == 'pf' and str(x.get('number')) == num and (x.get('levtype'), x.get('param'), x.get('levelist', '')) in want]
             url = ens_url(base, cyc, f, 'grib2', kind)
             def one(x):
-                g = get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)); tmp = f"/tmp/off_{f}_{x['param']}.grb"; open(tmp, 'wb').write(g)
-                a = next(grib_fields(tmp))[1][0]; os.remove(tmp); return x['param'], a
+                g = get(url, (x['_offset'], x['_offset'] + x['_length'] - 1)); nm = 't500' if (x['param'], x.get('levelist')) == ('t', '500') else x['param']; tmp = f"/tmp/off_{f}_{nm}.grb"; open(tmp, 'wb').write(g)
+                a = next(grib_fields(tmp))[1][0]; os.remove(tmp); return nm, a
             with cf.ThreadPoolExecutor(3) as ex: o = dict(ex.map(one, L))      # three connections at a time: gentle on the server (the main run uses 32)
             OFF['base_' + kind] = base; return o
         except Exception as e: last = e
@@ -941,16 +941,16 @@ def off_fetch(cyc, mid, f, tpc, get):
         if f <= 240:   # precipitation at 0.25° exists up to +240 h only
             try: gefs_fields(GEFS_URL_HI.format(d=d, h=hh, m=num, f=f), GV_HI, 'off', o, get)
             except Exception as e: log('  GEFS 0,25° manca a', f, str(e)[:60])
-        gefs_fields(GEFS_URL.format(d=d, h=hh, m=num, f=f), (GV if 'apcp' in o else GV_LO) + WIND_G, 'off', o, get)
+        gefs_fields(GEFS_URL.format(d=d, h=hh, m=num, f=f), (GV if 'apcp' in o else GV_LO) + WIND_G + [T5_G], 'off', o, get)
         o = {k: (v[0] if isinstance(v, tuple) else v) for k, v in o.items()}
         if 'msl' not in o or 't850' not in o or o.get('apcp') is None: return None
         try: a, b = (int(x) for x in o.get('apcp_desc', '').split(' ')[0].split('-'))      # '240-246 hour acc fcst'
         except Exception: return None
         if b != f or b - a not in (3, 6): return None
         M = gefs_one(dict(o, apcp=None), 'off', f, {}); pr = np.nan_to_num(o['apcp']) / (b - a); acc = b - a
-        X = {'t2': M.get('t2'), **{k: o[k] for k in ('u10', 'v10', 'gust') if k in o}}
+        X = {'t2': M.get('t2'), **{k: o[k] for k in ('u10', 'v10', 'gust') if k in o}, **({'t500': o['t500'] - 273.15} if 't500' in o else {})}
     else:
-        kind = 'ifs' if sys_ == 'ENS' else 'aifs'; o = off_ens(cyc, kind, num, f, WANT | WIND_E, get)
+        kind = 'ifs' if sys_ == 'ENS' else 'aifs'; o = off_ens(cyc, kind, num, f, WANT | WIND_E | {('pl', 't', '500')}, get)
         if not all(k in o for k in ('msl', '2t', 'tp', 't')): return None
         h = 3 if f <= OFF_3H[sys_] else 6; sc = 1000 if kind == 'ifs' else 1; tpc[f] = o['tp'] * sc          # ENS: metres; AIFS: mm
         if f - h not in tpc and f - h > 0:
@@ -961,7 +961,7 @@ def off_fetch(cyc, mid, f, tpc, get):
         t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
         z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)
         M = dict(msl=o['msl'] / 100, t850=t8, pt=ens_ptype(t8, t2), z500=z5); gu = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None)
-        X = dict({'t2': t2}, **({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': gu} if gu is not None else {}))
+        X = dict({'t2': t2}, **({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': gu} if gu is not None else {}), **({'t500': o['t500'] - 273.15} if 't500' in o else {}))
     pt = M['pt'][sl]
     return dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=M['msl'][sl].astype(np.float32), t850=M['t850'][sl].astype(np.float32), z500=M['z500'][sl].astype(np.float32), prate=pr[sl].astype(np.float32),
                 crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0, acc=acc, **{k: np.asarray(v)[sl].astype(np.float32) for k, v in X.items() if v is not None})
@@ -972,13 +972,13 @@ def off_fetch(cyc, mid, f, tpc, get):
 #   msl   pressure at sea level, hPa, steps of 0.1          2 bytes     z500  500 hPa height, dam, steps of 0.1      2 bytes
 #   t850  850 hPa temperature, °C, steps of 0.1             2 bytes     t2    2 m temperature, °C, steps of 0.5      1 byte
 #   pr    precipitation of the interval, mm                 1 byte      w     10 m wind: u then v, m/s, steps of 0.5 1 byte each
-#   g     gust, m/s, steps of 0.5 (only if the member's model publishes it)
+#   g     gust, m/s, steps of 0.5 (only if the member's model publishes it)       t5    500 hPa temperature, °C, steps of 0.5   1 byte
 # value = off + step * n ('lin'); precipitation: value = (n / step) ** 2 ('sqrt': fine steps where it rains little). "No value": n = 0 for the 2-byte
 # fields, 255 for the 1-byte ones. A 2-byte field is stored as the difference from what the three neighbours already written predict
 # (left + above - above left), which turns a smooth field into small numbers: n' = zigzag(n - prediction), the plane of the low bytes, then the plane of
 # the high bytes. val_unpack() is the way back, as the app does it.
 VAL_FILES = {'msl': [('msl', 'hPa', 2, 0.1, 850.0, 'lin')], 'z500': [('z500', 'dam', 2, 0.1, 400.0, 'lin')], 't850': [('t850', '°C', 2, 0.1, -80.0, 'lin')], 't2': [('t2', '°C', 1, 0.5, -70.0, 'lin')],
-             'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')]}
+             'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')], 't5': [('t500', '°C', 1, 0.5, -70.0, 'lin')]}
 def val_pack(group, F):
     """one file: the fields of `group` from F ({key: field on the Europe grid, SOUTH in the first row as everywhere in this script, NaN where unknown}), or None when one is missing"""
     P = []
@@ -1035,19 +1035,20 @@ def val_index(mid):
             'wind': {'steps': wind, 'level': '10 m', 'gust': gust > 0, 'note': 'raffiche: campo del modello' if gust else 'il modello di questo membro non pubblica le raffiche: solo il vento medio a 10 m'},
             'model': SYSNAME.get(mid.split()[0], mid.split()[0]), 'member': mid, 'bytes': VAL['bytes']}
 # what the steps of the main run still need for the map of the phone: the 10 m wind, and pressure and 500 hPa height at full precision (the member files keep them in half precision)
-MORE_E = {('sfc', '10u', ''), ('sfc', '10v', ''), ('sfc', '10fg', ''), ('sfc', '10fg3', ''), ('sfc', '10fg6', ''), ('sfc', 'msl', ''), ('pl', 'gh', '500'), ('pl', 'z', '500')}      # ECMWF; the gust only if the index of that run lists it
+MORE_E = {('sfc', '10u', ''), ('sfc', '10v', ''), ('sfc', '10fg', ''), ('sfc', '10fg3', ''), ('sfc', '10fg6', ''), ('sfc', 'msl', ''), ('pl', 'gh', '500'), ('pl', 'z', '500'), ('pl', 't', '500')}      # ECMWF; the gust only if the index of that run lists it
+T5_G = ('t500', ('TMP:500 mb',))
 WIND_G = [('u10', ('UGRD:10 m above ground',)), ('v10', ('VGRD:10 m above ground',)), ('gust', ('GUST:surface',))]
-MORE_G = WIND_G + [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('z500', ('HGT:500 mb',))]
+MORE_G = WIND_G + [('msl', ('PRMSL:mean sea level', 'MSLET:mean sea level')), ('z500', ('HGT:500 mb',)), T5_G]
 def off_more(cyc, mid, f, get):
     """the official member at one step of the main run, on the main grid: {'u10', 'v10', 'gust' (only if the model has it), 'msl' (hPa), 'z500' (dam)}, whatever came"""
     sys_, num = mid.split()
     if sys_ == 'GEFS':
-        o = {}; gefs_fields(GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=num, f=f), MORE_G, 'offw', o, get); o = {k: (o[k][0] if isinstance(o[k], tuple) else o[k]) for k in ('u10', 'v10', 'gust', 'msl', 'z500') if k in o}
-        return dict(o, **({'msl': o['msl'] / 100} if 'msl' in o else {}), **({'z500': o['z500'] / 10} if 'z500' in o else {}))
+        o = {}; gefs_fields(GEFS_URL.format(d=cyc.strftime('%Y%m%d'), h=cyc.strftime('%H'), m=num, f=f), MORE_G, 'offw', o, get); o = {k: (o[k][0] if isinstance(o[k], tuple) else o[k]) for k in ('u10', 'v10', 'gust', 'msl', 'z500', 't500') if k in o}
+        return dict(o, **({'t500': o['t500'] - 273.15} if 't500' in o else {}), **({'msl': o['msl'] / 100} if 'msl' in o else {}), **({'z500': o['z500'] / 10} if 'z500' in o else {}))
     o = off_ens(cyc, 'ifs' if sys_ == 'ENS' else 'aifs', num, f, MORE_E, get); g = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None); z = o['gh'] / 10 if 'gh' in o else o['z'] / 98.0665 if 'z' in o else None
-    return dict(({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': g} if g is not None else {}), **({'msl': o['msl'] / 100} if 'msl' in o else {}), **({'z500': z} if z is not None else {}))
+    return dict(({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': g} if g is not None else {}), **({'t500': o['t500'] - 273.15} if 't500' in o else {}), **({'msl': o['msl'] / 100} if 'msl' in o else {}), **({'z500': z} if z is not None else {}))
 WIND_E = {('sfc', '10u', ''), ('sfc', '10v', ''), ('sfc', '10fg', ''), ('sfc', '10fg3', ''), ('sfc', '10fg6', '')}
-VAL_KEYS = ('t2', 'u10', 'v10', 'gust')      # what the value grids carry beyond the fields of the pictures
+VAL_KEYS = ('t2', 'u10', 'v10', 'gust', 't500')      # what the value grids carry beyond the fields of the pictures
 OFF_AREAS = ('eu', 'it', 'med'); OFF_SFX = ('', '_zt', '_t')
 def off_draw(D, cyc, f, mid):
     """the nine maps of one step (three areas, three products); True when all are there"""

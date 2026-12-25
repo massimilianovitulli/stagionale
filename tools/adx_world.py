@@ -1,7 +1,7 @@
 """Rain and clouds of the whole world for the map "Adesso" (outside the detailed box of tools/adx.py): the last 3 hours and the next 2, every 30 minutes, 0.0625 degrees (7 km at the equator).
 Own workflow (adxw.yml) and own branch adxw.   python tools/adx_world.py OUTDIR      python tools/adx_world.py test
 Cloud tops: Meteosat at 0 and 45.5 E (EUMETSAT, CC BY 4.0), GOES-19 and GOES-18 (NOAA, public domain), Himawari-9 (JMA, open copy of NOAA). Every point takes the satellite that sees it best.
-Rain: no free real-time measure exists for the whole world. The amount comes from the GFS model (NOAA), the place from the clouds seen now: the rain of an area is put under its highest clouds.
+Rain: the NOAA blended satellite estimate (2 km), weighing more where it is warm, with ours: the amount of the GFS model (NOAA) put under the highest clouds seen now.
 In the Meteosat disc also H SAF H40B. National radars are laid over it by the app where we have them. Poles: the model alone.
 Files:  W<time>.webp grey, rain on the scale of adx.enc, half size     C<time>.webp RGB quarter size, low, middle, high cloud: the world seen from far
         w<time>_<row><col>.webp, c<time>_<row><col>.webp: the same in full size, 6 rows x 8 columns, for the zoom      mot.png motion      index.json"""
@@ -81,11 +81,22 @@ def ongrid(a):
 def wide(x, s):
     """a wide blur, on a grid four times coarser (the same result, much quicker)"""
     q = x[:, :].reshape(H // 2 // 2, 4, W // 4, 4).mean((1, 3)) if H % 4 == 0 else x[:H // 4 * 4].reshape(H // 4, 4, W // 4, 4).mean((1, 3)); return adx.grow(ndimage.gaussian_filter(q, s / 4, mode=('nearest', 'wrap')), H, W)
-def rain(A, Z, eye, h40=None, T2=None):
+RRB = 'noaa-enterprise-rainrate-pds'
+def noaa(t):
+    """rain rate of the NOAA blended satellites (GOES-19 and -18, Himawari-9, Meteosat; 2 km, every 10 minutes, 60 S - 70 N, public domain), averaged on our grid; NaN where there is none"""
+    import h5py
+    K = [k for h in sorted({(t - dt.timedelta(minutes=m)).replace(minute=0) for m in (0, 20)}) for k in s3(RRB, f'BLEND/RainRate-Blend-INST/{h:%Y/%m/%d/%H}/') if 'GLB-5' in k]; T = lambda k: dt.datetime.strptime(re.search(r'_s(\d{12})', k).group(1), '%Y%m%d%H%M').replace(tzinfo=UTC); K = [k for k in K if abs((T(k) - t).total_seconds()) <= 1200]
+    if not K: return None
+    f = h5py.File(io.BytesIO(get(f'https://{RRB}.s3.amazonaws.com/' + min(K, key=lambda k: abs((T(k) - t).total_seconds() + 300)), 120)), 'r'); v = f['RRQPE'][()]; ok = (v >= 0).astype(np.float32); m = ndimage.uniform_filter(ok, 3); b = np.where(m > .3, ndimage.uniform_filter(np.where(v >= 0, v * np.float32(.1), 0), 3) / np.maximum(m, .01), np.nan)
+    i = np.round((70 - lat) / .02).astype(int); j = np.clip(np.round((lon + 180) / .02).astype(int), 0, v.shape[1] - 1); o = np.full((H, W), np.nan, np.float32); q = (i >= 0) & (i < v.shape[0]); o[q] = b[i[q]][:, j]; return o
+def rain(A, Z, eye, h40=None, T2=None, B=None):
     """A model rain, Z cloud top km (NaN not seen), eye 0-1 how well the satellites see. The rain of the model in an area of about 250 km is shared among its clouds by their height"""
     z = np.nan_to_num(Z); q = 250 / 111 * W / 360; g = lambda x, s: ndimage.gaussian_filter(x, s, mode=('nearest', 'wrap')); trop = np.clip((35 - np.abs(lat)) / 12, 0, 1)[:, None]; core = np.clip((z - wide(z, 14)) / 3 + .5, .15, 1.6)      # the tops higher than those around them are the cores of the storms
     cold = np.clip((z - 2) / 9, 0, 1) ** 1.6 * (1 - trop + trop * core); m = wide(cold, q / 2); a = wide(A, q / 2); r = a * np.minimum(cold / (m + .04), 5); r = .6 * r + .4 * np.where(z > .5, A, .25 * A)
     if h40 is not None: k, w = h40; w = w * (.45 + .3 * trop); r = np.where(w > 0, r * (1 - w) + w * np.minimum(k, 1.2 + 4 * wide(ndimage.maximum_filter(A, 17), 6) + 8 * trop), r)
+    # the NOAA estimate at 2 km: against the radars of North America (25 Dec 2026, four pictures) 70 % of it with 30 % of ours lowers the error by a fifth above 8 °C and brings the amount from 1.9 to 1.2 times the
+    # measured one; between 1.5 and 8 °C half and half is already enough; with snow it is worse than ours and stays out
+    if B is not None and T2 is not None: w = np.interp(T2, [1.5, 5, 10], [0, .35, .7]).astype(np.float32) * np.isfinite(B); w = w if h40 is None else w * (1 - .4 * np.clip(h40[1], 0, 1)); r = np.where(w > 0, (1 - w) * r + w * np.nan_to_num(B), r)
     if T2 is not None: r = np.where(T2 < 1.5, np.maximum(r, .85 * A), r)      # snow falls from low clouds too
     r = eye * r + (1 - eye) * A; r = g(r, .7); return np.where(r < .05, 0, r)
 def slot(t, at, cache, stay):
@@ -108,6 +119,10 @@ def slot(t, at, cache, stay):
     if len(seen) < (4 if stay else 1): return False
     np.savez_compressed(p, z=np.round(np.where(den > 0, num / np.maximum(den, 1e-12), 0) * 14).astype(np.uint8), e=np.round(eye * 100).astype(np.uint8)); r = wms('mtg_fd:h40b', t, -75, 75)
     if r is not None and (r[0][..., 3] > 120).any(): k = np.zeros((H, W), np.uint8); k[:, r[1]:r[2]] = adx.h40_classes(r[0]); np.savez_compressed(f'{cache}/y{t:%Y%m%d%H%M}.npz', v=k)
+    try:
+        q = noaa(t); log('mondo pioggia NOAA', f'{t:%H:%M}', 'sì' if q is not None else 'no')
+        if q is not None: np.savez_compressed(f'{cache}/b{t:%Y%m%d%H%M}.npz', v=enc(q), m=np.packbits(np.isfinite(q)))
+    except Exception as e: log('mondo pioggia NOAA', repr(e)[:120])
     return True
 def main(out):
     now = dt.datetime.now(UTC); T0 = time.time(); cache = os.path.join(out, f'src{int(LA)}'); os.makedirs(cache, exist_ok=True); base = now.replace(minute=now.minute // 30 * 30, second=0, microsecond=0)
@@ -125,7 +140,7 @@ def main(out):
     has = lambda t: os.path.exists(f'{cache}/z{t:%Y%m%d%H%M}.npz'); new = 0
     for n, t in enumerate([base - STEP * k for k in range(PAST + 1)]):       # newest first: two pictures a round, so that the map is soon there and the past fills up behind
         if not has(t) and new < 2 and slot(t, at, cache, now - t < dt.timedelta(minutes=80)): new += 1
-    for f in glob.glob(f'{cache}/[gzy]*.npz'):
+    for f in glob.glob(f'{cache}/[gzyb]*.npz'):
         n = os.path.basename(f)[1:-4]
         if now - dt.datetime.strptime(n, '%Y%m%d%H' if len(n) == 10 else '%Y%m%d%H%M').replace(tzinfo=UTC) > dt.timedelta(hours=5): os.remove(f)
     if not new and os.path.exists(f'{out}/index.json') and json.load(open(f'{out}/index.json')).get('h') == H: log('mondo: niente di nuovo'); return False
@@ -134,6 +149,10 @@ def main(out):
     def Z(t): q = np.load(f'{cache}/z{t:%Y%m%d%H%M}.npz'); return q['z'].astype(np.float32) / 14, q['e'].astype(np.float32) / 100
     c0 = np.cos(lat * D2R)[:, None] * np.cos(lon * D2R)[None]; wm = np.clip((c0 - .3) / .15, 0, 1).astype(np.float32); LUT = np.concatenate([[0], adx.HVAL]).astype(np.float32)
     def hk(t): p = f'{cache}/y{t:%Y%m%d%H%M}.npz'; return (ndimage.gaussian_filter(LUT[np.load(p)['v']], .8), wm) if os.path.exists(p) else None
+    def nb(t):
+        p = f'{cache}/b{t:%Y%m%d%H%M}.npz'
+        if not os.path.exists(p): return None
+        q = np.load(p); return np.where(np.unpackbits(q['m'])[:H * W].reshape(H, W) > 0, adx.dec(q['v']), np.nan)
     b = T[-1]; zb, eb = Z(b); sm = lambda z: np.pad(z[:H // 4 * 4].reshape(H // 4, 4, W // 4, 4).mean((1, 3)), ((0, 0), (72, 72)), mode='wrap'); PF = {}
     def pair(x, y):
         """motion of the clouds between two pictures, in pixels of a quarter of a degree a minute"""
@@ -158,7 +177,7 @@ def main(out):
     except Exception: pass
     for t in T:
         if t != b and f'{t:%Y%m%d%H%M}' in old: names.append({'t': int(t.timestamp() * 1000), 'n': f'{t:%Y%m%d%H%M}'}); continue      # a moment already drawn does not change
-        z, e = (zb, eb) if t == b else Z(t); M = at(t); A = ongrid(M[0]); T2 = ongrid(M[1]); R = rain(A, z, e, hk(t), T2)
+        z, e = (zb, eb) if t == b else Z(t); M = at(t); A = ongrid(M[0]); T2 = ongrid(M[1]); R = rain(A, z, e, hk(t), T2, nb(t))
         if t == b: RB = R
         put(t, R, z, e, M, 0)
     until = now + dt.timedelta(hours=2, minutes=5); k = 1
