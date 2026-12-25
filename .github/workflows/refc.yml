@@ -1,0 +1,19 @@
+name: Previsioni rifatte GEFS 2000-2019 (studio degli errori, a mano)
+on:
+  workflow_dispatch:
+    inputs: { inverni: { description: 'elenco JSON di inverni', default: '[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019]' } }
+permissions: { contents: write }
+jobs:
+  w:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, max-parallel: 5, matrix: { y: '${{ fromJson(github.event.inputs.inverni) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy eccodes && python -u tools/refc.py ${{ matrix.y }} /tmp/o
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view reforecast -R ${GITHUB_REPOSITORY} >/dev/null 2>&1 || gh release create reforecast -R ${GITHUB_REPOSITORY} -t "GEFSv12 reforecast, Z500" -n "NOAA GEFSv12 reforecast (public domain), control member, 500 hPa height, northern hemisphere 2.5 degrees" || true
+          gh release upload reforecast /tmp/o/refc_${{ matrix.y }}.npz --clobber -R ${GITHUB_REPOSITORY}
