@@ -11,7 +11,7 @@ from PIL import Image
 LIVE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = json.load(open(os.path.join(ROOT, 'grid', 'meta.json')))['regions']['it']
-W, H = B['w'] // 2, B['h'] // 2
+W, H = B['w'], B['h'] // 2 * 2      # about 1 km, the resolution of the radar product (until 25 Dec 2026: half of it)
 API = 'https://radar-api.protezionecivile.it/'
 HD = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)', 'origin': 'https://radar.protezionecivile.it', 'content-type': 'application/json'}
 def log(*a): print('[radar]', *a, flush=True)
@@ -50,25 +50,20 @@ def render(tif, out):
         dst = np.full((H, W), np.nan, dtype='float32')
         lon0, lat0 = B['lon0'], B['lat0']; lon1, lat1 = lon0 + B['nx'] * B['dlon'], lat0 - B['ny'] * B['dlat']
         reproject(a, dst, src_transform=src.transform, src_crs=src.crs, dst_transform=from_bounds(lon0, lat1, lon1, lat0, W, H), dst_crs='EPSG:4326', resampling=Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
-    idx = np.zeros((H, W), dtype=np.uint8)
-    for i, l in enumerate(LEV): idx[np.nan_to_num(dst, nan=-1) >= l] = i + 1
-    cov = np.isfinite(dst); idx[~cov] = len(COL) + 1
-    im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]] + [120, 120, 130]; im.putpalette(pal + [0] * (768 - len(pal)))
-    im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55]))
-    save_val(dst, os.path.join(os.path.dirname(out), 'v' + os.path.basename(out)))
+    cov = np.isfinite(dst); palette_png(dst, out)
     return float(np.nanmax(dst)) if cov.any() else 0.0, float(cov.mean())
 RMAX = 150.0
 def save_val(dst, out):
     v = np.where(np.isfinite(dst), np.round(1 + 253 * np.log1p(np.clip(np.nan_to_num(dst), 0, RMAX)) / np.log1p(RMAX)), 255)
-    v = np.where(np.isfinite(dst) & (np.nan_to_num(dst) < 0.1), 0, v).astype(np.uint8); Image.fromarray(v, 'L').save(out, optimize=True)
+    v = np.where(np.isfinite(dst) & (np.nan_to_num(dst) < 0.1), 0, v).astype(np.uint8); Image.fromarray(v, 'L').save(out, compress_level=9)
 def load_val(out):
     v = np.array(Image.open(out)).astype(np.float32); r = np.expm1((v - 1) / 253 * np.log1p(RMAX)); r[v == 0] = 0; r[v == 255] = np.nan; return r
 def palette_png(r, out):
-    idx = np.zeros(r.shape, dtype=np.uint8)
+    full = r; r = r[::max(1, r.shape[1] // 600), ::max(1, r.shape[1] // 600)]; idx = np.zeros(r.shape, dtype=np.uint8)      # the coloured picture is only a reserve: small
     for i, l in enumerate(LEV): idx[np.nan_to_num(r, nan=-1) >= l] = i + 1
     idx[~np.isfinite(r)] = len(COL) + 1
     im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]] + [120, 120, 130]; im.putpalette(pal + [0] * (768 - len(pal)))
-    im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55])); save_val(r, os.path.join(os.path.dirname(out), 'v' + os.path.basename(out)))
+    im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55])); save_val(full, os.path.join(os.path.dirname(out), 'v' + os.path.basename(out)))
 def motion(a, b, lag_steps):
     """displacement per 5 minutes (pixels) from frame a (older, lag_steps x 5 min before) to frame b:
     block matching on the half-resolution log rain rate (tiles of 64 px, every shift up to +-32 px, least squared difference), then a smooth field"""
@@ -169,22 +164,25 @@ def nowcast(frames):
     from scipy import ndimage
     past = [f for f in frames if not f.get('fc')]
     if len(past) < 4: return []
-    R0 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-1]['f'])); R3 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-4]['f']))
+    R0 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-1]['f'])); R3 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-4]['f'])); K = max(1, round(R0.shape[1] / 600))      # the motion is measured on squares of about 2 km, as always: finer, fast showers would leave the search window
     lag = round((past[-1]['t'] - past[-4]['t']) / 300_000) or 3
-    U, V, n = motion(R3, R0, lag); MOT['uv'] = (U, V); log('moto delle piogge da', n, 'riquadri, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
+    def small(a): h, w = a.shape[0] // K * K, a.shape[1] // K * K; return np.nan_to_num(a)[:h, :w].reshape(h // K, K, w // K, K).mean((1, 3))
+    def big(a): return K * ndimage.zoom(a, (R0.shape[0] / a.shape[0], R0.shape[1] / a.shape[1]), order=1) if K > 1 else a
+    U, V, n = motion(small(R3), small(R0), lag); U, V = big(U), big(V); MOT['uv'] = (U, V); log('moto delle piogge da', n, 'riquadri, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
     cov = np.isfinite(R0); R = np.nan_to_num(R0); yy, xx = np.mgrid[0:R.shape[0], 0:R.shape[1]].astype(np.float32); out = []
     MOD = model_rain()
     for k in range(1, 13):
         t = past[-1]['t'] + k * 300_000; src = [yy - k * V, xx - k * U]
         F = ndimage.map_coordinates(R, src, order=1, mode='constant', cval=0.0) * (0.985 ** k)   # slow decay: cells don't live for ever
         M = MOD(t) if MOD else None
+        if M is not None and M.shape != R.shape and abs(M.shape[0] / M.shape[1] - R.shape[0] / R.shape[1]) < .02: M = ndimage.zoom(M, (R.shape[0] / M.shape[0], R.shape[1] / M.shape[1]), order=1)
         if M is not None and M.shape == R.shape:
             # growth and decay along the path from the MV Deep consensus: rain moving up a slope or onto the windward side grows, on the lee side
             # of the Apennines or the Alps it dies out (ratio of the model rain where the rain is now and where it came from)
-            Ms = ndimage.gaussian_filter(M, 3); G = np.clip((Ms + 0.3) / (ndimage.map_coordinates(Ms, src, order=1, mode='nearest') + 0.3), 0.35, 2.5)
+            Ms = ndimage.gaussian_filter(M, 3 * K); G = np.clip((Ms + 0.3) / (ndimage.map_coordinates(Ms, src, order=1, mode='nearest') + 0.3), 0.35, 2.5)
             F = F * G ** 0.7
             # and, as minutes go by, a growing share of the model's own rain (new cells the radar cannot see coming): 5% after 5 min, 35% after 1 hour
-            w = 0.05 + 0.30 * (k - 1) / 11; F = (1 - w) * F + w * ndimage.gaussian_filter(M, 1.5)
+            w = 0.05 + 0.30 * (k - 1) / 11; F = (1 - w) * F + w * ndimage.gaussian_filter(M, 1.5 * K)
         F = np.where(cov, F, np.nan)
         name = 'fc' + dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).strftime('%Y%m%d%H%M') + '.png'; palette_png(F, os.path.join(LIVE, 'radar', name))
         out.append({'t': t, 'f': name, 'fc': 1, 'max': round(float(np.nanmax(F)) if cov.any() else 0, 1)})
@@ -194,14 +192,14 @@ os.makedirs(os.path.join(LIVE, 'radar'), exist_ok=True)
 meta_p = os.path.join(LIVE, 'radar.json'); meta = json.load(open(meta_p)) if os.path.exists(meta_p) else {'frames': []}
 try: last = find_ms(json.loads(req(API + 'findLastProductByType?type=SRI')))
 except Exception as e: log('errore ultimo prodotto', e); last = None
-NOW = int(time.time() * 1000); old = [f for f in meta['frames'] if not f.get('fc') and NOW - f['t'] < 3 * 3600_000]
+NOW = int(time.time() * 1000); old = [f for f in meta['frames'] if not f.get('fc') and NOW - f['t'] < 3 * 3600_000 and meta.get('w') == W]
 # The service sometimes names a product of days ago as the latest (24 Dec 2026, for an hour: 15 Dec). A latest that is old, or older than what we
 # already have, is not believed: we ask for the times of the last half hour by the clock, and what is already published is never replaced by less.
 if not last or NOW - last > 25 * 60_000 or (old and last < old[-1]['t']):
     log('ultimo prodotto non credibile', last and dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc)); last = NOW // 300_000 * 300_000 - 300_000
 log('ultimo SRI', dt.datetime.fromtimestamp(last / 1000, dt.timezone.utc))
 step = 300_000; want = [last - k * step for k in range(24)][::-1]
-have = {f['t']: f for f in meta['frames'] if not f.get('fc') and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f'])) and meta.get('v') == 3}
+have = {f['t']: f for f in meta['frames'] if not f.get('fc') and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f'])) and meta.get('v') == 3 and meta.get('w') == W}
 frames = []
 for t in want:
     if t in have: frames.append(have[t]); continue

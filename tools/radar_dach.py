@@ -17,7 +17,7 @@ R = json.load(open(os.path.join(ROOT, 'grid', f'{REG}_region.json')))
 NS = {'__name__': 'radar_shared', '__file__': os.path.join(HERE, 'radar.py')}
 src = open(os.path.join(HERE, 'radar.py')).read().split('\nos.makedirs(')[0]
 sys_argv = sys.argv[:]; sys.argv = [sys.argv[0], os.path.join(LIVE0, REG)]; exec(compile(src, 'radar.py', 'exec'), NS); sys.argv = sys_argv
-W, H = R['w'] // 2, R['h'] // 2
+W, H = {'dach': (1950, 2448), 'ukie': (1300, 1956), 'na': (1300, 1060)}.get(REG) or (R['w'] // 2, R['h'] // 2)      # Germany 400-500 m (the DWD composite is finer than 1 km), the British Isles 0.7 km; North America is the picture seen from far: near, the 1 km squares of tools/radar_hd.py
 NS.update(W=W, H=H, LIVE=os.path.join(LIVE0, REG), model_rain=lambda: None)
 LIVE = NS['LIVE']; log = lambda *a: print(f'[radar {REG}]', *a, flush=True)
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
@@ -239,7 +239,7 @@ elif REG == 'hawaii':
     last = last.replace(minute=last.minute // 10 * 10)
     SOURCES = [lambda t: mrms(t, 'HAWAII')]; SRC = 'NOAA MRMS (pubblico dominio)'
 elif REG == 'na':
-    last = eccc_last(); STEP, N = 12, 10
+    last = eccc_last(); STEP, N = 12, 16
     if not last: log('nessun dato ECCC'); sys.exit(0)
     last = last.replace(minute=last.minute // 12 * 12) if last.minute % 6 == 0 else last
     SOURCES = [eccc, mrms]; SRC = 'Environment and Climate Change Canada (Open Government Licence – Canada) · NOAA MRMS'
@@ -259,14 +259,14 @@ else:
 log('ultimo dato', last)
 want = [last - dt.timedelta(minutes=STEP * k) for k in range(N)][::-1]
 full = len(SOURCES)
-if REG in ('japan', 'na') and meta.get('cov') != 2: meta = {'frames': []}
+if (REG in ('japan', 'na') and meta.get('cov') != 2) or meta.get('w') not in (None, W): meta = {'frames': []}
 have = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and f.get('ns', f.get('ch', 0) + 1) >= full and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}
 frames = []
 _T0 = time.time()
-for t in (want[::-1] if REG == 'japan' else want):       # Japan: newest first, and what does not fit in two minutes comes at the next round
+for t in want[::-1]:       # newest first, and what does not fit in two minutes comes at the next round
     ms = int(t.timestamp() * 1000)
     if ms in have: frames.append(have[ms]); continue
-    if REG == 'japan' and time.time() - _T0 > 120: break
+    if time.time() - _T0 > 120: break
     got = [F for F in (src(t) for src in SOURCES) if F is not None]
     if not got: log('nessun dato per', t); continue
     F = got[0]
