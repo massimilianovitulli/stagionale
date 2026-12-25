@@ -1,0 +1,5 @@
+{"Legend": [{
+  "layerName": "h60b",
+  "title": "Blended SEVIRI / LEO MW precipitation and morphologic information - MSG - 0 degree",
+  "rules": [{"symbolizers": [{"Raster": {"opacity": "1.0"}}]}]
+}]}

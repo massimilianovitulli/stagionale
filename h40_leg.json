@@ -1,0 +1,61 @@
+{"Legend": [{
+  "layerName": "h40b",
+  "title": "Blended FCI / LEO MW precipitation - MTG - 0 degree",
+  "rules": [{"symbolizers": [{"Raster":   {
+    "colormap":     {
+      "entries":       [
+                {
+          "quantity": "0.001",
+          "color": "#000000",
+          "opacity": "0.0"
+        },
+                {
+          "quantity": "2",
+          "color": "#CCFFCC"
+        },
+                {
+          "quantity": "4",
+          "color": "#99E699"
+        },
+                {
+          "quantity": "7",
+          "color": "#66CC66"
+        },
+                {
+          "quantity": "10",
+          "color": "#33B333"
+        },
+                {
+          "quantity": "15",
+          "color": "#3399CC"
+        },
+                {
+          "quantity": "20",
+          "color": "#3366FF"
+        },
+                {
+          "quantity": "25",
+          "color": "#0000FF"
+        },
+                {
+          "quantity": "30",
+          "color": "#6600CC"
+        },
+                {
+          "quantity": "40",
+          "color": "#9933CC"
+        },
+                {
+          "quantity": "50",
+          "color": "#CC0099"
+        },
+                {
+          "quantity": "999999",
+          "color": "#800080"
+        }
+      ],
+      "type": "intervals"
+    },
+    "opacity": "1.0"
+  }}]}]
+}]}

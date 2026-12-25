@@ -1,0 +1,5 @@
+{"Legend": [{
+  "layerName": "cth",
+  "title": "Cloud Top Height - MSG - 0 degree",
+  "rules": [{"symbolizers": [{"Raster": {"opacity": "1.0"}}]}]
+}]}
