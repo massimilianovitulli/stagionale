@@ -262,7 +262,7 @@ def p_tele(txt):
     """CPC monthly teleconnections: 'yyyy mm NAO EA WP EP/NP PNA EA/WR SCA TNH POL PT ExplVar' -> {name: {(y, m): v}}"""
     names = ['NAO', 'EA', 'WP', 'EPNP', 'PNA', 'EAWR', 'SCAND', 'TNH', 'POL', 'PT']; out = {n: {} for n in names}
     for l in txt.splitlines():
-        t = l.split()
+        t = l.replace('-99.90', ' -99.90').split()   # the missing value fills its whole column and sticks to the number before it
         if len(t) >= 12 and t[0].isdigit() and len(t[0]) == 4 and t[1].isdigit():
             for n, x in zip(names, t[2:12]):
                 v = float(x); out[n][(int(t[0]), int(t[1]))] = v if v > -90 else np.nan

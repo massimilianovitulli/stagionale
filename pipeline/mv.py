@@ -329,6 +329,11 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None):
                 Image.fromarray(np.dstack([e, e, e]), 'RGB').save(os.path.join(GRID, f'{key}_{r}_{k}.png'))
     # ---- spaghetti at the cluster points
     spag = spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=mods, W=W, gem=gem_cl, c3s=c3s, prof=prof)
+    if spag is None:                                            # never leave the page without its curves: the previous ones stay, if they are of the same week
+        try:
+            old = json.load(open(OUT)); spag = old.get('spag') if old.get('d0') == D0.isoformat() else None
+        except Exception: spag = None
+        log('spaghetti non calcolati:', 'restano quelli della corsa precedente' if spag else 'nessuna corsa precedente della stessa settimana')
     r2 = lambda a: [None if not np.isfinite(x) else round(float(x), 2) for x in a]
     out = {'updated': today.isoformat(), 'version': VERSION, 'periods': labels, 'kinds': kinds, 'd0': D0.isoformat(),
            'pts': [[p[0], p[1]] for p in pts], 't': [r2(MV['t'][j]) for j in range(len(pts))], 'p': [[None if not np.isfinite(x) else round(float(x), 1) for x in MV['p'][j]] for j in range(len(pts))],
@@ -410,6 +415,13 @@ def analogues(H, CLUS, nm, D0, NDAY, target, k=10):
     return out
 ANA_INFO = []
 
+def day_noise(src, h=15):
+    """daily variability of a member: departure from its 31-day running mean, computed only from its first valid day (the SEAS5 copy starts in
+    the 5th-6th week). Before, the empty days spread 15 days forward, the member was thrown away, and too few were left to draw the spaghetti."""
+    out = np.full(len(src), np.nan); f_ = np.where(np.isfinite(src))[0]
+    if len(f_) < 2 * h: return out
+    a, b = f_[0], f_[-1] + 1; g = np.interp(np.arange(a, b), f_, src[f_])
+    out[a:b] = g - np.convolve(np.r_[g[:h][::-1], g, g[-h:][::-1]], np.ones(2 * h + 1) / (2 * h + 1), 'same')[h:-h]; return out
 def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None, gem=None, c3s=None, prof=None):
     rng = np.random.default_rng(int(today.strftime('%Y%m%d')))
     days = [D0 + dt.timedelta(days=i) for i in range(NDAY)]
@@ -471,7 +483,7 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             seqr[d_] = r_
         q['seqr'] = seqr; PS.append(q)
     OUTS = []                                                   # anomalies of every member at every point, to choose the official member
-    t8rows, prows = [], []
+    t8rows, prows, skip = [], [], []
     for j, c in enumerate(CLUS):
         nv = norm_of(nm, c)
         if nv is None: continue
@@ -506,8 +518,8 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
                 mx = np.array([(mo - D0).days + 14 for mo in months], float)[:T.shape[-1]]
                 for mm in range(T.shape[1]):
                     curve = np.interp(dnum, mx, T[i_, mm][:len(mx)]); k_s = int(UC[(len(late) + mm) % 400] * len(late)); src = late[k_s]; latep.append(latep[k_s])
-                    late.append(curve + (src - np.convolve(np.r_[src[:15][::-1], src, src[-15:][::-1]], np.ones(31) / 31, 'same')[15:-15]))
-        if len(early) < 10 or not late: continue
+                    late.append(curve + day_noise(src))
+        if len(early) < 10 or not late: skip.append((c, 'membri', len(early), len(late))); continue
         an, anp = [], []
         for ie_, (e_, ep_) in enumerate(zip(early, earlyp)):
             cut = int(np.where(np.isfinite(e_))[0].max()) + 1
@@ -518,7 +530,8 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
                 if dd >= cut or not np.isfinite(trp[dd]): trp[dd] = latep[k_l][dd]
             an.append(tr); anp.append(trp)
         an = np.array(an); anp = np.array(anp); ok = np.isfinite(an).all(1)
-        if ok.sum() < 10: continue
+        if ok.sum() < 10: skip.append((c, 'completi', int(ok.sum()), len(ok))); continue
+        if j == 0: log('spaghetti: membri completi', int(ok.sum()), 'su', len(ok))
         an = an[ok]; anp = anp[ok]; mean = an.mean(0); sd = an.std(0) + 0.3
         cen0 = sm(idw(c, MV0['t'])); mean_s = sm(mean)
         cmod = {m: sm(idw(c, mods[m]['t'])) for m in (mods or {})}
@@ -584,6 +597,7 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
         t8 = (n[None, :] + out - dz[None, :]) if dz is not None else np.full((NSYN, NDAY), np.nan)
         t8rows.append(np.where(np.isfinite(t8), np.clip(np.round((t8 + 45) * 3), 1, 255), 0).astype(np.uint8))
         prows.append(np.where(np.isfinite(outp), np.clip(np.round(np.maximum(outp, 0) * 2), 0, 254), 255).astype(np.uint8))   # mm/2, 255 = no data
+    if skip: log('spaghetti: punti saltati', len(skip), skip[:3])
     if not rows: return None
     # --- official MV member: the member closest to all the others over ALL the points (weighted medoid, the first 16 days weigh most),
     #     with a brake towards the official path of the previous run so the map does not jump at every update
