@@ -69,11 +69,12 @@ def gfs(now, t):
         os.remove(p)
         if all(k in o for k in 'trlmh'): return np.stack([o['r'] * 3600, o['t'] - 273.15, o['l'] / 100, o['m'] / 100, o['h'] / 100]).astype(np.float16)
     return None
-def rain(A, Z, eye, h40=None):
+def rain(A, Z, eye, h40=None, T2=None):
     """A model rain, Z cloud top km (NaN not seen), eye 0-1 how well the satellites see. The rain of the model in an area of about 250 km is shared among its clouds by their height"""
     z = np.nan_to_num(Z); q = 250 / 111 * W / 360; g = lambda x, s: ndimage.gaussian_filter(x, s, mode=('nearest', 'wrap')); cold = np.clip((z - 2) / 9, 0, 1) ** 1.6; m = g(cold, q / 2); a = g(A, q / 2); r = a * np.minimum(cold / (m + .04), 5); r = .6 * r + .4 * np.where(z > .5, A, .25 * A)
     if h40 is not None: k, w = h40; r = np.where(w > 0, r * (1 - .5 * w) + .5 * w * np.minimum(k, 1.2 + 4 * g(ndimage.maximum_filter(A, 9), 3) + 6 * (np.abs(lat)[:, None] < 28)), r)
-    r = eye * r + (1 - eye) * A; r = g(r, .7); return np.where(r < .06, 0, r)
+    if T2 is not None: r = np.where(T2 < 1.5, np.maximum(r, .85 * A), r)      # snow falls from low clouds too
+    r = eye * r + (1 - eye) * A; r = g(r, .7); return np.where(r < .05, 0, r)
 def main(out, cache, now, T0, until, budget=420):
     ld = lambda p: np.load(p)['v'].astype(np.float32); base = now.replace(minute=now.minute // 30 * 30, second=0, microsecond=0)
     if now - base < dt.timedelta(minutes=17): base -= STEP
@@ -120,10 +121,10 @@ def main(out, cache, now, T0, until, budget=420):
     def put(t, R, z, e, M, fc):
         up = lambda a, b_: np.clip((z - a) / (b_ - a), 0, 1); o2, o6 = up(2, 3), up(6, 7); any_ = up(.1, .7); C = np.stack([np.maximum(any_ * (1 - o2), M[2] * np.maximum(o2, .8 * (z < .1))), np.maximum(o2 * (1 - o6), M[3] * o6), o6], -1); C = e[..., None] * C + (1 - e[..., None]) * np.stack([M[2], M[3], M[4]], -1); C = C[::2, ::2]
         n = f'{t:%Y%m%d%H%M}.png'; Image.fromarray(enc(R)).save(f'{out}/W{n}', optimize=True); Image.fromarray((np.round(np.clip(C, 0, 1) * 9) * 28).astype(np.uint8)).save(f'{out}/C{n}', optimize=True); names.append({'t': int(t.timestamp() * 1000), 'r': 'W' + n, 'c': 'C' + n, **({'fc': 1} if fc else {})})
-    for t in T: M = at(t); R = rain(M[0], Z[t][0], Z[t][1], hk(t)); put(t, R, Z[t][0], Z[t][1], M, 0)
+    for t in T: M = at(t); R = rain(M[0], Z[t][0], Z[t][1], hk(t), M[1]); put(t, R, Z[t][0], Z[t][1], M, 0)
     A0 = at(b)[0]
     for k in range(1, int(math.ceil((until - b) / STEP)) + 1):
-        t = b + STEP * k; m = 30 * k; M = at(t); w = min(.15 * k, .75); put(t, (1 - w) * roll(R, m) + w * rain(M[0], roll(Z[b][0], m), Z[b][1]), roll(Z[b][0], m), Z[b][1], M, 1)
+        t = b + STEP * k; m = 30 * k; M = at(t); w = min(.15 * k, .75); put(t, (1 - w) * roll(R, m) + w * rain(M[0], roll(Z[b][0], m), Z[b][1], None, M[1]), roll(Z[b][0], m), Z[b][1], M, 1)
     keep = {q[k] for q in names for k in 'rc'}
     for f in glob.glob(f'{out}/[WC]2*.png'):
         if os.path.basename(f) not in keep: os.remove(f)

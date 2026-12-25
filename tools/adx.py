@@ -335,7 +335,7 @@ def main(out):
         C = cov(HO[t]); R, C = overlay(np.where(C, dec(ld(HO[t])), 0), C, t, cache); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
         # cold cloud shields of winter fronts look like heavy rain to the infrared: the estimate cannot go far beyond the models (3 times their rain plus 1.2 mm/h, and light rain only where they have
         # none within 100 km). Where the satellite looks too low on the horizon the models alone
-        if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); S = np.minimum(S, grow(np.where(near > .05, 1.2, .5) + 3 * near, h2, w2)); S = eye * S + (1 - eye) * grow(np.where(A < .15, 0, A), h2, w2)
+        if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); S = np.minimum(S, grow(np.where(near > .05, 1.2, .5) + 3 * near, h2, w2)); S = eye * np.maximum(S, grow(np.where(A < .12, 0, .6 * A), h2, w2)) + (1 - eye) * grow(np.where(A < .1, 0, A), h2, w2)      # low rain and snow clouds are not cold: the satellite misses them, part of the model stays
         return m * R + (1 - m) * grow(S, H, W), m
     P, meta = {}, []
     for t in base: P[t], M = frame(t)
