@@ -185,6 +185,10 @@ body.axon{overflow:hidden}body.axon #chatTab{display:none}body.axon #sheetBg{z-i
 .axst{min-height:16px}.axleg{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;margin-top:2px}.axleg>span{display:flex;align-items:center;gap:5px}.axleg i{width:44px;height:8px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.axleg .ib{margin-left:auto;flex:none}.axleg .axcl{flex-wrap:wrap}.axleg .axcl i{width:13px;height:13px;border-radius:4px;margin-left:3px}.axsw{display:inline-block;width:15px;height:15px;border-radius:4px;margin-right:9px;vertical-align:-2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}.axleg .gcl,.axsw.gcl{background:#bdc4cf}.axleg .gcm,.axsw.gcm{background:#dfe4eb}.axleg .gch,.axsw.gch{background:#fff}.axdock .radplay{letter-spacing:-1px}.axdock .radrow{gap:5px}.axar{flex:none;width:36px;height:40px;border-radius:12px;border:1px solid var(--line,#d8dee8);background:var(--card,#fff);color:inherit;font-size:24px;line-height:1;padding:0 0 3px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.axar:active{background:rgba(47,111,214,.16)}.axcr{font-size:10.5px;line-height:1.3;color:var(--mute,#677284);margin-top:3px}
 .axtip{position:absolute;left:10px;right:64px;bottom:calc(var(--axdock,110px) + 10px);z-index:5;width:fit-content;max-width:min(420px,calc(100% - 74px));background:rgba(19,32,47,.94);color:#fff;font-size:13.5px;line-height:1.4;padding:9px 12px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.35)}.axtip[hidden],.axmenu[hidden]{display:none}@media(min-width:900px){.axtip{bottom:calc(var(--axdock,110px) + 28px)}}
 .axcity{display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:3}.axcity div{background:#c81e3a;color:#fff;border-radius:14px;padding:5px 11px;font-size:13px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.4);white-space:nowrap;display:flex;gap:6px;align-items:baseline}.axcity b{font-size:16px}.axcity b:empty{display:none}.axcity i{width:0;height:0;border:7px solid transparent;border-top:10px solid #c81e3a;border-bottom:0;margin-top:-1px}
+.axbox .f3map{position:absolute;inset:0}.f3map .maplibregl-canvas{outline-offset:-3px}.f3strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -4px 5px;padding:1px 4px}.f3strip::-webkit-scrollbar{display:none}.f3strip button{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line,#d8dee8);background:var(--card,#fff);color:inherit;font:600 12.5px/1 inherit;cursor:pointer;white-space:nowrap}.f3strip button.on{background:#1b2f4e;border-color:#1b2f4e;color:#fff}
+.f3menu{width:min(330px,calc(100% - 76px))}.f3grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px 2px}.f3menu .f3grid button{flex-direction:column;justify-content:center;gap:4px;min-height:62px;padding:7px 6px;text-align:center;font-size:12.5px;line-height:1.2;border:1px solid var(--line,#d8dee8)}.f3grid button b{font-size:19px;line-height:1}.f3menu .f3grid button.on{background:#1b2f4e;border-color:#1b2f4e;color:#fff}
+.f3when{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:1px}.f3when b::first-letter{text-transform:uppercase}.f3days{position:absolute;left:9px;right:9px;top:27px;height:13px;pointer-events:none;font-size:10.5px;color:var(--mute,#677284)}.f3days i{position:absolute;font-style:normal;white-space:nowrap;padding-left:3px;border-left:1px solid currentColor;line-height:11px}
+.f3bar::before{content:'';position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:rgba(47,111,214,.28)}.f3leg div{height:9px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.f3leg p{display:flex;justify-content:space-between;margin:1px 0 0;font-size:11px}
 .axlow{display:flex;align-items:center;justify-content:center;width:46px;height:46px;pointer-events:none;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}.axlow svg{position:absolute;inset:0;animation:axrot 7s linear infinite}.axlow b{font-size:11px;color:#8c1530}@keyframes axrot{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.axlow svg{animation:none}}
 /* ---- radar: one large picture between the header and the bottom bar, the controls on it (same shapes as the full-screen maps) */
 body.radon{overflow:hidden}
@@ -494,6 +498,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Pioggia in 3 ore": "Rain in 3 hours", "Pioggia in 6 ore": "Rain in 6 hours", "Neve fresca in 3 ore": "Fresh snow in 3 hours", "Neve fresca in 6 ore": "Fresh snow in 6 hours", "Temperatura a 2 m": "Temperature at 2 m", "Anomalia a 2 m": "Anomaly at 2 m", "Vento e direzione": "Wind and direction", "850 hPa + geopotenziale": "850 hPa + geopotential", "500 hPa + geopotenziale": "500 hPa + geopotential", "Onde del mare": "Sea waves", "MV Deep, 2 km (Italia)": "MV Deep, 2 km (Italy)", "Mare: venti, mareggiate, spiagge": "Sea: winds, storm surges, beaches", "Tutto il paese": "The whole country", "media del giorno": "daily mean", "Linee: altezza dei 500 hPa in decametri": "Lines: height of 500 hPa in decametres", "Linee: pressione in hPa": "Lines: pressure in hPa", "Le mappe dei prossimi giorni non sono arrivate: riprova tra poco.": "The maps of the next days did not arrive: try again shortly.", "Altre mappe": "Other maps",
  "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "to see it hour by hour · temperatures: mean of 7 models (Open-Meteo)",
  "allerta ufficiale": "official warning", "Previsione difficile": "Hard to forecast", "previsione difficile, i modelli non concordano": "hard to forecast, the models disagree", "massima tra": "high between", "minima tra": "low between", "pioggia da 0 a": "rain from 0 to", "Neve prevista": "Snow expected", "Barre rosa e ❄ = neve fresca in cm.": "Pink bars and ❄ = fresh snow in cm.", "previsioni e tendenza": "forecast and trend",
  "🎈 500 hPa e pressione": "🎈 500 hPa and pressure", "Dati a 500 hPa non disponibili a questo passo": "500 hPa data not available at this step", "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Colours: height of 500 hPa (about 5,500 m), one shade every 4 decametres: violet and green cold air aloft, honey and red warm air. White lines: surface pressure. Dark dotted line: 552. Violet ring: cold centre aloft (possible cut-off low).", "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blue dashed lines: 500 hPa temperature every 5 degrees.",
@@ -6975,9 +6980,17 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=12'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=13'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
+// the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
+let F3P = null;
+function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
+  const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=13').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=1')).catch(e => { F3P = null; throw e; });
+  F3P.then(() => { if (page === 'giorni3' && $('#f3Wait')) { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
+  return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
   setTimeout(fillAds, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div class="card"><h2>🌡 Adesso</h2><p class="sub" id="adsSub">Caricamento…</p>
@@ -8073,6 +8086,7 @@ const PAGES = {
   surf() { return surfPage(); },
   adesso() { return axLoad(); },
   radar() { return axLoad(); },
+  giorni3() { return f3Load(); },
   radarv() { ADS.k = 'r'; ADS.r = 'it'; return adesso(); },   // the plain radar picture: only where the new map cannot be drawn
   chiedi() { return askPage(); },
   widget() { return widgetPage(); },
@@ -8807,7 +8821,7 @@ function techFold(root) {
 { let tfT = 0; new MutationObserver(() => { clearTimeout(tfT); tfT = setTimeout(() => { const m = document.getElementById('main'); techFold(m); glossify(m); infoBtns(m); lvlOpen(m); }, 150); }).observe(document.getElementById('main'), { childList: true, subtree: true }); }
 // map pages: hints and sources stay hidden; a small ⓘ on the card title shows them
 function infoBtns(root) {
-  if (!['mappe', 'adesso', 'radar', 'radarv'].includes(document.body.dataset.page) || !root) return;
+  if (!['mappe', 'adesso', 'giorni3', 'radar', 'radarv'].includes(document.body.dataset.page) || !root) return;
   root.querySelectorAll('.card').forEach(c => {
     if (c.querySelector(':scope .ib.ci') || !c.querySelector('.note:not(.keep), :scope > p.sub, .techd')) return;
     const h = c.querySelector('h2'); if (!h) return;
@@ -9382,7 +9396,8 @@ const FEATS = [
   ['🏜', 'Tempeste di sabbia (Sahara e Medio Oriente)', 'tempesta sabbia haboob shamal khamsin sahara deserto polvere dubai cairo', () => goPrem('sabbia')],
   ['🌬', 'Santa Ana (California)', 'santa ana california los angeles vento incendi', () => goPrem('santaana')], ['🌬', 'Chinook (Alberta e Montana)', 'chinook calgary alberta montana vento caldo', () => goPrem('chinook')],
   ['🌬', 'Pampero (Argentina e Uruguay)', 'pampero argentina buenos aires uruguay vento', () => goPrem('pampero')], ['❄', 'Neve dal mare (Giappone e Corea)', 'giappone corea neve niigata hokkaido sapporo monsone', () => goPrem('jpsnow')],
-  ['🎯', 'Prossimi 3 giorni (MV Deep)', 'pioggia 72 ore 3 giorni mv deep alta risoluzione', () => goMap('deep')],
+  ['🗺', 'Prossimi 3 giorni', 'pioggia neve temperatura vento mare geopotenziale 72 ore 3 giorni', () => goHash('giorni3')],
+  ['🎯', 'MV Deep, 2 km (Italia)', 'mv deep alta risoluzione', () => goMap('deep')],
   ['🗺', 'Prossimi 10 giorni (carte)', '10 giorni sinottica carte pressione mv standard', () => goMap('sin')],
   ['🧭', 'Carta del Polo Nord', 'polo nord artico vortice polare', () => goMap('sin', () => store.set('syn1', Object.assign(synState(), { a: 'np' })))],
   ['📅', 'Settimane e mesi', 'tendenza mese stagione settimane long range lungo termine', () => goMap('meteo')],
@@ -9502,7 +9517,7 @@ document.addEventListener('input', e => { if (e.target.id === 'd3T') { if (SYN.d
 const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'], ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'], ['outdoor', 'Outdoor', 'M3 20l6-10 4 6 2-3 6 7zM15 7a2 2 0 1 0 0-.01'],
   ['mv', 'Tendenze', 'M3 17c3 0 4-6 7-6s4 4 7 4 4-6 4-6M3 21h18']];
-const TOP_OF = { viaggio: 'outdoor', indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', surf: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', radar: 'mappe', radarv: 'mappe' };
+const TOP_OF = { viaggio: 'outdoor', indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', surf: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', giorni3: 'mappe', radar: 'mappe', radarv: 'mappe' };
 let page = location.hash.slice(1) || 'home';
 // opened from the share sheet of another app (share_target in the manifest): the shared place becomes the arrival of "Meteo in viaggio"
 // a shared link: ?mappa=prem.ase, ?mappa=rischi.<kind>, ?mappa=now.t, ?mappa=sin ... opens that map
@@ -9520,9 +9535,10 @@ function render() {
   gid = 0; document.body.dataset.page = page;
   if (page !== 'citta') HR.focus = 0;
   if (typeof axClose === 'function' && AX.map) axClose();
+  if (typeof f3Close === 'function' && F3.map) f3Close();
   if (page !== 'viaggio') { const f = document.getElementById('tvFS'); if (f) { tvrPlay(false); TVR.car = null; try { TV.map && TV.map.remove(); } catch (e) {} TV.map = null; f.remove(); } }
   if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
-  if (page === 'mappe' && !render.keepMap && !(render.last ? ['mappe', 'adesso'].includes(render.last) : ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload'))) {   // entering Maps: always "now"; a reload stays on the open map
+  if (page === 'mappe' && !render.keepMap && !(render.last ? ['mappe', 'adesso', 'giorni3'].includes(render.last) : ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload'))) {   // entering Maps: always "now"; a reload stays on the open map
     store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z', dd: 0 })); page = 'adesso'; history.replaceState(null, '', location.pathname + location.search + '#adesso'); }
   render.keepMap = false;
   render.prev = render.last; render.last = page; chatTab(); setTimeout(radOff, 0);
@@ -9629,7 +9645,7 @@ document.addEventListener('click', e => {
   const syd = T.closest('[data-synd]'); if (syd) { if (SYN.timer) { clearInterval(SYN.timer); SYN.timer = null; } synSet(synState().i + +syd.dataset.synd); return; }
   const syp = T.closest('[data-synp]'); if (syp) { if (SYN.timer) { clearInterval(SYN.timer); SYN.timer = null; render(); } else { SYN.timer = setInterval(() => { if (page !== 'mappe' || store.get('mapMode', 'deep') !== 'sin') { clearInterval(SYN.timer); SYN.timer = null; return; } synSet(synState().i + 1); }, 900); render(); } return; }
   const mmd = T.closest('[data-mapmode]'); if (mmd) { store.set('mapMode', mmd.dataset.mapmode); MG.open = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  const uq = T.closest('[data-uq]'); if (uq && uq.dataset.uq === 'now') { goHash('adesso'); return; }   // "now" is the full-screen map
+  const uq = T.closest('[data-uq]'); if (uq && uq.dataset.uq === 'now') { goHash('adesso'); return; } if (uq && uq.dataset.uq === 'deep') { goHash('giorni3'); return; }   // "now" is the full-screen map
   if (uq) { const k = uq.dataset.uq, cur = store.get('mapMode', 'deep'), mt = store.get('mapT', '');
     { const gNow = ['deep', 'rischi', 'prem', 'fen'].includes(cur) ? 'deep' : cur; try { areaTo(k, areaOf(gNow)); } catch (e) {} }
     store.set('mapMode', k === 'deep' && (['deep', 'rischi'].includes(cur) || (cur === 'prem' && !isFan())) ? cur : k); if (k === 'fen') { render(); window.scrollTo(0, 0); return; }
