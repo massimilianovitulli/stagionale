@@ -164,7 +164,60 @@ def mrms_last(dom):
         K = re.findall(r'MRMS_PrecipRate_00\.00_(\d{8}-\d{4})00\.grib2\.gz', (get(f'https://noaa-mrms-pds.s3.amazonaws.com/?list-type=2&prefix={dom}/PrecipRate_00.00/{day:%Y%m%d}/&start-after={dom}/PrecipRate_00.00/{day:%Y%m%d}/MRMS_PrecipRate_00.00_{day:%Y%m%d}-{max(0, day.hour - 1):02d}') or b'').decode())
         if K: return dt.datetime.strptime(max(K), '%Y%m%d-%H%M').replace(tzinfo=dt.timezone.utc)
     return None
-if REG == 'hawaii':
+# ---- Japan: the "high-resolution precipitation nowcast" of the Japan Meteorological Agency, as the tiles of its own site (Public Data License 1.0, may be used as CC BY 4.0). Measured up to now, then the
+# OFFICIAL forecast of the agency for the next hour: we make none of our own there (Japanese law asks a licence for it).
+# Tiles at zoom 6 (about 2 km) everywhere; at zoom 8 (500 m) only where the coarse ones show rain, so few are asked for. Colours are classes of mm/h.
+JT = 'https://www.jma.go.jp/bosai/jmatile/data/nowc/'
+JCOL = np.array([[242, 242, 255], [160, 210, 255], [33, 140, 255], [0, 65, 255], [250, 245, 0], [255, 153, 0], [255, 40, 0], [180, 0, 104]], np.float32); JVAL = np.array([0, .35, 2.2, 7, 14, 24.5, 39, 63, 100], np.float32)
+def jclass(raw):
+    """tile -> class 0 (dry), 1-8 (rain), 255 (outside what the radars see)"""
+    a = np.array(Image.open(io.BytesIO(raw)).convert('RGBA')); d = ((a[..., None, :3].astype(np.float32) - JCOL) ** 2).sum(-1); return np.where(a[..., 3] > 100, d.argmin(-1) + 1, np.where(a[..., :3].sum(-1) > 600, 0, 255)).astype(np.uint8)
+def jma_times(n):
+    raw = get(JT + f'targetTimes_{n}.json'); f = lambda q: dt.datetime.strptime(q, '%Y%m%d%H%M%S').replace(tzinfo=dt.timezone.utc)
+    return [(f(q['basetime']), f(q['validtime'])) for q in (json.loads(raw) if raw else []) if 'hrpns' in q.get('elements', [])]
+_JG = {}
+def jma(t, base=None, fine=True):
+    """rain in mm/h on our grid at a time, NaN outside the radars"""
+    from concurrent.futures import ThreadPoolExecutor
+    from scipy import ndimage
+    u = lambda z, x, y: JT + f'{base or t:%Y%m%d%H%M}00/none/{t:%Y%m%d%H%M}00/surf/hrpns/{z}/{x}/{y}.png'
+    if not _JG:
+        n = 2 ** 8 * 256; X = (GLON + 180) / 360 * n; Y = (1 - np.arcsinh(np.tan(np.radians(GLAT))) / np.pi) / 2 * n; q = 1024; x0, y0 = int(X.min() // q), int(Y.min() // q); _JG.update(x0=x0, y0=y0, nx=int(X.max() // q) - x0 + 1, ny=int(Y.max() // q) - y0 + 1, i=(Y - y0 * q).astype(np.int32), j=(X - x0 * q).astype(np.int32))
+    g = _JG; A = np.full((g['ny'] * 1024, g['nx'] * 1024), 255, np.uint8); K = [(i, j) for i in range(g['ny']) for j in range(g['nx'])]; bad = 0
+    with ThreadPoolExecutor(4) as ex:
+        F = []
+        for (i, j), raw in zip(K, ex.map(lambda k: get(u(6, g['x0'] + k[1], g['y0'] + k[0]), 25), K)):
+            if not raw: bad += 1; continue
+            c = jclass(raw); A[i * 1024:i * 1024 + 1024, j * 1024:j * 1024 + 1024] = np.kron(c, np.ones((4, 4), np.uint8))
+            if fine: w = (c > 0) & (c < 255); F += [((g['y0'] + i) * 4 + a, (g['x0'] + j) * 4 + b, i * 1024 + a * 256, j * 1024 + b * 256) for a in range(4) for b in range(4) if w[a * 64:a * 64 + 64, b * 64:b * 64 + 64].any()]
+        if bad > 3: log('Giappone: riquadri mancanti', bad, 'su', len(K)); return None
+        for (y, x, i, j), raw in zip(F, ex.map(lambda k: get(u(8, k[1], k[0]), 25), F)):
+            if raw: c = jclass(raw); A[i:i + 256, j:j + 256] = np.where((c == 255) & (A[i:i + 256, j:j + 256] != 255), 0, c)
+    # the classes are steps: the edges between two of them become slopes, the edge of the rain stays where it is
+    see = A != 255; wet = see & (A > 0); v = ndimage.uniform_filter(np.log(np.where(wet, JVAL[np.minimum(A, 8)], 1)).astype(np.float32), 9); m = ndimage.uniform_filter(wet.astype(np.float32), 9); R_ = np.where(wet, np.exp(v / np.maximum(m, 1e-3)), 0).astype(np.float32); R_ = ndimage.uniform_filter(R_, 3)
+    if fine: log('Giappone', f'{t:%H:%M}', len(K), '+', len(F), 'riquadri')
+    return np.where(see[g['i'], g['j']], R_[g['i'], g['j']], np.nan).astype(np.float32)
+def jma_forecast(last):
+    """the agency's own forecast, every 10 minutes for an hour"""
+    o = []; N2 = jma_times('N2')
+    for b, v in sorted(N2, key=lambda q: q[1]):
+        if v <= last or v.minute % 10: continue
+        F = jma(v, b, False)
+        if F is None: continue
+        n = f'{v:%Y%m%d%H%M}f.png'; NS['palette_png'](F, os.path.join(LIVE, 'radar', n)); o.append({'t': int(v.timestamp() * 1000), 'f': n, 'fc': 1, 'max': round(float(np.nanmax(F)), 1)})
+    log('Giappone: previsione ufficiale,', len(o), 'immagini'); return o
+def jma_test():
+    im = np.zeros((256, 256, 4), np.uint8); im[:, :100] = (255, 255, 255, 0); im[50:80, 20:60] = (33, 140, 255, 255); b = io.BytesIO(); Image.fromarray(im).save(b, 'PNG'); c = jclass(b.getvalue()); assert c[0, 0] == 0 and c[60, 30] == 3 and c[0, 200] == 255
+    global get; n = 2 ** 6; X, Y = int((139.7 + 180) / 360 * n), int((1 - np.arcsinh(np.tan(np.radians(35.7))) / np.pi) / 2 * n)
+    def get(u, timeout=0):
+        z, x, y = map(int, u[:-4].split('/')[-3:]); a = np.zeros((256, 256, 4), np.uint8); a[...] = (255, 255, 255, 0); f = 2 ** (z - 6); px = (139.7 + 180) / 360 * 2 ** z * 256 - x * 256; py = (1 - np.arcsinh(np.tan(np.radians(35.7))) / np.pi) / 2 * 2 ** z * 256 - y * 256; yy, xx = np.mgrid[:256, :256]; a[np.hypot(xx - px, yy - py) < 5 * f] = (250, 245, 0, 255); b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG'); return b.getvalue()
+    F = jma(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)); i, j = np.nonzero(F > 5); assert abs(LONS[j].mean() - 139.7) < .02 and abs(LATS[i].mean() - 35.7) < .02 and np.isfinite(F).all() and 20 < F.max() < 30, (LONS[j].mean(), LATS[i].mean(), F.max()); print('Giappone: prove riuscite', F.shape, 'pioggia su', len(i), 'punti')
+if REG == 'japan' and 'test' in sys.argv: jma_test(); sys.exit(0)
+if REG == 'japan':
+    _t = [v for b, v in jma_times('N1') if v.minute % 10 == 0]; STEP, N = 10, 18
+    if not _t: log('nessun dato JMA'); sys.exit(0)
+    last = max(_t); SOURCES = [jma]; SRC = 'Source: Japan Meteorological Agency website (https://www.jma.go.jp/bosai/nowc/), elaborato da Foreclime'
+elif REG == 'hawaii':
     last = mrms_last('HAWAII'); STEP, N = 10, 12
     if not last: log('nessun dato MRMS Hawaii'); sys.exit(0)
     last = last.replace(minute=last.minute // 10 * 10)
@@ -192,9 +245,11 @@ want = [last - dt.timedelta(minutes=STEP * k) for k in range(N)][::-1]
 full = len(SOURCES)
 have = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and f.get('ns', f.get('ch', 0) + 1) >= full and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}
 frames = []
-for t in want:
+_T0 = time.time()
+for t in (want[::-1] if REG == 'japan' else want):       # Japan: newest first, and what does not fit in two minutes comes at the next round
     ms = int(t.timestamp() * 1000)
     if ms in have: frames.append(have[ms]); continue
+    if REG == 'japan' and time.time() - _T0 > 120: break
     got = [F for F in (src(t) for src in SOURCES) if F is not None]
     if not got: log('nessun dato per', t); continue
     F = got[0]
@@ -213,10 +268,12 @@ now_ms = int(time.time() * 1000)   # what is already published is never replaced
 seen = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and now_ms - f['t'] < 3 * 3600_000 and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}; seen.update({f['t']: f for f in frames})
 frames = [seen[t] for t in sorted(seen)][-N:]
 if not frames: log('nessun fotogramma nuovo e nessuno recente: resta quello che è pubblicato'); sys.exit(0)
-try: frames += NS['nowcast'](frames)
+try: frames += jma_forecast(last) if REG == 'japan' else NS['nowcast'](frames)
 except Exception as e: log('previsione non fatta', repr(e)[:200])
 try: NS['lightning'](frames, (LON0, LAT0, LON1, LAT1))
 except Exception as e: log('fulmini non aggiunti', repr(e)[:200])
+if REG == 'japan':      # the app reads only the pictures of the values: the coloured ones are kept as an empty dot
+    for f in frames: Image.new('L', (1, 1)).save(os.path.join(LIVE, 'radar', f['f']))
 keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)

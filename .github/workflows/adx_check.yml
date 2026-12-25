@@ -4,31 +4,8 @@ jobs:
   c:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy pillow
-      - run: |
-          cat > /tmp/p.py <<'P'
-          import urllib.request as u, json, io, time, math, collections, numpy as np
-          from PIL import Image
-          B='https://www.jma.go.jp/bosai/jmatile/data/nowc/'
-          def g(x):
-              try: return u.urlopen(u.Request(x,headers={'User-Agent':'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}),timeout=30).read()
-              except Exception as e: return repr(e)
-          for n in ('N1','N2'):
-              r=g(B+f'targetTimes_{n}.json'); print('J',n,r[:160]); J=json.loads(r); print('J',len(J),J[0],J[-1])
-              if n=='N1': L=max(J,key=lambda q:q['validtime'])
-              else: F=max(J,key=lambda q:q['validtime'])
-          for z in (4,5,6,7,8):
-              n=2**z; x=int((139.7+180)/360*n); y=int((1-math.asinh(math.tan(math.radians(35.7)))/math.pi)/2*n)
-              r=g(B+f"{L['basetime']}/none/{L['validtime']}/surf/hrpns/{z}/{x}/{y}.png"); print('J z',z,x,y,len(r) if isinstance(r,bytes) else r, r[:4] if isinstance(r,bytes) else '')
-          c=collections.Counter(); t=time.time(); k=0; em=0
-          for x in range(int((118+180)/360*64),int((150+180)/360*64)+1):
-              for y in range(22,30):
-                  r=g(B+f"{L['basetime']}/none/{L['validtime']}/surf/hrpns/6/{x}/{y}.png"); k+=1
-                  if isinstance(r,str): em+=1; print('J err',x,y,r[:60]); continue
-                  im=Image.open(io.BytesIO(r)); a=np.array(im.convert('RGBA')).reshape(-1,4); v,q=np.unique(a,axis=0,return_counts=True); [c.update({tuple(map(int,i)):int(j)}) for i,j in zip(v,q)]
-          print('J tiles',k,'errori',em,round(time.time()-t),'s'); print('J colori',c.most_common(20))
-          r=g(B+f"{F['basetime']}/none/{F['validtime']}/surf/hrpns/6/56/25.png"); print('J previsione',len(r))
-          P
-          python /tmp/p.py
+      - run: pip install -q numpy scipy pillow
+      - run: git clone -q --depth 1 -b adx "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/adx && python tools/adx_check.py /tmp/adx

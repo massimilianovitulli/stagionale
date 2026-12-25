@@ -494,6 +494,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europe, Canada, the United States, Hawaii and Japan the rain is measured by radars. Where they do not reach (open sea, Africa, the rest of Asia, South America) it is an estimate: the place comes from the clouds seen by satellites, the amount mostly from models. It is less precise. Tap the map: if it is an estimate, it says so.", "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japan: radars of the Japan Meteorological Agency, measurements and official forecast for one hour, processed by Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).",
  "Nubi": "Clouds",
  "Gli altri giorni": "The other days",
  "Dove non ci sono radar: stima da satellite e modelli": "Where there are no radars: estimate from satellite and models", "stima da satellite e modelli": "estimate from satellite and models", "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europe, Canada, the United States and Hawaii the rain is measured by radars. Where they do not reach (open sea, Africa, Asia, South America) it is an estimate: the place comes from the clouds seen by satellites, the amount mostly from models. It is less precise. Tap the map: if it is an estimate, it says so.",
@@ -6752,6 +6753,7 @@ const CA_REG = { lon0: -118, lat0: 33, dlon: 0.1, dlat: 0.1, nx: 600, ny: 270, w
 const DACH_REG = { lon0: 5.5, lat0: 55.2, dlon: 0.05, dlat: 0.05, nx: 240, ny: 192, w: 1300, h: 1632 };   // radar of Germany, Austria and Switzerland (tools/radar_dach.py)
 const UKIE_REG = { lon0: -11, lat0: 61, dlon: 0.05, dlat: 0.05, nx: 270, ny: 232, w: 1300, h: 1957 };   // radar of the UK and Ireland (Met Office)
 let HI_REG = null; fetch('grid/hawaii_region.json').then(r => r.ok ? r.json() : null).then(j => { HI_REG = j; if (j && GM && GM.regions) GM.regions.hawaii = j; }).catch(() => {});   // radar of Hawaii (NOAA MRMS)
+let JP_REG = null; fetch('grid/japan_region.json').then(r => r.ok ? r.json() : null).then(j => { JP_REG = j; if (j && GM && GM.regions) GM.regions.japan = j; }).catch(() => {});   // radar of Japan (JMA)
 let EUR_REG = null; fetch('grid/europa_region.json').then(r => r.ok ? r.json() : null).then(j => { EUR_REG = j; if (j && GM && GM.regions) GM.regions.europa = j; }).catch(() => {});   // radar of the whole of Europe (EUMETNET OPERA)
 const EUR_CC = ['FR', 'MC', 'ES', 'PT', 'AD', 'BE', 'NL', 'LU', 'DK', 'NO', 'SE', 'FI', 'IS', 'EE', 'LV', 'LT', 'PL', 'CZ', 'SK', 'HU', 'SI', 'HR', 'BA', 'RS', 'ME', 'MK', 'AL', 'XK', 'RO', 'BG', 'MD', 'GR', 'CY', 'MT'];
 const radReg = () => RAD.r || (myCc() === 'US' && HI_REG && getPlace().lon < -150 && getPlace().lat < 25 ? 'hawaii' : ['CA', 'US'].includes(myCc()) ? 'na' : ['DE', 'AT', 'CH', 'LI'].includes(myCc()) ? 'dach' : ['GB', 'IE', 'IM', 'JE', 'GG'].includes(myCc()) ? 'ukie' : EUR_CC.includes(myCc()) && EUR_REG ? 'europa' : 'it'), radURL = () => LIVE_URL + (radReg() === 'it' ? '' : radReg() + '/');
@@ -6863,7 +6865,7 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; return axPage(); }
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=4'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=5'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
@@ -6887,7 +6889,8 @@ const RAD_CR = { it: ['Radar-DPC (CC BY-SA 4.0)', 'Radar-DPC, Dipartimento della
   ukie: ['© Crown copyright, Met Office (CC BY-SA)', 'Regno Unito e Irlanda: composito radar a 1 km del Met Office, ogni 15 minuti. British Crown copyright, Met Office (CC BY-SA).'],
   europa: ['EUMETNET OPERA (CC BY 4.0)', 'Europa: composito radar EUMETNET OPERA, circa 170 radar di 30 paesi, a 2 km ogni 15 minuti (CC BY 4.0).'],
   na: ['ECCC (OGL Canada) · NOAA MRMS', 'Canada e Stati Uniti: composito radar di Environment and Climate Change Canada (Open Government Licence – Canada) e NOAA MRMS (pubblico dominio), ogni 12 minuti.'],
-  hawaii: ['NOAA MRMS', 'Hawaii: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).'] };
+  hawaii: ['NOAA MRMS', 'Hawaii: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).'],
+  japan: ['Japan Meteorological Agency', 'Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un\'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).'] };
 const radHm = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 async function radVal(f) { RAD.val = RAD.val || {}; if (!RAD.val[f.f]) RAD.val[f.f] = new Promise((ok, ko) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = ko; im.src = radURL() + 'radar/v' + f.f + '?v=' + f.t; }).then(im => {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height), o = x.createImageData(im.width, im.height), rm = Math.log1p(RAD.d.rmax || 150);

@@ -1614,7 +1614,9 @@
   "Nubi": "Wolken",
   "basse": "tief",
   "medie": "mittel",
-  "alte": "hoch"
+  "alte": "hoch",
+  "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europa, Kanada, den USA, Japan und auf Hawaii wird der Regen von Radaren gemessen. Wo sie nicht hinreichen (offenes Meer, Afrika, Asien, Südamerika), ist es eine Schätzung: Der Ort stammt aus den Wolken der Satellitenbilder, die Menge vor allem aus Modellen. Sie ist weniger genau. Tippe auf die Karte: Ist es eine Schätzung, steht es dort.",
+  "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japan: Radare der Japan Meteorological Agency, Messungen und offizielle Vorhersage für eine Stunde, bearbeitet von Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0)."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3231,7 +3233,9 @@
   "Nubi": "Nuvens",
   "basse": "baixas",
   "medie": "médias",
-  "alte": "altas"
+  "alte": "altas",
+  "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "Na Europa, Canadá, Estados Unidos, Havai e Japão a chuva é medida pelos radares. Onde não chegam (mar aberto, África, Ásia, América do Sul) é uma estimativa: o lugar vem das nuvens vistas pelos satélites, a quantidade sobretudo dos modelos. É menos precisa. Toca no mapa: se for uma estimativa, está escrito.",
+  "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japão: radares da Japan Meteorological Agency, medidas e previsão oficial para uma hora, tratados pela Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0)."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4675,7 +4679,9 @@
   "Nubi": "Nuages",
   "basse": "bas",
   "medie": "moyens",
-  "alte": "élevés"
+  "alte": "élevés",
+  "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "En Europe, au Canada, aux États-Unis, à Hawaï et au Japon, la pluie est mesurée par les radars. Là où ils n'arrivent pas (pleine mer, Afrique, Asie, Amérique du Sud), c'est une estimation : l'endroit vient des nuages vus par les satellites, la quantité surtout des modèles. Elle est moins précise. Touche la carte : si c'est une estimation, c'est écrit.",
+  "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japon : radars de la Japan Meteorological Agency, mesures et prévision officielle pour une heure, traités par Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0)."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6115,7 +6121,9 @@
   "Nubi": "Nubes",
   "basse": "bajas",
   "medie": "medias",
-  "alte": "altas"
+  "alte": "altas",
+  "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "En Europa, Canadá, Estados Unidos, Hawái y Japón la lluvia la miden los radares. Donde no llegan (mar abierto, África, Asia, Sudamérica) es una estimación: el lugar viene de las nubes vistas por los satélites y la cantidad sobre todo de los modelos. Es menos precisa. Toca el mapa: si es una estimación, lo indica.",
+  "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japón: radares de la Japan Meteorological Agency, medidas y pronóstico oficial de una hora, elaborados por Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0)."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -7133,7 +7141,9 @@
   "Nubi": "Wolken",
   "basse": "laag",
   "medie": "midden",
-  "alte": "hoog"
+  "alte": "hoog",
+  "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europa, Canada, de Verenigde Staten, Hawaï en Japan wordt de regen door radars gemeten. Waar die niet reiken (open zee, Afrika, Azië, Zuid-Amerika) is het een schatting: de plaats komt van de wolken die satellieten zien, de hoeveelheid vooral van modellen. Die is minder nauwkeurig. Tik op de kaart: bij een schatting staat dat erbij.",
+  "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japan: radars van de Japan Meteorological Agency, metingen en officiële verwachting voor een uur, bewerkt door Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0)."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -8151,6 +8161,8 @@
   "Nubi": "Chmury",
   "basse": "niskie",
   "medie": "średnie",
-  "alte": "wysokie"
+  "alte": "wysokie",
+  "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "W Europie, Kanadzie, USA, Japonii i na Hawajach deszcz mierzą radary. Tam, gdzie nie sięgają (otwarte morze, Afryka, Azja, Ameryka Południowa), to szacunek: miejsce wynika z chmur widzianych przez satelity, a ilość głównie z modeli. Jest mniej dokładny. Dotknij mapy: jeśli to szacunek, będzie to napisane.",
+  "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japonia: radary Japan Meteorological Agency, pomiary i oficjalna prognoza na godzinę, opracowane przez Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0)."
  }
 }
