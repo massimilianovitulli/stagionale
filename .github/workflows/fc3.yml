@@ -1,0 +1,22 @@
+name: Carte dei prossimi 3 giorni (valori, tutto il mondo)
+on:
+  schedule: [{ cron: '12 5,11,17,23 * * *' }, { cron: '40 3,9,15,21 * * *' }]      # after GFS and ICON-EU are whole; the second one renews ICON-EU as soon as it is out
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: fc3, cancel-in-progress: false }
+jobs:
+  fc3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow eccodes netCDF4 matplotlib contourpy opencv-python-headless
+      - run: git clone -q --depth 1 -b fc3 "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/fc3 && rm -rf /tmp/fc3/.git || mkdir -p /tmp/fc3
+      - run: python -u tools/fc3.py /tmp/fc3
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/fc3; test -f index.json; du -sh .
+          git init -q -b fc3; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Carte 3 giorni $(date -u +%Y-%m-%d_%H)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" fc3
