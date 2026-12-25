@@ -1696,7 +1696,8 @@
   "pioggia da 0 a": "Regen von 0 bis",
   "Neve prevista": "Schnee erwartet",
   "Barre rosa e ❄ = neve fresca in cm.": "Rosa Balken und ❄ = Neuschnee in cm.",
-  "previsioni e tendenza": "Vorhersage und Trend"
+  "previsioni e tendenza": "Vorhersage und Trend",
+  "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "für die stündliche Ansicht · Temperaturen: Mittel aus 7 Modellen (Open-Meteo)"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3395,7 +3396,8 @@
   "pioggia da 0 a": "chuva de 0 a",
   "Neve prevista": "Neve prevista",
   "Barre rosa e ❄ = neve fresca in cm.": "Barras rosa e ❄ = neve fresca em cm.",
-  "previsioni e tendenza": "previsão e tendência"
+  "previsioni e tendenza": "previsão e tendência",
+  "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "para o ver hora a hora · temperaturas: média de 7 modelos (Open-Meteo)"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4921,7 +4923,8 @@
   "pioggia da 0 a": "pluie de 0 à",
   "Neve prevista": "Neige prévue",
   "Barre rosa e ❄ = neve fresca in cm.": "Barres roses et ❄ = neige fraîche en cm.",
-  "previsioni e tendenza": "prévisions et tendance"
+  "previsioni e tendenza": "prévisions et tendance",
+  "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "pour le voir heure par heure · températures : moyenne de 7 modèles (Open-Meteo)"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6443,7 +6446,8 @@
   "pioggia da 0 a": "lluvia de 0 a",
   "Neve prevista": "Nieve prevista",
   "Barre rosa e ❄ = neve fresca in cm.": "Barras rosas y ❄ = nieve fresca en cm.",
-  "previsioni e tendenza": "previsión y tendencia"
+  "previsioni e tendenza": "previsión y tendencia",
+  "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "para verlo hora a hora · temperaturas: media de 7 modelos (Open-Meteo)"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -7543,7 +7547,8 @@
   "pioggia da 0 a": "regen van 0 tot",
   "Neve prevista": "Sneeuw verwacht",
   "Barre rosa e ❄ = neve fresca in cm.": "Roze balken en ❄ = verse sneeuw in cm.",
-  "previsioni e tendenza": "verwachting en trend"
+  "previsioni e tendenza": "verwachting en trend",
+  "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "om hem per uur te zien · temperaturen: gemiddelde van 7 modellen (Open-Meteo)"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -8643,6 +8648,7 @@
   "pioggia da 0 a": "deszcz od 0 do",
   "Neve prevista": "Prognozowany śnieg",
   "Barre rosa e ❄ = neve fresca in cm.": "Różowe słupki i ❄ = świeży śnieg w cm.",
-  "previsioni e tendenza": "prognoza i trend"
+  "previsioni e tendenza": "prognoza i trend",
+  "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "aby zobaczyć godzinę po godzinie · temperatury: średnia z 7 modeli (Open-Meteo)"
  }
 }

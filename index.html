@@ -494,6 +494,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)": "to see it hour by hour · temperatures: mean of 7 models (Open-Meteo)",
  "allerta ufficiale": "official warning", "Previsione difficile": "Hard to forecast", "previsione difficile, i modelli non concordano": "hard to forecast, the models disagree", "massima tra": "high between", "minima tra": "low between", "pioggia da 0 a": "rain from 0 to", "Neve prevista": "Snow expected", "Barre rosa e ❄ = neve fresca in cm.": "Pink bars and ❄ = fresh snow in cm.", "previsioni e tendenza": "forecast and trend",
  "🎈 500 hPa e pressione": "🎈 500 hPa and pressure", "Dati a 500 hPa non disponibili a questo passo": "500 hPa data not available at this step", "Colori: altezza dei 500 hPa (circa 5500 m), una tinta ogni 4 decametri: viola e verde aria fredda in quota, miele e rosso aria calda. Linee bianche: pressione al suolo. Linea punteggiata scura: 552. Cerchio viola: centro freddo in quota (possibile goccia fredda).": "Colours: height of 500 hPa (about 5,500 m), one shade every 4 decametres: violet and green cold air aloft, honey and red warm air. White lines: surface pressure. Dark dotted line: 552. Violet ring: cold centre aloft (possible cut-off low).", "Linee blu tratteggiate: temperatura a 500 hPa ogni 5 gradi.": "Blue dashed lines: 500 hPa temperature every 5 degrees.",
  "50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni": "50 MV Model members: 850 hPa temperature and rain over the next 25 days",
@@ -727,7 +728,7 @@ const EN = {
  "Rovesci di neve": "Snow showers",
  "Rovesci": "Showers",
  "Temporale": "Thunderstorm",
- "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · best available model forecast (Open-Meteo)",
+ "Pioggia in mm al giorno · temperature: media di 7 modelli (Open-Meteo)": "Rain in mm per day · temperatures: mean of 7 models (Open-Meteo)",
  "Freddo intenso": "Severe cold",
  "Piogge abbondanti": "Heavy rain",
  "Idrogeologico": "Landslides and floods",
@@ -2281,13 +2282,19 @@ function wIcon(c, sz = 34, night = false) {   // night: a moon in place of the s
   return `<svg viewBox="-1 -1 26 26" width="${sz}" height="${sz}" style="display:inline-block;width:${sz}px;height:${sz}px;overflow:visible">${body}</svg>`;
 }
 async function fcst(p) { // Open-Meteo short-range forecast, cached for one hour
-  const key = 'fc:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2), c = store.get(key, null);
+  const key = 'fc:2:' + p.lat.toFixed(2) + ',' + p.lon.toFixed(2) + ',' + (p.elev ?? ''), c = store.get(key, null);
   if (c && Date.now() - c.t < 36e5) return c.d;
   try { Object.keys(localStorage).filter(k => k.startsWith('fc:')).forEach(k => { const v = store.get(k, null); if (!v || Date.now() - v.t > 864e5) localStorage.removeItem(k); }); } catch (e) {}
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,wind_gusts_10m_max,sunrise,sunset&current=temperature_2m,weather_code&timezone=auto&forecast_days=16`;
-  const d = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const [d, M] = await Promise.all([fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), fcModels(p)]); fcMean(d, M);
   store.set(key, { t: Date.now(), d }); return d;
 }
+// highs and lows: the mean of seven models instead of the single best one. Checked on 46 European airports, 27 August - 24 December 2026, about 9,000 values a day: on the fifth day the mean error goes from 1.55 to 1.34 °C for the
+// high and from 2.07 to 1.68 for the low; for today and tomorrow half the mean and half the single model does best. Europe only, where it was checked. docs/studio-temperature.md
+const FCM = ['icon_seamless', 'ecmwf_ifs025', 'ecmwf_aifs025_single', 'gfs_seamless', 'gem_seamless', 'ukmo_seamless', 'meteofrance_seamless'];
+const fcModels = p => p.lat > 34 && p.lat < 72 && p.lon > -25 && p.lon < 45 ? netFetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&daily=temperature_2m_max,temperature_2m_min&models=${FCM.join(',')}&timezone=auto&forecast_days=16`, { ms: 9000 }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+function fcMean(d, M) { if (!M || !M.daily || !d.daily) return; d.raw = {}; ['temperature_2m_max', 'temperature_2m_min'].forEach(k => { const A = d.daily[k]; d.raw[k] = A.slice(); d.daily[k] = A.map((v, i) => { const j = M.daily.time.indexOf(d.daily.time[i]); if (v == null || j < 0) return v; const L = FCM.map(m => (M.daily[k + '_' + m] || [])[j]).filter(x => x != null); if (L.length < 3) return v; const m = L.reduce((a, b) => a + b, 0) / L.length; return Math.round((i < 2 ? (m + v) / 2 : m) * 10) / 10; }); });
+  const X = d.daily.temperature_2m_max, N = d.daily.temperature_2m_min; X.forEach((x, i) => { if (x != null && N[i] != null && N[i] > x) X[i] = N[i] = Math.round((x + N[i]) * 5) / 10; }); }
 const deg = v => Math.round(v) + '°';
 function tcol(t) { const st = [[-10, [49, 54, 149]], [0, [69, 117, 180]], [6, [116, 173, 209]], [12, [254, 224, 144]], [18, [253, 174, 97]], [25, [244, 109, 67]], [32, [165, 0, 38]]];
   for (let i = 1; i < st.length; i++) if (t <= st[i][0] || i === st.length - 1) { const [a, ca] = st[i - 1], [b2, cb] = st[i], f = Math.max(0, Math.min(1, (t - a) / (b2 - a))); return `rgb(${ca.map((c, j) => Math.round(c + f * (cb[j] - c))).join(',')})`; } }
@@ -2317,7 +2324,7 @@ function fill14(d) {
     return `<div class="dcol${i === HR.day ? ' now' : ''}" data-dday="${i}" role="button" tabindex="0" style="cursor:pointer"><span class="dn">${i === 0 ? 'Oggi' : dayName(t)}</span><span class="dd">${+t.slice(8)}</span>${wIcon(d.weather_code[i], 26)}
       <span class="mx">${deg(mx)}</span><svg viewBox="0 0 10 ${H}" class="rng"><rect x="2.5" y="2" width="5" height="${H - 4}" rx="2.5" fill="#eef1f5"/><defs><linearGradient id="dg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tcol(mx)}"/><stop offset="1" stop-color="${tcol(mn)}"/></linearGradient></defs><rect x="2.5" y="${y(mx) - 2}" width="5" height="${Math.max(5, y(mn) - y(mx) + 4)}" rx="2.5" fill="url(#dg${i})"/></svg><span class="mn">${deg(mn)}</span>
       <span class="pr" title="${pr.toFixed(1)} mm">${pr >= 0.2 ? `<i style="height:${Math.max(3, pr / pmax * 24)}px;background:${sn > 0.2 ? '#9db7e0' : '#3b78c3'}"></i>${pr < 10 ? pr.toFixed(1).replace('.', ',') : Math.round(pr)}` : '<i style="height:0"></i>–'}</span></div>`; }).join('')}</div>
-    <p class="note" style="margin:6px 0 0">Pioggia in mm al giorno · <b>tocca un giorno</b> per vederlo ora per ora · previsione del modello migliore disponibile (Open-Meteo)</p><div id="h14h"></div>`;
+    <p class="note" style="margin:6px 0 0">Pioggia in mm al giorno · <b>tocca un giorno</b> per vederlo ora per ora · temperature: media di 7 modelli (Open-Meteo)</p><div id="h14h"></div>`;
   hardDays(getPlace(), d); HR.d = d; fillHours(); if (HR.focus) { const c = el.querySelector('.dcol.now'), b = el.querySelector('.d14'); if (c && b) b.scrollLeft = Math.max(0, c.offsetLeft - b.offsetLeft - b.clientWidth / 2 + c.offsetWidth / 2); }
 }
 // a day among the next five that is much harder to forecast than usual: the runs of the four ensembles are far apart. HARD: width of the band that holds 8 runs out of 10 (mean of high and low, °C) reached by one
@@ -2333,7 +2340,9 @@ async function hardDays(p, d) { HR.hard = {}; const R = await fc20(p).catch(() =
 const HR = { day: 0, d: null, j: null, key: '' };
 async function hourly(p) { const key = `${p.lat},${p.lon},${p.elev}`; if (HR.j && HR.key === key && Date.now() - HR.t < 36e5) return HR.j;
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${p.elev != null ? '&elevation=' + p.elev : ''}&hourly=temperature_2m,precipitation,precipitation_probability,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&forecast_days=14&timezone=auto`;
-  HR.j = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); HR.key = key; HR.t = Date.now(); return HR.j; }
+  HR.j = await fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); HR.key = key;
+  // the hours of a day follow its high and low
+  try { const f = await fcst(p), T = HR.j.hourly.temperature_2m; if (f.raw) f.daily.time.forEach((t, i) => { const a = f.raw.temperature_2m_max[i], b = f.raw.temperature_2m_min[i], A = f.daily.temperature_2m_max[i], B = f.daily.temperature_2m_min[i]; if ([a, b, A, B].some(v => v == null) || a - b < 1) return; HR.j.hourly.time.forEach((h, k) => { if (T[k] != null && h.startsWith(t)) T[k] = Math.round((B + (T[k] - b) * (A - B) / (a - b)) * 10) / 10; }); }); } catch (e) {} HR.t = Date.now(); return HR.j; }
 const hWindCol = v => v < 10 ? '#9aa5b4' : v < 20 ? '#2e9e5b' : v < 35 ? '#d9a400' : v < 50 ? '#ef7d22' : '#d0472e';
 async function fillHours() {
   const el = $('#h14h'); if (!el || !HR.d) return; const p = getPlace(), day = HR.d.time[HR.day];
