@@ -285,7 +285,9 @@ def main():
         import mv
         try: prof = F.cached(f'prof850_{today}.json', lambda: F.profile_850(CLUS))
         except Exception as e: prof = None; log('profilo 2 m - 850 hPa non disponibile:', e)
-        sc_mv = mv.run(today, D0, labels, iv=iv, an=an, DENSE=DENSE, CLUS=CLUS, m46=m46, ms5=ms5, D=D, kinds=[k for _, _, k in iv], prof=prof)
+        try: h6 = F.cached(f'h6_{today}.json', lambda: F.members_6h(CLUS))
+        except Exception as e: h6 = None; log('dati a 6 ore non disponibili:', e)
+        sc_mv = mv.run(today, D0, labels, iv=iv, an=an, DENSE=DENSE, CLUS=CLUS, m46=m46, ms5=ms5, D=D, kinds=[k for _, _, k in iv], prof=prof, h6=h6)
         for k_, src in (('v', 't'), ('w', 'p')): sc_mv[k_]['col'] = meta['scales'][src]['col']
         meta['scales'].update(sc_mv)
     except Exception as e:

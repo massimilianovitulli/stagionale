@@ -96,6 +96,13 @@ def members_seas5(pts, start, end):
         except RuntimeError as e:
             print('SEAS5 giornaliero', daily, 'non disponibile:', e)
     raise RuntimeError('SEAS5 non disponibile')
+def members_6h(pts):
+    """six-hourly values of real members for the two halves of the day in the spaghetti: rain of EC46 (26 days), 850 hPa temperature of the ECMWF ensemble (15 days) and of GEFS (26 days). Each one is optional"""
+    out = {}
+    for k, m, v, d, n in (('p', 'ecmwf_ec46', 'precipitation', 26, 51), ('e', 'ecmwf_ifs025_ensemble', 'temperature_850hPa', 15, 51), ('g', 'ncep_gefs05', 'temperature_850hPa', 26, 31)):
+        try: out[k] = om_points(ENS, pts, {'models': m, 'hourly': v, 'forecast_days': d, 'temporal_resolution': 'hourly_6', 'timezone': 'GMT'}, weight=_w(1, n, d))
+        except Exception as e: print('dati a 6 ore non disponibili:', m, str(e)[:120], flush=True)
+    return out
 def profile_850(pts):
     """ECMWF IFS (deterministic, 15 days): hourly 2 m and 850 hPa temperature at the spaghetti points -> the 2 m - 850 hPa difference of the coming days"""
     return om_points('https://api.open-meteo.com/v1/forecast', pts, {'models': 'ecmwf_ifs025', 'hourly': 'temperature_2m,temperature_850hPa', 'forecast_days': 15}, weight=2)
