@@ -494,6 +494,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Graupel": "Graupel", "Neve: rosa sempre più scuro, verde smeraldo quando è molto forte. Graupel (chicchi di neve tonda, morbidi): dove cade un rovescio con aria molto fredda in quota e 0–7 °C al suolo. È un calcolo sul modello.": "Snow: darker and darker pink, emerald green when very heavy. Graupel (soft, round snow pellets): where a shower falls with very cold air aloft and 0–7 °C at the ground. It is computed from the model.",
  "In Europa, Canada, Stati Uniti, Hawaii e Giappone la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europe, Canada, the United States, Hawaii and Japan the rain is measured by radars. Where they do not reach (open sea, Africa, the rest of Asia, South America) it is an estimate: the place comes from the clouds seen by satellites, the amount mostly from models. It is less precise. Tap the map: if it is an estimate, it says so.", "Giappone: radar della Japan Meteorological Agency, misure e previsione ufficiale per un'ora, elaborate da Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).": "Japan: radars of the Japan Meteorological Agency, measurements and official forecast for one hour, processed by Foreclime. Source: Japan Meteorological Agency website, www.jma.go.jp/bosai/nowc (CC BY 4.0).",
  "Nubi": "Clouds",
  "Gli altri giorni": "The other days",
@@ -6865,7 +6866,7 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; return axPage(); }
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=6'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=7'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {

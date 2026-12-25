@@ -166,14 +166,14 @@ def icon(run, h, names):
     return o
 def gfs(run, h):
     import eccodes
-    raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_TMP=on&var_DPT=on&var_LCDC=on&var_MCDC=on&var_HCDC=on&var_HGT=on&var_PRATE=on&lev_2_m_above_ground=on&lev_850_mb=on&lev_low_cloud_layer=on&lev_middle_cloud_layer=on&lev_high_cloud_layer=on&lev_surface=on&subregion=&leftlon={LO0 - 1}&rightlon={LO1 + 1}&toplat={LA1 + 1}&bottomlat={LA0 - 1}')
+    raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_TMP=on&var_DPT=on&var_LCDC=on&var_MCDC=on&var_HCDC=on&var_HGT=on&var_PRATE=on&lev_2_m_above_ground=on&lev_850_mb=on&lev_500_mb=on&lev_low_cloud_layer=on&lev_middle_cloud_layer=on&lev_high_cloud_layer=on&lev_surface=on&subregion=&leftlon={LO0 - 1}&rightlon={LO1 + 1}&toplat={LA1 + 1}&bottomlat={LA0 - 1}')
     if not raw or raw[:4] != b'GRIB': return {}
     p = f'/tmp/adx_{os.getpid()}.grb'; open(p, 'wb').write(raw); o = {}
     with open(p, 'rb') as fh:
         while True:
             g = eccodes.codes_grib_new_from_file(fh)
             if g is None: break
-            s, lv, tl = eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'level'), eccodes.codes_get(g, 'typeOfLevel'); k = {'2t': 't_2m', '2d': 'td_2m', 'lcc': 'clcl', 'mcc': 'clcm', 'hcc': 'clch'}.get(s) or ('t850' if s == 't' and lv == 850 else 'hsurf' if s == 'orog' else 'rain' if s == 'prate' and eccodes.codes_get(g, 'stepType') == 'instant' else None)
+            s, lv, tl = eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'level'), eccodes.codes_get(g, 'typeOfLevel'); k = {'2t': 't_2m', '2d': 'td_2m', 'lcc': 'clcl', 'mcc': 'clcm', 'hcc': 'clch'}.get(s) or ('t850' if s == 't' and lv == 850 else 't500' if s == 't' and lv == 500 else 'hsurf' if s == 'orog' else 'rain' if s == 'prate' and eccodes.codes_get(g, 'stepType') == 'instant' else None)
             if k and k not in o: ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj'); la, lo = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees'); v = eccodes.codes_get_values(g).reshape(nj, ni).astype(np.float32); la2 = eccodes.codes_get(g, 'latitudeOfLastGridPointInDegrees'); o[k] = (v if la < la2 else v[::-1], min(la, la2), lo - 360 if lo > 180 else lo, .25)
             eccodes.codes_release(g)
     return o
@@ -195,6 +195,13 @@ def ground(w, h):
             La, Lo = q['lat'].astype(float), q['lon'].astype(float); A = q['z'].astype(np.float32); k = max(1, int((LO1 - LO0) / w / (Lo[1] - Lo[0]))); A = ndimage.uniform_filter(A, k); i, j = (la - La[0]) / (La[1] - La[0]), (lo - Lo[0]) / (Lo[1] - Lo[0]); v = ndimage.map_coordinates(A, np.meshgrid(i, j, indexing='ij'), order=1, mode='constant', cval=np.nan); z = np.where(np.isfinite(v), np.maximum(v, 0), z)
         _DEM[(w, h)] = z
     return _DEM[(w, h)]
+def graupel(t2, t850, t500):
+    """share of the showers that fall as graupel (soft hail), 0-1: cold air aloft over a milder ground (steep cooling between 850 and 500 hPa), frost already at 850 hPa, 0 to 7 degrees at the ground. All in Celsius"""
+    up = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
+    return up(t850 - t500, 25, 28.5) * up(-t850, .5, 3) * up(t2, -.5, 1.2) * up(-t2, -8, -6)
+def pack(s, fr, T, g):
+    """picture of the kinds, two halves one over the other: above R snow, G freezing rain, B temperature; below R graupel"""
+    a = np.stack([np.round(np.nan_to_num(s) * 255), np.round(np.nan_to_num(fr) * 255), tbyte(T)], -1); b = np.zeros_like(a); b[..., 0] = np.round(np.nan_to_num(g) * 255); return np.concatenate([a, b]).astype(np.uint8)
 def kind(t2, td, t850, zm, z):
     """share of snow and of freezing rain. Temperature brought from the height of the model to the ground (6.5 °C/km), then the wet bulb (Tw = T - (T - Td) / 3): all snow below 0.5 °C, all rain above
     2 °C. Freezing rain: below zero at the ground with air above zero at 850 hPa (or higher than the ground at that level)"""
@@ -207,14 +214,14 @@ def gfs_world(now):
     import eccodes
     for bk in (4, 10):
         run = now - dt.timedelta(hours=bk); run = run.replace(hour=run.hour // 6 * 6, minute=0, second=0, microsecond=0); h = round((now - run).total_seconds() / 3600)
-        raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p50.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2full.0p50.f{h // 3 * 3:03d}&' + '&'.join(f'var_{v}=on' for v in ('UGRD', 'VGRD', 'TMP', 'DPT', 'PRMSL', 'CAPE', 'CIN', 'HLCY', 'PRATE', 'HGT')) + '&' + '&'.join(f'lev_{l}=on' for l in ('10_m_above_ground', '2_m_above_ground', 'mean_sea_level', 'surface', '3000-0_m_above_ground', '500_mb')), 120)
+        raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p50.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2full.0p50.f{h // 3 * 3:03d}&' + '&'.join(f'var_{v}=on' for v in ('UGRD', 'VGRD', 'TMP', 'DPT', 'PRMSL', 'CAPE', 'CIN', 'HLCY', 'PRATE', 'HGT')) + '&' + '&'.join(f'lev_{l}=on' for l in ('10_m_above_ground', '2_m_above_ground', 'mean_sea_level', 'surface', '3000-0_m_above_ground', '500_mb', '850_mb')), 120)
         if not raw or raw[:4] != b'GRIB': continue
         f = f'/tmp/adxw_{os.getpid()}.grb'; open(f, 'wb').write(raw); o = {}
         with open(f, 'rb') as fh:
             while True:
                 g = eccodes.codes_grib_new_from_file(fh)
                 if g is None: break
-                s, lv = eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'level'); k = {'u': 'u5', 'v': 'v5'}.get(s) if lv == 500 else WF.get(s)
+                s, lv = eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'level'); k = {'u': 'u5', 'v': 'v5', 't': 't5'}.get(s) if lv == 500 else 't8' if s == 't' and lv == 850 else None if lv == 850 else WF.get(s)
                 if k and k not in o and not (s == 'prate' and eccodes.codes_get(g, 'stepType') != 'instant'): o[k] = np.roll(eccodes.codes_get_values(g).reshape(361, 720).astype(np.float32), 360, 1)       # north at the top, from -180
                 eccodes.codes_release(g)
         os.remove(f)
@@ -296,7 +303,7 @@ def main(out):
     for v_ in hours:
         f = os.path.join(out, f'k{v_:%Y%m%d%H}.png'); g = p('m', v_)
         q = np.load(g) if os.path.exists(f) and os.path.exists(g) else {}
-        if 'g2' in q: ML[v_] = q['c'].astype(np.float32) / 255; MG[v_] = q['g2'].astype(np.float32); continue
+        if 'g2' in q and os.path.exists(f.replace('/k2', '/K2')): ML[v_] = q['c'].astype(np.float32) / 255; MG[v_] = q['g2'].astype(np.float32); continue
         E, G = {}, {}
         for bk in (3, 9):
             r = now - dt.timedelta(hours=bk); r = r.replace(hour=r.hour // 6 * 6, minute=0, second=0, microsecond=0)
@@ -310,9 +317,9 @@ def main(out):
             if v_ < r: r -= dt.timedelta(hours=6)
             G = gfs(r, int((v_ - r).total_seconds() // 3600))
             if 't_2m' in G: break
-        X = {n_: both(E, G, n_, w4, h4) for n_ in ('t_2m', 'td_2m', 't850', 'hsurf', 'clcl', 'clcm', 'clch')}      # the height of the ground is joined in the same way as the temperature, so the pair stays consistent
+        X = {n_: both(E, G, n_, w4, h4) for n_ in ('t_2m', 'td_2m', 't850', 't500', 'hsurf', 'clcl', 'clcm', 'clch')}      # the height of the ground is joined in the same way as the temperature, so the pair stays consistent
         if any(X[n_] is None for n_ in ('t_2m', 'td_2m', 't850', 'hsurf')): log('tipo di precipitazione non disponibile per', v_, sorted(E), sorted(G)); continue
-        s, fr = kind(X['t_2m'] - 273.15, X['td_2m'] - 273.15, X['t850'] - 273.15, X['hsurf'], z); TT_ = X['t_2m'] - 273.15 - .0065 * (z - X['hsurf']); save(np.concatenate([np.round(np.nan_to_num(np.stack([s, fr], -1)) * 255), tbyte(TT_)[..., None]], -1).astype(np.uint8), f)
+        s, fr = kind(X['t_2m'] - 273.15, X['td_2m'] - 273.15, X['t850'] - 273.15, X['hsurf'], z); TT_ = X['t_2m'] - 273.15 - .0065 * (z - X['hsurf']); save(np.concatenate([np.round(np.nan_to_num(np.stack([s, fr], -1)) * 255), tbyte(TT_)[..., None]], -1).astype(np.uint8), f); gr = graupel(TT_, X['t850'] - 273.15, X['t500'] - 273.15) if X['t500'] is not None else 0 * TT_; save(pack(s, fr, TT_, gr), f.replace('/k2', '/K2'))
         if all(X[n_] is not None for n_ in ('clcl', 'clcm', 'clch')): c = np.clip(np.nan_to_num(np.stack([X['clcl'], X['clcm'], X['clch']], -1)) / 100, 0, 1); ML[v_] = c.astype(np.float32); MG[v_] = ndimage.gaussian_filter(np.maximum(np.nan_to_num(onto(G['rain'], w4, h4)) * 3600, 0), 1.5) if 'rain' in G else np.zeros((h4, w4), np.float32); np.savez_compressed(g, c=np.round(c * 255).astype(np.uint8), g2=MG[v_].astype(np.float16))
         log('tipo e nubi', v_, 'ICON' if 't_2m' in E else '-', 'GFS' if 't_2m' in G else '-', round(time.time() - T0), 's')
     I, Bu = model_rain(now); MH = {}
@@ -357,25 +364,28 @@ def main(out):
         s = min(cz, key=lambda x: abs((x - t).total_seconds())); d = (t - s).total_seconds() / 60; Z = cz[s] if abs(d) < 1 else carry(cz[s], CU, CV, d, order=0); Z = ndimage.gaussian_filter(Z, .8); up = lambda a, b: np.clip((Z - a) / (b - a), 0, 1); anyc, over2, over6 = up(.1, .7), up(2, 3), up(6, 7)
         # each height is seen from above: the layer on top is certain, those hidden below it come from the models
         o = np.stack([np.maximum(anyc * (1 - over2), m[..., 0] * over2), np.maximum(over2 * (1 - over6), m[..., 1] * over6), over6], -1); return seen[..., None] * o + (1 - seen[..., None]) * m
-    old = set(glob.glob(os.path.join(out, '[rkcs][0-9]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
+    old = set(glob.glob(os.path.join(out, '[rkKcs][0-9]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
     for t in sorted(P):
         f = f'r{t:%Y%m%d%H%M}.png'; e_ = enc(P[t]); save(e_, os.path.join(out, f)); keep.add(f); g_ = f.replace('r', 's'); save(small(e_), os.path.join(out, g_)); keep.add(g_); it = {'t': int(t.timestamp() * 1000), 'r': f, 's': g_, 'k': f'k{(t + dt.timedelta(minutes=30)):%Y%m%d%H}.png', **({'fc': 1} if t > b else {})}; keep.add(it['k'])
         if t.minute in (0, 30):
             c = clouds(t)
             if c is not None: g = f'c{t:%Y%m%d%H%M}.png'; Image.fromarray(np.round(np.clip(c, 0, 1) * 15).astype(np.uint8) * 17).save(os.path.join(out, g), optimize=True); keep.add(g); it['c'] = g
         if not os.path.exists(os.path.join(out, it['k'])): it.pop('k')
+        elif os.path.exists(os.path.join(out, 'K' + it['k'][1:])): it['kk'] = 'K' + it['k'][1:]; keep.add(it['kk'])
         meta.append(it)
     save(np.round(shrink(M.astype(np.float32), 4) * 255).astype(np.uint8), os.path.join(out, 'cov.png')); uv = os.path.join(out, 'mot.png'); save(np.clip(np.round(np.stack([u, v, 0 * u], -1)[::4, ::4] * 4 * 60 / 1.2) + 128, 0, 255).astype(np.uint8), uv)
     for f in old:
         if os.path.basename(f) not in keep: os.remove(f)
     wh = now.replace(minute=0, second=0, microsecond=0); wf = os.path.join(out, 'world.json'); WJ = json.load(open(wf)) if os.path.exists(wf) else None
-    if not WJ or WJ['h'] != f'{wh:%Y%m%d%H}' or not os.path.exists(os.path.join(out, WJ['f'])):
+    if not WJ or 'f2' not in WJ or WJ['h'] != f'{wh:%Y%m%d%H}' or not os.path.exists(os.path.join(out, WJ['f'])):
         try:
             w_, vt = gfs_world(wh)
             if w_ is not None:
-                f = f'w{wh:%Y%m%d%H}.png'; save(np.stack([np.clip(np.round(w_['u'] * 2 + 128), 0, 255), np.clip(np.round(w_['v'] * 2 + 128), 0, 255), tbyte(w_['t'] - 273.15)], -1).astype(np.uint8), os.path.join(out, f)); L = lows_now(w_['p'], w_.get('z', 0 * w_['p'])); Z = tornado_zones(w_)
-                if WJ and WJ['f'] != f and os.path.exists(os.path.join(out, WJ['f'])): os.remove(os.path.join(out, WJ['f']))
-                WJ = {'h': f'{wh:%Y%m%d%H}', 'f': f, 't': int(vt.timestamp() * 1000), 'lows': L, 'tor': Z}; json.dump(WJ, open(wf, 'w')); log('mondo:', len(L), 'minimi,', len(Z), 'zone a rischio tornado, valido', vt, sorted(w_))
+                f = f'w{wh:%Y%m%d%H}.png'; save(np.stack([np.clip(np.round(w_['u'] * 2 + 128), 0, 255), np.clip(np.round(w_['v'] * 2 + 128), 0, 255), tbyte(w_['t'] - 273.15)], -1).astype(np.uint8), os.path.join(out, f)); f2 = 'V' + f[1:]; C_ = lambda k: w_[k] - 273.15
+                if all(k in w_ for k in ('t', 'd', 't8', 't5')): z_ = w_.get('z', 0 * w_['p']); s_, r_ = kind(C_('t'), C_('d'), C_('t8'), z_, z_); save(pack(s_, r_, C_('t'), graupel(C_('t'), C_('t8'), C_('t5'))), os.path.join(out, f2))
+                L = lows_now(w_['p'], w_.get('z', 0 * w_['p'])); Z = tornado_zones(w_)
+                [os.remove(os.path.join(out, x)) for x in ((WJ or {}).get('f'), (WJ or {}).get('f2')) if x and x not in (f, f2) and os.path.exists(os.path.join(out, x))]
+                WJ = {'h': f'{wh:%Y%m%d%H}', 'f': f, **({'f2': f2} if os.path.exists(os.path.join(out, f2)) else {}), 't': int(vt.timestamp() * 1000), 'lows': L, 'tor': Z}; json.dump(WJ, open(wf, 'w')); log('mondo:', len(L), 'minimi,', len(Z), 'zone a rischio tornado, valido', vt, sorted(w_))
         except Exception as e: log('mondo non riuscito', repr(e)[:160])
     json.dump({'v': 1, 'world': WJ, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
                'src': 'EUMETNET OPERA · Radar-DPC (CC BY-SA 4.0) · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
@@ -390,6 +400,7 @@ def test():
     k = lambda t, td, t8, zm, z: [round(float(v), 2) for v in kind(*(np.float32(v) for v in (t, td, t8, zm, z)))]; chk(k(5, 3, 0, 0, 0) == [0, 0], 'rain at 5 °C'); chk(k(5, 4, -2, 100, 1300)[0] == 1, 'snow 1200 m higher'); chk(k(-1, -1.5, 4, 50, 50)[1] == 1, 'freezing rain'); chk(k(-1, -1.5, -5, 50, 50) == [1, 0], 'snow in a cold column'); 
     q = np.full((361, 720), 101500., np.float32); yy, xx = np.meshgrid(WLA, WLO, indexing='ij'); q -= 2500 * np.exp(-((yy - 45) ** 2 + ((xx - 10) * .7) ** 2) / 20); L = lows_now(q, 0 * q); chk(len(L) == 1 and abs(L[0][0] - 10) < .6 and abs(L[0][1] - 45) < .6 and 988 <= L[0][2] <= 992, f'one low found {L}')
     b = np.exp(-((yy - 35) ** 2 + (xx + 95) ** 2) / 6); w = {'cape': 2500 * b, 'srh': 300 * b, 'u': 0 * b, 'v': 0 * b, 'u5': 25 + 0 * b, 'v5': 0 * b, 't': 298 + 0 * b, 'd': 293 + 0 * b, 'rain': b / 900}; Z = tornado_zones(w); chk(len(Z) == 1 and Z[0][2] == 3 and Z[0][:2] == [-95, 35], f'tornado area {Z}')
+    f_ = lambda *a: float(graupel(*map(np.float32, a))); chk(f_(3, -6, -36) > .9 and f_(3, 2, -20) == 0 and f_(-6, -12, -42) == 0 and f_(12, 1, -30) == 0 and pack(*[np.ones((3, 4))] * 4).shape == (6, 4, 3), 'graupel: cold air aloft over a mild ground')
     import tempfile; D = tempfile.mkdtemp(); a = np.zeros((600, 700), np.uint8); a[:, :350] = 255; a[300:340, 500:540] = enc(np.array([[10.]]))[0, 0]; t = dt.datetime(2026, 1, 1, tzinfo=UTC); Image.fromarray(a).save(D + '/iit202601010000.png'); R, C = overlay(np.zeros((H, W), np.float32), np.zeros((H, W), bool), t, D); lo, la = lonlat(W, H); i, j = np.argmin(abs(la - (47.4075 - 320 / 600 * 11.115))), np.argmin(abs(lo - (5.99 + 520 / 700 * 13.2))); chk(abs(R[i, j] - 10) < .5 and C[i, j] and not C[i, np.argmin(abs(lo - 8))], 'Italian radar laid in its place, no-radar part left out')
     print(ok[0], 'su', ok[1]); return ok[0] == ok[1]
 if __name__ == '__main__':

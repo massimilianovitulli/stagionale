@@ -123,6 +123,16 @@ def eccc_last():
     c = (cget(GM_ + 'service=WMS&version=1.3.0&request=GetCapabilities&layer=RADAR_1KM_RRAI') or b'').decode('utf8', 'ignore')
     m = re.search(r'<Dimension name="time"[^>]*default="([^"]+)"', c)
     return dt.datetime.strptime(m.group(1)[:16], '%Y-%m-%dT%H:%M').replace(tzinfo=dt.timezone.utc) if m else None
+_EC = []
+def eccc_cover():
+    """what the Canadian radars see. Without it every point north of them was taken for dry, and hid the snow of the estimate"""
+    if not _EC:
+        import urllib.parse
+        q = dict(service='WMS', version='1.3.0', request='GetMap', layers='RADAR_COVERAGE_RRAI.INV', styles='', crs='EPSG:4326', bbox=f'{LAT1},{LON0},{LAT0},{LON1}', width=W, height=H, format='image/png', transparent='true'); raw = cget(GM_ + urllib.parse.urlencode(q))
+        c = np.array(Image.open(io.BytesIO(raw)).convert('RGBA'))[..., 3] < 60 if raw and raw[:4] == b'\x89PNG' else None
+        if c is None or not .1 < c.mean() < .9: log('area dei radar canadesi non letta', None if c is None else c.mean()); c = GLAT < 53
+        _EC.append(c); log('area dei radar canadesi', round(float(c.mean()), 2))
+    return _EC[0]
 def eccc(t):
     """ECCC North American radar composite (1 km): rain rate and snow rate as WMS pictures in 14 discrete colours, turned back
     into the class values; the larger of the two per pixel"""
@@ -137,7 +147,7 @@ def eccc(t):
         d = ((a[..., None, :3] - ECOL[None, None]) ** 2).sum(-1); k = d.argmin(-1)
         v = np.where((a[..., 3] > 0) & (d.min(-1) < 3000), np.array(val, np.float32)[k], 0.0).astype(np.float32)
         out = v if out is None else np.maximum(out, v)
-    return out
+    return None if out is None else np.where(eccc_cover() | (out > 0), out, np.nan)
 _MR = {}
 def mrms(t, dom='CONUS'):
     """NOAA MRMS precipitation rate (CONUS, 1 km, every 2 minutes, public domain) on AWS open data; -1/-3 = no coverage"""
@@ -249,7 +259,7 @@ else:
 log('ultimo dato', last)
 want = [last - dt.timedelta(minutes=STEP * k) for k in range(N)][::-1]
 full = len(SOURCES)
-if REG == 'japan' and meta.get('cov') != 2: meta = {'frames': []}
+if REG in ('japan', 'na') and meta.get('cov') != 2: meta = {'frames': []}
 have = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and f.get('ns', f.get('ch', 0) + 1) >= full and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}
 frames = []
 _T0 = time.time()
