@@ -1,0 +1,27 @@
+name: Mappa Adesso, il resto del mondo
+on:
+  schedule: [{ cron: '12 */2 * * *' }]      # a guard: the rounds restart by themselves, this only if they have stopped
+  workflow_dispatch:
+    inputs: { durata: { description: 'secondi', default: '10000' }, rilancia: { description: '1 = alla fine riparte da solo', default: '0' } }
+permissions: { contents: write, actions: write }
+concurrency: { group: adxw, cancel-in-progress: false }
+jobs:
+  adxw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 230
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow h5py pyproj eccodes matplotlib
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/adxw, key: 'adxw-${{ github.run_id }}', restore-keys: 'adxw-' }
+      - run: tools/adxw_loop.sh "${{ github.event.inputs.durata || '10000' }}"
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: /tmp/adxw, key: 'adxw-${{ github.run_id }}' }
+      - name: Riparte subito
+        if: always() && (github.event_name == 'schedule' || github.event.inputs.rilancia == '1')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/adxw.yml/dispatches" -f ref=main -f 'inputs[rilancia]=1'

@@ -44,6 +44,7 @@ def shrink(a, k): h, w = a.shape; return a[:h // k * k, :w // k * k].reshape(h /
 def small(e, k=4):
     """the picture for the map seen from far: a plain average with the dry points around makes half of the light rain disappear; here a square with rain in at least a sixth keeps a rain between its mean and its strongest"""
     h, w = e.shape; b = e[:h // k * k, :w // k * k].reshape(h // k, k, w // k, k).astype(np.float32); n = (b > 0).sum((1, 3)); m = b.sum((1, 3)) / np.maximum(n, 1); return np.where(n >= 3, np.round(.5 * m + .5 * b.max((1, 3))), np.where(n > 0, 1, 0)).astype(np.uint8)
+small2 = lambda e: (lambda b, n: np.where(n > 0, np.round(.5 * b.sum((1, 3)) / np.maximum(n, 1) + .5 * b.max((1, 3))), 0).astype(np.uint8))(e.reshape(e.shape[0] // 2, 2, e.shape[1] // 2, 2).astype(np.float32), (e.reshape(e.shape[0] // 2, 2, e.shape[1] // 2, 2) > 0).sum((1, 3)))
 def grow(a, h, w): return np.array(Image.fromarray(a.astype(np.float32)).resize((w, h), Image.BILINEAR))
 iso = lambda t: f'{t:%Y-%m-%dT%H:%M}:00Z'
 
@@ -376,12 +377,7 @@ def main(out):
                 if WJ and WJ['f'] != f and os.path.exists(os.path.join(out, WJ['f'])): os.remove(os.path.join(out, WJ['f']))
                 WJ = {'h': f'{wh:%Y%m%d%H}', 'f': f, 't': int(vt.timestamp() * 1000), 'lows': L, 'tor': Z}; json.dump(WJ, open(wf, 'w')); log('mondo:', len(L), 'minimi,', len(Z), 'zone a rischio tornado, valido', vt, sorted(w_))
         except Exception as e: log('mondo non riuscito', repr(e)[:160])
-    WR = None
-    try: import adx_world; WR = adx_world.main(out, cache, now, time.time(), max(P))
-    except Exception as e: import traceback; log('pioggia del mondo non riuscita', repr(e)[:200]); traceback.print_exc()
-    if WR is None and os.path.exists(os.path.join(out, 'wr.json')): WR = json.load(open(os.path.join(out, 'wr.json')))
-    elif WR: json.dump(WR, open(os.path.join(out, 'wr.json'), 'w'))
-    json.dump({'v': 1, 'world': WJ, 'wr': WR, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
+    json.dump({'v': 1, 'world': WJ, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
                'src': 'EUMETNET OPERA · Radar-DPC (CC BY-SA 4.0) · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
     log('fatto', len(meta), 'immagini in', round(time.time() - T0), 's,', round(sum(os.path.getsize(os.path.join(out, f)) for f in keep if os.path.exists(os.path.join(out, f))) / 1e6, 1), 'MB'); return True
 

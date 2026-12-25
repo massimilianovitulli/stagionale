@@ -1,16 +1,19 @@
-"""Rain and clouds of the whole world for the map "Adesso" (outside the detailed box of tools/adx.py): the last 3 hours and the next 2, every 30 minutes, 0.125 degrees.
+"""Rain and clouds of the whole world for the map "Adesso" (outside the detailed box of tools/adx.py): the last 3 hours and the next 2, every 30 minutes, 0.0625 degrees (7 km at the equator).
+Own workflow (adxw.yml) and own branch adxw.   python tools/adx_world.py OUTDIR      python tools/adx_world.py test
 Cloud tops: Meteosat at 0 and 45.5 E (EUMETSAT, CC BY 4.0), GOES-19 and GOES-18 (NOAA, public domain), Himawari-9 (JMA, open copy of NOAA). Every point takes the satellite that sees it best.
 Rain: no free real-time measure exists for the whole world. The amount comes from the GFS model (NOAA), the place from the clouds seen now: the rain of an area is put under its highest clouds.
 In the Meteosat disc also H SAF H40B. National radars are laid over it by the app where we have them. Poles: the model alone.
-Files:  W<time>.png grey, rain on the scale of adx.enc      C<time>.png RGB half size, low, middle, high cloud"""
+Files:  W<time>.webp grey, rain on the scale of adx.enc, half size     C<time>.webp RGB quarter size, low, middle, high cloud: the world seen from far
+        w<time>_<row><col>.webp, c<time>_<row><col>.webp: the same in full size, 4 rows x 8 columns, for the zoom      mot.png motion      index.json"""
 import os, sys, io, re, glob, math, time, json, datetime as dt
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 import adx
 from adx import merc, inv, log, get, UTC, D2R, enc
-LA = 72.0; W = 2880; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
-lon = -180 + (np.arange(W) + .5) * 360 / W; lat = inv(float(merc(LA)) - (np.arange(H) + .5) * 2 * float(merc(LA)) / H)
+LA = 72.0; W = 5760; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
+lon = -180 + (np.arange(W) + .5) * 360 / W; 
+RO, CO = 4, 8; H = H // RO * RO; lat = inv(float(merc(LA)) - (np.arange(H) + .5) * 2 * float(merc(LA)) / H)
 _IX = {}
 def geos(name, lon0, sweep, x, y, h=35786023.0):
     """for every point of our grid the row and column of a geostationary picture (x, y: scan angles in radians, regular) and the cosine of the angle under the satellite"""
@@ -24,7 +27,7 @@ def s3(b, p):
 def goes(b, name, lon0, t):
     """cloud top height in km (0 clear, NaN unknown)"""
     import h5py
-    k = [k for h in (t, ) for k in s3(b, f'ABI-L2-ACHAF/{h:%Y/%j/%H}/')]; T = lambda q: dt.datetime.strptime(re.search(r'_s(\d{11})', q).group(1), '%Y%j%H%M').replace(tzinfo=UTC); k = [q for q in k if abs((T(q) - t).total_seconds()) <= 660]
+    k = s3(b, f'ABI-L2-ACHA2KMF/{t:%Y/%j/%H}/') or s3(b, f'ABI-L2-ACHAF/{t:%Y/%j/%H}/'); T = lambda q: dt.datetime.strptime(re.search(r'_s(\d{11})', q).group(1), '%Y%j%H%M').replace(tzinfo=UTC); k = [q for q in k if abs((T(q) - t).total_seconds()) <= 660]
     if not k: return None
     q = min(k, key=lambda q: abs((T(q) - t).total_seconds())); f = h5py.File(io.BytesIO(get(f'https://{b}.s3.amazonaws.com/{q}', 120)), 'r'); v = f['HT']; a = v[()]; z = a.astype(np.float32) * float(np.ravel(v.attrs.get('scale_factor', 1))[0]) + float(np.ravel(v.attrs.get('add_offset', 0))[0]); z = np.where(a == np.ravel(v.attrs['_FillValue'])[0], 0, z / 1000)
     ax = lambda n: f[n][()].astype(float) * float(np.ravel(f[n].attrs['scale_factor'])[0]) + float(np.ravel(f[n].attrs['add_offset'])[0]); i, j, c = geos(name, lon0, 'x', ax('x'), ax('y')); return take(z, i, j), c
@@ -33,7 +36,7 @@ def himawari(t, T2):
     import h5py, concurrent.futures as cf
     K = [k for k in s3('noaa-himawari9', f'AHI-L2-FLDK-ISatSS/{t:%Y/%m/%d}/{t:%H%M}/OR_HFD-020-B14') ] or [k for k in s3('noaa-himawari9', f'AHI-L2-FLDK-ISatSS/{t:%Y/%m/%d}/{t:%H%M}/') if '-M1C13-' in k]
     if not K: return None
-    k4 = 4; full = np.full((5500 // k4, 5500 // k4), np.nan, np.float32); ax0 = None; one = lambda k: get(f'https://noaa-himawari9.s3.amazonaws.com/{k}', 90)
+    k4 = 2; full = np.full((5500 // k4, 5500 // k4), np.nan, np.float32); ax0 = None; one = lambda k: get(f'https://noaa-himawari9.s3.amazonaws.com/{k}', 90)
     for raw in cf.ThreadPoolExecutor(8).map(one, K):
         if not raw: continue
         f = h5py.File(io.BytesIO(raw), 'r'); v = f['Sectorized_CMI']; a = v[()]; q = a.astype(np.float32) * float(np.ravel(v.attrs.get('scale_factor', 1))[0]) + float(np.ravel(v.attrs.get('add_offset', 0))[0]); q[a == np.ravel(v.attrs.get('_FillValue', [-1]))[0]] = np.nan; q[(q < 160) | (q > 340)] = np.nan
@@ -64,73 +67,87 @@ def gfs(now, t):
                 g = eccodes.codes_grib_new_from_file(fh)
                 if g is None: break
                 s = eccodes.codes_get(g, 'shortName'); k = {'2t': 't', 'prate': 'r', 'lcc': 'l', 'mcc': 'm', 'hcc': 'h'}.get(s)
-                if k and k not in o and (eccodes.codes_get(g, 'stepType') == 'instant'): a = np.roll(eccodes.codes_get_values(g).reshape(721, 1440).astype(np.float32), 720, 1); o[k] = ndimage.map_coordinates(a, np.meshgrid((90 - lat) * 4, (lon + 180) * 4, indexing='ij'), order=1, mode='grid-wrap')
+                if k and k not in o and (eccodes.codes_get(g, 'stepType') == 'instant'): a = np.roll(eccodes.codes_get_values(g).reshape(721, 1440).astype(np.float32), 720, 1); o[k] = a
                 eccodes.codes_release(g)
         os.remove(p)
         if all(k in o for k in 'trlmh'): return np.stack([o['r'] * 3600, o['t'] - 273.15, o['l'] / 100, o['m'] / 100, o['h'] / 100]).astype(np.float16)
     return None
+_GI = []
+def ongrid(a):
+    """a GFS field (721 x 1440, north at the top, from -180) on our grid"""
+    if not _GI: _GI.append(np.meshgrid(((90 - lat) * 4).astype(np.float32), ((lon + 180) * 4).astype(np.float32), indexing='ij'))
+    return ndimage.map_coordinates(a, _GI[0], order=1, mode='grid-wrap')
+def wide(x, s):
+    """a wide blur, on a grid four times coarser (the same result, much quicker)"""
+    q = x[:, :].reshape(H // 2 // 2, 4, W // 4, 4).mean((1, 3)) if H % 4 == 0 else x[:H // 4 * 4].reshape(H // 4, 4, W // 4, 4).mean((1, 3)); return adx.grow(ndimage.gaussian_filter(q, s / 4, mode=('nearest', 'wrap')), H, W)
 def rain(A, Z, eye, h40=None, T2=None):
     """A model rain, Z cloud top km (NaN not seen), eye 0-1 how well the satellites see. The rain of the model in an area of about 250 km is shared among its clouds by their height"""
-    z = np.nan_to_num(Z); q = 250 / 111 * W / 360; g = lambda x, s: ndimage.gaussian_filter(x, s, mode=('nearest', 'wrap')); cold = np.clip((z - 2) / 9, 0, 1) ** 1.6; m = g(cold, q / 2); a = g(A, q / 2); r = a * np.minimum(cold / (m + .04), 5); r = .6 * r + .4 * np.where(z > .5, A, .25 * A)
-    if h40 is not None: k, w = h40; r = np.where(w > 0, r * (1 - .5 * w) + .5 * w * np.minimum(k, 1.2 + 4 * g(ndimage.maximum_filter(A, 9), 3) + 6 * (np.abs(lat)[:, None] < 28)), r)
+    z = np.nan_to_num(Z); q = 250 / 111 * W / 360; g = lambda x, s: ndimage.gaussian_filter(x, s, mode=('nearest', 'wrap')); trop = np.clip((35 - np.abs(lat)) / 12, 0, 1)[:, None]; core = np.clip((z - wide(z, 14)) / 3 + .5, .15, 1.6)      # the tops higher than those around them are the cores of the storms
+    cold = np.clip((z - 2) / 9, 0, 1) ** 1.6 * (1 - trop + trop * core); m = wide(cold, q / 2); a = wide(A, q / 2); r = a * np.minimum(cold / (m + .04), 5); r = .6 * r + .4 * np.where(z > .5, A, .25 * A)
+    if h40 is not None: k, w = h40; w = w * (.45 + .3 * trop); r = np.where(w > 0, r * (1 - w) + w * np.minimum(k, 1.2 + 4 * wide(ndimage.maximum_filter(A, 17), 6) + 8 * trop), r)
     if T2 is not None: r = np.where(T2 < 1.5, np.maximum(r, .85 * A), r)      # snow falls from low clouds too
     r = eye * r + (1 - eye) * A; r = g(r, .7); return np.where(r < .05, 0, r)
-def main(out, cache, now, T0, until, budget=420):
-    ld = lambda p: np.load(p)['v'].astype(np.float32); base = now.replace(minute=now.minute // 30 * 30, second=0, microsecond=0)
+def slot(t, at, cache, stay):
+    """cloud top and how well it is seen at a time, from all the satellites; kept in the cache"""
+    p = f'{cache}/z{t:%Y%m%d%H%M}.npz'; T0 = time.time(); tm = ongrid(at(t)[1]); num = np.zeros((H, W), np.float32); den = num.copy(); eye = num.copy(); seen = []
+    for n, fn in (('Meteosat 0', lambda: meteosat('msg_fes:cth', 0, t)), ('Meteosat 45', lambda: meteosat('msg_iodc:cth', 45.5, t)), ('GOES-19', lambda: goes('noaa-goes19', 'g19', -75.2, t)), ('GOES-18', lambda: goes('noaa-goes18', 'g18', -137.0, t)), ('Himawari-9', lambda: himawari(t, tm))):
+        try: r = fn()
+        except Exception as e: r = None; log('mondo', n, repr(e)[:160])
+        if r is None: continue
+        z, c = r; seen.append(n); w = np.where(np.isfinite(z), np.clip((c - .25) / .2, 0, 1) * c ** 6 + 1e-9 * (c > .25), 0).astype(np.float32); num += np.nan_to_num(z) * w; den += w; eye = np.maximum(eye, np.where(np.isfinite(z), np.clip((c - .28) / .12, 0, 1), 0))
+    log('mondo', f'{t:%d %H:%M}', seen, round(time.time() - T0), 's')
+    if len(seen) < (4 if stay else 1): return False
+    np.savez_compressed(p, z=np.round(np.where(den > 0, num / np.maximum(den, 1e-12), 0) * 14).astype(np.uint8), e=np.round(eye * 100).astype(np.uint8)); r = wms('mtg_fd:h40b', t, -75, 75)
+    if r is not None and (r[0][..., 3] > 120).any(): k = np.zeros((H, W), np.uint8); k[:, r[1]:r[2]] = adx.h40_classes(r[0]); np.savez_compressed(f'{cache}/y{t:%Y%m%d%H%M}.npz', v=k)
+    return True
+def main(out):
+    now = dt.datetime.now(UTC); T0 = time.time(); cache = os.path.join(out, 'src'); os.makedirs(cache, exist_ok=True); base = now.replace(minute=now.minute // 30 * 30, second=0, microsecond=0)
     if now - base < dt.timedelta(minutes=17): base -= STEP
-    hrs = [base.replace(minute=0) + dt.timedelta(hours=k) for k in range(-4, 5)]; G = {}
-    for h in hrs:
-        p = f'{cache}/g{h:%Y%m%d%H}.npz'
+    G = {}
+    for k in range(-4, 5):
+        h = base.replace(minute=0) + dt.timedelta(hours=k); p = f'{cache}/g{h:%Y%m%d%H}.npz'
         if not os.path.exists(p):
             v = gfs(now, h)
             if v is not None: np.savez_compressed(p, v=v)
-        if os.path.exists(p): G[h] = ld(p)
-    if len(G) < 4: log('mondo: modello non disponibile'); return None
+        if os.path.exists(p): G[h] = np.load(p)['v'].astype(np.float32)
+    if len(G) < 4: log('mondo: modello non disponibile'); return False
     def at(t):
         a = t.replace(minute=0); b = a + dt.timedelta(hours=1); f = t.minute / 60; x, y = G.get(a), G.get(b); x = y if x is None else x; y = x if y is None else y; return (1 - f) * x + f * y
-    TT = [base - STEP * k for k in range(PAST + 1)]; Z = {}; K = {}
-    for t in TT:       # newest first: what does not fit in the time comes at the next round
-        p = f'{cache}/z{t:%Y%m%d%H%M}.npz'
-        if not os.path.exists(p):
-            if time.time() - T0 > budget: continue
-            S = []; tm = at(t)[1]
-            for n, fn in (('Meteosat 0', lambda: meteosat('msg_fes:cth', 0, t)), ('Meteosat 45', lambda: meteosat('msg_iodc:cth', 45.5, t)), ('GOES-19', lambda: goes('noaa-goes19', 'g19', -75.2, t)), ('GOES-18', lambda: goes('noaa-goes18', 'g18', -137.0, t)), ('Himawari-9', lambda: himawari(t, tm))):
-                try: r = fn()
-                except Exception as e: r = None; log('mondo', n, repr(e)[:160])
-                if r is not None: S.append((n, *r))
-            log('mondo', f'{t:%H:%M}', [s[0] for s in S], round(time.time() - T0), 's')
-            if len(S) < 3 and now - t < dt.timedelta(minutes=80): continue
-            if not S: continue
-            num = np.zeros((H, W), np.float32); den = num.copy(); eye = num.copy()
-            for n, z, c in S: w = np.where(np.isfinite(z), np.clip((c - .25) / .2, 0, 1) * c ** 6 + 1e-9 * (c > .25), 0); num += np.nan_to_num(z) * w; den += w; eye = np.maximum(eye, np.where(np.isfinite(z), np.clip((c - .28) / .12, 0, 1), 0))
-            zz = np.where(den > 0, num / np.maximum(den, 1e-12), 0); np.savez_compressed(p, v=np.stack([zz, eye]).astype(np.float16))
-        Z[t] = ld(p)
-        q = f'{cache}/y{t:%Y%m%d%H%M}.npz'
-        if not os.path.exists(q) and time.time() - T0 < budget + 60:
-            r = wms('mtg_fd:h40b', t, -75, 75)
-            if r is not None and (r[0][..., 3] > 120).any(): k = np.zeros((H, W), np.uint8); k[:, r[1]:r[2]] = adx.h40_classes(r[0]); np.savez_compressed(q, v=k)
-        if os.path.exists(q): K[t] = ld(q)
+    has = lambda t: os.path.exists(f'{cache}/z{t:%Y%m%d%H%M}.npz'); new = 0
+    for n, t in enumerate([base - STEP * k for k in range(PAST + 1)]):       # newest first: two pictures a round, so that the map is soon there and the past fills up behind
+        if not has(t) and new < 2 and slot(t, at, cache, now - t < dt.timedelta(minutes=80)): new += 1
     for f in glob.glob(f'{cache}/[gzy]*.npz'):
-        n = os.path.basename(f)[1:-4]; tt = dt.datetime.strptime(n, '%Y%m%d%H' if len(n) == 10 else '%Y%m%d%H%M').replace(tzinfo=UTC)
-        if now - tt > dt.timedelta(hours=5): os.remove(f)
-    if not Z: log('mondo: nessun satellite'); return None
-    T = sorted(Z); b = T[-1]; c0 = np.cos(lat * D2R)[:, None] * np.cos(lon * D2R)[None]; wm = np.clip((c0 - .3) / .15, 0, 1); LUT = np.concatenate([[0], adx.HVAL]).astype(np.float32); hk = lambda t: (LUT[K[t].astype(int)], wm) if t in K else None; U = V = np.zeros((H, W), np.float32)
-    if len(T) > 1:
-        a = T[-2]; x, y = (np.pad(ndimage.zoom(Z[t][0] / 6, .5, order=1), ((0, 0), (72, 72)), mode='wrap') for t in (a, b)); u, v, n = adx.motion(x, y, (b - a).total_seconds() / 60, 40, 14); cut = lambda q: ndimage.zoom(q[:, 72:-72], 2, order=1)[:H, :W] * 2; U, V = cut(u), cut(v); log('mondo: moto delle nubi,', n, 'riquadri')
-    names = []; roll = lambda F, m: (lambda P: adx.carry(P, np.pad(U, ((0, 0), (60, 60)), mode='wrap'), np.pad(V, ((0, 0), (60, 60)), mode='wrap'), m)[:, 60:-60])(np.pad(F, ((0, 0), (60, 60)), mode='wrap'))
+        n = os.path.basename(f)[1:-4]
+        if now - dt.datetime.strptime(n, '%Y%m%d%H' if len(n) == 10 else '%Y%m%d%H%M').replace(tzinfo=UTC) > dt.timedelta(hours=5): os.remove(f)
+    if not new and os.path.exists(f'{out}/index.json'): log('mondo: niente di nuovo'); return False
+    T = sorted(t for t in (base - STEP * k for k in range(PAST + 1)) if has(t))
+    if not T: log('mondo: nessun satellite'); return False
+    def Z(t): q = np.load(f'{cache}/z{t:%Y%m%d%H%M}.npz'); return q['z'].astype(np.float32) / 14, q['e'].astype(np.float32) / 100
+    c0 = np.cos(lat * D2R)[:, None] * np.cos(lon * D2R)[None]; wm = np.clip((c0 - .3) / .15, 0, 1).astype(np.float32); LUT = np.concatenate([[0], adx.HVAL]).astype(np.float32)
+    def hk(t): p = f'{cache}/y{t:%Y%m%d%H%M}.npz'; return (ndimage.gaussian_filter(LUT[np.load(p)['v']], .8), wm) if os.path.exists(p) else None
+    b = T[-1]; zb, eb = Z(b); u4 = v4 = np.zeros((H // 4, W // 4), np.float32); sm = lambda z: np.pad(z[:H // 4 * 4].reshape(H // 4, 4, W // 4, 4).mean((1, 3)) / 6, ((0, 0), (72, 72)), mode='wrap')
+    if len(T) > 1 and b - T[-2] <= dt.timedelta(hours=1): u, v, n = adx.motion(sm(Z(T[-2])[0]), sm(zb), (b - T[-2]).total_seconds() / 60, 40, 14); u4, v4 = u[:, 72:-72], v[:, 72:-72]; log('mondo: moto delle nubi,', n, 'riquadri')
+    U, V = 4 * adx.grow(u4, H, W), 4 * adx.grow(v4, H, W); names = []; pd = lambda F: np.pad(F, ((0, 0), (90, 90)), mode='wrap'); PU, PV = pd(U), pd(V); roll = lambda F, m: adx.carry(pd(F), PU, PV, m)[:, 90:-90]
+    Image.fromarray(np.clip(np.round(np.stack([128 + u4[::4, ::4] * 4 * 60 / W * 25000, 128 + v4[::4, ::4] * 4 * 60 / H * 12000, 0 * u4[::4, ::4]], -1)), 0, 255).astype(np.uint8)).save(f'{out}/mot.png')
     def put(t, R, z, e, M, fc):
-        up = lambda a, b_: np.clip((z - a) / (b_ - a), 0, 1); o2, o6 = up(2, 3), up(6, 7); any_ = up(.1, .7); C = np.stack([np.maximum(any_ * (1 - o2), M[2] * np.maximum(o2, .8 * (z < .1))), np.maximum(o2 * (1 - o6), M[3] * o6), o6], -1); C = e[..., None] * C + (1 - e[..., None]) * np.stack([M[2], M[3], M[4]], -1); C = C[::2, ::2]
-        n = f'{t:%Y%m%d%H%M}.png'; Image.fromarray(enc(R)).save(f'{out}/W{n}', optimize=True); Image.fromarray((np.round(np.clip(C, 0, 1) * 9) * 28).astype(np.uint8)).save(f'{out}/C{n}', optimize=True); names.append({'t': int(t.timestamp() * 1000), 'r': 'W' + n, 'c': 'C' + n, **({'fc': 1} if fc else {})})
-    for t in T: M = at(t); R = rain(M[0], Z[t][0], Z[t][1], hk(t), M[1]); put(t, R, Z[t][0], Z[t][1], M, 0)
-    A0 = at(b)[0]
-    for k in range(1, int(math.ceil((until - b) / STEP)) + 1):
-        t = b + STEP * k; m = 30 * k; M = at(t); w = min(.15 * k, .75); put(t, (1 - w) * roll(R, m) + w * rain(M[0], roll(Z[b][0], m), Z[b][1], None, M[1]), roll(Z[b][0], m), Z[b][1], M, 1)
-    keep = {q[k] for q in names for k in 'rc'}
-    for f in glob.glob(f'{out}/[WC]2*.png'):
-        if os.path.basename(f) not in keep: os.remove(f)
-    log('mondo:', len(names), 'immagini,', round(sum(os.path.getsize(f'{out}/{k}') for k in keep) / 1e6, 1), 'MB,', round(time.time() - T0), 's'); return {'lat': LA, 'w': W, 'h': H, 'last': int(b.timestamp() * 1000), 'frames': names}
+        up = lambda a, b_: np.clip((z - a) / (b_ - a), 0, 1); o2, o6 = up(2, 3), up(6, 7); any_ = up(.1, .7); L = [ongrid(M[k]) for k in (2, 3, 4)]; C = np.stack([np.maximum(any_ * (1 - o2), L[0] * np.maximum(o2, .8 * (z < .1))), np.maximum(o2 * (1 - o6), L[1] * o6), o6], -1); C = e[..., None] * C + (1 - e[..., None]) * np.stack(L, -1); C = np.round(np.clip(C, 0, 1) * 255).astype(np.uint8)
+        n = f'{t:%Y%m%d%H%M}'; E = enc(R); E = np.where(E > 24, np.round(E / 3) * 3, E).astype(np.uint8); save = lambda a, f, **k: Image.fromarray(a).save(f'{out}/{f}.webp', method=4, **k); half = np.zeros((H // 2, W // 2), np.uint8); half[:] = adx.small2(E); save(half, 'W' + n, lossless=True, quality=50); save(np.stack([adx.shrink(C[..., i].astype(np.float32), 4) for i in range(3)], -1).astype(np.uint8), 'C' + n, quality=70)
+        for i in range(RO):
+            for j in range(CO): q = np.s_[i * H // RO:(i + 1) * H // RO, j * W // CO:(j + 1) * W // CO]; save(E[q], f'w{n}_{i}{j}', lossless=True, quality=50); save(C[q], f'c{n}_{i}{j}', quality=62)
+        names.append({'t': int(t.timestamp() * 1000), 'n': n, **({'fc': 1} if fc else {})})
+    for t in T:
+        z, e = (zb, eb) if t == b else Z(t); M = at(t); A = ongrid(M[0]); T2 = ongrid(M[1]); R = rain(A, z, e, hk(t), T2)
+        if t == b: RB = R
+        put(t, R, z, e, M, 0)
+    until = now + dt.timedelta(hours=2, minutes=5); k = 1
+    while b + STEP * k <= until + STEP: t = b + STEP * k; m = 30 * k; M = at(t); w = min(.15 * k, .75); zz = roll(zb, m); put(t, (1 - w) * roll(RB, m) + w * rain(ongrid(M[0]), zz, eb, None, ongrid(M[1])), zz, eb, M, 1); k += 1
+    keep = {q['n'] for q in names}
+    for f in glob.glob(f'{out}/*.webp'):
+        if re.search(r'(\d{12})', os.path.basename(f)).group(1) not in keep: os.remove(f)
+    json.dump({'v': 2, 'made': int(time.time() * 1000), 'lat': LA, 'w': W, 'h': H, 'ro': RO, 'co': CO, 'last': int(b.timestamp() * 1000), 'frames': names}, open(f'{out}/index.json', 'w'), separators=(',', ':'))
+    log('mondo:', len(names), 'momenti,', round(sum(os.path.getsize(f) for f in glob.glob(f'{out}/*.webp')) / 1e6, 1), 'MB,', round(time.time() - T0), 's'); return True
 def test():
     ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t)); c(f'grid {W}x{H}', abs(lat[0] - LA) < .1 and abs(lat[-1] + LA) < .1)
     A = np.zeros((H, W), np.float32); i, j = H // 2, W // 2; A[i - 8:i + 8, j - 8:j + 8] = 2; Z = np.zeros((H, W), np.float32); Z[i - 10:i + 10, j + 2:j + 12] = 11; R = rain(A, Z, np.ones((H, W), np.float32)); c('rain goes under the high cloud', R[i, j + 7] > 1 and R[i, j - 6] < .8); c('where no satellite sees, the model', abs(rain(A, Z, np.zeros((H, W), np.float32))[i, j] - 2) < .2)
     x = np.linspace(-.1518, .1518, 1086); i_, j_, k = geos('t', -75.2, 'x', x, -x); y, z = np.argmin(abs(lat)), np.argmin(abs(lon + 75.2)); c('geostationary grid centred', abs(i_[y, z] - 542.5) < 3 and abs(j_[y, z] - 542.5) < 3 and i_[np.argmin(abs(lat - 40)), z] < 300); print(sum(ok), 'su', len(ok)); return all(ok)
-if __name__ == '__main__': sys.exit(0 if test() else 1)
+if __name__ == '__main__': sys.exit((0 if test() else 1) if sys.argv[1] == 'test' else (0 if main(sys.argv[1]) else 3))
