@@ -9,7 +9,7 @@ import os, sys, io, re, glob, math, time, json, datetime as dt
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-import adx
+import adx, flow
 from adx import merc, inv, log, get, UTC, D2R, enc
 LA = 84.0; W = 5760; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
 lon = -180 + (np.arange(W) + .5) * 360 / W; 
@@ -134,9 +134,18 @@ def main(out):
     def Z(t): q = np.load(f'{cache}/z{t:%Y%m%d%H%M}.npz'); return q['z'].astype(np.float32) / 14, q['e'].astype(np.float32) / 100
     c0 = np.cos(lat * D2R)[:, None] * np.cos(lon * D2R)[None]; wm = np.clip((c0 - .3) / .15, 0, 1).astype(np.float32); LUT = np.concatenate([[0], adx.HVAL]).astype(np.float32)
     def hk(t): p = f'{cache}/y{t:%Y%m%d%H%M}.npz'; return (ndimage.gaussian_filter(LUT[np.load(p)['v']], .8), wm) if os.path.exists(p) else None
-    b = T[-1]; zb, eb = Z(b); u4 = v4 = np.zeros((H // 4, W // 4), np.float32); sm = lambda z: np.pad(z[:H // 4 * 4].reshape(H // 4, 4, W // 4, 4).mean((1, 3)) / 6, ((0, 0), (72, 72)), mode='wrap')
-    if len(T) > 1 and b - T[-2] <= dt.timedelta(hours=1): u, v, n = adx.motion(sm(Z(T[-2])[0]), sm(zb), (b - T[-2]).total_seconds() / 60, 40, 14); u4, v4 = u[:, 72:-72], v[:, 72:-72]; log('mondo: moto delle nubi,', n, 'riquadri')
-    U, V = 4 * adx.grow(u4, H, W), 4 * adx.grow(v4, H, W); names = []; pd = lambda F: np.pad(F, ((0, 0), (90, 90)), mode='wrap'); PU, PV = pd(U), pd(V); roll = lambda F, m: adx.carry(pd(F), PU, PV, m)[:, 90:-90]
+    b = T[-1]; zb, eb = Z(b); sm = lambda z: np.pad(z[:H // 4 * 4].reshape(H // 4, 4, W // 4, 4).mean((1, 3)), ((0, 0), (72, 72)), mode='wrap'); PF = {}
+    def pair(x, y):
+        """motion of the clouds between two pictures, in pixels of a quarter of a degree a minute"""
+        if (x, y) not in PF: PF[x, y] = tuple(q[:, 72:-72] for q in flow.flow(sm(Z(x)[0]), sm(Z(y)[0]), (y - x).total_seconds() / 60, 11, ss=8, edge=True))
+        return PF[x, y]
+    # the last half hour, and with less weight the one before (the satellites of the whole world are whole every 30 minutes)
+    L = [t for t in T[-3:] if b - t <= dt.timedelta(minutes=61)]; u4, v4 = flow.mean([pair(x, y) for x, y in zip(L, L[1:])]) if len(L) > 1 else (np.zeros((H // 4, W // 4), np.float32),) * 2; eq = np.abs(lat[::4][:H // 4]) < 10; log('mondo: moto delle nubi da', len(L), 'immagini; vicino all\'equatore verso est, km/h:', round(float(u4[eq].mean()) * 60 * 27.8, 1))
+    def mpic(f, u, v): Image.fromarray(np.clip(np.round(np.stack([128 + u[::4, ::4] * 4 * 60 / W * 12500, 128 + v[::4, ::4] * 4 * 60 / H * 6000, 0 * u[::4, ::4]], -1)), 0, 255).astype(np.uint8)).save(f'{out}/{f}', optimize=True)
+    mpic('Mf.png', u4, v4)
+    for x, y in zip(T, T[1:]):
+        if y - x == STEP and not os.path.exists(f'{out}/M{x:%Y%m%d%H%M}.png'): mpic(f'M{x:%Y%m%d%H%M}.png', *pair(x, y))
+    U, V = 4 * adx.grow(u4, H, W), 4 * adx.grow(v4, H, W); names = []; pd = lambda F: np.pad(F, ((0, 0), (90, 90)), mode='wrap'); PU, PV = pd(U), pd(V); roll = lambda F, m: flow.carry(pd(F), PU, PV, m)[:, 90:-90]
     Image.fromarray(np.clip(np.round(np.stack([128 + u4[::4, ::4] * 4 * 60 / W * 25000, 128 + v4[::4, ::4] * 4 * 60 / H * 12000, 0 * u4[::4, ::4]], -1)), 0, 255).astype(np.uint8)).save(f'{out}/mot.png')
     def put(t, R, z, e, M, fc):
         up = lambda a, b_: np.clip((z - a) / (b_ - a), 0, 1); o2, o6 = up(2, 3), up(6, 7); any_ = up(.1, .7); L = [ongrid(M[k]) for k in (2, 3, 4)]; C = np.stack([np.maximum(any_ * (1 - o2), L[0] * np.maximum(o2, .8 * (z < .1))), np.maximum(o2 * (1 - o6), L[1] * o6), o6], -1); C = e[..., None] * C + (1 - e[..., None]) * np.stack(L, -1); C = np.round(np.clip(C, 0, 1) * 255).astype(np.uint8)
@@ -155,7 +164,8 @@ def main(out):
     until = now + dt.timedelta(hours=2, minutes=5); k = 1
     while b + STEP * k <= until + STEP: t = b + STEP * k; m = 30 * k; M = at(t); w = min(.15 * k, .75); zz = roll(zb, m); put(t, (1 - w) * roll(RB, m) + w * rain(ongrid(M[0]), zz, eb, None, ongrid(M[1])), zz, eb, M, 1); k += 1
     keep = {q['n'] for q in names}
-    for f in glob.glob(f'{out}/*.webp'):
+    for q in names: m = f"M{q['n']}.png"; q['m'] = 'Mf.png' if q.get('fc') or q['n'] == f'{b:%Y%m%d%H%M}' or not os.path.exists(f'{out}/{m}') else m
+    for f in glob.glob(f'{out}/*.webp') + glob.glob(f'{out}/M2*.png'):
         if re.search(r'(\d{12})', os.path.basename(f)).group(1) not in keep: os.remove(f)
     json.dump({'v': 2, 'made': int(time.time() * 1000), 'lat': LA, 'w': W, 'h': H, 'ro': RO, 'co': CO, 'last': int(b.timestamp() * 1000), 'frames': names}, open(f'{out}/index.json', 'w'), separators=(',', ':'))
     log('mondo:', len(names), 'momenti,', round(sum(os.path.getsize(f) for f in glob.glob(f'{out}/*.webp')) / 1e6, 1), 'MB,', round(time.time() - T0), 's'); return True

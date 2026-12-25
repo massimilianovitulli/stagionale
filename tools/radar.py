@@ -4,7 +4,7 @@ product SRI (surface rainfall intensity, mm/h, every 5 min). Keeps the last 2 ho
   <time>.png   palette image, one colour per class (the "original" look)
   v<time>.png  grey image with the rain rate on a log scale (0 = dry, 1-254 = rain, 255 = not covered), coloured and smoothed in the app
 Plus a nowcast for the next hour (12 frames of 5 minutes, 'fc': 1): the motion of the rain areas is measured between the last frames
-(block matching by cross-correlation on tiles, smoothed) and the last frame is moved along it (semi-Lagrangian extrapolation)."""
+(optical flow of the last half hour, tools/flow.py) and the last frame is moved along its curved paths."""
 import os, sys, json, time, glob, datetime as dt, urllib.request
 import numpy as np
 from PIL import Image
@@ -64,33 +64,6 @@ def palette_png(r, out):
     idx[~np.isfinite(r)] = len(COL) + 1
     im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]] + [120, 120, 130]; im.putpalette(pal + [0] * (768 - len(pal)))
     im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55])); save_val(full, os.path.join(os.path.dirname(out), 'v' + os.path.basename(out)))
-def motion(a, b, lag_steps):
-    """displacement per 5 minutes (pixels) from frame a (older, lag_steps x 5 min before) to frame b:
-    block matching on the half-resolution log rain rate (tiles of 64 px, every shift up to +-32 px, least squared difference), then a smooth field"""
-    from scipy import ndimage
-    A, Bv = np.log1p(np.nan_to_num(a)), np.log1p(np.nan_to_num(b)); H_, W_ = A.shape
-    a2 = A[:H_ // 2 * 2, :W_ // 2 * 2].reshape(H_ // 2, 2, W_ // 2, 2).mean((1, 3)); b2 = Bv[:H_ // 2 * 2, :W_ // 2 * 2].reshape(H_ // 2, 2, W_ // 2, 2).mean((1, 3))
-    h, w = a2.shape; T, M = 32, 16; ny_, nx_ = (h - 2 * M) // T, (w - 2 * M) // T
-    if ny_ < 1 or nx_ < 1: return np.zeros(A.shape, np.float32), np.zeros(A.shape, np.float32), 0
-    core = b2[M:M + ny_ * T, M:M + nx_ * T]; wet = (core > 0.2).reshape(ny_, T, nx_, T).mean((1, 3)) >= 0.05
-    best = np.full((ny_, nx_), np.inf); by = np.zeros((ny_, nx_)); bx = np.zeros((ny_, nx_))
-    for dy in range(-M, M + 1):
-        for dx in range(-M, M + 1):
-            src = a2[M - dy:M - dy + ny_ * T, M - dx:M - dx + nx_ * T]                      # where the rain at (y, x) now was before
-            e = ((core - src) ** 2).reshape(ny_, T, nx_, T).sum((1, 3)) + 1e-3 * (dy * dy + dx * dx)
-            upd = e < best; best[upd] = e[upd]; by[upd] = dy; bx[upd] = dx
-    ys, xs = np.nonzero(wet)
-    us = bx[ys, xs] * 2 / lag_steps; vs = by[ys, xs] * 2 / lag_steps; cy = (M + ys * T + T / 2) * 2; cx = (M + xs * T + T / 2) * 2
-    U = np.zeros(A.shape, np.float32); V = np.zeros(A.shape, np.float32)
-    if len(us) >= 2:
-        mu, mv = np.median(us), np.median(vs); gy, gx = np.mgrid[0:H_:16, 0:W_:16]; wsum = np.full(gy.shape, 0.3); gu = wsum * mu; gv = wsum * mv
-        for y, x, u, v in zip(cy, cx, us, vs):
-            if abs(u - mu) > 5 or abs(v - mv) > 5: continue          # an odd tile (new or dying cells) is not a motion
-            ww = np.exp(-((gy - y) ** 2 + (gx - x) ** 2) / (2 * 90 ** 2)); gu = gu + ww * u; gv = gv + ww * v; wsum = wsum + ww
-        gu /= wsum; gv /= wsum
-        U = ndimage.zoom(gu, (H_ / gu.shape[0], W_ / gu.shape[1]), order=1)[:H_, :W_]; V = ndimage.zoom(gv, (H_ / gv.shape[0], W_ / gv.shape[1]), order=1)[:H_, :W_]
-        U = np.pad(U, ((0, H_ - U.shape[0]), (0, W_ - U.shape[1])), mode='edge'); V = np.pad(V, ((0, H_ - V.shape[0]), (0, W_ - V.shape[1])), mode='edge')
-    return U, V, len(us)
 def model_rain():
     """MV Deep consensus rain rate (mm/h) on the radar grid, 3-hour steps, from the mvdeep branch; returns a function time (ms) -> field or None"""
     try:
@@ -161,18 +134,19 @@ def lightning(frames, box):
         Q = np.unique(np.round(Q, 2), axis=0); f['lt'] = [[x, y, 0] for x, y in Q.tolist()]
 def nowcast(frames):
     """12 frames of 5 minutes after the last one, moved along the measured motion"""
-    from scipy import ndimage
+    from scipy import ndimage; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import flow
     past = [f for f in frames if not f.get('fc')]
     if len(past) < 4: return []
-    R0 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-1]['f'])); R3 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-4]['f'])); K = max(1, round(R0.shape[1] / 600))      # the motion is measured on squares of about 2 km, as always: finer, fast showers would leave the search window
-    lag = round((past[-1]['t'] - past[-4]['t']) / 300_000) or 3
+    R0 = load_val(os.path.join(LIVE, 'radar', 'v' + past[-1]['f'])); K = max(1, round(R0.shape[1] / 600))      # the motion is measured on squares of about 2 km
     def small(a): h, w = a.shape[0] // K * K, a.shape[1] // K * K; return np.nan_to_num(a)[:h, :w].reshape(h // K, K, w // K, K).mean((1, 3))
     def big(a): return K * ndimage.zoom(a, (R0.shape[0] / a.shape[0], R0.shape[1] / a.shape[1]), order=1) if K > 1 else a
-    U, V, n = motion(small(R3), small(R0), lag); U, V = big(U), big(V); MOT['uv'] = (U, V); log('moto delle piogge da', n, 'riquadri, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
-    cov = np.isfinite(R0); R = np.nan_to_num(R0); yy, xx = np.mgrid[0:R.shape[0], 0:R.shape[1]].astype(np.float32); out = []
+    # the last half hour, picture by picture (every 5 minutes where the radar gives them), the latest weigh more; two pictures at least
+    L = [f for f in past if past[-1]['t'] - f['t'] <= 31 * 60_000]; L = L if len(L) > 2 else past[-3:]; S = [np.log1p(small(load_val(os.path.join(LIVE, 'radar', 'v' + f['f'])))) for f in L]; n = len(L) - 1
+    U, V = flow.mean([flow.flow(S[i], S[i + 1], (L[i + 1]['t'] - L[i]['t']) / 300_000) for i in range(n)]); U, V = flow.cap(big(U), big(V), 150 / 12 / (B['nx'] * B['dlon'] * 111.2 * np.cos(np.radians(B['lat0'] - B['ny'] * B['dlat'] / 2)) / R0.shape[1])); MOT['uv'] = (U, V); log('moto delle piogge da', n, 'coppie di immagini, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
+    cov = np.isfinite(R0); R = np.nan_to_num(R0); P = None; out = []
     MOD = model_rain()
     for k in range(1, 13):
-        t = past[-1]['t'] + k * 300_000; src = [yy - k * V, xx - k * U]
+        t = past[-1]['t'] + k * 300_000; P = src = flow.path(R.shape, U, V, 1, 1, P)      # along the curved paths of the rain, not on a straight line
         F = ndimage.map_coordinates(R, src, order=1, mode='constant', cval=0.0) * (0.985 ** k)   # slow decay: cells don't live for ever
         M = MOD(t) if MOD else None
         if M is not None and M.shape != R.shape and abs(M.shape[0] / M.shape[1] - R.shape[0] / R.shape[1]) < .02: M = ndimage.zoom(M, (R.shape[0] / M.shape[0], R.shape[1] / M.shape[1]), order=1)

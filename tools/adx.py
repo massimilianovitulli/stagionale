@@ -103,7 +103,7 @@ def overlay(R, C, t, cache):
             q = F[-1]; late = (t - T(q)).total_seconds() / 60
             if q not in _NM:
                 _NM[q] = None
-                if len(F) > 2: a, b = nat_pic(F[-3], r)[1], nat_pic(q, r)[1]; u, v, n = motion(np.log1p(a), np.log1p(b), (T(q) - T(F[-3])).total_seconds() / 60, 40, 20); _NM[q] = (u, v)
+                if len(F) > 2: a, b = nat_pic(F[-3], r)[1], nat_pic(q, r)[1]; _NM[q] = flow.flow(np.log1p(a), np.log1p(b), (T(q) - T(F[-3])).total_seconds() / 60)
         S, v, m = nat_pic(q, r)
         if late and _NM.get(q): v = carry(v, *_NM[q], late)
         R[S] = np.where(m, v, R[S]); C[S] |= m
@@ -132,21 +132,8 @@ def cth_km(a):
     c = a[..., :3].reshape(-1, 3); u, ix = np.unique(c, axis=0, return_inverse=True); k = np.concatenate([((u[i:i + 4000, None].astype(np.float32) - CLEG) ** 2).sum(-1).argmin(1) for i in range(0, len(u), 4000)]); z = (0.32 + k * (15.68 / (len(CLEG) - 1)))[ix.ravel()].reshape(a.shape[:2]); return np.where(a[..., 3] > 120, z, 0).astype(np.float32)
 
 # ------------------------------------------------------------------ motion
-def motion(a, b, minutes, T=48, M=24):
-    """displacement in pixels per minute from a to b (b later), a smooth field. Blocks of T pixels (every shift up to M, least squared difference); where nothing moves the field takes
-    the neighbours. a and b: fields already on a coarse grid; returns U (east), V (south), number of blocks"""
-    h, w = a.shape; ny, nx = (h - 2 * M) // T, (w - 2 * M) // T; core = b[M:M + ny * T, M:M + nx * T]; blk = lambda x: x.reshape(ny, T, nx, T).mean((1, 3)); act = blk((core > 0.1).astype(np.float32)); best = np.full((ny, nx), np.inf); by, bx = np.zeros((ny, nx)), np.zeros((ny, nx)); z0 = None
-    for dy in range(-M, M + 1):
-        for dx in range(-M, M + 1):
-            e = blk((core - a[M - dy:M - dy + ny * T, M - dx:M - dx + nx * T]) ** 2) + 2e-5 * (dy * dy + dx * dx)
-            if dy == dx == 0: z0 = e
-            u = e < best; best[u] = e[u]; by[u] = dy; bx[u] = dx
-    ok = (act > 0.04) & (best < 0.85 * z0 + 1e-9) & (np.abs(by) < M) & (np.abs(bx) < M) | (act > 0.04) & (by == 0) & (bx == 0)
-    def spread(v, s): return ndimage.gaussian_filter(np.where(ok, v * act, 0), s, mode='nearest')
-    n = ndimage.gaussian_filter(np.where(ok, act, 0), 1.2, mode='nearest'); n2 = ndimage.gaussian_filter(np.where(ok, act, 0), 5, mode='nearest'); f = lambda v: (spread(v, 1.2) + 0.05 * spread(v, 5)) / np.maximum(n + 0.05 * n2, 1e-6)
-    U, V = f(bx) / minutes, f(by) / minutes; yy, xx = (np.arange(h) - M - T / 2 + .5) / T, (np.arange(w) - M - T / 2 + .5) / T; G = np.meshgrid(yy, xx, indexing='ij'); return tuple(ndimage.map_coordinates(q, G, order=1, mode='nearest').astype(np.float32) for q in (U, V)) + (int(ok.sum()),)
-def carry(F, U, V, minutes, order=1):
-    h, w = F.shape; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); return ndimage.map_coordinates(F, [yy - V * minutes, xx - U * minutes], order=order, mode='constant', cval=0.0)
+import flow
+from flow import carry
 
 # ------------------------------------------------------------------ models: kind of precipitation, clouds, hourly rain
 _D2 = []
@@ -297,7 +284,7 @@ def main(out):
         s = min(sat_f, key=lambda x: abs((x - t).total_seconds())); m = (t - s).total_seconds() / 60; return sat_f[s] if abs(m) < 1 else carry(sat_f[s], SU, SV, m)
     st = sorted(sat_f); SU = SV = np.zeros((h2, w2), np.float32)
     if len(st) >= 4:
-        a, b = shrink(lg(sat_f[st[-4]]), 2), shrink(lg(sat_f[st[-1]]), 2); u, v, n = motion(a, b, (st[-1] - st[-4]).total_seconds() / 60); SU, SV = 2 * grow(u, h2, w2), 2 * grow(v, h2, w2); log('moto dal satellite,', n, 'riquadri')
+        q = [shrink(lg(sat_f[x]), 2) for x in st[-4:]]; u, v = flow.mean([flow.flow(q[i], q[i + 1], (st[i - 3] - st[i - 4]).total_seconds() / 60) for i in range(3)]); SU, SV = 2 * grow(u, h2, w2), 2 * grow(v, h2, w2); log('moto dal satellite da', len(q), 'immagini')
     # ---- kind of precipitation and clouds of the models, hour by hour
     end = base[-1] + dt.timedelta(minutes=15 * FUT); hours = [base[0].replace(minute=0) + dt.timedelta(hours=k) for k in range(12)]; hours = [t for t in hours if t <= end + dt.timedelta(hours=1)]; MG = {}; z = ground(w4, h4); ML = {}; run = now.replace(minute=0, second=0, microsecond=0)
     for v_ in hours:
@@ -348,14 +335,25 @@ def main(out):
     P, meta = {}, []
     for t in base: P[t], M = frame(t)
     # ---- the next two hours
-    a, b = base[-4] if len(base) > 3 else base[0], base[-1]; mins = max(15, (b - a).total_seconds() / 60); u, v, n = motion(shrink(lg(P[a]), 4), shrink(lg(P[b]), 4), mins); U, V = 4 * grow(u, H, W), 4 * grow(v, H, W); kmh = float(np.median(np.hypot(u, v)[shrink(lg(P[b]), 4) > .1])) * 4 * PX * 111 * .65 * 60 if (P[b] > .1).any() else 0; log('moto delle piogge,', n, 'riquadri, velocità tipica', round(kmh), 'km/h')
+    # the motion of the last half hour: two pairs of pictures, the latest weighs more
+    b = base[-1]; hf = lambda t: shrink(lg(P[t]), 2); near2 = [t for t in base[-3:] if b - t <= dt.timedelta(minutes=46)]; PF = {}
+    def pair(t0, t1):
+        if (t0, t1) not in PF: PF[t0, t1] = flow.flow(hf(t0), hf(t1), (t1 - t0).total_seconds() / 60)
+        return PF[t0, t1]
+    if len(near2) > 1: u2, v2_ = flow.mean([pair(x, y) for x, y in zip(near2, near2[1:])]); u2, v2_ = flow.cap(u2, v2_, 170 / 60 / (2 * PX * 111 * .65))
+    else: u2 = v2_ = np.zeros((h2, w2), np.float32)
+    U, V = 2 * grow(u2, H, W), 2 * grow(v2_, H, W); u, v = shrink(u2, 2) / 2, shrink(v2_, 2) / 2; wet = shrink(lg(P[b]), 4) > .1; kmh = float(np.median(np.hypot(u, v)[wet])) * 4 * PX * 111 * .65 * 60 if wet.any() else 0; log('moto delle piogge da', len(near2), 'immagini, velocità tipica', round(kmh), 'km/h')
     for k in range(1, FUT + 1):
         t = b + dt.timedelta(minutes=15 * k); F = carry(P[b], U, V, 15 * k) * .97 ** k; A = mod(t)
         if A is not None: g = np.clip((A + .3) / (carry(A, u, v, 15 * k) + .3), .3, 2.5) ** .7; F = F * grow(g, H, W)
         P[t] = ndimage.gaussian_filter(F, .25 * k)
     # ---- clouds: what the satellite sees on top, the layers below from the models
     ct = sorted(HC); CU = CV = np.zeros((h2, w2), np.float32); cz = {t: ld(HC[t])[:h2, :w2].astype(np.float32) / 15 for t in ct}
-    if len(ct) >= 3: a_, b_ = cz[ct[-3]], cz[ct[-1]]; u_, v2_, n = motion(shrink(a_, 2) / 6, shrink(b_, 2) / 6, (ct[-1] - ct[-3]).total_seconds() / 60); CU, CV = 2 * grow(u_, h2, w2), 2 * grow(v2_, h2, w2); log('moto delle nubi,', n, 'riquadri')
+    CF = {}
+    def cpair(x, y):
+        if (x, y) not in CF: CF[x, y] = tuple(2 * grow(q, h2, w2) for q in flow.flow(shrink(cz[x], 2), shrink(cz[y], 2), (y - x).total_seconds() / 60, 11, ss=8, edge=True))
+        return CF[x, y]
+    if len(ct) >= 2: L = [t for t in ct[-3:] if ct[-1] - t <= dt.timedelta(minutes=46)]; L = L if len(L) > 1 else ct[-2:]; CU, CV = flow.mean([cpair(x, y) for x, y in zip(L, L[1:])]); log('moto delle nubi da', len(L), 'immagini')
     def clouds(t):
         h0 = t.replace(minute=0); w_ = t.minute / 60; A, B_ = ML.get(h0), ML.get(h0 + dt.timedelta(hours=1)); A = B_ if A is None else A; B_ = A if B_ is None else B_
         if A is None: return None
@@ -364,7 +362,7 @@ def main(out):
         s = min(cz, key=lambda x: abs((x - t).total_seconds())); d = (t - s).total_seconds() / 60; Z = cz[s] if abs(d) < 1 else carry(cz[s], CU, CV, d, order=0); Z = ndimage.gaussian_filter(Z, .8); up = lambda a, b: np.clip((Z - a) / (b - a), 0, 1); anyc, over2, over6 = up(.1, .7), up(2, 3), up(6, 7)
         # each height is seen from above: the layer on top is certain, those hidden below it come from the models
         o = np.stack([np.maximum(anyc * (1 - over2), m[..., 0] * over2), np.maximum(over2 * (1 - over6), m[..., 1] * over6), over6], -1); return seen[..., None] * o + (1 - seen[..., None]) * m
-    old = set(glob.glob(os.path.join(out, '[rkKcs][0-9]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
+    old = set(glob.glob(os.path.join(out, '[rkKcsm][0-9]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
     for t in sorted(P):
         f = f'r{t:%Y%m%d%H%M}.png'; e_ = enc(P[t]); save(e_, os.path.join(out, f)); keep.add(f); g_ = f.replace('r', 's'); save(small(e_), os.path.join(out, g_)); keep.add(g_); it = {'t': int(t.timestamp() * 1000), 'r': f, 's': g_, 'k': f'k{(t + dt.timedelta(minutes=30)):%Y%m%d%H}.png', **({'fc': 1} if t > b else {})}; keep.add(it['k'])
         if t.minute in (0, 30):
@@ -373,7 +371,15 @@ def main(out):
         if not os.path.exists(os.path.join(out, it['k'])): it.pop('k')
         elif os.path.exists(os.path.join(out, 'K' + it['k'][1:])): it['kk'] = 'K' + it['k'][1:]; keep.add(it['kk'])
         meta.append(it)
-    save(np.round(shrink(M.astype(np.float32), 4) * 255).astype(np.uint8), os.path.join(out, 'cov.png')); uv = os.path.join(out, 'mot.png'); save(np.clip(np.round(np.stack([u, v, 0 * u], -1)[::4, ::4] * 4 * 60 / 1.2) + 128, 0, 255).astype(np.uint8), uv)
+    # the motion between each picture and the next, for the app: rain above, clouds below (full pixels a minute x 50 + 128). From the last picture on, the motion of the forecast
+    def mpic(f, r, c): q = np.concatenate([np.stack([x[0], x[1], 0 * x[0]], -1)[::4, ::4] for x in (r, c)]); save(np.clip(np.round(q * 2 * 50) + 128, 0, 255).astype(np.uint8), os.path.join(out, f))
+    mpic('mf.png', (u2, v2_), (CU, CV))
+    for i, it in enumerate(meta):
+        t = sorted(P)[i]
+        if t >= b: it['m'] = 'mf.png'; continue
+        f = f'm{t:%Y%m%d%H%M}.png'; it['m'] = f; keep.add(f); t1 = sorted(P)[i + 1]; c0 = t.replace(minute=t.minute // 30 * 30); c1 = c0 + dt.timedelta(minutes=30)
+        x, y = (min(cz, key=lambda q: abs((q - k).total_seconds())) for k in (c0, c1)) if cz else (None, None); mpic(f, pair(t, t1), cpair(x, y) if cz and y > x and abs((y - x).total_seconds() - 1800) < 600 else (CU, CV))
+    save(np.round(shrink(M.astype(np.float32), 4) * 255).astype(np.uint8), os.path.join(out, 'cov.png')); uv = os.path.join(out, 'mot.png'); save(np.clip(np.round(np.stack([u, v, 0 * u], -1)[::4, ::4] * 4 * 60 / 1.2) + 128, 0, 255).astype(np.uint8), uv)      # the older format, one for all
     for f in old:
         if os.path.basename(f) not in keep: os.remove(f)
     wh = now.replace(minute=0, second=0, microsecond=0); wf = os.path.join(out, 'world.json'); WJ = json.load(open(wf)) if os.path.exists(wf) else None
@@ -395,7 +401,7 @@ def test():
     ok = [0, 0]
     def chk(c, n): ok[0] += bool(c); ok[1] += 1; print('ok ' if c else 'NO ', n)
     lo, la = lonlat(W, H); chk(abs(la[0] - LA1) < .02 and abs(la[-1] - LA0) < .05 and abs(lo[0] + 45) < .03, f'grid {W}x{H}, corners'); r = np.array([[0, .02, .5, 5, 80]], np.float32); d = dec(enc(r)); chk(d[0, 0] == 0 and d[0, 1] == 0 and np.allclose(d[0, 2:], r[0, 2:], rtol=.03), 'rates back within 3 %')
-    y, x = np.mgrid[0:400, 0:600]; blob = lambda cx, cy: 2 * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 300) + np.exp(-((x - cx - 60) ** 2 + (y - cy + 90) ** 2) / 500); a, b = blob(250, 200).astype(np.float32), blob(262, 194).astype(np.float32); U, V, n = motion(a, b, 45); chk(abs(U[200, 262] * 45 - 12) < 1.5 and abs(V[200, 262] * 45 + 6) < 1.5, 'motion: 12 east, 6 north'); F = carry(b, U, V, 45); i = np.unravel_index(F.argmax(), F.shape); chk(abs(i[1] - 274) < 3 and abs(i[0] - 188) < 3, 'carried on in the same direction')
+    y, x = np.mgrid[0:400, 0:600]; blob = lambda cx, cy: 2 * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 300) + np.exp(-((x - cx - 60) ** 2 + (y - cy + 90) ** 2) / 500); a, b = blob(250, 200).astype(np.float32), blob(262, 194).astype(np.float32); U, V = flow.flow(a, b, 45); chk(abs(U[200, 262] * 45 - 12) < 1.5 and abs(V[200, 262] * 45 + 6) < 1.5, 'motion: 12 east, 6 north'); F = carry(b, U, V, 45); i = np.unravel_index(F.argmax(), F.shape); chk(abs(i[1] - 274) < 3 and abs(i[0] - 188) < 3, 'carried on in the same direction')
     im = np.zeros((2, 3, 4), np.uint8); im[0, 0] = (204, 255, 204, 255); im[0, 1] = (102, 204, 102, 255); chk(h40_classes(im)[0].tolist() == [1, 3, 0], 'classes of the satellite rain'); im[1, 0] = (0, 0, 255, 255); im[1, 1] = (254, 3, 0, 255); q = cth_km(im)[1]; chk(3.3 < q[0] < 4.6 and 12 < q[1] < 14 and q[2] == 0, 'cloud top height from the colours')
     k = lambda t, td, t8, zm, z: [round(float(v), 2) for v in kind(*(np.float32(v) for v in (t, td, t8, zm, z)))]; chk(k(5, 3, 0, 0, 0) == [0, 0], 'rain at 5 °C'); chk(k(5, 4, -2, 100, 1300)[0] == 1, 'snow 1200 m higher'); chk(k(-1, -1.5, 4, 50, 50)[1] == 1, 'freezing rain'); chk(k(-1, -1.5, -5, 50, 50) == [1, 0], 'snow in a cold column'); 
     q = np.full((361, 720), 101500., np.float32); yy, xx = np.meshgrid(WLA, WLO, indexing='ij'); q -= 2500 * np.exp(-((yy - 45) ** 2 + ((xx - 10) * .7) ** 2) / 20); L = lows_now(q, 0 * q); chk(len(L) == 1 and abs(L[0][0] - 10) < .6 and abs(L[0][1] - 45) < .6 and 988 <= L[0][2] <= 992, f'one low found {L}')

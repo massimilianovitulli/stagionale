@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy scipy pillow h5py pyproj eccodes matplotlib
+      - run: pip install -q numpy scipy pillow h5py pyproj eccodes matplotlib opencv-python-headless
       - uses: actions/cache/restore@v4
         with: { path: /tmp/adxw, key: 'adxw-${{ github.run_id }}', restore-keys: 'adxw-' }
       - run: tools/adxw_loop.sh "${{ github.event.inputs.durata || '10000' }}"
