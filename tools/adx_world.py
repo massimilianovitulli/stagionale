@@ -90,9 +90,17 @@ def rain(A, Z, eye, h40=None, T2=None):
 def slot(t, at, cache, stay):
     """cloud top and how well it is seen at a time, from all the satellites; kept in the cache"""
     p = f'{cache}/z{t:%Y%m%d%H%M}.npz'; T0 = time.time(); tm = ongrid(at(t)[1]); num = np.zeros((H, W), np.float32); den = num.copy(); eye = num.copy(); seen = []
-    for n, fn in (('Meteosat 0', lambda: meteosat('msg_fes:cth', 0, t)), ('Meteosat 45', lambda: meteosat('msg_iodc:cth', 45.5, t)), ('GOES-19', lambda: goes('noaa-goes19', 'g19', -75.2, t)), ('GOES-18', lambda: goes('noaa-goes18', 'g18', -137.0, t)), ('Himawari-9', lambda: himawari(t, tm))):
-        try: r = fn()
-        except Exception as e: r = None; log('mondo', n, repr(e)[:160])
+    def one(L):
+        o = []
+        for n, fn in L:
+            t1 = time.time()
+            try: r = fn()
+            except Exception as e: r = None; log('mondo', n, repr(e)[:160])
+            log('mondo', n, 'sì' if r is not None else 'no', round(time.time() - t1), 's'); o.append((n, r))
+        return o
+    import concurrent.futures as cf      # three sources at the same time, one picture at a time from each
+    J = [[('Meteosat 0', lambda: meteosat('msg_fes:cth', 0, t)), ('Meteosat 45', lambda: meteosat('msg_iodc:cth', 45.5, t))], [('GOES-19', lambda: goes('noaa-goes19', 'g19', -75.2, t)), ('GOES-18', lambda: goes('noaa-goes18', 'g18', -137.0, t))], [('Himawari-9', lambda: himawari(t, tm))]]
+    for n, r in [q for o in cf.ThreadPoolExecutor(3).map(one, J) for q in o]:
         if r is None: continue
         z, c = r; seen.append(n); w = np.where(np.isfinite(z), np.clip((c - .25) / .2, 0, 1) * c ** 6 + 1e-9 * (c > .25), 0).astype(np.float32); num += np.nan_to_num(z) * w; den += w; eye = np.maximum(eye, np.where(np.isfinite(z), np.clip((c - .28) / .12, 0, 1), 0))
     log('mondo', f'{t:%d %H:%M}', seen, round(time.time() - T0), 's')
@@ -131,11 +139,15 @@ def main(out):
     Image.fromarray(np.clip(np.round(np.stack([128 + u4[::4, ::4] * 4 * 60 / W * 25000, 128 + v4[::4, ::4] * 4 * 60 / H * 12000, 0 * u4[::4, ::4]], -1)), 0, 255).astype(np.uint8)).save(f'{out}/mot.png')
     def put(t, R, z, e, M, fc):
         up = lambda a, b_: np.clip((z - a) / (b_ - a), 0, 1); o2, o6 = up(2, 3), up(6, 7); any_ = up(.1, .7); L = [ongrid(M[k]) for k in (2, 3, 4)]; C = np.stack([np.maximum(any_ * (1 - o2), L[0] * np.maximum(o2, .8 * (z < .1))), np.maximum(o2 * (1 - o6), L[1] * o6), o6], -1); C = e[..., None] * C + (1 - e[..., None]) * np.stack(L, -1); C = np.round(np.clip(C, 0, 1) * 255).astype(np.uint8)
-        n = f'{t:%Y%m%d%H%M}'; E = enc(R); E = np.where(E > 24, np.round(E / 3) * 3, E).astype(np.uint8); save = lambda a, f, **k: Image.fromarray(a).save(f'{out}/{f}.webp', method=4, **k); half = np.zeros((H // 2, W // 2), np.uint8); half[:] = adx.small2(E); save(half, 'W' + n, lossless=True, quality=50); save(np.stack([adx.shrink(C[..., i].astype(np.float32), 4) for i in range(3)], -1).astype(np.uint8), 'C' + n, quality=70)
+        n = f'{t:%Y%m%d%H%M}'; E = enc(R); E = np.where(E > 4, np.round((E - 4) / 5.) * 5 + 4, E).astype(np.uint8); save = lambda a, f, **k: Image.fromarray(a).save(f'{out}/{f}.webp', method=5, **k); half = np.zeros((H // 2, W // 2), np.uint8); half[:] = adx.small2(E); save(half, 'W' + n, lossless=True, quality=50); save(np.stack([adx.shrink(C[..., i].astype(np.float32), 4) for i in range(3)], -1).astype(np.uint8), 'C' + n, quality=70)
         for i in range(RO):
-            for j in range(CO): q = np.s_[i * H // RO:(i + 1) * H // RO, j * W // CO:(j + 1) * W // CO]; save(E[q], f'w{n}_{i}{j}', lossless=True, quality=50); save(C[q], f'c{n}_{i}{j}', quality=62)
+            for j in range(CO): q = np.s_[i * H // RO:(i + 1) * H // RO, j * W // CO:(j + 1) * W // CO]; save(E[q], f'w{n}_{i}{j}', lossless=True, quality=50); save(C[q], f'c{n}_{i}{j}', quality=40)
         names.append({'t': int(t.timestamp() * 1000), 'n': n, **({'fc': 1} if fc else {})})
+    old = set()
+    try: old = {q['n'] for q in json.load(open(f'{out}/index.json'))['frames'] if not q.get('fc')}
+    except Exception: pass
     for t in T:
+        if t != b and f'{t:%Y%m%d%H%M}' in old: names.append({'t': int(t.timestamp() * 1000), 'n': f'{t:%Y%m%d%H%M}'}); continue      # a moment already drawn does not change
         z, e = (zb, eb) if t == b else Z(t); M = at(t); A = ongrid(M[0]); T2 = ongrid(M[1]); R = rain(A, z, e, hk(t), T2)
         if t == b: RB = R
         put(t, R, z, e, M, 0)
