@@ -5,6 +5,8 @@ Sources (all free and open):
   l  ARPA Lombardia regional network, open data portal of Regione Lombardia (Socrata)
   b  Provincia di Bolzano – Ufficio meteorologia (CC0)
   t  Meteotrentino – Provincia autonoma di Trento (open data)
+  w  SYNOP reports of the national weather services of the whole world, exchanged through the WMO (core data, free) and republished without a key by the US National Weather Service
+     (tgftp.nws.noaa.gov): the only free source for Myanmar, Mongolia, much of Africa and Central Asia. Every 3 hours in most countries, every hour in some
 Output: {"t": iso, "s": [[name, lat, lon, elev, T °C, gust km/h|null, wind km/h|null, src, minutes before t], ...]}"""
 import os, re, io, csv, gzip, json, time, datetime as dt, urllib.request, urllib.parse, urllib.error
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
@@ -710,25 +712,82 @@ def eccc():   # Canada, Environment and Climate Change Canada: SWOB real-time ob
         add(nm or '?', c[1], c[0], c[2] if len(c) > 2 and c[2] is not None and -50 < c[2] < 6000 else None, q['air_temp'], g, w, 'x', t, 90); n += 1
     LOG['x'] = n; log('Environment Canada', n)
 
+def synop_one(tok, knots):
+    """the groups after the station number -> T °C, wind km/h, gust km/h (None where missing)"""
+    T = w = g = None; k = 1.852 if knots else 3.6; sec = 1
+    if len(tok) > 1 and re.fullmatch(r'[\d/]\d\d\d\d', tok[1]): w = int(tok[1][3:]); w = None if w > 98 else w * k
+    for x in tok[2:]:
+        if x in ('222//', '333', '444', '555') or x.startswith('222'): sec = 3 if x == '333' else 9 if x in ('444', '555') else 2; continue
+        if sec == 1 and T is None and re.fullmatch(r'1[01]\d{3}', x): T = int(x[2:]) / 10 * (-1 if x[1] == '1' else 1)
+        if sec == 3 and g is None and re.fullmatch(r'91[01]\d\d', x): g = int(x[3:]) * k
+    return T, w, g
+def synop_parse(txt, last):
+    """all the land reports of a file: {station number: (day, hour, T, wind, gust)}"""
+    for b in re.split(r'####\d+####', txt):
+        for part in b.split('AAXX')[1:]:
+            m = re.match(r'\s*(\d\d)(\d\d)([\d/])\s', part)
+            if not m or int(m[1]) > 31 or int(m[2]) > 23: continue
+            for rep in part[m.end():].split('BBXX')[0].split('='):
+                tok = rep.split()
+                if len(tok) < 4 or not re.fullmatch(r'\d{5}', tok[0]) or 'NIL' in tok: continue
+                T, w, g = synop_one(tok[1:], m[3] in '34')
+                if T is not None: last.append((tok[0], int(m[1]), int(m[2]), T, w, g))
+    return last
+def gts():
+    B = 'https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/'; L = []
+    for n, d in re.findall(r'href="(sn\.\d+\.txt)"[^\n]*?(\d\d-\w{3}-\d{4} \d\d:\d\d)', (get(B, 90) or b'').decode('latin1')):
+        t = dt.datetime.strptime(d, '%d-%b-%Y %H:%M').replace(tzinfo=dt.timezone.utc)
+        if NOW - t < dt.timedelta(minutes=235): L.append(n)
+    if not L: log('SYNOP: elenco vuoto'); return
+    from concurrent.futures import ThreadPoolExecutor
+    P = []
+    with ThreadPoolExecutor(4) as ex:
+        for x in ex.map(lambda n: get(B + n, 90, 2), L): P = synop_parse((x or b'').decode('latin1'), P)
+    co = {}
+    for ln in (get('https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv', 120) or b'').decode('latin-1').splitlines()[1:]:
+        q = [x.strip('"') for x in ln.split('","')]
+        if len(q) > 10 and re.fullmatch(r'\d{5}0', q[0]) and q[6] and q[7]:
+            try: c = (float(q[6]), float(q[7]), float(q[8]) if q[8] else None, q[2].title(), q[10])
+            except Exception: continue
+            if (c[0] or c[1]) and (q[0][:5] not in co or c[4] > co[q[0][:5]][4]): co[q[0][:5]] = c      # the entry in use most recently
+    B_ = {}
+    for i, d, h, T, w, g in P:
+        t = NOW.replace(hour=h, minute=0, second=0, microsecond=0)
+        for k in range(3):
+            if t.day == d and t <= NOW + dt.timedelta(minutes=20): break
+            t -= dt.timedelta(days=1)
+        else: continue
+        if i in co and (i not in B_ or t >= B_[i][0]): B_[i] = (t, T, w, g)
+    for i, (t, T, w, g) in B_.items(): c = co[i]; add(c[3] or i, c[0], c[1], c[2], T, g, w, 'w', t, 215)
+    LOG['w'] = len(B_); log('SYNOP nel mondo', len(B_), 'da', len(L), 'file ·', {n: sum(k.startswith(p_) for k in B_) for n, p_ in (('Birmania', '480'), ('Mongolia', '44'), ('Cina', '5'), ('India', '42'))}, 'senza posizione', len({p_[0] for p_ in P} - set(co)))
+def synop_test():
+    x = '####018000108####\nSMMO01 X 251200\r\r\nAAXX 25121\r\r\n44292 32975 63204 11235 21280 38721 333 91112=\r\r\n44231 NIL=\r\r\n48097 32970 52703\r\r\n 10262 20225 40101 333 10310=\r\r\n####018000108####\nSNVD BBXX\r\r\n46204 25171 99514 71287 46/// /2110 11007='
+    P = synop_parse(x, []); assert P == [('44292', 25, 12, -23.5, 14.4, 43.2), ('48097', 25, 12, 26.2, 10.8, None)], P; assert synop_parse('AAXX 25124\n72295 32966 02510 10150=', [])[0][4] == 18.52; print('SYNOP: prove riuscite')
+import sys
+if 'test' in sys.argv: synop_test(); sys.exit(0)
 def run(f):
     try: f()
     except Exception as e: log('errore', f.__name__, repr(e))
 import threading
-TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (jma, iem, metie, metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
+TH = [threading.Thread(target=run, args=(f,), name=f.__name__, daemon=True) for f in (gts, jma, iem, metie, metar, arpae, lombardia, bolzano, trentino, liguria, toscana, vda, umbria, campania, meteonetwork, dwd, geosphere, meteoswiss, metoffice, ipma, fmi, smhi, arso, dhmz, imgw, eccc)]
 for t in TH: t.start()
 END = time.time() + 14 * 60
 for t in TH: t.join(max(1, END - time.time()))
 log('fonti ancora in corso dopo 14 min:', [t.name for t in TH if t.is_alive()])
 S = list(S)
 # drop exact duplicates (same place) keeping the regional station
-seen, out = set(), []
-for s in sorted(S, key=lambda s: (s[7] == 'm', s[8])):
+seen, out, near = set(), [], set()
+for s in sorted(S, key=lambda s: ({'m': 1, 'w': 2}.get(s[7], 0), s[8])):
     k = (round(s[1], 2), round(s[2], 2))
     if k in seen: continue
+    if s[7] == 'w':      # a world report only where nothing fresher is within some 12 km
+        c = (round(s[1] * 5), round(s[2] * 5))
+        if any((c[0] + a, c[1] + b) in near for a in (-1, 0, 1) for b in (-1, 0, 1)): continue
+    else: near.add((round(s[1] * 5), round(s[2] * 5)))
     seen.add(k); out.append(s)
 # North America and East Asia in files of their own: Europe does not download 7000 American stations
 REG_OF = lambda s: ('na' if s[2] < -50 and s[1] > 15 else 'am' if s[2] < -30 else 'oc' if (s[2] > 100 and s[1] <= -10) or s[2] < -150 else 'as' if s[2] > 60 else '')
-for rg, keep in (('', lambda k: k not in 'xqj'), ('na', lambda k: k in 'xqm'), ('am', lambda k: k in 'm'), ('as', lambda k: k in 'jm'), ('oc', lambda k: k in 'm')):
+for rg, keep in (('', lambda k: k not in 'xqj'), ('na', lambda k: k in 'xqmw'), ('am', lambda k: k in 'mw'), ('as', lambda k: k in 'jmw'), ('oc', lambda k: k in 'mw')):
     json.dump({'t': NOW.strftime('%Y-%m-%dT%H:%MZ'), 'n': {k: v for k, v in LOG.items() if keep(k)}, 's': [s for s in out if REG_OF(s) == rg]},
               open(OUT if not rg else os.path.join(os.path.dirname(os.path.abspath(OUT)), f'obs_{rg}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 log('scritte', len(out), 'stazioni', LOG, 'con pioggia di oggi', sum(1 for x in out if x[9] is not None))

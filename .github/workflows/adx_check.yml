@@ -4,18 +4,8 @@ jobs:
   c:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: |
-          cat > /tmp/p.py <<'P'
-          import urllib.request as u, re, collections
-          B='https://tgftp.nws.noaa.gov/SL.us008001/DF.an/DC.sflnd/DS.synop/'
-          def g(x):
-              try: return u.urlopen(u.Request(x,headers={'User-Agent':'Foreclime/1.0'}),timeout=60).read().decode('latin1')
-              except Exception as e: return repr(e)
-          t=g(B); L=re.findall(r'href="(sn\.\d+[^"]*|[\w.]+)"[^\n]*?(\d\d-\w{3}-\d{4} \d\d:\d\d)\s*(?:</td><td[^>]*>)?\s*([\d.]+[KM]?|-)',t); print('J',len(t),len(L),L[:3]); L.sort(key=lambda q:q[1]); print('J ultimi',L[-4:]); print('J html',repr(t[600:1100]))
-          for q in L[-2:]:
-              r=g(B+q[0]); print('J file',q,len(r),repr(r[:700])); print('J staz',len(set(re.findall(r'(?m)^(\d{5}) ',r))))
-          t=g('https://tgftp.nws.noaa.gov/data/raw/sm/'); K=re.findall(r'href="([^"]+)"',t); print('J sm',len(K),[k for k in K if re.match(r'sm(bm|bu|mo|mn)',k)][:20])
-          P
-          python /tmp/p.py
+      - run: pip install -q numpy scipy pillow
+      - run: git clone -q --depth 1 -b adx "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/adx && python tools/adx_check.py /tmp/adx

@@ -175,6 +175,12 @@ def jclass(raw):
 def jma_times(n):
     raw = get(JT + f'targetTimes_{n}.json'); f = lambda q: dt.datetime.strptime(q, '%Y%m%d%H%M%S').replace(tzinfo=dt.timezone.utc)
     return [(f(q['basetime']), f(q['validtime'])) for q in (json.loads(raw) if raw else []) if 'hrpns' in q.get('elements', [])]
+# what the 20 radars see: 260 km around each (the tiles do not say it: their empty pixels are the same inside and outside)
+JR = [(43.14, 141.01), (42.96, 144.52), (41.93, 140.78), (39.72, 140.10), (38.26, 140.90), (37.72, 138.82), (36.24, 136.14), (36.10, 138.20), (35.86, 139.96), (34.74, 138.13), (35.17, 136.96), (34.62, 135.66), (35.54, 133.10), (34.27, 132.59), (33.25, 134.18), (33.43, 130.36), (30.64, 130.98), (28.39, 129.55), (26.15, 127.77), (24.43, 124.18)]
+def jcover():
+    c = np.zeros(GLON.shape, bool)
+    for la, lo in JR: c |= ((GLAT - la) * 111.2) ** 2 + ((GLON - lo) * 111.2 * np.cos(np.radians(la))) ** 2 < 260 ** 2
+    return c
 _JG = {}
 def jma(t, base=None, fine=True):
     """rain in mm/h on our grid at a time, NaN outside the radars"""
@@ -182,7 +188,7 @@ def jma(t, base=None, fine=True):
     from scipy import ndimage
     u = lambda z, x, y: JT + f'{base or t:%Y%m%d%H%M}00/none/{t:%Y%m%d%H%M}00/surf/hrpns/{z}/{x}/{y}.png'
     if not _JG:
-        n = 2 ** 8 * 256; X = (GLON + 180) / 360 * n; Y = (1 - np.arcsinh(np.tan(np.radians(GLAT))) / np.pi) / 2 * n; q = 1024; x0, y0 = int(X.min() // q), int(Y.min() // q); _JG.update(x0=x0, y0=y0, nx=int(X.max() // q) - x0 + 1, ny=int(Y.max() // q) - y0 + 1, i=(Y - y0 * q).astype(np.int32), j=(X - x0 * q).astype(np.int32))
+        n = 2 ** 8 * 256; X = (GLON + 180) / 360 * n; Y = (1 - np.arcsinh(np.tan(np.radians(GLAT))) / np.pi) / 2 * n; q = 1024; x0, y0 = int(X.min() // q), int(Y.min() // q); _JG.update(x0=x0, y0=y0, nx=int(X.max() // q) - x0 + 1, ny=int(Y.max() // q) - y0 + 1, i=(Y - y0 * q).astype(np.int32), j=(X - x0 * q).astype(np.int32), c=jcover())
     g = _JG; A = np.full((g['ny'] * 1024, g['nx'] * 1024), 255, np.uint8); K = [(i, j) for i in range(g['ny']) for j in range(g['nx'])]; bad = 0
     with ThreadPoolExecutor(4) as ex:
         F = []
@@ -196,7 +202,7 @@ def jma(t, base=None, fine=True):
     # the classes are steps: the edges between two of them become slopes, the edge of the rain stays where it is
     see = A != 255; wet = see & (A > 0); v = ndimage.uniform_filter(np.log(np.where(wet, JVAL[np.minimum(A, 8)], 1)).astype(np.float32), 9); m = ndimage.uniform_filter(wet.astype(np.float32), 9); R_ = np.where(wet, np.exp(v / np.maximum(m, 1e-3)), 0).astype(np.float32); R_ = ndimage.uniform_filter(R_, 3)
     if fine: log('Giappone', f'{t:%H:%M}', len(K), '+', len(F), 'riquadri')
-    return np.where(see[g['i'], g['j']], R_[g['i'], g['j']], np.nan).astype(np.float32)
+    R_ = R_[g['i'], g['j']]; return np.where((g['c'] & see[g['i'], g['j']]) | (R_ > 0), R_, np.nan).astype(np.float32)
 def jma_forecast(last):
     """the agency's own forecast, every 10 minutes for an hour"""
     o = []; N2 = jma_times('N2')
@@ -211,7 +217,7 @@ def jma_test():
     global get; n = 2 ** 6; X, Y = int((139.7 + 180) / 360 * n), int((1 - np.arcsinh(np.tan(np.radians(35.7))) / np.pi) / 2 * n)
     def get(u, timeout=0):
         z, x, y = map(int, u[:-4].split('/')[-3:]); a = np.zeros((256, 256, 4), np.uint8); a[...] = (255, 255, 255, 0); f = 2 ** (z - 6); px = (139.7 + 180) / 360 * 2 ** z * 256 - x * 256; py = (1 - np.arcsinh(np.tan(np.radians(35.7))) / np.pi) / 2 * 2 ** z * 256 - y * 256; yy, xx = np.mgrid[:256, :256]; a[np.hypot(xx - px, yy - py) < 5 * f] = (250, 245, 0, 255); b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG'); return b.getvalue()
-    F = jma(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)); i, j = np.nonzero(F > 5); assert abs(LONS[j].mean() - 139.7) < .02 and abs(LATS[i].mean() - 35.7) < .02 and np.isfinite(F).all() and 20 < F.max() < 30, (LONS[j].mean(), LATS[i].mean(), F.max()); print('Giappone: prove riuscite', F.shape, 'pioggia su', len(i), 'punti')
+    F = jma(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)); i, j = np.nonzero(F > 5); assert abs(LONS[j].mean() - 139.7) < .02 and abs(LATS[i].mean() - 35.7) < .02 and .4 < np.isfinite(F).mean() < .8 and np.isfinite(F[i, j]).all() and 20 < np.nanmax(F) < 30, (LONS[j].mean(), LATS[i].mean(), F.max()); print('Giappone: prove riuscite', F.shape, 'pioggia su', len(i), 'punti')
 if REG == 'japan' and 'test' in sys.argv: jma_test(); sys.exit(0)
 if REG == 'japan':
     _t = [v for b, v in jma_times('N1') if v.minute % 10 == 0]; STEP, N = 10, 18
@@ -243,6 +249,7 @@ else:
 log('ultimo dato', last)
 want = [last - dt.timedelta(minutes=STEP * k) for k in range(N)][::-1]
 full = len(SOURCES)
+if REG == 'japan' and meta.get('cov') != 2: meta = {'frames': []}
 have = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and f.get('ns', f.get('ch', 0) + 1) >= full and os.path.exists(os.path.join(LIVE, 'radar', f['f'])) and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}
 frames = []
 _T0 = time.time()
@@ -277,6 +284,6 @@ if REG == 'japan':      # the app reads only the pictures of the values: the col
 keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
     if os.path.basename(p) not in keep: os.remove(p)
-json.dump({'v': 3, 'rmax': NS['RMAX'], 'src': SRC, 'lev': NS['LEV'],
+json.dump({'v': 3, 'cov': 2, 'rmax': NS['RMAX'], 'src': SRC, 'lev': NS['LEV'],
            'col': ['#%02x%02x%02x' % c[:3] for c in NS['COL']], 'w': W, 'h': H, **NS['lt_split'](frames, LIVE), 'frames': frames}, open(meta_p, 'w'))
 log('fotogrammi', len(frames))

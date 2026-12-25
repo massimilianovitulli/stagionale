@@ -4,16 +4,16 @@ Cloud tops: Meteosat at 0 and 45.5 E (EUMETSAT, CC BY 4.0), GOES-19 and GOES-18 
 Rain: no free real-time measure exists for the whole world. The amount comes from the GFS model (NOAA), the place from the clouds seen now: the rain of an area is put under its highest clouds.
 In the Meteosat disc also H SAF H40B. National radars are laid over it by the app where we have them. Poles: the model alone.
 Files:  W<time>.webp grey, rain on the scale of adx.enc, half size     C<time>.webp RGB quarter size, low, middle, high cloud: the world seen from far
-        w<time>_<row><col>.webp, c<time>_<row><col>.webp: the same in full size, 4 rows x 8 columns, for the zoom      mot.png motion      index.json"""
+        w<time>_<row><col>.webp, c<time>_<row><col>.webp: the same in full size, 6 rows x 8 columns, for the zoom      mot.png motion      index.json"""
 import os, sys, io, re, glob, math, time, json, datetime as dt
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 import adx
 from adx import merc, inv, log, get, UTC, D2R, enc
-LA = 72.0; W = 5760; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
+LA = 84.0; W = 5760; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
 lon = -180 + (np.arange(W) + .5) * 360 / W; 
-RO, CO = 4, 8; H = H // RO * RO; lat = inv(float(merc(LA)) - (np.arange(H) + .5) * 2 * float(merc(LA)) / H)
+RO, CO = 6, 8; H = H // 24 * 24; lat = inv(float(merc(LA)) - (np.arange(H) + .5) * 2 * float(merc(LA)) / H)
 _IX = {}
 def geos(name, lon0, sweep, x, y, h=35786023.0):
     """for every point of our grid the row and column of a geostationary picture (x, y: scan angles in radians, regular) and the cosine of the angle under the satellite"""
@@ -45,10 +45,11 @@ def himawari(t, T2):
         x, y = x * ax0, y * ax0; d = 5.6e-5; j, i = np.round((x[::k4] + 2750 * d) / (d * k4)).astype(int), np.round((2750 * d - y[::k4]) / (d * k4)).astype(int); m = q[::k4, ::k4]; I, J = np.clip(i, 0, full.shape[0] - 1), np.clip(j, 0, full.shape[1] - 1); full[np.ix_(I, J)] = np.where(np.isfinite(m), m, full[np.ix_(I, J)])
     n = full.shape[0]; d = 5.6e-5 * k4; ii, jj, c = geos('him', 140.7, 'y', (np.arange(n) - (n - 1) / 2) * d, -(np.arange(n) - (n - 1) / 2) * d); B = take(full, ii, jj); z = np.clip((T2 + 273.15 - B - 6) / 6.5, 0, 17); return np.where(np.isfinite(B), np.where(z < .8, 0, z + .9), np.nan), c
 def wms(layer, t, lo0, lo1):
-    j0, j1 = np.searchsorted(lon, lo0), np.searchsorted(lon, lo1); M = float(merc(LA)) * adx.R_E
-    raw = get(adx.EV + 'GetMap&crs=EPSG:3857&styles=&transparent=true&format=image/png&tiled=false&layers=%s&time=%s&width=%d&height=%d&bbox=%.1f,%.1f,%.1f,%.1f' % (layer, adx.iso(t), j1 - j0, H, lo0 * adx.R_E, -M, lo1 * adx.R_E, M), 120); time.sleep(2)
+    """a picture of EUMETView on our columns; the satellites do not see beyond 75 degrees, so nothing is asked there"""
+    j0, j1 = np.searchsorted(lon, lo0), np.searchsorted(lon, lo1); I = np.nonzero(np.abs(lat) < 75)[0]; i0, i1 = I[0], I[-1] + 1; d = 2 * float(merc(LA)) / H * adx.R_E; top = float(merc(LA)) * adx.R_E
+    raw = get(adx.EV + 'GetMap&crs=EPSG:3857&styles=&transparent=true&format=image/png&tiled=false&layers=%s&time=%s&width=%d&height=%d&bbox=%.1f,%.1f,%.1f,%.1f' % (layer, adx.iso(t), j1 - j0, i1 - i0, lo0 * adx.R_E, top - i1 * d, lo1 * adx.R_E, top - i0 * d), 120); time.sleep(2)
     if not raw or raw[:4] != b'\x89PNG': return None
-    return np.array(Image.open(io.BytesIO(raw)).convert('RGBA')), j0, j1
+    a = np.zeros((H, j1 - j0, 4), np.uint8); a[i0:i1] = np.array(Image.open(io.BytesIO(raw)).convert('RGBA')); return a, j0, j1
 def meteosat(layer, lon0, t):
     r = wms(layer, t, max(-75 + lon0, -180), 75 + lon0)
     if r is None: return None
@@ -109,7 +110,7 @@ def slot(t, at, cache, stay):
     if r is not None and (r[0][..., 3] > 120).any(): k = np.zeros((H, W), np.uint8); k[:, r[1]:r[2]] = adx.h40_classes(r[0]); np.savez_compressed(f'{cache}/y{t:%Y%m%d%H%M}.npz', v=k)
     return True
 def main(out):
-    now = dt.datetime.now(UTC); T0 = time.time(); cache = os.path.join(out, 'src'); os.makedirs(cache, exist_ok=True); base = now.replace(minute=now.minute // 30 * 30, second=0, microsecond=0)
+    now = dt.datetime.now(UTC); T0 = time.time(); cache = os.path.join(out, f'src{int(LA)}'); os.makedirs(cache, exist_ok=True); base = now.replace(minute=now.minute // 30 * 30, second=0, microsecond=0)
     if now - base < dt.timedelta(minutes=17): base -= STEP
     G = {}
     for k in range(-4, 5):
@@ -127,7 +128,7 @@ def main(out):
     for f in glob.glob(f'{cache}/[gzy]*.npz'):
         n = os.path.basename(f)[1:-4]
         if now - dt.datetime.strptime(n, '%Y%m%d%H' if len(n) == 10 else '%Y%m%d%H%M').replace(tzinfo=UTC) > dt.timedelta(hours=5): os.remove(f)
-    if not new and os.path.exists(f'{out}/index.json'): log('mondo: niente di nuovo'); return False
+    if not new and os.path.exists(f'{out}/index.json') and json.load(open(f'{out}/index.json')).get('h') == H: log('mondo: niente di nuovo'); return False
     T = sorted(t for t in (base - STEP * k for k in range(PAST + 1)) if has(t))
     if not T: log('mondo: nessun satellite'); return False
     def Z(t): q = np.load(f'{cache}/z{t:%Y%m%d%H%M}.npz'); return q['z'].astype(np.float32) / 14, q['e'].astype(np.float32) / 100
@@ -144,7 +145,7 @@ def main(out):
             for j in range(CO): q = np.s_[i * H // RO:(i + 1) * H // RO, j * W // CO:(j + 1) * W // CO]; save(E[q], f'w{n}_{i}{j}', lossless=True, quality=50); save(C[q], f'c{n}_{i}{j}', quality=40)
         names.append({'t': int(t.timestamp() * 1000), 'n': n, **({'fc': 1} if fc else {})})
     old = set()
-    try: old = {q['n'] for q in json.load(open(f'{out}/index.json'))['frames'] if not q.get('fc')}
+    try: q_ = json.load(open(f'{out}/index.json')); old = {q['n'] for q in q_['frames'] if not q.get('fc')} if q_.get('h') == H else set()
     except Exception: pass
     for t in T:
         if t != b and f'{t:%Y%m%d%H%M}' in old: names.append({'t': int(t.timestamp() * 1000), 'n': f'{t:%Y%m%d%H%M}'}); continue      # a moment already drawn does not change
