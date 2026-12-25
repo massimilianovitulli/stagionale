@@ -62,6 +62,30 @@ def opera(t):
     if w.get('undetect') is not None: v[a == w['undetect']] = 0
     return np.where(ok, np.maximum(v[i, j], 0), np.nan).astype(np.float32)
 
+# the national radars that our own app already has every 5 minutes (branch live): Italy (Radar-DPC, CC BY-SA 4.0) is missing from the European composite, so its picture is laid over it; box = west, width, north, height in degrees
+NAT = {'it': ('', 5.99, 13.2, 47.4075, 11.115)}
+def national(now, cache):
+    """downloads the pictures not yet kept, one every 15 minutes"""
+    for r, (d, *_) in NAT.items():
+        try: J = json.loads(get(f'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/{d}radar.json?t={int(time.time() // 120)}'))
+        except Exception as e: log('radar', r, 'non letto', repr(e)[:60]); continue
+        for f in J['frames']:
+            t = dt.datetime.fromtimestamp(f['t'] / 1000, UTC); q = os.path.join(cache, f'i{r}{t:%Y%m%d%H%M}.png')
+            if f.get('fc') or t.minute % 15 or os.path.exists(q) or now - t > dt.timedelta(hours=4): continue
+            raw = get(f'https://raw.githubusercontent.com/massimilianovitulli/stagionale/live/{d}radar/v{f["f"]}?v={f["t"]}')
+            if raw: open(q, 'wb').write(raw)
+    for f in glob.glob(os.path.join(cache, 'i*.png')):
+        if now - dt.datetime.strptime(os.path.basename(f)[-16:-4], '%Y%m%d%H%M').replace(tzinfo=UTC) > dt.timedelta(hours=4): os.remove(f)
+def overlay(R, C, t, cache):
+    """the national pictures over the rain R (mm/h) and the mask C of what the radars see"""
+    lo, la = lonlat(W, H)
+    for r, (d, w0, dw, n0, dh) in NAT.items():
+        q = os.path.join(cache, f'i{r}{t:%Y%m%d%H%M}.png')
+        if not os.path.exists(q): continue
+        a = np.array(Image.open(q).convert('RGB'))[..., 0]; h, w = a.shape; j, i = np.floor((lo - w0) / dw * w).astype(int), np.floor((n0 - la) / dh * h).astype(int); J, I = np.nonzero((j >= 0) & (j < w))[0], np.nonzero((i >= 0) & (i < h))[0]
+        see = a != 255; v = dec(np.where(see, a, 0)); k = max(1, round(PX / (dw / w))); v = ndimage.uniform_filter(v, k); v = v[i[I]][:, j[J]]; m = see[i[I]][:, j[J]]; S = np.s_[I[0]:I[-1] + 1, J[0]:J[-1] + 1]; R[S] = np.where(m, v, R[S]); C[S] |= m
+    return R, C
+
 # ------------------------------------------------------------------ satellite: EUMETView pictures, always with their time (without it the tiles of two times are mixed)
 EV = 'https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request='
 R_E = 6378137 * D2R
@@ -210,6 +234,7 @@ def main(out):
         if not os.path.exists(p('o', t)):
             F = opera(t)
             if F is not None: np.savez_compressed(p('o', t), v=enc(F), m=np.packbits(np.isfinite(F)))
+    national(now, cache)
     TT = times(); th, tc = TT['mtg_fd:h40b'], TT['msg_fes:cth']; log('ultimi dati: radar', max(_OPL) if _OPL else None, 'satellite pioggia', th, 'nubi', tc)
     sat = [th - dt.timedelta(minutes=10 * k) for k in range(0, 21)] if th else []; cl = [q15(tc) - dt.timedelta(minutes=15 * k) for k in range(0, 13)] if tc else []
     no = 0
@@ -285,7 +310,7 @@ def main(out):
         return MH[i]
     lo_, la_ = lonlat(w2, h2); view = np.cos(la_ * D2R)[:, None] * np.cos(lo_ * D2R)[None]; disc = lambda lim: ndimage.gaussian_filter((view > lim).astype(np.float32), 14); eye, seen = disc(.35), disc(.46)      # cosine of the angle from the point under the satellite (0°, 0°): beyond it the picture is too slanted
     def frame(t):
-        C = cov(HO[t]); R = np.where(C, dec(ld(HO[t])), 0); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
+        C = cov(HO[t]); R, C = overlay(np.where(C, dec(ld(HO[t])), 0), C, t, cache); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
         # cold cloud shields of winter fronts look like heavy rain to the infrared: the estimate cannot go far beyond the models (3 times their rain plus 1.2 mm/h, and light rain only where they have
         # none within 100 km). Where the satellite looks too low on the horizon the models alone
         if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); S = np.minimum(S, grow(np.where(near > .05, 1.2, .5) + 3 * near, h2, w2)); S = eye * S + (1 - eye) * grow(np.where(A < .15, 0, A), h2, w2)
@@ -330,7 +355,7 @@ def main(out):
                 WJ = {'h': f'{wh:%Y%m%d%H}', 'f': f, 't': int(vt.timestamp() * 1000), 'lows': L, 'tor': Z}; json.dump(WJ, open(wf, 'w')); log('mondo:', len(L), 'minimi,', len(Z), 'zone a rischio tornado, valido', vt, sorted(w_))
         except Exception as e: log('mondo non riuscito', repr(e)[:160])
     json.dump({'v': 1, 'world': WJ, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
-               'src': 'EUMETNET OPERA · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
+               'src': 'EUMETNET OPERA · Radar-DPC (CC BY-SA 4.0) · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
     log('fatto', len(meta), 'immagini in', round(time.time() - T0), 's,', round(sum(os.path.getsize(os.path.join(out, f)) for f in keep if os.path.exists(os.path.join(out, f))) / 1e6, 1), 'MB'); return True
 
 def test():
@@ -342,6 +367,7 @@ def test():
     k = lambda t, td, t8, zm, z: [round(float(v), 2) for v in kind(*(np.float32(v) for v in (t, td, t8, zm, z)))]; chk(k(5, 3, 0, 0, 0) == [0, 0], 'rain at 5 °C'); chk(k(5, 4, -2, 100, 1300)[0] == 1, 'snow 1200 m higher'); chk(k(-1, -1.5, 4, 50, 50)[1] == 1, 'freezing rain'); chk(k(-1, -1.5, -5, 50, 50) == [1, 0], 'snow in a cold column'); 
     q = np.full((361, 720), 101500., np.float32); yy, xx = np.meshgrid(WLA, WLO, indexing='ij'); q -= 2500 * np.exp(-((yy - 45) ** 2 + ((xx - 10) * .7) ** 2) / 20); L = lows_now(q, 0 * q); chk(len(L) == 1 and abs(L[0][0] - 10) < .6 and abs(L[0][1] - 45) < .6 and 988 <= L[0][2] <= 992, f'one low found {L}')
     b = np.exp(-((yy - 35) ** 2 + (xx + 95) ** 2) / 6); w = {'cape': 2500 * b, 'srh': 300 * b, 'u': 0 * b, 'v': 0 * b, 'u5': 25 + 0 * b, 'v5': 0 * b, 't': 298 + 0 * b, 'd': 293 + 0 * b, 'rain': b / 900}; Z = tornado_zones(w); chk(len(Z) == 1 and Z[0][2] == 3 and Z[0][:2] == [-95, 35], f'tornado area {Z}')
+    import tempfile; D = tempfile.mkdtemp(); a = np.zeros((600, 700), np.uint8); a[:, :350] = 255; a[300:340, 500:540] = enc(np.array([[10.]]))[0, 0]; t = dt.datetime(2026, 1, 1, tzinfo=UTC); Image.fromarray(a).save(D + '/iit202601010000.png'); R, C = overlay(np.zeros((H, W), np.float32), np.zeros((H, W), bool), t, D); lo, la = lonlat(W, H); i, j = np.argmin(abs(la - (47.4075 - 320 / 600 * 11.115))), np.argmin(abs(lo - (5.99 + 520 / 700 * 13.2))); chk(abs(R[i, j] - 10) < .5 and C[i, j] and not C[i, np.argmin(abs(lo - 8))], 'Italian radar laid in its place, no-radar part left out')
     print(ok[0], 'su', ok[1]); return ok[0] == ok[1]
 if __name__ == '__main__':
     if sys.argv[1:] == ['test']: sys.exit(0 if test() else 1)
