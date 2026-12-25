@@ -1,0 +1,66 @@
+{
+ "ao_d": {
+  "ok": true,
+  "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.cdas.z1000.19500101_current.csv",
+  "bytes": 829069
+ },
+ "nao_d": {
+  "ok": true,
+  "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.nao.cdas.z500.19500101_current.csv",
+  "bytes": 830889
+ },
+ "pna_d": {
+  "ok": true,
+  "url": "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.pna.cdas.z500.19500101_current.csv",
+  "bytes": 830710
+ },
+ "tele_m": {
+  "ok": true,
+  "url": "https://ftp.cpc.ncep.noaa.gov/wd52dg/data/indices/tele_index.nh",
+  "bytes": 70929
+ },
+ "nino_m": {
+  "ok": true,
+  "url": "https://www.cpc.ncep.noaa.gov/data/indices/ersst5.nino.mth.91-20.ascii",
+  "bytes": 67087
+ },
+ "qbo30": {
+  "ok": true,
+  "url": "https://www.cpc.ncep.noaa.gov/data/indices/qbo.u30.index",
+  "bytes": 14322
+ },
+ "qbo50": {
+  "ok": true,
+  "url": "https://www.cpc.ncep.noaa.gov/data/indices/qbo.u50.index",
+  "bytes": 14322
+ },
+ "mjo": {
+  "ok": true,
+  "url": "https://psl.noaa.gov/mjo/mjoindex/omi.1x.txt",
+  "bytes": 452893
+ },
+ "snow_wk": {
+  "ok": true,
+  "url": "https://climate.rutgers.edu/snowcover/files/wkcov.eurasia.txt",
+  "bytes": 57051
+ },
+ "snow_mon": {
+  "ok": true,
+  "url": "https://climate.rutgers.edu/snowcover/files/moncov.eurasia.txt",
+  "bytes": 13128
+ },
+ "solar_m": {
+  "ok": true,
+  "url": "https://psl.noaa.gov/data/correlation/solar.data",
+  "bytes": 5344
+ },
+ "ice_reg": {
+  "ok": false,
+  "err": "https://noaadata.apps.nsidc.org/NOAA/G02135/seaice_analysis/N_Sea_Ice_Index_Regional_Daily_Data_G02135_v3.0.xlsx: HTTP Error 404: Not Found"
+ },
+ "ssw_csl": {
+  "ok": true,
+  "url": "https://csl.noaa.gov/groups/csl8/sswcompendium/majorevents.html",
+  "bytes": 27307
+ }
+}

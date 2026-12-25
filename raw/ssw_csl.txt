@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HJV62VPV1K"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-HJV62VPV1K');
+</script>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="author" content="NOAA Chemical Sciences Laboratory (CSL)">
+	
+	
+		
+	
+
+	
+		<meta name="keywords" content="noaa, national oceanic and atmospheric administration, earth system research, esrl, chemical sciences laboratory, csl, chemical sciences, atmospheric research, atmospheric composition, atmospheric chemistry, weather, air quality, air chemistry, stratospheric ozone layer, statosphere, ozone layer, ozone depletion, ozone recovery, radiatiave balance, research groups, research programs">
+	
+
+	
+		<meta name="description" content="NOAA Chemical Sciences Laboratory (CSL): Advancing scientific understanding of the chemical and physical processes that affect Earth's atmospheric chemistry and composition.">
+		<meta name="DC.description" content="NOAA Chemical Sciences Laboratory (CSL): Advancing scientific understanding of the chemical and physical processes that affect Earth's atmospheric chemistry and composition.">
+		<meta property="og:description" content="NOAA CSL: Advancing scientific understanding of the chemical and physical processes that affect Earth's atmospheric chemistry and composition." />
+	
+
+	
+		<title>NOAA CSL: Stratospheric Modeling &amp; Analysis: SSWC</title>
+		<meta name="DC.title" content="NOAA CSL: Stratospheric Modeling &amp; Analysis: SSWC">
+	
+
+	<!-- Favicon -->
+	<link rel="icon" type="image/png" href="/img/favicon.png" sizes="32x32">
+	<meta property="og:image" content="https://csl.noaa.gov/img/csl-og.png" />
+
+    <!-- Bootstrap Core CSS -->
+	<link href="/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link href="/css/bs.esrl.css" rel="stylesheet">
+    <link href="/css/bs.csl.css" rel="stylesheet">
+
+	
+	
+
+    <!-- Custom Fonts -->
+<!--    <script src="https://kit.fontawesome.com/65566a9646.js" crossorigin="anonymous"></script> -->
+ 	<link href="/css/fontawesome/css/fontawesome.css" rel="stylesheet" type="text/css">
+ 	<link href="/css/fontawesome/css/brands.css" rel="stylesheet" type="text/css">
+ 	<link href="/css/fontawesome/css/regular.css" rel="stylesheet" type="text/css">
+ 	<link href="/css/fontawesome/css/solid.css" rel="stylesheet" type="text/css">
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,400i,700,700i" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,400i,600,700" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css?family=Lato:300,400,700" rel="stylesheet">
+
+	<!-- Bootstrap Core JavaScript -->
+    <script src="/js/jquery.js"></script>
+    <script src="/js/jquery.cookie.js" type="text/javascript" ></script>
+    <script src="/js/bootstrap.min.js"></script>
+	<script src="/js/submenu.js"></script>
+
+	
+<!-- We participate in the US government's analytics program. See the data at analytics.usa.gov. -->
+<script async type="text/javascript" src="https://dap.digitalgov.gov/Universal-Federated-Analytics-Min.js?agency=AGENCY" id="_fed_an_ua_tag"></script>
+</head>
+
+<body>
+<section class="usa-banner" aria-label="Official government website">
+	<div>
+		<img src="/img/usflag_sm.png" alt="U.S. Flag"><span class="ml-3">An official website of the United States government</span> <a href="#top-grey-exp" class='ml-2 dropdown-toggle' data-toggle="collapse" aria-expanded="false" role="button">Here's how you know</a>
+	</div>
+	<div id="top-grey-exp" class="collapse px-3 pt-3">
+		<div class="row">
+				<img src="/img/icon-dot-gov.svg" alt="dot gov icon" width="45">
+				<div class="media-body ml-3">
+					<strong>Official websites use .gov</strong>
+					<p>A <strong>.gov</strong> website belongs to an official government organization in the United States.</p>
+				</div>
+				<img src="/img/icon-https.svg" alt="icon https icon" width="45">
+				<div class="media-body ml-3">
+					<strong>Secure .gov websites use HTTPS</strong>
+					<p>A lock (<span class='fas fa-lock'></span>) or <strong>https://</strong> means you've safely connected to the .gov website. Share sensitive information only on official, secure websites.</p>
+				</div>
+		</div>
+	</div>
+</section>
+<!--
+<div class="alert alert-danger red mb-0 text-center" role="alert">
+<span class="fas fa-info-circle"></span> The U.S. government is closed. This site will not be updated; however, NOAA websites and social media channels necessary to protect lives and property will be maintained. To learn more, visit <a href="//www.commerce.gov/news/blog">commerce.gov</a>. For the latest forecasts and critical weather information, visit <a href="//www.weather.gov/">weather.gov</a>.
+</div>
+<div class="alert alert-danger red alert-dismissible mb-0 small text-center" role="alert">
+	<span class="fas fa-info-circle"></span> <strong>OUTAGE NOTICE:</strong> The CSL website and data/ftp access will be unavailable all day Wednesday, 29 January due to planned maintenance.
+	<button id="close_alert_danger" type="button" class="close pt-2" data-dismiss="alert" aria-label="Close">
+   		<span aria-hidden="true">&times;</span>
+	</button>
+</div>
+<div class="alert alert-danger red alert-dismissible mb-0 small text-center" role="alert">
+	<span class="fas fa-info-circle"></span> <strong>OUTAGE NOTICE:</strong> Areas of the CSL website and data access are unavailable during critical maintenance.
+	<button id="close_alert_danger" type="button" class="close pt-2" data-dismiss="alert" aria-label="Close">
+   		<span aria-hidden="true">&times;</span>
+	</button>
+</div>
+<div class="alert alert-primary alert-dismissible mb-0 small" role="alert">
+	<span class="fas fa-info-circle"></span> <strong>Our name has changed.</strong> <a href="/news/2020/273_0406.html">Learn more <span class="fas fa-angle-double-right"></span></a>
+	<button id="close_alert_primary" type="button" class="close pt-2" data-dismiss="alert" aria-label="Close">
+   		<span aria-hidden="true">&times;</span>
+	</button>
+</div>
+-->
+<!-- Navigation -->
+	
+		<nav class="navbar navbar-dark navbar-expand-sm">
+	<div class="container">
+    	<div class="navbar-header">
+        	<div class="navbar-brand d-none d-md-block">
+				<a href="//www.noaa.gov/" title="NOAA"><img src="/img/noaa.png" width="40" class="d-inline-block align-bottom"></a>
+				<a href="/" title="CSL">Chemical Sciences Laboratory</a>
+			</div>
+			<div class="navbar-brand d-block d-md-none d-lg-none">
+				<a href="//www.noaa.gov/" title="NOAA"><img src="/img/noaa.png" width="40" class="d-inline-block align-bottom"></a>
+				<a href="/" title="CSL">CSL</a>
+			</div>
+  		</div>
+  		
+	    <div class="navbar-expand justify-content-end">
+        	<div id="custom-search-input" style="width:12em">
+        	<form accept-charset="UTF-8" action="//search.usa.gov/search">
+				<div class="input-group">
+					<input type="hidden" name="utf8" value="&#x2713;">
+					<input type="hidden" name="affiliate" value="esrl.noaa.gov_csd">
+					<input type="text" name="query" id="query-field" class="search-query form-control" placeholder="Search CSL...">
+					<div class="input-group-append">
+						<button class="btn" id="button-addon1" type="submit" name="search"><span class="fa fa-search"></span></button>
+					</div>
+				</div> <!--/.input-group -->
+			</form>
+			</div> <!--/.custom-search-input -->		
+		</div><!-- /.navbar-collapse -->
+	</div> <!--/.container -->
+</nav>
+
+
+		<nav class="navbar navbar-dark navbar-expand-lg sticky-top">	<div class="container">    	<div class="navbar-header">        	<div class="navbar-brand">				<a href="/groups/csl8/" title="Stratospheric Modeling & Analysis">Group Home</a>			</div>			<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarCustomContent" aria-controls="navbarCustomContent" aria-expanded="false" aria-label="Toggle navigation">   			 	<span class="navbar-toggler-icon"></span>  			</button>  		</div>	    <div class="collapse navbar-collapse justify-content-end" id="navbarCustomContent">        	<ul class="nav navbar-nav">				<li class="nav-item">        			<a class="nav-link" href="/staff/index.php?sortby=group&g=CSL8">Staff</a>				</li>				<li class="nav-item">        			<a class="nav-link" href="/groups/csl8/pubs.html">Publications</a>				</li>				<li class="nav-item">        			<a class="nav-link" href="/groups/csl8/models.html">Modeling & Assessments</a>				</li>				<li class="nav-item">        			<a class="nav-link" href="/groups/csl8/projects.html">Projects</a>				</li>				<li class="nav-item dropdown">        			<a class="nav-link dropdown-toggle" data-hover="dropdown" data-toggle="dropdown" href="#">Products</a>					<ul class="dropdown-menu dropdown-menu-left">					<li><a href="/groups/csl8/products.html">Overview</a></li>					<li><a href="/groups/csl8/bdbp/">Stratospheric Data Set: BDBP</a></li>					<li><a href="/groups/csl8/swoosh/">Stratospheric Data Set: SWOOSH</a></li>					<li><a href="/groups/csl8/sswcompendium/">Stratospheric Data Set: SSWC</a></li>					<li><a href="/groups/csl8/modeldata/">Additional Data Sets: Supporting Data</a></li>					</ul>				</li>				<li class="nav-item">        			<a class="nav-link" href="/groups/csl8/community.html">Outreach</a>				</li>								<li class="nav-item dropdown">        			<a class="nav-link dropdown-toggle" data-hover="dropdown" data-toggle="dropdown" href="#">Research Programs</a>					<ul class="dropdown-menu dropdown-menu-left">							<li><a href="/groups/csl2/">Aerosol Properties & Processes</a></li>							<li><a href="/groups/csl6/">Atmospheric Composition & Chemical Processes</a></li>							<li><a href="/groups/csl4/">Atmospheric Composition Modeling</a></li>							<li><a href="/groups/csl3/">Atmospheric Remote Sensing</a></li>							<li><a href="/groups/csl5/">Chemical Processes & Instrument Development</a></li>							<li><a href="/groups/csl9/">Clouds, Aerosol, & Climate</a></li>							<li><a href="/groups/csl8/">Stratospheric Modeling & Analysis</a></li>							<li><a href="/groups/csl7/">Tropospheric Chemistry</a></li>							<div class="dropdown-divider"></div>							<li><a href="/groups/csl/">Office of the Director</a></li>							<li><a href="/groups/csl1/">Administrative Office</a></li>							<li><a href="/groups/its/">Information Technology Services</a></li>					</ul>				</li>			</ul>       	</ul><!-- /.navbar-nav -->		</div><!-- /.navbar-collapse -->	</div> <!--/.container --></nav>
+	
+
+<!-- Page Content -->
+<section><div class="container"><h1 class="heading">Stratospheric Modeling & Analysis: Products</h1><h2 class="researchheading">SSWC: Sudden Stratospheric Warming Compendium data set</h2><h3>Table of major mid-winter SSWs in reanalyses products</h3><p>The date of the major warming is calculated for each reanalysis product using daily-mean zonal-mean zonal winds at 60N and 10 hPa, where the winds must return to westerly for 20 consecutive days between events, and for at least 10 days prior to April 30, following <a target="_blank" class="offsite" title="link leaves NOAA domain" href="//doi.org/10.1175/JCLI3996.1">Charlton and Polvani (2007)</a>.</p><p>The El Ni&ntilde;o-Southern Oscillation (ENSO) phase (E = El Ni&ntilde;o, L = La Ni&ntilde;a, N = Neutral) is defined following the convention of the <a href="//www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/">NOAA NCEP Climate Prediction Center</a>, which is based on the  DJF Relative Oceanic Ni&ntilde;o Index (RONI) using ERSSTv6 data with a +/-0.5C threshold.</p><p>The Quasi-Biennial Oscillation (QBO) phase (E = easterly, W = westerly) is defined using the DJF-mean equatorial QBO time series at 50 hPa from the <a class="offsite" title="link leaves NOAA domain" href="//www.atmohub.kit.edu/data/qbo.dat">Karlsruhe Institute of Technology (KIT)</a>, developed by the Freie Universit&auml;t Berlin.</p><p>* The frequency of SSWs for each reanalysis is calculated for the 1958-2024 period for NCEP-NCAR and JRA-55; for the 1958-2002 period for ERA-40; for the 1979-2019 period for ERA-interim; for the 1980-2026 period for MERRA-2; for the 1958-2025 period for JRA-3Q; and for the 1958-2026 period for CORe and ERA5. Reanalysis is updated from the <a class="offsite" title="link leaves NOAA domain" href="https://www.jamstec.go.jp/ridinfo/faq/">Reanalysis Intercomparison Dataset</a> developed at the <a class="offsite" title="link leaves NOAA domain" href="//www.jamstec.go.jp/apl/e/">Application Laboratory</a> of <a class="offsite" title="link leaves NOAA domain" href="//www.jamstec.go.jp/e/">JAMSTEC</a>.</p><table class="table table-bordered text-center small"><thead><tr><th style="background:#bbbbbb">Event Name</th><th style="background:#bbbbbb">NCEP-NCAR</th><th style="background:#bbbbbb">CORe</th><th style="background:#bbbbbb">ERA40</th><th style="background:#bbbbbb">ERA-Interim</th><th style="background:#bbbbbb">ERA5</th><th style="background:#bbbbbb">JRA-55</th><th style="background:#bbbbbb">JRA-3Q</th><th style="background:#bbbbbb">MERRA2</th><th style="background:#dddddd">ENSO</th><th style="background:#dddddd">QBO 50mb</th></tr></thead><tr><td>JAN 1958</td><td>30-Jan-58</td><td>1-Feb-58</td><td>31-Jan-58</td><td style="background:#eeeeee"></td><td>1-Feb-58</td><td>30-Jan-58</td><td>30-Jan-58</td><td style="background:#eeeeee"></td><td>E</td><td>W</td></tr><tr><td>NOV 1958</td><td>30-Nov-58</td><td>****</td><td>****</td><td style="background:#eeeeee"></td><td>****</td><td>****</td><td>****</td><td style="background:#eeeeee"></td><td>E</td><td>E</td></tr><tr><td>JAN 1960</td><td>16-Jan-60</td><td>17-Jan-60</td><td>17-Jan-60</td><td style="background:#eeeeee"></td><td>17-Jan-60</td><td>17-Jan-60</td><td>7-Jan-60</td><td style="background:#eeeeee"></td><td>N</td><td>W</td></tr><tr><td>JAN 1963</td><td>****</td><td>28-Jan-63</td><td>28-Jan-63</td><td style="background:#eeeeee"></td><td>27-Jan-63</td><td>30-Jan-63</td><td>29-Jan-63</td><td style="background:#eeeeee"></td><td>N</td><td>E</td></tr><tr><td>MAR 1965</td><td>23-Mar-65</td><td>****</td><td>****</td><td style="background:#eeeeee"></td><td>****</td><td>****</td><td>****</td><td style="background:#eeeeee"></td><td>N</td><td>W</td></tr><tr><td>DEC 1965</td><td>8-Dec-65</td><td>18-Dec-65</td><td>16-Dec-65</td><td style="background:#eeeeee"></td><td>16-Dec-65</td><td>18-Dec-65</td><td>16-Dec-65</td><td style="background:#eeeeee"></td><td>E</td><td>E</td></tr><tr><td>FEB 1966</td><td>24-Feb-66</td><td>24-Feb-66</td><td>23-Feb-66</td><td style="background:#eeeeee"></td><td>22-Feb-66</td><td>23-Feb-66</td><td>22-Feb-66</td><td style="background:#eeeeee"></td><td>E</td><td>E</td></tr><tr><td>JAN 1968</td><td>****</td><td>8-Jan-68</td><td>7-Jan-68</td><td style="background:#eeeeee"></td><td>7-Jan-68</td><td>7-Jan-68</td><td>6-Jan-68</td><td style="background:#eeeeee"></td><td>N</td><td>W</td></tr><tr><td>NOV 1968</td><td>27-Nov-68</td><td>29-Nov-68</td><td>28-Nov-68</td><td style="background:#eeeeee"></td><td>28-Nov-68</td><td>29-Nov-68</td><td>28-Nov-68</td><td style="background:#eeeeee"></td><td>E</td><td>E</td></tr><tr><td>MAR 1969</td><td>13-Mar-69</td><td>****</td><td>13-Mar-69</td><td style="background:#eeeeee"></td><td>13-Mar-69</td><td>****</td><td>****</td><td style="background:#eeeeee"></td><td>E</td><td>E</td></tr><tr><td>JAN 1970</td><td>2-Jan-70</td><td>1-Jan-70</td><td>2-Jan-70</td><td style="background:#eeeeee"></td><td>2-Jan-70</td><td>2-Jan-70</td><td>1-Jan-70</td><td style="background:#eeeeee"></td><td>E</td><td>W</td></tr><tr><td>JAN 1970</td><td>****</td><td>****</td><td>****</td><td style="background:#eeeeee"></td><td>****</td><td>****</td><td>26-Jan-70</td><td style="background:#eeeeee"></td><td>E</td><td>W</td></tr><tr><td>JAN 1971</td><td>17-Jan-71</td><td>18-Jan-71</td><td>18-Jan-71</td><td style="background:#eeeeee"></td><td>18-Jan-71</td><td>18-Jan-71</td><td>18-Jan-71</td><td style="background:#eeeeee"></td><td>L</td><td>E</td></tr><tr><td>MAR 1971</td><td>20-Mar-71</td><td>19-Mar-71</td><td>20-Mar-71</td><td style="background:#eeeeee"></td><td>20-Mar-71</td><td>20-Mar-71</td><td>19-Mar-71</td><td style="background:#eeeeee"></td><td>L</td><td>E</td></tr><tr><td>JAN 1973</td><td>2-Feb-73</td><td>31-Jan-73</td><td>31-Jan-73</td><td style="background:#eeeeee"></td><td>31-Jan-73</td><td>31-Jan-73</td><td>31-Jan-73</td><td style="background:#eeeeee"></td><td>E</td><td>E</td></tr><tr><td>JAN 1977</td><td>****</td><td>10-Jan-77</td><td>9-Jan-77</td><td style="background:#eeeeee"></td><td>9-Jan-77</td><td>9-Jan-77</td><td>15-Jan-77</td><td style="background:#eeeeee"></td><td>E</td><td>E</td></tr><tr><td>FEB 1979</td><td>22-Feb-79</td><td>22-Feb-79</td><td>22-Feb-79</td><td>22-Feb-79</td><td>22-Feb-79</td><td>22-Feb-79</td><td>22-Feb-79</td><td style="background:#eeeeee"></td><td>N</td><td>W</td></tr><tr><td>FEB 1980</td><td>29-Feb-80</td><td>29-Feb-80</td><td>29-Feb-80</td><td>29-Feb-80</td><td>29-Feb-80</td><td>29-Feb-80</td><td>29-Feb-80</td><td>29-Feb-80</td><td>E</td><td>E</td></tr><tr><td>FEB 1981</td><td>****</td><td>****</td><td>****</td><td>****</td><td>****</td><td>6-Feb-81</td><td>6-Feb-81</td><td>****</td><td>N</td><td>W</td></tr><tr><td>MAR 1981</td><td>****</td><td>4-Mar-81</td><td>4-Mar-81</td><td>4-Mar-81</td><td>4-Mar-81</td><td>4-Mar-81</td><td>4-Mar-81</td><td>****</td><td>N</td><td>W</td></tr><tr><td>DEC 1981</td><td>4-Dec-81</td><td>4-Dec-81</td><td>4-Dec-81</td><td>4-Dec-81</td><td>4-Dec-81</td><td>4-Dec-81</td><td>4-Dec-81</td><td>4-Dec-81</td><td>N</td><td>E</td></tr><tr><td>FEB 1984</td><td>24-Feb-84</td><td>24-Feb-84</td><td>24-Feb-84</td><td>24-Feb-84</td><td>24-Feb-84</td><td>24-Feb-84</td><td>24-Feb-84</td><td>24-Feb-84</td><td>L</td><td>W</td></tr><tr><td>JAN 1985</td><td>2-Jan-85</td><td>2-Jan-85</td><td>1-Jan-85</td><td>1-Jan-85</td><td>1-Jan-85</td><td>1-Jan-85</td><td>1-Jan-85</td><td>1-Jan-85</td><td>L</td><td>E</td></tr><tr><td>JAN 1987</td><td>23-Jan-87</td><td>23-Jan-87</td><td>23-Jan-87</td><td>23-Jan-87</td><td>23-Jan-87</td><td>23-Jan-87</td><td>23-Jan-87</td><td>23-Jan-87</td><td>E</td><td>W</td></tr><tr><td>DEC 1987</td><td>8-Dec-87</td><td>8-Dec-87</td><td>8-Dec-87</td><td>8-Dec-87</td><td>8-Dec-87</td><td>8-Dec-87</td><td>8-Dec-87</td><td>8-Dec-87</td><td>E</td><td>W</td></tr><tr><td>MAR 1988</td><td>14-Mar-88</td><td>14-Mar-88</td><td>14-Mar-88</td><td>14-Mar-88</td><td>14-Mar-88</td><td>14-Mar-88</td><td>****</td><td>14-Mar-88</td><td>E</td><td>W</td></tr><tr><td>FEB 1989</td><td>22-Feb-89</td><td>21-Feb-89</td><td>21-Feb-89</td><td>21-Feb-89</td><td>21-Feb-89</td><td>21-Feb-89</td><td>21-Feb-89</td><td>21-Feb-89</td><td>L</td><td>W</td></tr><tr><td>FEB 1995</td><td>****</td><td>****</td><td>****</td><td>****</td><td>****</td><td>****</td><td>5-Feb-95</td><td>****</td><td>E</td><td>E</td></tr><tr><td>DEC 1998</td><td>15-Dec-98</td><td>15-Dec-98</td><td>15-Dec-98</td><td>15-Dec-98</td><td>15-Dec-98</td><td>15-Dec-98</td><td>15-Dec-98</td><td>15-Dec-98</td><td>L</td><td>E</td></tr><tr><td>FEB 1999</td><td>25-Feb-99</td><td>26-Feb-99</td><td>26-Feb-99</td><td>26-Feb-99</td><td>26-Feb-99</td><td>26-Feb-99</td><td>26-Feb-99</td><td>26-Feb-99</td><td>L</td><td>E</td></tr><tr><td>MAR 2000</td><td>20-Mar-00</td><td>20-Mar-00</td><td>20-Mar-00</td><td>20-Mar-00</td><td>20-Mar-00</td><td>20-Mar-00</td><td>20-Mar-00</td><td>20-Mar-00</td><td>L</td><td>W</td></tr><tr><td>FEB 2001</td><td>11-Feb-01</td><td>11-Feb-01</td><td>11-Feb-01</td><td>11-Feb-01</td><td>11-Feb-01</td><td>11-Feb-01</td><td>11-Feb-01</td><td>11-Feb-01</td><td>L</td><td>W</td></tr><tr><td>DEC 2001</td><td>2-Jan-02</td><td>1-Jan-02</td><td>31-Dec-01</td><td>30-Dec-01</td><td>30-Dec-01</td><td>31-Dec-01</td><td>30-Dec-01</td><td>30-Dec-01</td><td>N</td><td>E</td></tr><tr><td>FEB 2002</td><td>****</td><td>****</td><td>18-Feb-02</td><td>****</td><td>17-Feb-02</td><td>****</td><td>17-Feb-02</td><td>17-Feb-02</td><td>N</td><td>E</td></tr><tr><td>JAN 2003</td><td>18-Jan-03</td><td>****</td><td style="background:#eeeeee"></td><td>18-Jan-03</td><td>18-Jan-03</td><td>18-Jan-03</td><td>18-Jan-03</td><td>18-Jan-03</td><td>E</td><td>W</td></tr><tr><td>JAN 2004</td><td>7-Jan-04</td><td>6-Jan-04</td><td style="background:#eeeeee"></td><td>5-Jan-04</td><td>5-Jan-04</td><td>5-Jan-04</td><td>5-Jan-04</td><td>5-Jan-04</td><td>N</td><td>E</td></tr><tr><td>JAN 2006</td><td>21-Jan-06</td><td>21-Jan-06</td><td style="background:#eeeeee"></td><td>21-Jan-06</td><td>21-Jan-06</td><td>21-Jan-06</td><td>21-Jan-06</td><td>21-Jan-06</td><td>L</td><td>E</td></tr><tr><td>FEB 2007</td><td>24-Feb-07</td><td>24-Feb-07</td><td style="background:#eeeeee"></td><td>24-Feb-07</td><td>24-Feb-07</td><td>24-Feb-07</td><td>24-Feb-07</td><td>24-Feb-07</td><td>E</td><td>W</td></tr><tr><td>FEB 2008</td><td>22-Feb-08</td><td>22-Feb-08</td><td style="background:#eeeeee"></td><td>22-Feb-08</td><td>22-Feb-08</td><td>22-Feb-08</td><td>22-Feb-08</td><td>22-Feb-08</td><td>L</td><td>E</td></tr><tr><td>JAN 2009</td><td>24-Jan-09</td><td>24-Jan-09</td><td style="background:#eeeeee"></td><td>24-Jan-09</td><td>24-Jan-09</td><td>24-Jan-09</td><td>24-Jan-09</td><td>24-Jan-09</td><td>L</td><td>W</td></tr><tr><td>FEB 2010</td><td>9-Feb-10</td><td>9-Feb-10</td><td style="background:#eeeeee"></td><td>9-Feb-10</td><td>9-Feb-10</td><td>9-Feb-10</td><td>9-Feb-10</td><td>9-Feb-10</td><td>E</td><td>W</td></tr><tr><td>MAR 2010</td><td>24-Mar-10</td><td>24-Mar-10</td><td style="background:#eeeeee"></td><td>24-Mar-10</td><td>24-Mar-10</td><td>24-Mar-10</td><td>24-Mar-10</td><td>24-Mar-10</td><td>E</td><td>W</td></tr><tr><td>JAN 2013</td><td>7-Jan-13</td><td>6-Jan-13</td><td style="background:#eeeeee"></td><td>6-Jan-13</td><td>6-Jan-13</td><td>7-Jan-13</td><td>6-Jan-13</td><td>6-Jan-13</td><td>L</td><td>E</td></tr><tr><td>FEB 2018</td><td>12-Feb-18</td><td>12-Feb-18</td><td style="background:#eeeeee"></td><td>12-Feb-18</td><td>12-Feb-18</td><td>12-Feb-18</td><td>12-Feb-18</td><td>12-Feb-18</td><td>L</td><td>W</td></tr><tr><td>MAR 2018</td><td>****</td><td>20-Mar-18</td><td style="background:#eeeeee"></td><td>****</td><td>****</td><td>****</td><td>20-Mar-18</td><td>****</td><td>L</td><td>W</td></tr><tr><td>JAN 2019</td><td>2-Jan-19</td><td>2-Jan-19</td><td style="background:#eeeeee"></td><td>2-Jan-19</td><td>1-Jan-19</td><td>2-Jan-19</td><td>2-Jan-19</td><td>2-Jan-19</td><td>E</td><td>E</td></tr><tr><td>JAN 2021</td><td>5-Jan-21</td><td>6-Jan-21</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>5-Jan-21</td><td>5-Jan-21</td><td>5-Jan-21</td><td>5-Jan-21</td><td>L</td><td>W</td></tr><tr><td>FEB 2023</td><td>16-Feb-23</td><td>16-Feb-23</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>16-Feb-23</td><td>16-Feb-23</td><td>16-Feb-23</td><td>16-Feb-23</td><td>L</td><td>W</td></tr><tr><td>JAN 2024</td><td>17-Jan-24</td><td>16-Jan-24</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>16-Jan-24</td><td>16-Jan-24</td><td>16-Jan-24</td><td>16-Jan-24</td><td>E</td><td>E</td></tr><tr><td>FEB 2024</td><td>****</td><td>19-Feb-24</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>****</td><td>****</td><td>****</td><td>****</td><td>E</td><td>E</td></tr><tr><td>MAR 2024</td><td>4-Mar-24</td><td>****</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>4-Mar-24</td><td style="background:#eeeeee"></td><td>4-Mar-24</td><td>4-Mar-24</td><td>E</td><td>E</td></tr><tr><td>NOV 2025</td><td style="background:#eeeeee"></td><td>28-Nov-25</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>28-Nov-25</td><td style="background:#eeeeee"></td><td>****</td><td>28-Nov-25</td><td>L</td><td>E</td></tr><tr><td>MAR 2026</td><td style="background:#eeeeee"></td><td>4-Mar-26</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>4-Mar-26</td><td style="background:#eeeeee"></td><td style="background:#eeeeee"></td><td>4-Mar-26</td><td>L</td><td>E</td></tr><tr><th style="background:#bbbbbb">Total Events</th><td>41</td><td>44</td><td>29</td><td>26</td><td>46</td><td>42</td><td>46</td><td>31</td></tr><tr><th style="background:#bbbbbb">Events/Decade*</th><td>6.1</td><td>6.4</td><td>6.4</td><td>6.3</td><td>6.7</td><td>6.3</td><td>6.8</td><td>6.6</td></tr></table><p class="float-md-right"><em><a href="index.php">Back to SSWC</a></em></p><p><em>Table prepared by Dr. A.H. Butler for the SSWC. Updated November 2026.</em></p></div><!-- /container --></section><footer class="footer bg-dark">
+	<div class="container">
+		<div class="row">
+
+			<div class="col-lg-5 col-md-5">
+				<h4>Our Organization</h4>
+				<p><a href="//www.commerce.gov/">U.S. Department of Commerce (DoC)</a></p>
+				<p><a href="//www.noaa.gov/">National Oceanic and Atmospheric Administration (NOAA)</a></p>
+				<p><a href="//research.noaa.gov/">Office of Oceanic and Atmospheric Research (OAR)</a></p>
+			</div>
+
+			<div class="col-lg-4 col-md-4">
+				<h4><a href="/">Chemical Sciences Laboratory (CSL)</a></h4>
+				<p><a href="/contact.html">Contact Us</a></p>
+				<p><a href="mailto:csl.webmaster&#64;noaa.gov">Webmaster</a></p>
+				<p><a href="/survey.html">Provide Feedback</a></p>
+			</div>
+			
+			<div class="col-lg-3 col-md-3">
+				<h4>Connect with Us</h4>
+				<div class="row connect">
+				<a href="//www.linkedin.com/showcase/noaa-csl" title="NOAA CSL Linkedin" aria-label="Linkedin"><span class="fab fa-2x fa-linkedin mr-2" aria-hidden="true"></span></a>
+				<a href="//www.facebook.com/NOAAResearch" title="NOAA Research Facebook" aria-label="Facebook"><span class="fab fa-2x fa-facebook-square mr-2" aria-hidden="true"></span></a>
+				<a href="//www.instagram.com/noaaresearch" title="NOAA Research Instagram" aria-label="Instagram"><span class="fab fa-2x fa-instagram-square mr-2" aria-hidden="true"></span></a>
+				<a href="//www.flickr.com/photos/noaacsl" title="NOAA CSL Flickr" aria-label="Flickr"><span class="fab fa-2x fa-flickr mr-2" aria-hidden="true"></span></a>
+				<a href="//www.youtube.com/user/NOAAESRLCSD" title="NOAA CSL YouTube" aria-label="YouTube"><span class="fab fa-2x fa-youtube-square mr-2" aria-hidden="true"></span></a>
+				</div>
+				<figure class="figure m-2"><a href="/"><img src="/img/csl.png" alt="NOAA CSL" class="figure-img img-fluid"></a></figure>
+			</div>
+
+		</div><!--/.row-->
+	</div><!--/.container-->
+	
+	<div class="subFooter">
+		<div class="col-md-12">
+			<a href="//www.noaa.gov/privacy.html">Privacy</a> &nbsp;&bull;&nbsp; <a href="//www.noaa.gov/foia/">FOIA</a> &nbsp;&bull;&nbsp; <a href="//www.noaa.gov/office-of-chief-information-officer/it-policy-oversight/information-quality">Information Quality</a> &nbsp;&bull;&nbsp; <a href="//www.noaa.gov/accessibility">Accessibility</a> &nbsp;&bull;&nbsp; <a href="/disclaimer.html">Disclaimer</a> &nbsp;&bull;&nbsp; <a href="//www.usa.gov/">USA.gov</a>
+		</div>
+	</div>
+</footer>
+
+</body>
+</html>
