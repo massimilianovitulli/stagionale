@@ -1,91 +1,22 @@
-name: Storia degli indici (dati e statistiche, a mano)
-# Job N. It changes nothing in the forecast: the data go to the branch `idxhist`, the statistics too.
-# Run first with fasi = probe (it only measures the sources), then with the default.
-on:
-  workflow_dispatch:
-    inputs:
-      fasi: { description: 'probe | dati | c3s | derive | stats | final   (più di una, separate da spazio)', default: 'dati derive stats' }
-      anni: { description: 'primo e ultimo anno della rianalisi', default: '1958 2026' }
-permissions:
-  contents: write
-concurrency: idx-hist
+name: idx_hist
+on: { workflow_dispatch: {} }
 jobs:
-  probe:
-    if: contains(github.event.inputs.fasi, 'probe')
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install -q numpy && python -u tools/idx_hist.py probe
-  plan:
-    if: contains(github.event.inputs.fasi, 'dati') || contains(github.event.inputs.fasi, 'c3s')
-    runs-on: ubuntu-latest
-    outputs: { jobs: '${{ steps.p.outputs.jobs }}' }
-    steps:
-      - id: p
-        run: |
-          set -- ${{ github.event.inputs.anni }}; a=$1; b=$2; j='"text"'
-          if echo "${{ github.event.inputs.fasi }}" | grep -qw dati; then
-            y=$a; while [ $y -le $b ]; do e=$((y+7)); [ $e -gt $b ] && e=$b; j="$j,\"ncep $y $e\""; y=$((e+1)); done
-            y=$((a>1979?a:1979)); while [ $y -le $b ]; do e=$((y+11)); [ $e -gt $b ] && e=$b; j="$j,\"cpc $y $e\""; y=$((e+1)); done
-          fi
-          if echo "${{ github.event.inputs.fasi }}" | grep -qw c3s; then j="$j,\"c3s\""; fi
-          echo "jobs=[$j]" >> "$GITHUB_OUTPUT"
-  part:
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      max-parallel: 2            # two downloads at a time from NOAA PSL; each part writes its own files
-      matrix:
-        job: ${{ fromJson(needs.plan.outputs.jobs) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install -q numpy netCDF4 cdsapi eccodes
-      - name: ramo dei dati
-        run: |
-          if git fetch -q origin idxhist:idxhist 2>/dev/null; then git worktree add -q idxhist idxhist
-          else git worktree add -q --detach idxhist && cd idxhist && git checkout -q --orphan idxhist && git rm -rfq . ; fi
-      - env:
-          CDSAPI_KEY: ${{ secrets.CDS_API_KEY }}
-          IDX_OUT: idxhist
-        run: python -u tools/idx_hist.py ${{ matrix.job }}
-      - name: salva
-        if: always()
-        run: |
-          cd idxhist; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add -A; git commit -qm "Storia degli indici: ${{ matrix.job }}" || exit 0
-          for i in 1 2 3 4 5 6 7 8; do
-            if git push -q origin idxhist; then break; fi
-            git fetch -q origin idxhist && git rebase -q origin/idxhist || { git rebase --abort; sleep 5; }
-            sleep $((RANDOM % 20 + 5))
-          done
-  stats:
-    needs: part
-    if: always() && (contains(github.event.inputs.fasi, 'derive') || contains(github.event.inputs.fasi, 'stats') || contains(github.event.inputs.fasi, 'final'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install -q numpy
-      - run: git fetch -q origin idxhist:idxhist && git worktree add -q idxhist idxhist
-      - if: contains(github.event.inputs.fasi, 'derive')
-        env: { IDX_OUT: idxhist }
-        run: python -u tools/idx_hist.py derive
-      - if: contains(github.event.inputs.fasi, 'stats')
-        env: { IDX_OUT: idxhist }
-        run: python -u tools/idx_stats.py run
-      - if: contains(github.event.inputs.fasi, 'final')     # ONCE, at the very end: the winters never touched
-        env: { IDX_OUT: idxhist }
-        run: python -u tools/idx_stats.py final
       - run: |
-          cd idxhist; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add -A; git commit -qm "Storia degli indici: serie, eventi, statistiche" || exit 0
-          git push -q origin idxhist
+          for d in mtg_cpp_products msg_cpp_products; do
+            curl -s -m 60 -o c.xml -w "$d %{http_code} %{size_download}\n" "https://api.dataplatform.knmi.nl/wms/adaguc-server?dataset=$d&service=WMS&request=getcapabilities"
+            python3 - <<'P'
+          import re
+          t=open('c.xml').read(); print(t[:300].replace('\n',' '))
+          for m in re.finditer(r'<Layer[^>]*>\s*<Name>([^<]*)</Name>\s*<Title>([^<]*)</Title>(.*?)</Layer>',t,re.S):
+              b=m.group(3); tm=re.findall(r'<Dimension name="time"[^>]*>([^<]*)<',b); bb=re.findall(r'<EX_Geographic.*?</EX_Geographic[^>]*>',b,re.S)
+              print('L',m.group(1),'|',m.group(2),'|',(tm[0][-60:] if tm else ''),'|',re.sub(r'<[^>]+>|\s+',' ',bb[0])[:90] if bb else '')
+          print(re.findall(r'<(?:Fees|AccessConstraints)>([^<]*)',t))
+          P
+          done
+          date -u
+          curl -s -m 60 -o e.xml -w "eumetview %{http_code} %{size_download}\n" "https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.3.0&request=GetCapabilities"
+          grep -oE '<Name>[^<]*(h40|h60|H40|H60|cth|CTH|clm|cloud|ir105|ir108)[^<]*</Name>' e.xml | sort -u | head -40
