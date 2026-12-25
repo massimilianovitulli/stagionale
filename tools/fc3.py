@@ -26,7 +26,7 @@ def fresh(mm, t2):
 class Clim:
     def __init__(s, lat, lon, z):
         C = np.load(os.path.join(HERE, '..', 'pipeline', 'static', 't2m_clim05.npz')); la, lo = C['lat'].astype(float), C['lon'].astype(float); s.T = C['t']; i = np.interp(lat, la[::-1], np.arange(la.size)[::-1]); j = (np.asarray(lon) % 360) / (lo[1] - lo[0]); G = np.meshgrid(i, j, indexing='ij')
-        s.f = lambda F: ndimage.map_coordinates(F, G, order=1, mode='grid-wrap'); s.dz = .0065 * (z - s.f(C['z'])) if z is not None else 0
+        s.f = lambda F: ndimage.map_coordinates(np.asarray(F, np.float32), G, order=1, mode='grid-wrap'); s.dz = .0065 * (z - s.f(C['z'])) if z is not None else 0
     def at(s, t):
         m = t.month - 1; x = (t.day - 15) / 30.4; m2 = (m + (1 if x > 0 else -1)) % 12; w = min(abs(x), .5); return s.f((1 - w) * s.T[m] + w * s.T[m2]) - s.dz
 def mean24(T, h, hmax):
@@ -59,7 +59,7 @@ def lines(F, step, lat, lon, s=2.0):
             if len(L) < 6 or np.abs(L[:, 1]).max() < 15 and step == 4 and len(L) < 30: continue
             K = [0]; 
             for i in range(1, len(L) - 1):                       # a point is kept when the line has moved away from the straight one
-                a, b = L[K[-1]], L[i + 1]; d = np.hypot(*(b - a)); m = L[(K[-1] + i + 1) // 2]; h = abs(np.cross(b - a, m - a)) / d if d else 0
+                a, b = L[K[-1]], L[i + 1]; d = np.hypot(*(b - a)); m = L[(K[-1] + i + 1) // 2]; u, w = b - a, m - a; h = abs(u[0] * w[1] - u[1] * w[0]) / d if d else 0
                 if h > .06 or d > 6: K.append(i)
             K.append(len(L) - 1); o.append([int(lv), np.round(L[K], 2).ravel().tolist()])
     return o
