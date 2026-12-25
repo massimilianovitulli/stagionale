@@ -304,7 +304,7 @@ body.bgimg{background-size:cover;background-attachment:fixed;background-position
 main{zoom:var(--z,1)}.gear{padding:7px 8px;display:flex;align-items:center}
 .wi{display:block;margin:6px 0}.wi>span{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600}.wi input{width:100%}.wi small{display:block;margin-top:-4px}
 .shorts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.shorts button{font-size:11.5px!important;padding:10px 2px!important}
-.h3d{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.h3d>div{background:rgba(255,255,255,.14);border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px}.h3d span{opacity:.85}.h3d b{font-size:15px}.h3d i{font-style:normal;opacity:.8}.h3d small{font-size:10.5px;opacity:.9}
+.h3d{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.h3d>div{background:rgba(255,255,255,.14);border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px}.h3d>div{cursor:pointer}.h3d>div:active{background:rgba(255,255,255,.3)}.h3d>div:focus-visible{outline:2px solid #fff}.hfocus #h14{display:flex;flex-direction:column}.hfocus #h14h{order:-1}.hfocus .hhead{border-top:0;margin-top:0;padding-top:4px;font-size:15px}.hfocus .hoth{margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}.h3d span{opacity:.85}.h3d b{font-size:15px}.h3d i{font-style:normal;opacity:.8}.h3d small{font-size:10.5px;opacity:.9}
 .wks{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center}.wks span{display:block;font-size:10.5px;color:var(--mute);margin-bottom:3px;white-space:nowrap}.wks b{display:block;border-radius:8px;padding:7px 0;font-size:13px}.wks small{display:block;font-size:9.5px;color:var(--mute);margin-top:3px;line-height:1.2}
 .hlist{background:var(--card);border-radius:var(--r);margin:0 0 12px;overflow:hidden}.hlist>button,.hlist .vstrip{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;background:none;color:var(--ink);padding:12px 14px;text-align:left;cursor:pointer;font:inherit}.hlist>button:last-child{border-bottom:0}.hlist .li{font-size:20px;width:26px;text-align:center}.hlist .lt{flex:1;display:flex;flex-direction:column}.hlist .lt b{font-size:14.5px}.hlist .lt small{color:var(--mute);font-size:12px}.hlist .la{color:var(--mute);font-size:18px}.shorts button{background:var(--card);border:0;border-radius:12px;padding:10px 4px;font-size:12.5px;font-weight:600;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,30,50,.06);cursor:pointer}.shorts span{font-size:20px}
 .glzb{position:absolute;right:4px;top:10px;display:flex;flex-direction:column;gap:6px}.glzb button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,22,38,.6);color:#fff;font-size:18px;line-height:1;cursor:pointer}.glzl{position:absolute;left:6px;top:12px;font-size:12px;color:#c8d6e6}
@@ -494,6 +494,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Gli altri giorni": "The other days",
  "Dove non ci sono radar: stima da satellite e modelli": "Where there are no radars: estimate from satellite and models", "stima da satellite e modelli": "estimate from satellite and models", "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europe, Canada, the United States and Hawaii the rain is measured by radars. Where they do not reach (open sea, Africa, Asia, South America) it is an estimate: the place comes from the clouds seen by satellites, the amount mostly from models. It is less precise. Tap the map: if it is an estimate, it says so.",
  "⚠ Partenza difficile per i modelli.": "⚠ A difficult start for the models.", "Un forte anticiclone tra Azzorre e penisola iberica: in 19 inverni di prove, con questa partenza gli errori dal 5° al 9° giorno sono stati circa il 10% più grandi del solito su Balcani, Isole Britanniche e Scandinavia.": "A strong high between the Azores and Iberia: in 19 winters of tests, with this start the errors from day 5 to day 9 were about 10% larger than usual over the Balkans, the British Isles and Scandinavia.",
  "Fulmini": "Lightning", "Fonti": "Sources",
@@ -2298,7 +2299,7 @@ async function fillToday(p) {
     if (d.sunrise && d.sunset) { const hh = x => { const t = new Date(x); return t.getHours() + t.getMinutes() / 60; }; store.set('sunTimes', [hh(d.sunrise[0]), hh(d.sunset[0])]); }
     if (THEME().mode === 'auto') applyTheme();
     if (el.closest('.mini')) { el.innerHTML = `<div class="row" style="gap:6px;align-items:center">${wIcon(d.weather_code[0], 40)}<div><b style="font-size:26px">${f.current ? deg(f.current.temperature_2m) : deg(d.temperature_2m_max[0])}</b><div class="note" style="color:#dfe8f2;margin:0">${txt}</div></div></div>`;
-      const h3 = $('#h3d'); if (h3) h3.innerHTML = `<div class="h3d">${[0, 1, 2].map(i => `<div><span>${i === 0 ? 'Oggi' : i === 1 ? 'Domani' : dayName(d.time[i])}</span>${wIcon(d.weather_code[i], 24)}<b>${deg(d.temperature_2m_max[i])}</b><i>${deg(d.temperature_2m_min[i])}</i>${(d.precipitation_sum || [])[i] >= 1 ? `<small>💧 ${Math.round(d.precipitation_sum[i])} mm</small>` : ''}</div>`).join('')}</div>`;
+      const h3 = $('#h3d'); if (h3) h3.innerHTML = `<div class="h3d">${[0, 1, 2].map(i => `<div data-hday="${i}" role="button" tabindex="0"><span>${i === 0 ? 'Oggi' : i === 1 ? 'Domani' : dayName(d.time[i])}</span>${wIcon(d.weather_code[i], 24)}<b>${deg(d.temperature_2m_max[i])}</b><i>${deg(d.temperature_2m_min[i])}</i>${(d.precipitation_sum || [])[i] >= 1 ? `<small>💧 ${Math.round(d.precipitation_sum[i])} mm</small>` : ''}</div>`).join('')}</div>`;
       fill14(d); return; }
     if (el.classList.contains('phToday')) { el.innerHTML = `<div class="pht">${wIcon(d.weather_code[0], 44)}<b class="phnow">${f.current ? deg(f.current.temperature_2m) : deg(d.temperature_2m_max[0])}</b><div><div><b>${deg(d.temperature_2m_max[0])}</b> / <b>${deg(d.temperature_2m_min[0])}</b></div><div>${txt}</div></div></div>`; fill14(d); return; }
     el.innerHTML = `<div class="today"><div>${wIcon(d.weather_code[0], 58)}</div><div><div class="tmx"><b class="mx">${deg(d.temperature_2m_max[0])}</b><b class="mn">${deg(d.temperature_2m_min[0])}</b></div><div class="tdesc">Oggi · ${txt}${f.current ? ' · ora ' + deg(f.current.temperature_2m) : ''}</div></div>
@@ -2310,12 +2311,12 @@ function fill14(d) {
   const el = $('#h14'); if (!el) return; { const g = getPlace(), pk = g.lat + ',' + g.lon; if (HR.pk !== pk) { HR.pk = pk; HR.day = 0; } }
   const n = Math.min(14, d.time.length), lo = Math.min(...d.temperature_2m_min.slice(0, n)), hi = Math.max(...d.temperature_2m_max.slice(0, n)), H = 74, y = v => 4 + (hi - v) / Math.max(1, hi - lo) * (H - 8);
   const pmax = Math.max(8, ...d.precipitation_sum.slice(0, n));
-  el.innerHTML = `<div class="d14">${d.time.slice(0, n).map((t, i) => { const mx = d.temperature_2m_max[i], mn = d.temperature_2m_min[i], pr = d.precipitation_sum[i] || 0, sn = d.snowfall_sum[i] || 0;
+  el.innerHTML = `${HR.focus ? `<h3 class="hoth">${trText('Gli altri giorni')}</h3>` : ''}<div class="d14">${d.time.slice(0, n).map((t, i) => { const mx = d.temperature_2m_max[i], mn = d.temperature_2m_min[i], pr = d.precipitation_sum[i] || 0, sn = d.snowfall_sum[i] || 0;
     return `<div class="dcol${i === HR.day ? ' now' : ''}" data-dday="${i}" role="button" tabindex="0" style="cursor:pointer"><span class="dn">${i === 0 ? 'Oggi' : dayName(t)}</span><span class="dd">${+t.slice(8)}</span>${wIcon(d.weather_code[i], 26)}
       <span class="mx">${deg(mx)}</span><svg viewBox="0 0 10 ${H}" class="rng"><rect x="2.5" y="2" width="5" height="${H - 4}" rx="2.5" fill="#eef1f5"/><defs><linearGradient id="dg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tcol(mx)}"/><stop offset="1" stop-color="${tcol(mn)}"/></linearGradient></defs><rect x="2.5" y="${y(mx) - 2}" width="5" height="${Math.max(5, y(mn) - y(mx) + 4)}" rx="2.5" fill="url(#dg${i})"/></svg><span class="mn">${deg(mn)}</span>
       <span class="pr" title="${pr.toFixed(1)} mm">${pr >= 0.2 ? `<i style="height:${Math.max(3, pr / pmax * 24)}px;background:${sn > 0.2 ? '#9db7e0' : '#3b78c3'}"></i>${pr < 10 ? pr.toFixed(1).replace('.', ',') : Math.round(pr)}` : '<i style="height:0"></i>–'}</span></div>`; }).join('')}</div>
     <p class="note" style="margin:6px 0 0">Pioggia in mm al giorno · <b>tocca un giorno</b> per vederlo ora per ora · previsione del modello migliore disponibile (Open-Meteo)</p><div id="h14h"></div>`;
-  HR.d = d; fillHours();
+  HR.d = d; fillHours(); if (HR.focus) { const c = el.querySelector('.dcol.now'), b = el.querySelector('.d14'); if (c && b) b.scrollLeft = Math.max(0, c.offsetLeft - b.offsetLeft - b.clientWidth / 2 + c.offsetWidth / 2); }
 }
 // ---- one day hour by hour: icon, temperature curve, rain with probability, wind arrow coloured by strength
 const HR = { day: 0, d: null, j: null, key: '' };
@@ -7840,13 +7841,14 @@ const PAGES = {
   citta() {
     const p = getPlace();
     const outEu = !(p.lat >= 33 && p.lat <= 72 && p.lon >= -25 && p.lon <= 45);
-    return `<div class="card">
+    const days = '<div id="h14"><div class="skel"></div></div>';
+    return `${HR.focus ? `<div class="card hfocus"><h2 class="notr">${p.name}</h2>${days}</div>` : ''}<div class="card">
       <div class="row">${searchBox('q')}<button class="chip" id="geo">📍</button></div>
       <p class="note" style="margin:4px 0 0">Tutti i comuni italiani e le città del mondo: scrivi il nome, la bandierina indica il paese</p>
       <div class="row placehead" id="placeHead" style="justify-content:space-between;margin-top:10px"><div style="flex:1;min-width:0"><b style="font-size:17px">${placeLabel(p)}</b><div class="note">${p.elev != null ? p.elev + ' m · ' : ''}${p.lat.toFixed(2).replace('.', ',')}°N ${p.lon.toFixed(2).replace('.', ',')}°E · ${outEu ? 'previsioni fino a 16 giorni' : 'prossimi 45 giorni · scorri i grafici verso sinistra'}</div></div>
       <button class="chip" data-fav='${JSON.stringify(p).replace(/'/g, '&#39;')}'>${isFav(p) ? '★' : '☆'}</button><div id="hToday" class="phToday"></div></div>
       ${favs().length ? `<div class="chips" style="margin-top:8px">${favs().map(f => `<button class="chip" data-openplace='${JSON.stringify(f).replace(/'/g, '&#39;')}'>★ ${f.name}</button>`).join('')}</div>` : ''}</div>
-      <div class="card"><h2>Prossimi 14 giorni</h2><div id="h14"><div class="skel"></div></div></div>
+      ${HR.focus ? '' : `<div class="card"><h2>Prossimi 14 giorni</h2>${days}</div>`}
       ${outEu ? '<div class="card"><p class="note" style="margin:0">Fuori dall\'Europa: previsioni del tempo ora per ora e fino a 16 giorni (modelli globali). I rischi per comune, le tendenze stagionali e il MV Model coprono per ora solo l\'Europa.</p></div>' : ''}<div class="card" ${outEu ? 'style="display:none"' : ''}><div class="row" style="justify-content:space-between"><h2>Rischi a ${getPlace().name}</h2><button class="chip" data-go="rischi">Mappa ›</button></div><p class="sub">Giorno per giorno · previsione del tempo, poi proiezione stagionale</p><div id="hRisk"><div class="skel"></div></div></div>
       <div id="cOff"></div><div id="cHot"></div><div id="auCity"></div><div id="placeFull" ${outEu ? 'style="display:none"' : ''}><div class="card"><div class="skel"></div></div></div>
       <div class="card"><div class="row" style="justify-content:space-between"><h2>Le tue città</h2><button class="chip" data-go="preferiti">Confronta ›</button></div>${favs().length ? `<p class="sub">Le località salvate con ☆ · accanto al nome: temperatura massima di questa settimana rispetto alla media 1991–2020</p><div class="mapbox"><canvas id="favCv"></canvas></div>` : '<p class="note" style="margin:4px 0 0">Tocca ☆ accanto al nome di una località per seguirla qui e confrontarla con le altre.</p>'}</div>`;
@@ -9375,7 +9377,11 @@ document.addEventListener('input', async e => { if (e.target.id !== 'rtQ') retur
   const L = [...(D_.rifugi || []).map(r => ['🏠', r]), ...(D_.impianti || []).map(r => ['🎿', r])].filter(([, r]) => r[0].toLowerCase().includes(q)).slice(0, 6);
   let towns = []; try { const C = await ensureComuni(); towns = C.filter(c => c[0].toLowerCase().startsWith(q)).slice(0, 4).map(c => ({ name: c[0], lat: c[2], lon: c[3] })); } catch (x) {}
   el.innerHTML = L.map(([i, r]) => `<button class="chip" data-rtpt="${r[1]}|${r[2]}|${r[0].replace(/"/g, '')}" style="margin:6px 6px 0 0">${i} ${r[0]}</button>`).join('') + towns.map(t => `<button class="chip" data-rtpt="${t.lat}|${t.lon}|${String(t.name).replace(/"/g, '')}" style="margin:6px 6px 0 0">📍 ${t.name}</button>`).join(''); });
-document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-dday]'); if (!c) return; HR.day = +c.dataset.dday;
+// one of the three days of the Home: the city page opens with the hours of that day on top (the card around it does the rest: it leads to the city)
+const homeDay = e => { const c = e.target.closest && e.target.closest('[data-hday]'); if (!c) return; const g = getPlace(); HR.pk = g.lat + ',' + g.lon; HR.day = +c.dataset.hday; HR.focus = 1; };
+document.addEventListener('click', homeDay, true);
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-hday]')) { e.preventDefault(); e.stopPropagation(); homeDay(e); location.hash = 'citta'; } }, true);
+document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-dday]'); if (!c) return; HR.day = +c.dataset.dday; if (HR.focus) window.scrollTo({ top: 0, behavior: 'smooth' });
   document.querySelectorAll('[data-dday]').forEach(x => x.classList.toggle('now', x === c)); fillHours(); });
 document.addEventListener('click', e => { const T = e.target; if (!T.closest) return;
   const h3 = T.closest('[data-h3g],[data-h3m]'); if (h3) { const o = store.get('h3', {}); o.m = o.m || {}; if (o.cc !== myCc()) { o.cc = myCc(); o.g = geo3Home(); } const v = h3.dataset.h3m || ''; if (h3.dataset.h3g) o.g = h3.dataset.h3g; else if (!v.startsWith('mode:')) o.m[o.g] = v; store.set('h3', o); store.set('mapMode', v.startsWith('mode:') ? v.slice(5) : 'deep'); render.keepMap = true; render(); return; }
@@ -9418,6 +9424,7 @@ function navHtml() {
 }
 function render() {
   gid = 0; document.body.dataset.page = page;
+  if (page !== 'citta') HR.focus = 0;
   if (typeof axClose === 'function' && AX.map) axClose();
   if (page !== 'viaggio') { const f = document.getElementById('tvFS'); if (f) { tvrPlay(false); TVR.car = null; try { TV.map && TV.map.remove(); } catch (e) {} TV.map = null; f.remove(); } }
   if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
