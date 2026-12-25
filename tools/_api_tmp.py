@@ -1,17 +1,10 @@
-import json,urllib.request,time
-def g(u):
-    try:
-        r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Foreclime/1.0'}),timeout=60).read(); return r
-    except Exception as e: return ('ERR '+str(e)+' '+str(getattr(e,'read',lambda:b'')()[:300])).encode()
-B='https://ensemble-api.open-meteo.com/v1/ensemble?latitude=69.6489&longitude=18.9551&elevation=10&timezone=auto&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&forecast_days=20&models='
-for m in ('ecmwf_ifs025_ensemble','ecmwf_ifs025','gfs05_ensemble','gfs05','gfs_seamless','ncep_gefs05','ncep_gefs_seamless','ecmwf_aifs025_ensemble','ecmwf_aifs025','gem_global'):
-    r=g(B+m); s=r.decode()
-    try: j=json.loads(s); d=j['daily']; k=[x for x in d if x.startswith('temperature_2m_max')]; print(m,len(r),'chiavi',len(k),k[:2],'ultimo giorno',max(i for i,v in enumerate(d[k[-1]]) if v is not None),'elev',j['elevation'], [d[k[0]][i] for i in (0,5)])
-    except Exception as e: print(m,s[:250])
-r=g(B+'ecmwf_ifs025_ensemble,ncep_gefs05').decode(); print(r[:300]); 
-try: print([x for x in json.loads(r)['daily']][:4],[x for x in json.loads(r)['daily']][-2:])
-except Exception as e: print(e)
-r=g('https://api.open-meteo.com/v1/forecast?latitude=69.6489&longitude=18.9551&elevation=10&timezone=auto&forecast_days=16&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&models=best_match,icon_seamless,ecmwf_ifs025,ecmwf_ifs,ecmwf_aifs025_single,gfs_seamless,gem_seamless,ukmo_seamless,meteofrance_seamless,metno_seamless'); j=json.loads(r); print(len(r)); 
-for k,v in j.get('daily',{}).items(): 
-    if 'max' in k: print(k,sum(x is not None for x in v),v[:3])
-print(str(j)[:200] if 'daily' not in j else '')
+import json,urllib.request,sys
+C={'tromso':(69.6489,18.9551,10),'matera':(40.6664,16.6043,401),'milano':(45.4643,9.1895,120),'tokyo':(35.6895,139.6917,40),'oslo':(59.9127,10.7461,23),'reykjavik':(64.1355,-21.8954,20)}
+o={}
+for k,(la,lo,e) in C.items():
+    q=f'latitude={la}&longitude={lo}&elevation={e}&timezone=auto'; g=lambda u: json.loads(urllib.request.urlopen(u,timeout=90).read())
+    o[k]={'p':[la,lo,e],'ens':g(f'https://ensemble-api.open-meteo.com/v1/ensemble?{q}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&forecast_days=20&models=ecmwf_ifs025_ensemble,ecmwf_aifs025_ensemble,ncep_gefs05,gem_global'),
+     'fc':g(f'https://api.open-meteo.com/v1/forecast?{q}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,snowfall_sum,wind_gusts_10m_max,sunrise,sunset&current=temperature_2m,weather_code&forecast_days=16'),
+     'det':g(f'https://api.open-meteo.com/v1/forecast?{q}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&forecast_days=16&models=best_match,icon_seamless,ecmwf_ifs025,ecmwf_ifs,ecmwf_aifs025_single,gfs_seamless,gem_seamless,ukmo_seamless,meteofrance_seamless')}
+    print(k,len(json.dumps(o[k]['ens'])),[x for x in o[k]['ens']['daily']][1:3])
+json.dump(o,open('/tmp/o/real.json','w'))
