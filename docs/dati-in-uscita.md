@@ -13,6 +13,7 @@ toccato o della posizione 3 decimali (circa 100 m); sentieri e rifugi vicini 3 d
 | **Foreclime / GitHub Pages** (`foreclime.com`) | sempre | la richiesta delle pagine e dei file dell'app; nessun dato dell'utente |
 | **GitHub** (`raw.githubusercontent.com`) | aprendo mappe, radar, osservazioni, allerte | il nome del file chiesto (mappa, ora, zona); nessun luogo dell'utente, nessun dato personale |
 | **Open-Meteo** (`api.`, `air-quality-api.`, `marine-api.`, `archive-api.open-meteo.com`) | previsioni di una città, aria, mare, bollette, percorso e viaggio, widget | coordinate dei luoghi scelti o della posizione, arrotondate a circa 1 km (2 decimali), e l'elenco delle grandezze chieste |
+| **MET Norway** (`api.met.no`) | solo in «Meteo in viaggio», quando Open-Meteo non risponde | fino a 26 punti della strada, arrotondati a circa 1 km (2 decimali), e la loro altezza |
 | **Photon di Komoot** (`photon.komoot.io`) | solo in «Meteo in viaggio»: mentre si scrive un indirizzo; quando si tocca un punto sulla mappa o si usa la posizione come partenza | il testo scritto e, per ordinare i risultati, la città scelta a circa 1 km; per dare un nome a un punto, le sue coordinate a circa 100 m (3 decimali) |
 | **Nominatim di OpenStreetMap** (`nominatim.openstreetmap.org`) | solo in «Meteo in viaggio», se Photon non trova l'indirizzo | il testo scritto e la lingua |
 | **OSRM** (`router.project-osrm.org`) | calcolando un percorso in «Meteo in viaggio» | partenza, arrivo e tappe con 5 decimali (circa 1 m): servono per partire dalla via giusta |
