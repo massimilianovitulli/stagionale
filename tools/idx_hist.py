@@ -512,6 +512,14 @@ def stage_c3s():
 
 # ---------------------------------------------------------------- probe
 def stage_probe():
+    # which copy of the daily pressure levels answers from here (real GET of the first bytes: some hosts refuse HEAD)
+    for u in [h + p for h in ('https://psl.noaa.gov/thredds/fileServer/Datasets/', 'https://www.psl.noaa.gov/thredds/fileServer/Datasets/', 'https://downloads.psl.noaa.gov/Datasets/', 'http://downloads.psl.noaa.gov/Datasets/')
+              for p in ('ncep.reanalysis/Dailies/pressure/hgt.2010.nc', 'ncep.reanalysis.dailyavgs/pressure/hgt.2010.nc', 'ncep.reanalysis2/Dailies/pressure/hgt.2010.nc', 'ncep.reanalysis2.dailyavgs/pressure/hgt.2010.nc', 'ncep.reanalysis2/pressure/hgt.2010.nc')] + [
+              'https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis/Dailies/pressure/hgt.2010.nc.dds', 'https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis2/Dailies/pressure/hgt.2010.nc.dds',
+              'https://storage.googleapis.com/gcp-public-data-arco-era5/ar/1959-2023_01_10-wb13-6h-64x32_equiangular_conservative.zarr/.zmetadata', 'https://storage.googleapis.com/weatherbench2/datasets/era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr/.zmetadata', 'https://storage.googleapis.com/weatherbench2/datasets/era5/1959-2023_01_10-wb13-6h-1440x721.zarr/.zmetadata']:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={**UA, 'Range': 'bytes=0-4095'}), timeout=40) as r: b = r.read(3000); print('  SI ', r.status, r.headers.get('Content-Range') or r.headers.get('Content-Length'), u, '' if b[:3] in (b'CDF', b'\x89HD') else b[:160], flush=True)
+        except Exception as e: print('  no ', str(e)[:60], u, flush=True)
     tot = 0; y = 1990
     for grp, FL in (('rianalisi NCEP/NCAR (un anno)', NCEP_FILES), ('CPC pluviometri e temperature (un anno)', CPC_FILES)):
         s = 0
