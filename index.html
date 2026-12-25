@@ -209,6 +209,7 @@ body.radon{overflow:hidden}
 .radcr{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-top:2px}.radcr .note{margin:0;font-size:10.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.radcr .ib{flex:none}
 body.radon #chatTab{bottom:calc(var(--radbot,58px) + var(--raddock,110px) + 8px + env(safe-area-inset-bottom))}body.radon:has(.radfull) #chatTab{display:none}
 @media(min-width:900px){.raddock{left:50%;right:auto;transform:translateX(-50%);width:min(620px,calc(100% - 140px));bottom:10px;border-radius:14px}}
+.tipmap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(78%,290px);box-sizing:border-box;padding:12px 14px 14px;border-radius:18px;background:#0b1b3aee;color:#fff;box-shadow:0 10px 30px #0006;text-align:center;font-size:15px;line-height:1.35;animation:tipin .35s ease-out}.tipmap p{margin:4px 0 10px;color:#fff}.tipmap>div{display:flex;justify-content:center;align-items:center;gap:10px}.tipmap .chip{min-height:40px;background:#f6a623;border-color:#f6a623;color:#0b1b3a;font-weight:700}.tipx{width:40px;height:40px;border:0;border-radius:50%;background:#ffffff22;color:#fff;font-size:16px}.tipf{display:inline-block;font-size:30px;line-height:1.1;animation:tiptap 1.8s ease-in-out infinite}@keyframes tiptap{0%,30%,50%,100%{transform:none}22%,42%{transform:translateY(5px) scale(.86)}}@keyframes tipin{from{opacity:0;transform:translate(-50%,-40%)}}@media(prefers-reduced-motion:reduce){.tipmap,.tipf{animation:none}}
 .mapbox>img,.mapbox>canvas,.zbox>img,.zbox>canvas,[data-mapkey]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}[data-mapkey]:focus-visible{outline:3px solid #f6b63c;outline-offset:-3px}
 .mfsay{position:fixed;right:64px;top:calc(max(12px,env(safe-area-inset-top)) + 102px);z-index:10003;max-width:min(260px,calc(100vw - 84px));background:rgba(19,32,47,.94);color:#fff;font-size:13px;font-weight:600;line-height:1.3;padding:8px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .mchips button[data-mchip=what]{flex:0 1 auto;max-width:min(100%,74vw);white-space:normal;text-align:left;line-height:1.2;overflow:visible}.mchips button[data-mchip=where],.mchips button[data-mchip=fixed]{flex:0 2 auto;min-width:72px}.mchips button[data-mchip=fixed]{cursor:default}   /* the name of the map is never cut for the area next to it */
@@ -472,6 +473,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.": "Psst… two quick taps on the map and it opens full screen.", "Psst… un doppio clic sulla mappa e si apre a tutto schermo.": "Psst… double-click the map and it opens full screen.", "Provo!": "Let me try!", "Mappa: Invio per aprirla a tutto schermo": "Map: press Enter to open it full screen",
  "Il servizio principale non risponde: chiedo a quello di riserva.": "The main service is not answering: asking the backup one.", "Previsione di riserva": "Backup forecast", "Riprova con quello principale": "Try the main one again", "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "The main service is not answering: these data come from MET Norway. Road temperature and snow already on the ground are missing, and gusts are derived from the mean wind: be more careful about ice and wind. The other routes are not compared.",
  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "The forecast service is very busy: I'll try again by myself in about a minute.", "Il meteo tarda ad arrivare: riprovo.": "The weather is slow to arrive: trying again.", "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "The forecast service is not accepting requests from this network until {h}.", "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "This is not an all-clear: check official warnings and road conditions before you leave.",
  "Per approfondire": "More detail", "Come è fatto il modello": "How the model is made", "Le prossime settimane a": "The coming weeks in", "Temperatura e pioggia rispetto alla media": "Temperature and rain against the average", "ℹ Cos'è il MV Model": "ℹ What the MV Model is", "ℹ Come si legge": "ℹ How to read it", "La linea rossa degli spaghetti, su una mappa": "The red line of the spaghetti plot, on a map",
@@ -8798,14 +8800,27 @@ function mfBack() { if (MF.y == null) return; const y = MF.y, top = MF.top, i0 =
 // they zoom in there, and at a high zoom go back to the whole view (the maps that draw themselves here; the others in mfView). A single tap still reads
 // the value of the point; a drag, a pinch, two taps far from each other or on buttons, bars and chips are not a double tap. No map has a detector of its own.
 const DT = { ids: new Set(), down: null, last: null, eat: 0 };
-function dtBox(t) { if (!t || !t.closest || t.closest('button, a, label, input, select, summary, .mfdock, .raddock, .mfleg, .mflist, .mchips, .radtop, .radlay, .radmsg, .maptip2, #tvFS')) return null;
+function dtBox(t) { if (!t || !t.closest || t.closest('button, a, label, input, select, summary, .mfdock, .raddock, .mfleg, .mflist, .mchips, .radtop, .radlay, .radmsg, .maptip2, .tipmap, #tvFS')) return null;
   const tip = t.closest('.maptip'); if (tip) t = tip; else if (!/^(CANVAS|IMG)$/.test(t.tagName)) return null;   // the little box with the value of a point opens under the finger: a second tap on it still counts as on the map
   const rb = t.closest('.radbig'); if (rb) return rb;
   let b = t.parentElement; for (let n = 0; b && n < 3; n++, b = b.parentElement) if (b.querySelector(':scope > .mfull')) return b; return null; }
-function tipDone() { }
+// ---- the first time a map is really looked at: a small bubble tells about the two quick taps. Shown at most in two visits; gone for good once used or closed. Never with the first steps, a sheet, the travel map or a full screen
+const TIPM = { el: null, on: 0, t: 0 };
+function tipDone() { store.set('mapTip', 9); tipHide(); }
+function tipHide() { clearTimeout(TIPM.t); if (TIPM.el) { TIPM.el.remove(); TIPM.el = null; } }
+function tipLook() { if (TIPM.el) { if (!TIPM.el.isConnected || document.querySelector('.mapfull, .radfull')) tipHide(); return; }
+  if (TIPM.on || +store.get('mapTip', 0) >= 2 || !store.get('onb', 0) || !store.get('tutorialDone', 0) || document.hidden || document.querySelector('#splash, .mapfull, .radfull, #tvFS') || $('#sheet').classList.contains('open') || document.querySelector('#chatBox.on')) { TIPM.see = 0; return; }
+  const box = [...document.querySelectorAll('#main .radbig, #main .mfull')].map(e => e.classList.contains('radbig') ? e : e.parentElement).find(b => { const m = mfMedia(b); if (!m || m.id === 'favCv') return false; const q = b.getBoundingClientRect(), v = Math.min(q.bottom, innerHeight - 70) - Math.max(q.top, 90); return q.height > 180 && v > q.height * 0.6; });
+  if (!box) { TIPM.see = 0; return; } if (TIPM.box !== box) { TIPM.box = box; TIPM.see = 0; } if (++TIPM.see < 3) return;   // in view for about two seconds
+  TIPM.on = 1; store.set('mapTip', +store.get('mapTip', 0) + 1); const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches, d = document.createElement('div'); d.className = 'tipmap'; d.setAttribute('role', 'status');
+  d.innerHTML = `<span class="tipf" aria-hidden="true">${mouse ? '🖱' : '👆'}</span><p>${trText(mouse ? 'Psst… un doppio clic sulla mappa e si apre a tutto schermo.' : 'Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.')}</p><div><button type="button" class="chip on" data-tipgo="1">${trText('Provo!')}</button><button type="button" class="tipx" data-tipx="1" aria-label="${trText('Chiudi')}">✕</button></div>`;
+  if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.appendChild(d); TIPM.el = d; TIPM.t = setTimeout(tipHide, 10000); }
+setInterval(tipLook, 700);
+document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; if (t.closest('[data-tipx]')) { e.stopImmediatePropagation(); tipDone(); return; }
+  if (t.closest('[data-tipgo]')) { e.stopImmediatePropagation(); const b = TIPM.box; tipDone(); if (b && b.isConnected) { const m = mfMedia(b); if (m) mapDbl(b, m, 0, 0); } return; } if (t.closest('.mfull')) tipDone(); }, true);
 function mapDbl(box, t, cx, cy) {
   if (!/^(CANVAS|IMG)$/.test(t.tagName)) t = mfMedia(box) || t;
-  if (box.classList.contains('radbig')) { if (!box.classList.contains('radfull')) { radFull(true); return true; } const r = t.getBoundingClientRect(), z0 = adsZ0(); adsZoom(ADS.v.z > z0 * 4 ? z0 / ADS.v.z : 2, cx - r.left, cy - r.top); return true; }
+  if (box.classList.contains('radbig')) { if (!box.classList.contains('radfull')) { tipDone(); radFull(true); return true; } const r = t.getBoundingClientRect(), z0 = adsZ0(); adsZoom(ADS.v.z > z0 * 4 ? z0 / ADS.v.z : 2, cx - r.left, cy - r.top); return true; }
   if (!box.classList.contains('mapfull')) { tipDone(); mapFull(box, true); return true; }
   const r = t.getBoundingClientRect(), X = cx - r.left, Y = cy - r.top;
   if (t.id === 'rkCv') { rkZoom(RK.view.z > 5 ? 1 / RK.view.z : 2.2, X, Y); return true; }
@@ -8821,8 +8836,9 @@ document.addEventListener('pointerup', e => { if (!e.isTrusted || e.pointerType 
     if (mapDbl(box, d.el, e.clientX, e.clientY)) { DT.eat = now; e.stopImmediatePropagation(); try { d.el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, bubbles: true })); } catch (er) { } } }   // the map's own handlers forget the second tap
   else DT.last = { t: now, x: e.clientX, y: e.clientY, box }; }, true);
 document.addEventListener('click', e => { if (Date.now() - DT.eat < 400 && dtBox(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-document.addEventListener('dblclick', e => { const box = dtBox(e.target); if (!box) return; if (Date.now() - DT.eat < 700) { e.stopImmediatePropagation(); return; }   // the touch double tap was already taken
-  if (mapDbl(box, e.target, e.clientX, e.clientY)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+document.addEventListener('dblclick', e => { const el = dtBox(e.target) ? e.target : /^DIV$/.test(e.target.tagName) ? document.elementFromPoint(e.clientX, e.clientY) : null, box = el && dtBox(el); if (!box) return;   // while a map holds the pointer the event comes from its box, not from the picture
+  if (Date.now() - DT.eat < 700) { e.stopImmediatePropagation(); return; }   // the touch double tap was already taken
+  if (mapDbl(box, el, e.clientX, e.clientY)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || !e.target.matches || !e.target.matches('canvas[data-mapkey], img[data-mapkey]')) return; const box = dtBox(e.target); if (box && !box.classList.contains('mapfull') && !box.classList.contains('radfull')) { e.preventDefault(); mapDbl(box, e.target, 0, 0); } });
 function mapFull(box, on, again) {
   if (!box) return; const was = box.classList.contains('mapfull'); if (on && !was && !again) { MF.y = window.scrollY; MF.top = box.getBoundingClientRect().top; MF.i0 = [...document.querySelectorAll('#main .mfull')].map(q => q.parentElement).indexOf(box); }

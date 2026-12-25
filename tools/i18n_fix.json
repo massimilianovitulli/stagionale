@@ -1471,7 +1471,11 @@
   "Il servizio principale non risponde: chiedo a quello di riserva.": "Der Hauptdienst antwortet nicht: Ich frage den Ersatzdienst.",
   "Previsione di riserva": "Ersatzvorhersage",
   "Riprova con quello principale": "Hauptdienst erneut versuchen",
-  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Der Hauptdienst antwortet nicht: Diese Daten stammen von MET Norway. Straßentemperatur und bereits liegender Schnee fehlen, und die Böen sind aus dem mittleren Wind abgeleitet: Sei bei Glätte und Wind vorsichtiger. Die anderen Routen werden nicht verglichen."
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Der Hauptdienst antwortet nicht: Diese Daten stammen von MET Norway. Straßentemperatur und bereits liegender Schnee fehlen, und die Böen sind aus dem mittleren Wind abgeleitet: Sei bei Glätte und Wind vorsichtiger. Die anderen Routen werden nicht verglichen.",
+  "Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.": "Psst… zweimal kurz auf die Karte tippen, und sie öffnet sich im Vollbild.",
+  "Psst… un doppio clic sulla mappa e si apre a tutto schermo.": "Psst… ein Doppelklick auf die Karte, und sie öffnet sich im Vollbild.",
+  "Provo!": "Ausprobieren!",
+  "Mappa: Invio per aprirla a tutto schermo": "Karte: Eingabetaste für Vollbild"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2945,7 +2949,11 @@
   "Il servizio principale non risponde: chiedo a quello di riserva.": "O serviço principal não responde: pergunto ao de reserva.",
   "Previsione di riserva": "Previsão de reserva",
   "Riprova con quello principale": "Tentar de novo com o principal",
-  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "O serviço principal não responde: estes dados são do MET Norway. Faltam a temperatura da estrada e a neve já no chão, e as rajadas são calculadas a partir do vento médio: tem mais cuidado com o gelo e o vento. Os outros percursos não são comparados."
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "O serviço principal não responde: estes dados são do MET Norway. Faltam a temperatura da estrada e a neve já no chão, e as rajadas são calculadas a partir do vento médio: tem mais cuidado com o gelo e o vento. Os outros percursos não são comparados.",
+  "Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.": "Psst… dois toques rápidos no mapa e ele abre em ecrã inteiro.",
+  "Psst… un doppio clic sulla mappa e si apre a tutto schermo.": "Psst… um duplo clique no mapa e ele abre em ecrã inteiro.",
+  "Provo!": "Vou experimentar!",
+  "Mappa: Invio per aprirla a tutto schermo": "Mapa: Enter para abrir em ecrã inteiro"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4246,7 +4254,11 @@
   "Il servizio principale non risponde: chiedo a quello di riserva.": "Le service principal ne répond pas : je demande au service de secours.",
   "Previsione di riserva": "Prévision de secours",
   "Riprova con quello principale": "Réessayer avec le principal",
-  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Le service principal ne répond pas : ces données viennent de MET Norway. La température de la route et la neige déjà au sol manquent, et les rafales sont déduites du vent moyen : sois plus prudent avec le verglas et le vent. Les autres itinéraires ne sont pas comparés."
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Le service principal ne répond pas : ces données viennent de MET Norway. La température de la route et la neige déjà au sol manquent, et les rafales sont déduites du vent moyen : sois plus prudent avec le verglas et le vent. Les autres itinéraires ne sont pas comparés.",
+  "Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.": "Psst… deux touches rapides sur la carte et elle s'ouvre en plein écran.",
+  "Psst… un doppio clic sulla mappa e si apre a tutto schermo.": "Psst… un double clic sur la carte et elle s'ouvre en plein écran.",
+  "Provo!": "J'essaie !",
+  "Mappa: Invio per aprirla a tutto schermo": "Carte : Entrée pour l'ouvrir en plein écran"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -5543,7 +5555,11 @@
   "Il servizio principale non risponde: chiedo a quello di riserva.": "El servicio principal no responde: pregunto al de reserva.",
   "Previsione di riserva": "Previsión de reserva",
   "Riprova con quello principale": "Reintentar con el principal",
-  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "El servicio principal no responde: estos datos son de MET Norway. Faltan la temperatura de la carretera y la nieve ya en el suelo, y las rachas se calculan a partir del viento medio: ten más cuidado con el hielo y el viento. Las otras rutas no se comparan."
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "El servicio principal no responde: estos datos son de MET Norway. Faltan la temperatura de la carretera y la nieve ya en el suelo, y las rachas se calculan a partir del viento medio: ten más cuidado con el hielo y el viento. Las otras rutas no se comparan.",
+  "Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.": "Psst… dos toques rápidos en el mapa y se abre a pantalla completa.",
+  "Psst… un doppio clic sulla mappa e si apre a tutto schermo.": "Psst… haz doble clic en el mapa y se abre a pantalla completa.",
+  "Provo!": "¡Lo pruebo!",
+  "Mappa: Invio per aprirla a tutto schermo": "Mapa: pulsa Intro para abrirlo a pantalla completa"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -6418,7 +6434,11 @@
   "Il servizio principale non risponde: chiedo a quello di riserva.": "De hoofddienst antwoordt niet: ik vraag de reservedienst.",
   "Previsione di riserva": "Reserveverwachting",
   "Riprova con quello principale": "Opnieuw proberen met de hoofddienst",
-  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "De hoofddienst antwoordt niet: deze gegevens komen van MET Norway. De temperatuur van de weg en de sneeuw die al ligt ontbreken, en de windstoten zijn afgeleid van de gemiddelde wind: wees voorzichtiger met ijs en wind. De andere routes worden niet vergeleken."
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "De hoofddienst antwoordt niet: deze gegevens komen van MET Norway. De temperatuur van de weg en de sneeuw die al ligt ontbreken, en de windstoten zijn afgeleid van de gemiddelde wind: wees voorzichtiger met ijs en wind. De andere routes worden niet vergeleken.",
+  "Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.": "Psst… tik twee keer snel op de kaart en hij opent op volledig scherm.",
+  "Psst… un doppio clic sulla mappa e si apre a tutto schermo.": "Psst… dubbelklik op de kaart en hij opent op volledig scherm.",
+  "Provo!": "Even proberen!",
+  "Mappa: Invio per aprirla a tutto schermo": "Kaart: Enter voor volledig scherm"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -7293,6 +7313,10 @@
   "Il servizio principale non risponde: chiedo a quello di riserva.": "Główny serwis nie odpowiada: pytam zapasowy.",
   "Previsione di riserva": "Prognoza zapasowa",
   "Riprova con quello principale": "Spróbuj ponownie z głównym",
-  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Główny serwis nie odpowiada: te dane pochodzą z MET Norway. Brakuje temperatury drogi i śniegu już leżącego, a porywy wyliczono ze średniego wiatru: bardziej uważaj na lód i wiatr. Inne trasy nie są porównywane."
+  "Il servizio principale non risponde: questi dati sono di MET Norway. Mancano la temperatura della strada e la neve già a terra, e le raffiche sono ricavate dal vento medio: sii più prudente con ghiaccio e vento. Gli altri percorsi non sono confrontati.": "Główny serwis nie odpowiada: te dane pochodzą z MET Norway. Brakuje temperatury drogi i śniegu już leżącego, a porywy wyliczono ze średniego wiatru: bardziej uważaj na lód i wiatr. Inne trasy nie są porównywane.",
+  "Psst… due tocchi veloci sulla mappa e si apre a tutto schermo.": "Psst… dwa szybkie stuknięcia w mapę i otworzy się na pełnym ekranie.",
+  "Psst… un doppio clic sulla mappa e si apre a tutto schermo.": "Psst… kliknij mapę dwukrotnie, a otworzy się na pełnym ekranie.",
+  "Provo!": "Spróbuję!",
+  "Mappa: Invio per aprirla a tutto schermo": "Mapa: Enter, aby otworzyć na pełnym ekranie"
  }
 }
