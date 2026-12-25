@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy scipy pillow h5py pyproj eccodes
+      - run: pip install -q numpy scipy pillow h5py pyproj eccodes matplotlib
       - run: gh release download static-data -p dem_eu.npz -p dem_world.npz -D /tmp -R ${GITHUB_REPOSITORY}
         env: { GH_TOKEN: '${{ github.token }}' }
       - uses: actions/cache/restore@v4

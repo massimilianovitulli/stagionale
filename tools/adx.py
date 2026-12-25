@@ -105,9 +105,9 @@ _D2 = []
 def icon(run, h, names):
     """ICON-EU fields on a 0.0625 grid {name: (array, first latitude, first longitude, step)}, with the reader of the ICON-EU maps (tools/icon_d2.py)"""
     if not _D2:
-        sys.path.insert(0, HERE); os.environ['MODEL'] = 'eu'; av = sys.argv; sys.argv = [av[0], '/tmp/adx_unused']
+        sys.path.insert(0, HERE); os.environ['MODEL'] = 'eu'; dem = os.environ.get('DEM', '/tmp'); av = sys.argv; sys.argv = [av[0], '/tmp/adx_unused']
         try: import icon_d2 as D2
-        finally: sys.argv = av
+        finally: sys.argv = av; os.environ['DEM'] = dem      # icon_d2 switches the relief off
         D2.LAT = np.arange(29.5, 70.51, .0625); D2.LON = np.arange(-23.5, 62.01, .0625); D2._IDX = None; _D2.append(D2)
     D2 = _D2[0]; D2.RUN = run.replace(tzinfo=None); o = {}
     for n in names:
@@ -169,11 +169,13 @@ def main(out):
             if F is not None: np.savez_compressed(p('o', t), v=enc(F), m=np.packbits(np.isfinite(F)))
     TT = times(); th, tc = TT['mtg_fd:h40b'], TT['msg_fes:cth']; log('ultimi dati: radar', max(_OPL) if _OPL else None, 'satellite pioggia', th, 'nubi', tc)
     sat = [th - dt.timedelta(minutes=10 * k) for k in range(0, 21)] if th else []; cl = [q15(tc) - dt.timedelta(minutes=15 * k) for k in range(0, 13)] if tc else []
+    no = 0
     for L, k, lay, fn in ((sat, 'h', 'mtg_fd:h40b', h40_classes), (cl, 'c', 'msg_fes:cth', lambda a: np.round(cth_km(a) * 15).astype(np.uint8))):
         for t in L:
             if os.path.exists(p(k, t)): continue
             if time.time() - T0 > 420: log('tempo: rimando il resto delle immagini da satellite'); break
-            a = wms(lay, t, w2, h2)
+            if no >= 3: log('EUMETView rifiuta: riprovo al prossimo giro'); break       # a polite client: a pause between pictures, stop after three refusals, the rest at the next round
+            time.sleep(2.5); a = wms(lay, t, w2, h2); no = no + 1 if a is None else 0
             if a is not None: np.savez_compressed(p(k, t), v=fn(a))
     have = lambda k: {dt.datetime.strptime(os.path.basename(f)[1:-4], '%Y%m%d%H%M').replace(tzinfo=UTC): f for f in glob.glob(os.path.join(cache, k + '*.npz'))}
     for k in 'ohc':
