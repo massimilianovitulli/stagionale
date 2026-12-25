@@ -118,14 +118,14 @@ def icon(run, h, names):
     return o
 def gfs(run, h):
     import eccodes
-    raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_TMP=on&var_DPT=on&var_LCDC=on&var_MCDC=on&var_HCDC=on&var_HGT=on&lev_2_m_above_ground=on&lev_850_mb=on&lev_low_cloud_layer=on&lev_middle_cloud_layer=on&lev_high_cloud_layer=on&lev_surface=on&subregion=&leftlon={LO0 - 1}&rightlon={LO1 + 1}&toplat={LA1 + 1}&bottomlat={LA0 - 1}')
+    raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_TMP=on&var_DPT=on&var_LCDC=on&var_MCDC=on&var_HCDC=on&var_HGT=on&var_PRATE=on&lev_2_m_above_ground=on&lev_850_mb=on&lev_low_cloud_layer=on&lev_middle_cloud_layer=on&lev_high_cloud_layer=on&lev_surface=on&subregion=&leftlon={LO0 - 1}&rightlon={LO1 + 1}&toplat={LA1 + 1}&bottomlat={LA0 - 1}')
     if not raw or raw[:4] != b'GRIB': return {}
     p = f'/tmp/adx_{os.getpid()}.grb'; open(p, 'wb').write(raw); o = {}
     with open(p, 'rb') as fh:
         while True:
             g = eccodes.codes_grib_new_from_file(fh)
             if g is None: break
-            s, lv, tl = eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'level'), eccodes.codes_get(g, 'typeOfLevel'); k = {'2t': 't_2m', '2d': 'td_2m', 'lcc': 'clcl', 'mcc': 'clcm', 'hcc': 'clch'}.get(s) or ('t850' if s == 't' and lv == 850 else 'hsurf' if s == 'orog' else None)
+            s, lv, tl = eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'level'), eccodes.codes_get(g, 'typeOfLevel'); k = {'2t': 't_2m', '2d': 'td_2m', 'lcc': 'clcl', 'mcc': 'clcm', 'hcc': 'clch'}.get(s) or ('t850' if s == 't' and lv == 850 else 'hsurf' if s == 'orog' else 'rain' if s == 'prate' and eccodes.codes_get(g, 'stepType') == 'instant' else None)
             if k and k not in o: ni, nj = eccodes.codes_get(g, 'Ni'), eccodes.codes_get(g, 'Nj'); la, lo = eccodes.codes_get(g, 'latitudeOfFirstGridPointInDegrees'), eccodes.codes_get(g, 'longitudeOfFirstGridPointInDegrees'); v = eccodes.codes_get_values(g).reshape(nj, ni).astype(np.float32); la2 = eccodes.codes_get(g, 'latitudeOfLastGridPointInDegrees'); o[k] = (v if la < la2 else v[::-1], min(la, la2), lo - 360 if lo > 180 else lo, .25)
             eccodes.codes_release(g)
     return o
@@ -200,34 +200,12 @@ def main(out):
     st = sorted(sat_f); SU = SV = np.zeros((h2, w2), np.float32)
     if len(st) >= 4:
         a, b = shrink(lg(sat_f[st[-4]]), 2), shrink(lg(sat_f[st[-1]]), 2); u, v, n = motion(a, b, (st[-1] - st[-4]).total_seconds() / 60); SU, SV = 2 * grow(u, h2, w2), 2 * grow(v, h2, w2); log('moto dal satellite,', n, 'riquadri')
-    I, Bu = model_rain(now); MH = {}
-    def mod(t):
-        if not I: return None
-        ms = t.timestamp() * 1000; i = next((i for i, x in enumerate(I['hours']) if x - 3600e3 <= ms < x), None)
-        if i is None: return None
-        if i not in MH:
-            raw = get(Bu + f'{dt.datetime.fromtimestamp(I["hours"][i] / 1000, UTC):%Y%m%d%H}.png'); MH[i] = None
-            if raw:      # R rain, G snow on the log scale, B 255 = outside
-                g = np.array(Image.open(io.BytesIO(raw)).convert('RGB')); q = np.where(g[..., 2] == 255, 0, dec(g[..., 0]) + dec(g[..., 1])); MH[i] = ndimage.gaussian_filter(np.nan_to_num(onto((q[::-1], I['box'][3], I['box'][0], I['step'][0]), w4, h4)), 1.5)
-        return MH[i]
-    lx, ly = lonlat(w2, h2); inside = (lx[None, :] > -23.5) & (lx[None, :] < 35.5) & (ly[:, None] > 30) & (ly[:, None] < 71)
-    def frame(t):
-        C = cov(HO[t]); R = np.where(C, dec(ld(HO[t])), 0); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
-        # cold cloud shields of winter fronts look like heavy rain to the infrared: where ICON-EU sees the hour, the estimate cannot go far beyond it (3 times its rain plus 1.5 mm/h)
-        S = np.minimum(S, np.where(inside, 1.5 + 3 * grow(A, h2, w2), 15) if A is not None else 15); return m * R + (1 - m) * grow(S, H, W), m
-    P, meta = {}, []
-    for t in base: P[t], M = frame(t)
-    # ---- the next two hours
-    a, b = base[-4] if len(base) > 3 else base[0], base[-1]; mins = max(15, (b - a).total_seconds() / 60); u, v, n = motion(shrink(lg(P[a]), 4), shrink(lg(P[b]), 4), mins); U, V = 4 * grow(u, H, W), 4 * grow(v, H, W); kmh = float(np.median(np.hypot(u, v)[shrink(lg(P[b]), 4) > .1])) * 4 * PX * 111 * .65 * 60 if (P[b] > .1).any() else 0; log('moto delle piogge,', n, 'riquadri, velocità tipica', round(kmh), 'km/h')
-    for k in range(1, FUT + 1):
-        t = b + dt.timedelta(minutes=15 * k); F = carry(P[b], U, V, 15 * k) * .97 ** k; A = mod(t)
-        if A is not None: g = np.clip((A + .3) / (carry(A, u, v, 15 * k) + .3), .3, 2.5) ** .7; F = F * grow(g, H, W)
-        P[t] = ndimage.gaussian_filter(F, .25 * k)
     # ---- kind of precipitation and clouds of the models, hour by hour
-    hours = sorted({t.replace(minute=0) for t in P} | {max(P).replace(minute=0) + dt.timedelta(hours=1)}); z = ground(w4, h4); ML = {}; run = now.replace(minute=0, second=0, microsecond=0)
+    end = base[-1] + dt.timedelta(minutes=15 * FUT); hours = [base[0].replace(minute=0) + dt.timedelta(hours=k) for k in range(12)]; hours = [t for t in hours if t <= end + dt.timedelta(hours=1)]; MG = {}; z = ground(w4, h4); ML = {}; run = now.replace(minute=0, second=0, microsecond=0)
     for v_ in hours:
         f = os.path.join(out, f'k{v_:%Y%m%d%H}.png'); g = p('m', v_)
-        if os.path.exists(f) and os.path.exists(g): ML[v_] = np.load(g)['c'].astype(np.float32) / 255; continue
+        q = np.load(g) if os.path.exists(f) and os.path.exists(g) else {}
+        if 'g' in q: ML[v_] = q['c'].astype(np.float32) / 255; MG[v_] = q['g'].astype(np.float32); continue
         E, G = {}, {}
         for bk in (3, 9):
             r = now - dt.timedelta(hours=bk); r = r.replace(hour=r.hour // 6 * 6, minute=0, second=0, microsecond=0)
@@ -244,19 +222,50 @@ def main(out):
         X = {n_: both(E, G, n_, w4, h4) for n_ in ('t_2m', 'td_2m', 't850', 'hsurf', 'clcl', 'clcm', 'clch')}      # the height of the ground is joined in the same way as the temperature, so the pair stays consistent
         if any(X[n_] is None for n_ in ('t_2m', 'td_2m', 't850', 'hsurf')): log('tipo di precipitazione non disponibile per', v_, sorted(E), sorted(G)); continue
         s, fr = kind(X['t_2m'] - 273.15, X['td_2m'] - 273.15, X['t850'] - 273.15, X['hsurf'], z); save(np.round(np.nan_to_num(np.stack([s, fr, 0 * s], -1)) * 255).astype(np.uint8), f)
-        if all(X[n_] is not None for n_ in ('clcl', 'clcm', 'clch')): c = np.clip(np.nan_to_num(np.stack([X['clcl'], X['clcm'], X['clch']], -1)) / 100, 0, 1); ML[v_] = c.astype(np.float32); np.savez_compressed(g, c=np.round(c * 255).astype(np.uint8))
+        if all(X[n_] is not None for n_ in ('clcl', 'clcm', 'clch')): c = np.clip(np.nan_to_num(np.stack([X['clcl'], X['clcm'], X['clch']], -1)) / 100, 0, 1); ML[v_] = c.astype(np.float32); MG[v_] = ndimage.gaussian_filter(np.maximum(np.nan_to_num(onto(G['rain'], w4, h4)) * 3600, 0), 1.5) if 'rain' in G else np.zeros((h4, w4), np.float32); np.savez_compressed(g, c=np.round(c * 255).astype(np.uint8), g=MG[v_].astype(np.float16))
         log('tipo e nubi', v_, 'ICON' if 't_2m' in E else '-', 'GFS' if 't_2m' in G else '-', round(time.time() - T0), 's')
+    I, Bu = model_rain(now); MH = {}
+    lx, ly = lonlat(w4, h4); inside = ndimage.gaussian_filter(((lx[None, :] > -22) & (lx[None, :] < 34) & (ly[:, None] > 31) & (ly[:, None] < 70)).astype(np.float32), 8)
+    def mod(t):
+        """rain of the models at a time, mm/h: ICON-EU in its area, GFS around it"""
+        a = eu(t); h0 = t.replace(minute=0); g0, g1 = MG.get(h0), MG.get(h0 + dt.timedelta(hours=1)); g0 = g1 if g0 is None else g0; g1 = g0 if g1 is None else g1
+        if g0 is None: return a
+        g = g0 + (g1 - g0) * t.minute / 60; return g if a is None else inside * a + (1 - inside) * g
+    def eu(t):
+        if not I: return None
+        ms = t.timestamp() * 1000; i = next((i for i, x in enumerate(I['hours']) if x - 3600e3 <= ms < x), None)
+        if i is None: return None
+        if i not in MH:
+            raw = get(Bu + f'{dt.datetime.fromtimestamp(I["hours"][i] / 1000, UTC):%Y%m%d%H}.png'); MH[i] = None
+            if raw:      # R rain, G snow on the log scale, B 255 = outside
+                g = np.array(Image.open(io.BytesIO(raw)).convert('RGB')); q = np.where(g[..., 2] == 255, 0, dec(g[..., 0]) + dec(g[..., 1])); MH[i] = ndimage.gaussian_filter(np.nan_to_num(onto((q[::-1], I['box'][3], I['box'][0], I['step'][0]), w4, h4)), 1.5)
+        return MH[i]
+    lo_, la_ = lonlat(w2, h2); view = np.cos(la_ * D2R)[:, None] * np.cos(lo_ * D2R)[None]; disc = lambda lim: ndimage.gaussian_filter((view > lim).astype(np.float32), 14); eye, seen = disc(.35), disc(.46)      # cosine of the angle from the point under the satellite (0°, 0°): beyond it the picture is too slanted
+    def frame(t):
+        C = cov(HO[t]); R = np.where(C, dec(ld(HO[t])), 0); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
+        # cold cloud shields of winter fronts look like heavy rain to the infrared: the estimate cannot go far beyond the models (3 times their rain plus 1.2 mm/h, and light rain only where they have
+        # none within 100 km). Where the satellite looks too low on the horizon the models alone
+        if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); S = np.minimum(S, grow(np.where(near > .05, 1.2, .5) + 3 * near, h2, w2)); S = eye * S + (1 - eye) * grow(np.where(A < .15, 0, A), h2, w2)
+        return m * R + (1 - m) * grow(S, H, W), m
+    P, meta = {}, []
+    for t in base: P[t], M = frame(t)
+    # ---- the next two hours
+    a, b = base[-4] if len(base) > 3 else base[0], base[-1]; mins = max(15, (b - a).total_seconds() / 60); u, v, n = motion(shrink(lg(P[a]), 4), shrink(lg(P[b]), 4), mins); U, V = 4 * grow(u, H, W), 4 * grow(v, H, W); kmh = float(np.median(np.hypot(u, v)[shrink(lg(P[b]), 4) > .1])) * 4 * PX * 111 * .65 * 60 if (P[b] > .1).any() else 0; log('moto delle piogge,', n, 'riquadri, velocità tipica', round(kmh), 'km/h')
+    for k in range(1, FUT + 1):
+        t = b + dt.timedelta(minutes=15 * k); F = carry(P[b], U, V, 15 * k) * .97 ** k; A = mod(t)
+        if A is not None: g = np.clip((A + .3) / (carry(A, u, v, 15 * k) + .3), .3, 2.5) ** .7; F = F * grow(g, H, W)
+        P[t] = ndimage.gaussian_filter(F, .25 * k)
     # ---- clouds: what the satellite sees on top, the layers below from the models
     ct = sorted(HC); CU = CV = np.zeros((h2, w2), np.float32); cz = {t: ld(HC[t])[:h2, :w2].astype(np.float32) / 15 for t in ct}
     if len(ct) >= 3: a_, b_ = cz[ct[-3]], cz[ct[-1]]; u_, v2_, n = motion(shrink(a_, 2) / 6, shrink(b_, 2) / 6, (ct[-1] - ct[-3]).total_seconds() / 60); CU, CV = 2 * grow(u_, h2, w2), 2 * grow(v2_, h2, w2); log('moto delle nubi,', n, 'riquadri')
-    lo_, la_ = lonlat(w2, h2); seen = np.clip((np.hypot(np.sin(la_ * D2R)[:, None] * 1.0, np.cos(la_ * D2R)[:, None] * np.sin(lo_ * D2R)[None]) < .93).astype(np.float32), 0, 1); seen = ndimage.gaussian_filter(seen, 12)      # beyond it the satellite looks too low on the horizon
     def clouds(t):
         h0 = t.replace(minute=0); w_ = t.minute / 60; A, B_ = ML.get(h0), ML.get(h0 + dt.timedelta(hours=1)); A = B_ if A is None else A; B_ = A if B_ is None else B_
         if A is None: return None
         m = np.stack([grow((1 - w_) * A[..., i] + w_ * B_[..., i], h2, w2) for i in range(3)], -1)
         if not cz: return m
-        s = min(cz, key=lambda x: abs((x - t).total_seconds())); d = (t - s).total_seconds() / 60; Z = cz[s] if abs(d) < 1 else carry(cz[s], CU, CV, d, order=0); on = lambda a, b: ndimage.gaussian_filter(((Z > a) & (Z <= b)).astype(np.float32), 1.0); lw, md, hi = on(.05, 2.5), on(2.5, 6.5), on(6.5, 30); anyc = np.clip(lw + md + hi, 0, 1)
-        o = np.stack([np.maximum(lw, m[..., 0] * np.clip(md + hi, 0, 1) * .9), np.maximum(md, m[..., 1] * hi * .9), hi], -1); return seen[..., None] * o + (1 - seen[..., None]) * m
+        s = min(cz, key=lambda x: abs((x - t).total_seconds())); d = (t - s).total_seconds() / 60; Z = cz[s] if abs(d) < 1 else carry(cz[s], CU, CV, d, order=0); Z = ndimage.gaussian_filter(Z, .8); up = lambda a, b: np.clip((Z - a) / (b - a), 0, 1); anyc, over2, over6 = up(.1, .7), up(2, 3), up(6, 7)
+        # each height is seen from above: the layer on top is certain, those hidden below it come from the models
+        o = np.stack([np.maximum(anyc * (1 - over2), m[..., 0] * over2), np.maximum(over2 * (1 - over6), m[..., 1] * over6), over6], -1); return seen[..., None] * o + (1 - seen[..., None]) * m
     old = set(glob.glob(os.path.join(out, '[rkc]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
     for t in sorted(P):
         f = f'r{t:%Y%m%d%H%M}.png'; save(enc(P[t]), os.path.join(out, f)); keep.add(f); it = {'t': int(t.timestamp() * 1000), 'r': f, 'k': f'k{(t + dt.timedelta(minutes=30)):%Y%m%d%H}.png', **({'fc': 1} if t > b else {})}; keep.add(it['k'])
