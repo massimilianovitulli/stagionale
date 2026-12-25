@@ -1463,7 +1463,11 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Kürzestfristvorhersage: der gemessene Regen entlang seiner Bewegung verschoben, keine Messung",
   "Pioggia e neve misurate dal radar": "Vom Radar gemessener Regen und Schnee",
   "Riprova": "Erneut versuchen",
-  "adesso": "jetzt"
+  "adesso": "jetzt",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "Der Vorhersagedienst ist stark ausgelastet: Ich versuche es in etwa einer Minute selbst noch einmal.",
+  "Il meteo tarda ad arrivare: riprovo.": "Das Wetter lässt auf sich warten: neuer Versuch.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "Der Vorhersagedienst nimmt aus diesem Netz bis {h} keine Anfragen an.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Das ist keine Entwarnung: Prüfe vor der Abfahrt die amtlichen Warnungen und die Straßenlage."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -2929,7 +2933,11 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Previsão a muito curto prazo: a chuva medida deslocada segundo o seu movimento, não uma medição",
   "Pioggia e neve misurate dal radar": "Chuva e neve medidas pelo radar",
   "Riprova": "Tentar de novo",
-  "adesso": "agora"
+  "adesso": "agora",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "O serviço de previsões está muito solicitado: volto a tentar sozinho dentro de cerca de um minuto.",
+  "Il meteo tarda ad arrivare: riprovo.": "A meteorologia está a demorar: volto a tentar.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "O serviço de previsões não aceita pedidos desta rede até às {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Não é luz verde: antes de partir, consulta os avisos oficiais e o estado das estradas."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4222,7 +4230,11 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Prévision à très court terme : la pluie mesurée déplacée selon son mouvement, pas une mesure",
   "Pioggia e neve misurate dal radar": "Pluie et neige mesurées par le radar",
   "Riprova": "Réessayer",
-  "adesso": "maintenant"
+  "adesso": "maintenant",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "Le service de prévisions est très sollicité : je réessaie tout seul dans environ une minute.",
+  "Il meteo tarda ad arrivare: riprovo.": "La météo tarde à arriver : je réessaie.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "Le service de prévisions n'accepte plus de demandes depuis ce réseau jusqu'à {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Ce n'est pas un feu vert : avant de partir, consulte les vigilances officielles et l'état des routes."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -5511,7 +5523,11 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Previsión a muy corto plazo: la lluvia medida desplazada según su movimiento, no una medida",
   "Pioggia e neve misurate dal radar": "Lluvia y nieve medidas por el radar",
   "Riprova": "Reintentar",
-  "adesso": "ahora"
+  "adesso": "ahora",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "El servicio de previsiones está muy solicitado: lo reintento solo en un minuto.",
+  "Il meteo tarda ad arrivare: riprovo.": "El tiempo tarda en llegar: lo reintento.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "El servicio de previsiones no acepta peticiones desde esta red hasta las {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "No es luz verde: antes de salir, mira los avisos oficiales y el estado de las carreteras."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -6378,7 +6394,11 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Verwachting voor de korte termijn: de gemeten regen verplaatst volgens zijn beweging, geen meting",
   "Pioggia e neve misurate dal radar": "Door radar gemeten regen en sneeuw",
   "Riprova": "Opnieuw proberen",
-  "adesso": "nu"
+  "adesso": "nu",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "De weerdienst is erg druk: ik probeer het over ongeveer een minuut vanzelf opnieuw.",
+  "Il meteo tarda ad arrivare: riprovo.": "Het weer laat op zich wachten: ik probeer het opnieuw.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "De weerdienst accepteert tot {h} geen verzoeken van dit netwerk.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "Dit is geen groen licht: bekijk voor vertrek de officiële waarschuwingen en de wegsituatie."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -7245,6 +7265,10 @@
   "Previsione a breve: la pioggia misurata spostata lungo il suo moto, non una misura": "Prognoza krótkoterminowa: zmierzony deszcz przesunięty zgodnie z ruchem, nie pomiar",
   "Pioggia e neve misurate dal radar": "Deszcz i śnieg zmierzone przez radar",
   "Riprova": "Spróbuj ponownie",
-  "adesso": "teraz"
+  "adesso": "teraz",
+  "Il servizio delle previsioni è molto richiesto: riprovo da solo tra circa un minuto.": "Serwis prognoz jest bardzo obciążony: za około minutę spróbuję ponownie.",
+  "Il meteo tarda ad arrivare: riprovo.": "Pogoda wczytuje się powoli: próbuję ponownie.",
+  "Il servizio delle previsioni ha chiuso le richieste da questa rete fino alle {h}.": "Serwis prognoz nie przyjmuje zapytań z tej sieci do {h}.",
+  "Non è un via libera: prima di partire guarda le allerte ufficiali e la viabilità.": "To nie jest zielone światło: przed wyjazdem sprawdź oficjalne ostrzeżenia i sytuację na drogach."
  }
 }
