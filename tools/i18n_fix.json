@@ -1610,7 +1610,11 @@
   "Dove non ci sono radar: stima da satellite e modelli": "Wo keine Radare sind: Schätzung aus Satellit und Modellen",
   "stima da satellite e modelli": "Schätzung aus Satellit und Modellen",
   "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europa, Kanada, den USA und auf Hawaii wird der Regen von Radaren gemessen. Wo sie nicht hinreichen (offenes Meer, Afrika, Asien, Südamerika), ist es eine Schätzung: Der Ort stammt aus den Wolken der Satellitenbilder, die Menge vor allem aus Modellen. Sie ist weniger genau. Tippe auf die Karte: Ist es eine Schätzung, steht es dort.",
-  "Gli altri giorni": "Die anderen Tage"
+  "Gli altri giorni": "Die anderen Tage",
+  "Nubi": "Wolken",
+  "basse": "tief",
+  "medie": "mittel",
+  "alte": "hoch"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3223,7 +3227,11 @@
   "Dove non ci sono radar: stima da satellite e modelli": "Onde não há radares: estimativa de satélite e modelos",
   "stima da satellite e modelli": "estimativa de satélite e modelos",
   "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "Na Europa, Canadá, Estados Unidos e Havai a chuva é medida pelos radares. Onde não chegam (mar aberto, África, Ásia, América do Sul) é uma estimativa: o lugar vem das nuvens vistas pelos satélites, a quantidade sobretudo dos modelos. É menos precisa. Toca no mapa: se for uma estimativa, está escrito.",
-  "Gli altri giorni": "Os outros dias"
+  "Gli altri giorni": "Os outros dias",
+  "Nubi": "Nuvens",
+  "basse": "baixas",
+  "medie": "médias",
+  "alte": "altas"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4663,7 +4671,11 @@
   "Dove non ci sono radar: stima da satellite e modelli": "Là où il n'y a pas de radars : estimation par satellite et modèles",
   "stima da satellite e modelli": "estimation par satellite et modèles",
   "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "En Europe, au Canada, aux États-Unis et à Hawaï, la pluie est mesurée par les radars. Là où ils n'arrivent pas (pleine mer, Afrique, Asie, Amérique du Sud), c'est une estimation : l'endroit vient des nuages vus par les satellites, la quantité surtout des modèles. Elle est moins précise. Touche la carte : si c'est une estimation, c'est écrit.",
-  "Gli altri giorni": "Les autres jours"
+  "Gli altri giorni": "Les autres jours",
+  "Nubi": "Nuages",
+  "basse": "bas",
+  "medie": "moyens",
+  "alte": "élevés"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6099,7 +6111,11 @@
   "Dove non ci sono radar: stima da satellite e modelli": "Donde no hay radares: estimación por satélite y modelos",
   "stima da satellite e modelli": "estimación por satélite y modelos",
   "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "En Europa, Canadá, Estados Unidos y Hawái la lluvia la miden los radares. Donde no llegan (mar abierto, África, Asia, Sudamérica) es una estimación: el lugar viene de las nubes vistas por los satélites y la cantidad sobre todo de los modelos. Es menos precisa. Toca el mapa: si es una estimación, lo indica.",
-  "Gli altri giorni": "Los otros días"
+  "Gli altri giorni": "Los otros días",
+  "Nubi": "Nubes",
+  "basse": "bajas",
+  "medie": "medias",
+  "alte": "altas"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -7113,7 +7129,11 @@
   "Dove non ci sono radar: stima da satellite e modelli": "Waar geen radars zijn: schatting uit satelliet en modellen",
   "stima da satellite e modelli": "schatting uit satelliet en modellen",
   "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "In Europa, Canada, de Verenigde Staten en Hawaï wordt de regen door radars gemeten. Waar die niet reiken (open zee, Afrika, Azië, Zuid-Amerika) is het een schatting: de plaats komt van de wolken die satellieten zien, de hoeveelheid vooral van modellen. Die is minder nauwkeurig. Tik op de kaart: bij een schatting staat dat erbij.",
-  "Gli altri giorni": "De andere dagen"
+  "Gli altri giorni": "De andere dagen",
+  "Nubi": "Wolken",
+  "basse": "laag",
+  "medie": "midden",
+  "alte": "hoog"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -8127,6 +8147,10 @@
   "Dove non ci sono radar: stima da satellite e modelli": "Gdzie nie ma radarów: szacunek z satelity i modeli",
   "stima da satellite e modelli": "szacunek z satelity i modeli",
   "In Europa, Canada, Stati Uniti e Hawaii la pioggia è misurata dai radar. Dove non arrivano (mare aperto, Africa, Asia, America del Sud) è una stima: il posto viene dalle nubi viste dai satelliti, la quantità soprattutto dai modelli. È meno precisa. Tocca la mappa: se è una stima, lo trovi scritto.": "W Europie, Kanadzie, USA i na Hawajach deszcz mierzą radary. Tam, gdzie nie sięgają (otwarte morze, Afryka, Azja, Ameryka Południowa), to szacunek: miejsce wynika z chmur widzianych przez satelity, a ilość głównie z modeli. Jest mniej dokładny. Dotknij mapy: jeśli to szacunek, będzie to napisane.",
-  "Gli altri giorni": "Pozostałe dni"
+  "Gli altri giorni": "Pozostałe dni",
+  "Nubi": "Chmury",
+  "basse": "niskie",
+  "medie": "średnie",
+  "alte": "wysokie"
  }
 }
