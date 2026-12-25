@@ -40,12 +40,12 @@ UA = {'User-Agent': 'Mozilla/5.0 (Foreclime; github.com/massimilianovitulli/stag
 def log(*a): print('[idx]', *a, flush=True)
 
 # ---------------------------------------------------------------- sources
-PSL = [os.environ.get('IDX_NCEP_BASE') or 'https://psl.noaa.gov/thredds/fileServer/Datasets/', 'https://downloads.psl.noaa.gov/Datasets/']
+PSL = [os.environ.get('IDX_NCEP_BASE') or 'https://downloads.psl.noaa.gov/Datasets/', 'https://psl.noaa.gov/thredds/fileServer/Datasets/']
 NCEP_FILES = {   # key: (path inside PSL with {y}, variable name)
-    'hgt': ('ncep.reanalysis/Dailies/pressure/hgt.{y}.nc', 'hgt'), 'air': ('ncep.reanalysis/Dailies/pressure/air.{y}.nc', 'air'),
-    'uwnd': ('ncep.reanalysis/Dailies/pressure/uwnd.{y}.nc', 'uwnd'), 'vwnd': ('ncep.reanalysis/Dailies/pressure/vwnd.{y}.nc', 'vwnd'),
-    'slp': ('ncep.reanalysis/Dailies/surface/slp.{y}.nc', 'slp'), 't2m': ('ncep.reanalysis/Dailies/surface_gauss/air.2m.gauss.{y}.nc', 'air'),
-    'prate': ('ncep.reanalysis/Dailies/surface_gauss/prate.sfc.gauss.{y}.nc', 'prate')}
+    'hgt': ('ncep.reanalysis.dailyavgs/pressure/hgt.{y}.nc', 'hgt'), 'air': ('ncep.reanalysis.dailyavgs/pressure/air.{y}.nc', 'air'),
+    'uwnd': ('ncep.reanalysis.dailyavgs/pressure/uwnd.{y}.nc', 'uwnd'), 'vwnd': ('ncep.reanalysis.dailyavgs/pressure/vwnd.{y}.nc', 'vwnd'),
+    'slp': ('ncep.reanalysis.dailyavgs/surface/slp.{y}.nc', 'slp'), 't2m': ('ncep.reanalysis.dailyavgs/surface_gauss/air.2m.gauss.{y}.nc', 'air'),
+    'prate': ('ncep.reanalysis.dailyavgs/surface_gauss/prate.sfc.gauss.{y}.nc', 'prate')}
 CPC_FILES = {'precip': ('cpc_global_precip/precip.{y}.nc', 'precip'), 'tmax': ('cpc_global_temp/tmax.{y}.nc', 'tmax'), 'tmin': ('cpc_global_temp/tmin.{y}.nc', 'tmin')}
 TEXT = {   # small files kept as they are (raw/), parsed afterwards: a parser can be corrected without the network
     'ao_d': ['https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.cdas.z1000.19500101_current.csv', 'https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.index.b500101.current.ascii'],
@@ -512,14 +512,6 @@ def stage_c3s():
 
 # ---------------------------------------------------------------- probe
 def stage_probe():
-    # which copy of the daily pressure levels answers from here (real GET of the first bytes: some hosts refuse HEAD)
-    for u in [h + p for h in ('https://psl.noaa.gov/thredds/fileServer/Datasets/', 'https://www.psl.noaa.gov/thredds/fileServer/Datasets/', 'https://downloads.psl.noaa.gov/Datasets/', 'http://downloads.psl.noaa.gov/Datasets/')
-              for p in ('ncep.reanalysis/Dailies/pressure/hgt.2010.nc', 'ncep.reanalysis.dailyavgs/pressure/hgt.2010.nc', 'ncep.reanalysis2/Dailies/pressure/hgt.2010.nc', 'ncep.reanalysis2.dailyavgs/pressure/hgt.2010.nc', 'ncep.reanalysis2/pressure/hgt.2010.nc')] + [
-              'https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis/Dailies/pressure/hgt.2010.nc.dds', 'https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis2/Dailies/pressure/hgt.2010.nc.dds',
-              'https://storage.googleapis.com/gcp-public-data-arco-era5/ar/1959-2023_01_10-wb13-6h-64x32_equiangular_conservative.zarr/.zmetadata', 'https://storage.googleapis.com/weatherbench2/datasets/era5/1959-2023_01_10-6h-64x32_equiangular_conservative.zarr/.zmetadata', 'https://storage.googleapis.com/weatherbench2/datasets/era5/1959-2023_01_10-wb13-6h-1440x721.zarr/.zmetadata']:
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={**UA, 'Range': 'bytes=0-4095'}), timeout=40) as r: b = r.read(3000); print('  SI ', r.status, r.headers.get('Content-Range') or r.headers.get('Content-Length'), u, '' if b[:3] in (b'CDF', b'\x89HD') else b[:160], flush=True)
-        except Exception as e: print('  no ', str(e)[:60], u, flush=True)
     tot = 0; y = 1990
     for grp, FL in (('rianalisi NCEP/NCAR (un anno)', NCEP_FILES), ('CPC pluviometri e temperature (un anno)', CPC_FILES)):
         s = 0
