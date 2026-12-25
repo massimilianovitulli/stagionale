@@ -1535,7 +1535,10 @@
   "piacevole": "angenehm",
   "più calda o più fredda del normale": "wärmer oder kälter als normal",
   "quanto è calda in superficie": "wie warm es an der Oberfläche ist",
-  "quanto è mosso il mare": "wie bewegt das Meer ist"
+  "quanto è mosso il mare": "wie bewegt das Meer ist",
+  "🔍 Cerca o chiedi": "🔍 Suchen oder fragen",
+  "Cerca o chiedi": "Suchen oder fragen",
+  "Un luogo, una mappa o una domanda": "Ein Ort, eine Karte oder eine Frage"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3073,7 +3076,10 @@
   "piacevole": "agradável",
   "più calda o più fredda del normale": "mais quente ou mais fria do que o normal",
   "quanto è calda in superficie": "a temperatura à superfície",
-  "quanto è mosso il mare": "como está agitado o mar"
+  "quanto è mosso il mare": "como está agitado o mar",
+  "🔍 Cerca o chiedi": "🔍 Procurar ou perguntar",
+  "Cerca o chiedi": "Procurar ou perguntar",
+  "Un luogo, una mappa o una domanda": "Um lugar, um mapa ou uma pergunta"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -4438,7 +4444,10 @@
   "piacevole": "agréable",
   "più calda o più fredda del normale": "plus chaude ou plus froide que la normale",
   "quanto è calda in superficie": "sa température en surface",
-  "quanto è mosso il mare": "l'état de la mer"
+  "quanto è mosso il mare": "l'état de la mer",
+  "🔍 Cerca o chiedi": "🔍 Chercher ou demander",
+  "Cerca o chiedi": "Chercher ou demander",
+  "Un luogo, una mappa o una domanda": "Un lieu, une carte ou une question"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -5799,7 +5808,10 @@
   "piacevole": "agradable",
   "più calda o più fredda del normale": "más cálida o más fría de lo normal",
   "quanto è calda in superficie": "qué temperatura tiene en la superficie",
-  "quanto è mosso il mare": "cómo está de agitado el mar"
+  "quanto è mosso il mare": "cómo está de agitado el mar",
+  "🔍 Cerca o chiedi": "🔍 Busca o pregunta",
+  "Cerca o chiedi": "Busca o pregunta",
+  "Un luogo, una mappa o una domanda": "Un lugar, un mapa o una pregunta"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -6738,7 +6750,10 @@
   "piacevole": "aangenaam",
   "più calda o più fredda del normale": "warmer of kouder dan normaal",
   "quanto è calda in superficie": "hoe warm het aan de oppervlakte is",
-  "quanto è mosso il mare": "hoe ruw de zee is"
+  "quanto è mosso il mare": "hoe ruw de zee is",
+  "🔍 Cerca o chiedi": "🔍 Zoek of vraag",
+  "Cerca o chiedi": "Zoek of vraag",
+  "Un luogo, una mappa o una domanda": "Een plaats, een kaart of een vraag"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -7677,6 +7692,9 @@
   "piacevole": "przyjemna",
   "più calda o più fredda del normale": "cieplejsza lub chłodniejsza niż zwykle",
   "quanto è calda in superficie": "jak ciepła jest na powierzchni",
-  "quanto è mosso il mare": "jak wzburzone jest morze"
+  "quanto è mosso il mare": "jak wzburzone jest morze",
+  "🔍 Cerca o chiedi": "🔍 Szukaj lub zapytaj",
+  "Cerca o chiedi": "Szukaj lub zapytaj",
+  "Un luogo, una mappa o una domanda": "Miejsce, mapa lub pytanie"
  }
 }
