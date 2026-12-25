@@ -295,6 +295,11 @@ def p_rmm(txt):
                 ph, am = int(float(t[5])), float(t[6])
                 if 1 <= ph <= 8 and am < 50: out[dt.date(int(t[0]), int(t[1]), int(t[2])).toordinal()] = (ph, am)
             except ValueError: pass
+        elif len(t) == 6 and t[0].isdigit() and len(t[0]) == 4:      # PSL OMI: year month day PC1 PC2 amplitude; in the RMM axes PC2 = RMM1 and -PC1 = RMM2 (Kiladis et al. 2014)
+            try:
+                a, b, am = float(t[4]), -float(t[3]), float(t[5])
+                if am < 50: out[dt.date(int(t[0]), int(t[1]), int(t[2])).toordinal()] = ((int(math.floor(math.degrees(math.atan2(b, a)) % 360 / 45)) + 4) % 8 + 1, am)
+            except ValueError: pass
     return out
 def p_snow_wk(txt):
     """Rutgers weekly extent: 'year week km2' -> {ordinal of the Monday of that ISO-like week: km2}"""
@@ -605,6 +610,7 @@ def test():
     tl = p_tele('yyyy mm   NAO    EA    WP   EP/NP  PNA  EA/WR  SCA   TNH   POL   PT  Expl.Var.\n1950  1  0.56 -3.45 -1.44 -0.02 -2.82  3.17  0.28  1.32 -1.07 -99.90  61.1\n'); chk(tl['SCAND'][(1950, 1)] == 0.28 and tl['EAWR'][(1950, 1)] == 3.17 and np.isnan(tl['PT'][(1950, 1)]), 'monthly teleconnections: columns in place, -99.9 is missing')
     chk(p_table('1979  -3.5 1.2 3 4 5 6 7 8 9 10 11 -999.0\n', bad=-900)[(1979, 2)] == 1.2 and p_nino('1982  12  24.1  1.5  27.9  2.9  29.2  0.7  29.0  2.4\n')[(1982, 12)] == 2.4, 'year x month tables and the Nino file')
     r = p_rmm('1974 6 1 1.63 0.20 5 1.64 Final_value\n1978 3 17 1.E36 1.E36 999 1.E36 Missing\n'); chk(list(r.values()) == [(5, 1.64)], 'MJO: phase and amplitude, missing days dropped')
+    r = p_rmm('1991 1 1 -0.5 1.5 1.58\n1991 1 2 1.5 0.5 1.58\n1991 1 3 0.5 -1.5 1.58\n'); chk([v[0] for v in r.values()] == [5, 3, 1], 'MJO from OMI: PC2 east of the date line order, phases 5, 3 and 1')
     chk(list(p_snow_wk('1979 2 27000000\n').keys()) == [dt.date(1979, 1, 8).toordinal()], 'weekly snow: week 2 starts on 8 January')
     # 6. a real file in the layout of NOAA PSL (latitudes from north to south, packed shorts), if netCDF4 is installed
     try:
