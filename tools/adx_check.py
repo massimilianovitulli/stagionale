@@ -30,4 +30,4 @@ def main(D):
     print('mancati:', *[' '.join(map(str, m)) for m in miss[:70]], sep='\n  ')
     # what a phone shows when the whole of Europe is on the screen: the values are averaged with the dry points around them
     v = np.array(Image.open(f"{D}/{F[-1]['r']}")).astype(np.float32); s = v[:v.shape[0] // 8 * 8, :v.shape[1] // 8 * 8].reshape(v.shape[0] // 8, 8, v.shape[1] // 8, 8); full = (s >= 28).any((1, 3)); print('caselle con pioggia oltre 0.3 mm/h', int(full.sum()), '· ancora colorate con lo zoom su tutta l Europa (media)', round(float((s.mean((1, 3))[full] >= 28).mean()), 2))
-main(sys.argv[1])
+if __name__ == "__main__": main(sys.argv[1])

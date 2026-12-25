@@ -9,25 +9,32 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy scipy pillow
       - run: git clone -q --depth 1 -b adx "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/adx && python tools/adx_check.py /tmp/adx
-      - if: always()
-        name: Satelliti del resto del mondo
+      - name: Soglie del radar
         run: |
-          pip install -q h5py pyproj
-          python - <<'P'
-          import urllib.request as u, re, datetime as d, json, io, h5py, numpy as np
-          g=lambda x: u.urlopen(u.Request(x,headers={'User-Agent':'Foreclime/1.0'}),timeout=60).read()
-          n=d.datetime.now(d.timezone.utc); h=n-d.timedelta(hours=1)
-          def ls(b,p,k=3):
-              try:
-                  t=g(f'https://{b}.s3.amazonaws.com/?list-type=2&delimiter=/&prefix={p}').decode(); print(b,p,re.findall('<CommonPrefixes><Prefix>([^<]*)',t)[-60:], [(a,int(c)//1000,'kB',m) for a,m,c in re.findall('<Key>([^<]*)</Key><LastModified>([^<]*)</LastModified>.*?<Size>(\\d+)',t)][-k:])
-              except Exception as e: print(b,p,repr(e))
-          ls('noaa-goes19',''); ls('noaa-goes18',''); ls('noaa-goes19',f'ABI-L2-RRQPEF/{h:%Y/%j/%H}/'); ls('noaa-goes18',f'ABI-L2-RRQPEF/{h:%Y/%j/%H}/'); ls('noaa-goes19','ABI-L2-RRQPEF/')
-          ls('noaa-himawari9',f'AHI-L1b-FLDK/{h:%Y/%m/%d}/{h:%H}00/',170); ls('noaa-himawari9',f'AHI-L2-FLDK-ISatSS/{h:%Y/%m/%d}/{h:%H}00/',4)
-          ls('noaa-gmgsi-pds',''); ls('noaa-gmgsi-pds',f'GMGSI_LW/{n:%Y/%m/%d}/{h:%H}/'); ls('noaa-gmgsi-pds',f'GMGSI_LW/{n:%Y/%m/%d}/{n:%H}/')
-          a='https://api.meteogate.eu/eu-eumetnet-weather-radar/collections/observations'
-          for nm in ('RATE','DBZH','ACRR'):
-              try:
-                  j=json.loads(g(f'{a}/locations/0-20010-0-OPERA?datetime={h:%Y-%m-%dT%H}:00Z/{h:%Y-%m-%dT%H}:40Z&standard_name={nm}&format=ODIM')); L=[l['href'] for l in j.get('links',[]) if '.h5' in l.get('href','')]; print(nm,len(L),L[-1:])
-                  f=h5py.File(io.BytesIO(g(L[-1])),'r'); w=dict(f['dataset1/data1/what'].attrs); w.update(dict(f['dataset1/what'].attrs)) if 'what' in f['dataset1'] else 0; x=f['dataset1/data1/data'][()].astype(float); print(w,x.shape); q=x*float(w.get('gain',1))+float(w.get('offset',0)); ok=(x!=float(w['nodata']))&(x!=float(w['undetect'])); print('valide',ok.sum(),'nodata',(x==float(w['nodata'])).sum(),'undetect',(x==float(w['undetect'])).sum(),'percentili',np.percentile(q[ok],[0,5,25,50,75,95,100]).round(3), '<0.1:',(q[ok]<.1).mean())
-              except Exception as e: print(nm,repr(e)[:200])
+          pip install -q h5py pyproj; cat > /tmp/q.py <<'P'
+          import sys,re,io,json,datetime as dt,numpy as np; sys.path.insert(0,'tools'); import adx, adx_check, h5py, pyproj
+          from scipy import ndimage
+          def load(t,q):
+              raw=adx.get(f'https://s3.r1.cloud.eumetsat.int/openradar-24h/{t:%Y/%m/%d}/OPERA/COMP/OPERA@{t:%Y%m%dT%H%M}@0@{q}.h5')
+              if not raw: return None
+              f=h5py.File(io.BytesIO(raw),'r'); wh=dict(f['where'].attrs); a=f['dataset1/data1/data'][()].astype(np.float32); return a,wh
+          M=adx_check.metars(); now=dt.datetime.now(dt.timezone.utc); T=[(now-dt.timedelta(minutes=15*k)).replace(second=0,microsecond=0) for k in range(1,7)]; T=[t.replace(minute=t.minute//15*15) for t in T]; D={t:load(t,'DBZH') for t in T}; R={t:load(t,'RATE') for t in T}; print({str(t)[11:16]:(D[t] is not None,R[t] is not None) for t in T})
+          V=[]
+          for s,la,lo,t,wx,raw,el in M:
+              if not(abs(la)<80): continue
+              c=[q for q in T if D[q] and R[q] and abs((q-t).total_seconds())<=600]
+              if not c: continue
+              q=min(c,key=lambda q:abs((q-t).total_seconds())); o=[]
+              for a,wh in (D[q],R[q]):
+                  P=pyproj.Proj(wh['projdef'].decode() if isinstance(wh['projdef'],bytes) else wh['projdef']); x0,y0=P(float(wh['UL_lon']),float(wh['UL_lat'])); x,y=P(lo,la); j=int((x-x0)/float(wh['xscale'])); i=int((y0-y)/float(wh['yscale'])); n=int(round(6000/float(wh['xscale'])))
+                  if not(n<=i<a.shape[0]-n and n<=j<a.shape[1]-n) or a[i,j]==-9999000: o=None; break
+                  o.append(np.where(a[i-n:i+n+1,j-n:j+n+1]<-1e6,-99,a[i-n:i+n+1,j-n:j+n+1]))
+              if o is None: continue
+              pr=re.search('(RA|SN|DZ|PL|SG|GR|GS)',wx) and not re.search('(^| )(VC|RE)',wx); dry=not wx and re.search(' (9999|CAVOK) ?',raw+' ')
+              if pr or dry: V.append(('asciutto' if dry else 'neve' if 'SN' in wx else 'pioviggine' if 'DZ' in wx and 'RA' not in wx else 'pioggia',*o))
+          K=['asciutto','pioviggine','pioggia','neve']; print('n',{k:sum(v[0]==k for v in V) for k in K})
+          for th in (0,3,5,7,9,12): 
+              for fr in (.02,.1,.25): print('DBZH >=',th,'area',fr,{k:round(float(np.mean([(v[1]>=th).mean()>=fr for v in V if v[0]==k])),2) for k in K})
+          for th in (.01,.03,.05,.1): print('RATE >=',th,{k:round(float(np.mean([(v[2]>=th).mean()>=.1 for v in V if v[0]==k])),2) for k in K})
           P
+          sed -i 's/^main(sys.argv\[1\])/if __name__ == "__main__": main(sys.argv[1])/' tools/adx_check.py; python /tmp/q.py
