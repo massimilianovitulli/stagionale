@@ -1,0 +1,455 @@
+{
+ "major": [
+  {
+   "date": "1979-02-22",
+   "type": "split",
+   "w2_w1": 1.59,
+   "depth150": -0.44,
+   "descended": false
+  },
+  {
+   "date": "1980-02-29",
+   "type": "displacement",
+   "w2_w1": 0.27,
+   "depth150": -0.38,
+   "descended": false
+  },
+  {
+   "date": "1981-12-04",
+   "type": "displacement",
+   "w2_w1": 0.21,
+   "depth150": 0.1,
+   "descended": false
+  },
+  {
+   "date": "1984-02-24",
+   "type": "displacement",
+   "w2_w1": 0.16,
+   "depth150": -0.74,
+   "descended": true
+  },
+  {
+   "date": "1985-01-02",
+   "type": "split",
+   "w2_w1": 1.38,
+   "depth150": -1.54,
+   "descended": true
+  },
+  {
+   "date": "1987-01-23",
+   "type": "displacement",
+   "w2_w1": 0.21,
+   "depth150": -1.14,
+   "descended": true
+  },
+  {
+   "date": "1987-12-08",
+   "type": "displacement",
+   "w2_w1": 0.28,
+   "depth150": -0.42,
+   "descended": false
+  },
+  {
+   "date": "1988-03-14",
+   "type": "displacement",
+   "w2_w1": 0.58,
+   "depth150": 0.55,
+   "descended": false
+  },
+  {
+   "date": "1989-02-22",
+   "type": "split",
+   "w2_w1": 1.61,
+   "depth150": -0.07,
+   "descended": false
+  },
+  {
+   "date": "1998-12-15",
+   "type": "displacement",
+   "w2_w1": 0.31,
+   "depth150": -0.29,
+   "descended": false
+  },
+  {
+   "date": "1999-02-25",
+   "type": "displacement",
+   "w2_w1": 0.43,
+   "depth150": -1.09,
+   "descended": true
+  },
+  {
+   "date": "2000-03-20",
+   "type": "displacement",
+   "w2_w1": 0.35,
+   "depth150": 0.19,
+   "descended": false
+  },
+  {
+   "date": "2001-02-11",
+   "type": "displacement",
+   "w2_w1": 0.19,
+   "depth150": -1.14,
+   "descended": true
+  },
+  {
+   "date": "2003-01-18",
+   "type": "displacement",
+   "w2_w1": 0.56,
+   "depth150": -0.25,
+   "descended": false
+  },
+  {
+   "date": "2004-01-07",
+   "type": "displacement",
+   "w2_w1": 0.44,
+   "depth150": -1.41,
+   "descended": true
+  },
+  {
+   "date": "2006-01-21",
+   "type": "displacement",
+   "w2_w1": 0.37,
+   "depth150": -1.15,
+   "descended": true
+  },
+  {
+   "date": "2007-02-24",
+   "type": "displacement",
+   "w2_w1": 0.34,
+   "depth150": 0.15,
+   "descended": false
+  },
+  {
+   "date": "2008-02-22",
+   "type": "displacement",
+   "w2_w1": 0.32,
+   "depth150": -0.11,
+   "descended": false
+  },
+  {
+   "date": "2009-01-24",
+   "type": "split",
+   "w2_w1": 2.71,
+   "depth150": -1.52,
+   "descended": true
+  },
+  {
+   "date": "2010-02-09",
+   "type": "displacement",
+   "w2_w1": 0.35,
+   "depth150": -0.99,
+   "descended": true
+  },
+  {
+   "date": "2010-03-24",
+   "type": "displacement",
+   "w2_w1": 0.35,
+   "depth150": -1.02,
+   "descended": true
+  },
+  {
+   "date": "2013-01-07",
+   "type": "displacement",
+   "w2_w1": 0.83,
+   "depth150": -1.28,
+   "descended": true
+  },
+  {
+   "date": "2018-02-12",
+   "type": "displacement",
+   "w2_w1": 0.9,
+   "depth150": -0.72,
+   "descended": true
+  },
+  {
+   "date": "2019-01-02",
+   "type": "displacement",
+   "w2_w1": 0.18,
+   "depth150": -0.84,
+   "descended": true
+  },
+  {
+   "date": "2021-01-05",
+   "type": "displacement",
+   "w2_w1": 0.28,
+   "depth150": -1.31,
+   "descended": true
+  },
+  {
+   "date": "2023-02-16",
+   "type": "displacement",
+   "w2_w1": 0.34,
+   "depth150": -0.19,
+   "descended": false
+  },
+  {
+   "date": "2024-01-17",
+   "type": "displacement",
+   "w2_w1": 0.28,
+   "depth150": -0.31,
+   "descended": false
+  },
+  {
+   "date": "2024-03-04",
+   "type": "displacement",
+   "w2_w1": 0.26,
+   "depth150": -1.07,
+   "descended": true
+  }
+ ],
+ "final": [
+  "1985-03-25",
+  "1986-03-19",
+  "1992-03-22",
+  "1998-03-29",
+  "2005-03-12",
+  "2014-03-27",
+  "2015-03-27",
+  "2016-03-06",
+  "2022-03-21",
+  "2025-03-10",
+  "2026-03-04"
+ ],
+ "minor": [
+  {
+   "date": "1979-11-04",
+   "depth150": 0.3,
+   "descended": false
+  },
+  {
+   "date": "1979-11-25",
+   "depth150": 0.46,
+   "descended": false
+  },
+  {
+   "date": "1981-02-02",
+   "depth150": -0.48,
+   "descended": false
+  },
+  {
+   "date": "1981-11-11",
+   "depth150": -0.06,
+   "descended": false
+  },
+  {
+   "date": "1982-01-25",
+   "depth150": 0.14,
+   "descended": false
+  },
+  {
+   "date": "1983-01-28",
+   "depth150": 0.25,
+   "descended": false
+  },
+  {
+   "date": "1983-02-24",
+   "depth150": -0.36,
+   "descended": false
+  },
+  {
+   "date": "1984-12-06",
+   "depth150": -0.81,
+   "descended": true
+  },
+  {
+   "date": "1986-03-18",
+   "depth150": -0.03,
+   "descended": false
+  },
+  {
+   "date": "1986-12-01",
+   "depth150": 0.97,
+   "descended": false
+  },
+  {
+   "date": "1988-11-01",
+   "depth150": 0.53,
+   "descended": false
+  },
+  {
+   "date": "1990-02-09",
+   "depth150": 1.55,
+   "descended": false
+  },
+  {
+   "date": "1992-01-11",
+   "depth150": 0.24,
+   "descended": false
+  },
+  {
+   "date": "1992-11-10",
+   "depth150": 0.78,
+   "descended": false
+  },
+  {
+   "date": "1993-11-01",
+   "depth150": 0.57,
+   "descended": false
+  },
+  {
+   "date": "1995-01-26",
+   "depth150": 0.66,
+   "descended": false
+  },
+  {
+   "date": "1995-11-13",
+   "depth150": -0.02,
+   "descended": false
+  },
+  {
+   "date": "1996-11-01",
+   "depth150": -1.31,
+   "descended": true
+  },
+  {
+   "date": "1997-12-07",
+   "depth150": -0.33,
+   "descended": false
+  },
+  {
+   "date": "2000-12-07",
+   "depth150": -0.65,
+   "descended": true
+  },
+  {
+   "date": "2001-12-23",
+   "depth150": -0.18,
+   "descended": false
+  },
+  {
+   "date": "2014-03-16",
+   "depth150": 0.65,
+   "descended": false
+  },
+  {
+   "date": "2014-11-26",
+   "depth150": 0.06,
+   "descended": false
+  },
+  {
+   "date": "2016-03-06",
+   "depth150": -1.11,
+   "descended": true
+  },
+  {
+   "date": "2020-03-22",
+   "depth150": 1.67,
+   "descended": false
+  },
+  {
+   "date": "2025-03-08",
+   "depth150": -1.03,
+   "descended": true
+  },
+  {
+   "date": "2025-11-27",
+   "depth150": -0.65,
+   "descended": true
+  }
+ ],
+ "strong": [
+  {
+   "date": "1980-12-24",
+   "depth150": 0.97,
+   "descended": true
+  },
+  {
+   "date": "1984-01-23",
+   "depth150": 0.37,
+   "descended": false
+  },
+  {
+   "date": "1988-02-08",
+   "depth150": 0.3,
+   "descended": false
+  },
+  {
+   "date": "1989-01-13",
+   "depth150": 1.72,
+   "descended": true
+  },
+  {
+   "date": "1994-12-14",
+   "depth150": 0.83,
+   "descended": true
+  },
+  {
+   "date": "1997-02-11",
+   "depth150": 1.38,
+   "descended": true
+  },
+  {
+   "date": "1997-03-13",
+   "depth150": 1.94,
+   "descended": true
+  },
+  {
+   "date": "2000-01-09",
+   "depth150": 1.18,
+   "descended": true
+  },
+  {
+   "date": "2009-01-08",
+   "depth150": -0.85,
+   "descended": false
+  },
+  {
+   "date": "2012-11-15",
+   "depth150": -0.51,
+   "descended": false
+  },
+  {
+   "date": "2013-12-21",
+   "depth150": 0.0,
+   "descended": false
+  },
+  {
+   "date": "2015-12-04",
+   "depth150": 0.64,
+   "descended": true
+  },
+  {
+   "date": "2016-01-20",
+   "depth150": -0.16,
+   "descended": false
+  },
+  {
+   "date": "2019-03-07",
+   "depth150": 0.51,
+   "descended": true
+  },
+  {
+   "date": "2020-02-14",
+   "depth150": 2.22,
+   "descended": true
+  },
+  {
+   "date": "2022-02-01",
+   "depth150": 1.07,
+   "descended": true
+  },
+  {
+   "date": "2022-12-29",
+   "depth150": 0.37,
+   "descended": false
+  },
+  {
+   "date": "2025-01-30",
+   "depth150": -0.09,
+   "descended": false
+  },
+  {
+   "date": "2025-02-19",
+   "depth150": -0.35,
+   "descended": false
+  }
+ ],
+ "u_threshold_strong": 40.3,
+ "compare_csl": {
+  "dates_in_page": 87,
+  "mine_until_last_listed": 28,
+  "mine_within_5_days_of_a_listed_date": 28,
+  "mine_not_in_page": [],
+  "note": "the page lists the dates of several reanalyses: a date of mine counts as found when any column has one within 5 days"
+ }
+}
