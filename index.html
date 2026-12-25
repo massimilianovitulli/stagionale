@@ -177,7 +177,7 @@ details.mopt>*:not(summary){margin-top:8px}
 /* ---- "Adesso": one map on the whole screen (adesso.js) */
 body.axon{overflow:hidden}body.axon #chatTab{display:none}body.axon #sheetBg{z-index:10010}body.axon #sheet{z-index:10011}
 .axbox{position:fixed;inset:0;z-index:10000;background:#8fb9d6;color:#13202f;overflow:hidden;font-size:13px}.dark .axbox{background:#1c3147}#axMap{position:absolute;inset:0}#axMap .maplibregl-canvas{outline-offset:-3px}
-.axtop{position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;z-index:6}.axx,.axmb,.axz button{min-width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.96);color:#13202f;font:700 15px/1 inherit;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;padding:0}.axx{font-size:18px}.axmb{padding:0 16px;font-size:14px}.axmb[aria-expanded=true]{background:#1b2f4e;color:#fff}
+.axtop{position:absolute;left:10px;top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;z-index:6}.axx,.axmb,.axz button{min-width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.96);color:#13202f;font:700 15px/1 inherit;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;padding:0}.axx{font-size:18px}.axtabs{position:absolute;left:10px;right:64px;top:calc(max(10px,env(safe-area-inset-top)) + 52px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;z-index:5}.axtabs::-webkit-scrollbar{display:none}.axtabs button{flex:none;min-height:36px;padding:0 13px;border:0;border-radius:18px;background:rgba(255,255,255,.92);color:#13202f;font:600 13px/1 inherit;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}.axtabs button[aria-current]{background:#1b2f4e;color:#fff}@media(min-width:900px){.axtabs{left:230px;right:auto;top:max(14px,env(safe-area-inset-top))}}.axmb{padding:0 16px;font-size:14px}.axmb[aria-expanded=true]{background:#1b2f4e;color:#fff}
 .axmenu{position:absolute;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 52px);width:min(290px,calc(100% - 76px));max-height:calc(100% - var(--axdock,110px) - 76px);overflow:auto;z-index:7;background:var(--card,#fff);color:var(--ink,#13202f);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:4px 6px 8px}.axmenu h4{margin:10px 10px 2px;font-size:11.5px;font-weight:700;color:var(--mute,#677284)}
 .axmenu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:6px 10px;border:0;border-radius:10px;background:none;color:inherit;font:500 14.5px/1.25 inherit;text-align:left;cursor:pointer}.axmenu button i{flex:none;position:relative;width:38px;height:22px;border-radius:11px;background:#a9b3c0;transition:background .15s}.axmenu button i::after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}.axmenu button[aria-checked=true] i{background:#1d6fd1}.axmenu button[aria-checked=true] i::after{left:18px}
 .axz{position:absolute;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;z-index:5}.axz button svg{width:20px;height:20px}.axz button{width:44px;font-size:19px;display:flex;align-items:center;justify-content:center}.axz button.busy{animation:mfspin 1s linear infinite;opacity:.75}.axz button.ready{background:#1b2f4e;color:#fff}@media(max-width:899px){.axz .axpm{display:none}}
@@ -6942,8 +6942,8 @@ function adsResidP(m, obs) {
 // the full-screen map of "Adesso" lives in its own file, asked for only when the page is opened
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
-  if (typeof axPage === 'function') { AX.from = from; return axPage(); }
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=9'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=10'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
@@ -9496,7 +9496,7 @@ const TOP_OF = { viaggio: 'outdoor', indici: 'mv', verifica: 'mv', incert: 'mv',
 let page = location.hash.slice(1) || 'home';
 // opened from the share sheet of another app (share_target in the manifest): the shared place becomes the arrival of "Meteo in viaggio"
 // a shared link: ?mappa=prem.ase, ?mappa=rischi.<kind>, ?mappa=now.t, ?mappa=sin ... opens that map
-try { const mp = new URLSearchParams(location.search).get('mappa'); if (mp) { const [m, k] = mp.split('.'); if (['now', 'deep', 'rischi', 'prem', 'sin', 'meteo', 'rean'].includes(m)) { store.set('mapMode', m); page = 'mappe'; history.replaceState(null, '', location.pathname + '#mappe');
+try { const mp = new URLSearchParams(location.search).get('mappa'); if (mp) { const [m, k] = mp.split('.'); if (['now', 'deep', 'rischi', 'prem', 'sin', 'meteo', 'rean'].includes(m)) { store.set('mapMode', m); render.keepMap = true; page = 'mappe'; history.replaceState(null, '', location.pathname + '#mappe');
   try { if (m === 'prem' && k && PMAPS[k]) store.set('prem1', Object.assign({}, store.get('prem1', {}), { sec: (PSEC.find(x => x[2].includes(k)) || PSEC[0])[0], ty: '', m: k, i: 0, ex: false })); } catch (e) {}
   try { if (m === 'rischi' && k && /^[a-z0-9_]+$/i.test(k)) store.set('risk2', Object.assign({}, store.get('risk2', {}), { k })); } catch (e) {}
   try { if (m === 'now' && k && 'tpgr'.includes(k)) ADS.k = k; } catch (e) {} } } } catch (e) {}
@@ -9512,7 +9512,8 @@ function render() {
   if (typeof axClose === 'function' && AX.map) axClose();
   if (page !== 'viaggio') { const f = document.getElementById('tvFS'); if (f) { tvrPlay(false); TVR.car = null; try { TV.map && TV.map.remove(); } catch (e) {} TV.map = null; f.remove(); } }
   if (page === 'chiedi') { openChat(); page = render.last || 'home'; history.replaceState(null, '', '#' + page); }
-  if (page === 'mappe' && render.last && render.last !== 'mappe' && !render.keepMap) { store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z', dd: 0 })); }   // entering Maps: always the first box (Sinottica) and, in Trends, the first map (Pressione)
+  if (page === 'mappe' && !render.keepMap && !(render.last ? ['mappe', 'adesso'].includes(render.last) : ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload'))) {   // entering Maps: always "now"; a reload stays on the open map
+    store.set('mapMode', 'deep'); store.set('map2', Object.assign(store.get('map2', {}), { k: 'z', dd: 0 })); page = 'adesso'; history.replaceState(null, '', location.pathname + location.search + '#adesso'); }
   render.keepMap = false;
   render.prev = render.last; render.last = page; chatTab(); setTimeout(radOff, 0);
   { const h = document.querySelector('header'); if (h) h.classList.toggle('mapc', page === 'radarv' || page === 'viaggio' || (page === 'mappe' && store.get('mapMode', 'deep') === 'mare')); }   // pages that are one large map: the low header, more room for the map
@@ -9561,6 +9562,7 @@ document.addEventListener('click', e => {
   { const ck = T.closest('[data-chk]'); if (ck) { chatPick(JSON.parse(ck.dataset.chk), ck.textContent); return; } }   // from the chat to the page of the warnings: the chat gets out of the way
   const g = T.closest('[data-go]');
   if (g && g.dataset.go === 'tutorial') { tutorial(0); return; }
+  if (g && g.dataset.go === 'mappe') { goHash('adesso'); return; }   // Maps always opens on "now", on the chosen place
   if (g) { page = g.dataset.go; history.replaceState(null, '', '#' + page); render(); window.scrollTo(0, 0); return; }
   const mk = T.closest('[data-mk]'), mr = T.closest('[data-mr]'), mm = T.closest('[data-mm]');
   if (mk || mr || mm) { if (mk) setMap({ k: mk.dataset.mk }); if (mr) setMap({ r: mr.dataset.mr }); if (mm) setMap({ m: mm.dataset.mm }); render(); return; }
@@ -9712,7 +9714,7 @@ document.addEventListener('click', e => {
   const spp = T.closest('[data-spper]'); if (spp) { const r = $('#spRg'); MVT.per = !!(r && r.hidden); if (r) r.hidden = !MVT.per; spp.classList.toggle('on', MVT.per); spp.setAttribute('aria-expanded', MVT.per); return; }
   const mvf = T.closest('[data-mvfind]'); if (mvf) { const r = $('#mvFind'); MVT.find = !!(r && r.hidden); if (r) r.hidden = !MVT.find; mvf.classList.toggle('on', MVT.find); mvf.setAttribute('aria-expanded', MVT.find); if (MVT.find) { const q = $('#mvq'); if (q) q.focus(); } return; }
   const mvc = T.closest('[data-mvpl]'); if (mvc) { store.set('mvPl', +mvc.dataset.mvpl); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
-  const mvm = T.closest('[data-mvmap]'); if (mvm) { const st = Object.assign(mapState(), { k: mvm.dataset.mvmap, r: 'eu', p: 0 }); store.set('map2', st); page = 'mappe'; history.replaceState(null, '', '#mappe'); render(); window.scrollTo(0, 0); return; }
+  const mvm = T.closest('[data-mvmap]'); if (mvm) { const st = Object.assign(mapState(), { k: mvm.dataset.mvmap, r: 'eu', p: 0 }); store.set('map2', st); store.set('mapMode', 'meteo'); render.keepMap = true; page = 'mappe'; history.replaceState(null, '', '#mappe'); render(); window.scrollTo(0, 0); return; }
   const zb2 = T.closest('[data-zone]'); if (zb2) { store.set('zone', zb2.dataset.zone); render(); return; }
   const fa = T.closest('[data-fa]'); if (fa) { store.set('fontiArea', fa.dataset.fa); render(); return; }
   if (T.id === 'fontiSheet') openSheet(`<h3>Fonti</h3><div class="list"><button data-fv="peso"><span>Pesatura modelli<small>peso di ogni fonte per quindicina e affidabilità</small></span></button><button data-fv="anom"><span>Anomalia T modelli<small>cosa dicono gli altri outlook, per area</small></span></button></div>`);
