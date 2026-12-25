@@ -1202,6 +1202,21 @@ def index_notes(I):
     if NORAIN: I['norain'] = NORAIN
     if STOPPED: I['stopped'] = {'at': STOPPED[0], 'why': 'time'}
     return I
+LOWS = [None]
+def lows_step(M, f):
+    """chance of a low in each part of the Mediterranean (tools/lows.py): an extra, it never stops the run"""
+    if WORLD or CYC[0] is None: return
+    try:
+        import lows; t = time.time(); LOWS[0] = LOWS[0] or lows.Lows(LAT, LON)
+        LOWS[0].add([m.get('id', '?') for m in M], [m['sys'] for m in M], [m['msl'] for m in M], (CYC[0] + dt.timedelta(hours=f)).strftime('%Y-%m-%d')); T['minimi'] += time.time() - t
+    except Exception as e: log('minimi non cercati', f, repr(e)[:150])
+def lows_index():
+    if not LOWS[0]: return None
+    try:
+        R = LOWS[0].result(); d = os.path.join(ARCH, CYC[0].strftime('%Y%m%d%H'))
+        if R['days'] and os.path.isdir(d): json.dump(dict(R, run=CYC[0].strftime('%Y-%m-%dT%HZ')), open(os.path.join(d, 'lows.json'), 'w'))      # kept with the run, to check later how often they came true
+        return R if R['days'] else None
+    except Exception as e: log('minimi: riassunto non fatto', repr(e)[:150]); return None
 def main():
     os.makedirs(OUT, exist_ok=True)
     if TEST:   # synthetic ensemble: 40 members around a Genoa low, 6 outliers, after +96 h two families
@@ -1265,6 +1280,7 @@ def main():
         try: save_members(M, f)
         except Exception as e: log('scenari: membri non salvati', f, str(e)[:120])
         T['membri su disco'] += time.time() - t2
+        lows_step(M, f)
         if MEM is not None:
             try: t3 = time.time(); mem_step(MEM, M, f); T['pericoli per membro'] += time.time() - t3
             except Exception as e: log('pericoli per membro non scritti', f, repr(e)[:150])
@@ -1286,6 +1302,8 @@ def main():
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
     T['regimi'] += time.time() - t0
     I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
+    lw = lows_index()
+    if lw: I['lows'] = lw
     write_index(index_notes(I)); log('fatto', len(frames), 'passi')
     try:   # hazards member by member: an extra, added to the index that is already complete
         mi = mem_index(MEM)
