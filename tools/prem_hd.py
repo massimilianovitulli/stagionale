@@ -25,7 +25,7 @@ u8 = lambda a, hi=255: np.clip(np.round(np.nan_to_num(a)), 0, hi).astype(np.uint
 def grid(k): w, n, e, s, st = AREA[k]; return np.arange(n - st / 2, s, -st), np.arange(w + st / 2, e, st)
 def save(k, i, let, *ch):
     a = [u8(c) for c in ch]; a += [np.zeros_like(a[0])] * (3 - len(a)); Image.fromarray(np.stack(a, -1)).save(f'{OUT}/{k}_{let}_{i}.png', compress_level=9)
-def done(k, run, credit, o, n): la, lo = grid(k); w, n, e, s, st = AREA[k]; json.dump({'v': 1, 'run': f'{run:%Y-%m-%dT%H}:00Z', 'box': [w, round(n, 4), round(float(lo[-1] + st / 2), 4), round(float(la[-1] - st / 2), 4)], 'w': len(lo), 'h': len(la), 'times': [int((run + dt.timedelta(hours=o + 3 * i)).replace(tzinfo=dt.timezone.utc).timestamp() * 1000) for i in range(n)], 'credit': credit}, open(f'{OUT}/{k}.json', 'w')); log(k, 'pronta, corsa', run)
+def done(k, run, credit, o, steps): la, lo = grid(k); w, n, e, s, st = AREA[k]; json.dump({'v': 1, 'run': f'{run:%Y-%m-%dT%H}:00Z', 'box': [w, round(n, 4), round(float(lo[-1] + st / 2), 4), round(float(la[-1] - st / 2), 4)], 'w': len(lo), 'h': len(la), 'times': [int((run + dt.timedelta(hours=o + 3 * i)).replace(tzinfo=dt.timezone.utc).timestamp() * 1000) for i in range(steps)], 'credit': credit}, open(f'{OUT}/{k}.json', 'w')); log(k, 'pronta, corsa', run)
 def fresh(k, run):
     try: return json.load(open(f'{OUT}/{k}.json'))['run'] == f'{run:%Y-%m-%dT%H}:00Z' and not os.environ.get('FORCE')
     except Exception: return False
