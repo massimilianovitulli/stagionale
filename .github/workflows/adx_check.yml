@@ -7,6 +7,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - run: pip install -q numpy scipy pillow h5py pyproj eccodes opencv-python-headless
       - run: |
           mkdir -p /tmp/o; if [ "${{ inputs.cosa }}" = quote ]; then python3 -u tools/city_elev.py /tmp/o; cp data/citta_eu.json data/mondo.json /tmp/o/; elif [ "${{ inputs.cosa }}" = api ]; then python3 -u tools/_api_tmp.py | tee /tmp/o/api.txt; else python3 -u tools/_studio_tmp.py /tmp/o/study.json; fi
           cd /tmp/o; git init -q -b x; git config user.name bot; git config user.email bot@users.noreply.github.com; git add -A; git commit -qm x; git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:prova-${{ inputs.cosa }}
