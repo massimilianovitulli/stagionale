@@ -15,6 +15,7 @@ def metars():
 def main(D):
     I = json.load(open(D + '/index.json')); F = [f for f in I['frames'] if not f.get('fc')]; P = {f['t']: adx.dec(np.array(Image.open(f"{D}/{f['r']}"))) for f in F}; cov = np.array(Image.open(D + '/cov.png')); M = metars(); print('METAR nel mondo', len(M), 'con precipitazione', sum(bool(re.search('RA|SN|DZ|PL|SG|GR|GS', m[4])) for m in M)); T = {}; miss = []; pairs = []
     for s, la, lo, t, wx, raw, el in M:
+        if not (abs(la) < 80 and abs(lo) <= 180): continue
         x, y = int((lo - adx.LO0) / (adx.LO1 - adx.LO0) * adx.W), int((adx.merc(adx.LA1) - adx.merc(la)) / (adx.merc(adx.LA1) - adx.merc(adx.LA0)) * adx.H)
         if not (4 <= x < adx.W - 4 and 4 <= y < adx.H - 4): continue
         k = min(P, key=lambda q: abs(q / 1000 - t.timestamp()))

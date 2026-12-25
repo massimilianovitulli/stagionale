@@ -9,7 +9,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy scipy pillow
       - run: git clone -q --depth 1 -b adx "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/adx && python tools/adx_check.py /tmp/adx
-      - name: Satelliti del resto del mondo
+      - if: always()
+        name: Satelliti del resto del mondo
         run: |
           H=$(date -u -d '1 hour ago' +%Y/%j/%H); J=$(date -u -d '1 hour ago' +%Y/%m/%d)
           for b in noaa-goes19/ABI-L2-RRQPEF/$H noaa-goes18/ABI-L2-RRQPEF/$H noaa-goes19/ABI-L2-ACHAF/$H noaa-goes18/ABI-L2-ACHAF/$H; do curl -s "https://${b%%/*}.s3.amazonaws.com/?list-type=2&prefix=${b#*/}/" | grep -o '<Key>[^<]*</Key>\|<Size>[^<]*</Size>' | tail -4; done
