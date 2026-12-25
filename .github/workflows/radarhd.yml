@@ -1,0 +1,24 @@
+name: Radar a 1 km per la mappa Adesso (Europa, Nord America)
+on:
+  schedule: [ { cron: '40 */2 * * *' } ]
+  workflow_dispatch:
+    inputs:
+      minuti: { description: 'durata del giro', default: '300' }
+      rilancia: { description: '1 = riparte da solo alla fine', default: '1' }
+permissions: { contents: write, actions: write }
+concurrency: { group: radarhd, cancel-in-progress: false }
+jobs:
+  hd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 335
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow h5py pyproj eccodes
+      - run: git clone -q --depth 1 -b radarhd "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/hd && rm -rf /tmp/hd/.git || mkdir -p /tmp/hd
+      - run: python -u tools/radar_hd.py /tmp/hd "${{ inputs.minuti || '300' }}"
+        env: { GH_TOKEN: '${{ github.token }}' }
+      - if: always() && inputs.rilancia != '0'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/radarhd.yml/dispatches" -f ref=main || true

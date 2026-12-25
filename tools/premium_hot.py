@@ -24,7 +24,20 @@ def summary(d):
         else: continue
         out['maps'][k] = o
     return out
+def nazare():
+    """giant waves at Nazaré in the next days, from the open-sea swell (Open-Meteo Marine): the same estimate at the beach as the map of the app (nzFace in index.html)"""
+    import math, urllib.request
+    u = 'https://marine-api.open-meteo.com/v1/marine?latitude=39.60&longitude=-9.30&daily=wave_height_max,swell_wave_height_max,swell_wave_period_max,swell_wave_direction_dominant&timezone=Europe%2FLisbon&forecast_days=7'
+    D = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=40).read())['daily']; hot, weak, face = [], [], []
+    for i, (h, t, d) in enumerate(zip(D['swell_wave_height_max'], D['swell_wave_period_max'], D['swell_wave_direction_dominant'])):
+        if None in (h, t, d): f = 0
+        else: f = h * (1 + 1.6 * max(0, math.cos(math.radians(((d - 295 + 540) % 360 - 180) * 1.5))) * min(1, max(0, (t - 10) / 8)))
+        face.append(round(f, 1)); l = 3 if f >= 15 else 2 if f >= 8 else 1 if f >= 4 else 0; hot.append([[0, l]] if l > 1 else []); weak += [i] if l == 1 else []
+    print('[premium_hot] Nazaré, onda a riva stimata per giorno:', face, 'al largo', D['swell_wave_height_max']); return {'hot': hot, 'weak': weak, 'towns': [['Praia do Norte', -9.07, 39.6]], 'pts': [[-9.07, 39.6]], 'times': [f'{t}T12:00' for t in D['time']], 'face': face}
 if __name__ == '__main__':
-    d = json.load(open(SRC)); o = summary(d); dst = os.path.join(os.path.dirname(SRC), 'premium_hot.json')
+    d = json.load(open(SRC)); o = summary(d)
+    try: o['maps']['nazare'] = nazare()
+    except Exception as e: print('[premium_hot] Nazaré non letta:', repr(e)[:160])
+    dst = os.path.join(os.path.dirname(SRC), 'premium_hot.json')
     json.dump(o, open(dst, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f"[premium_hot] {len(o['maps'])} mappe, {os.path.getsize(dst) / 1024:.0f} kB (da {os.path.getsize(SRC) / 1e6:.1f} MB)")

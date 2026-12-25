@@ -1,0 +1,27 @@
+name: Mappe premium ad alta risoluzione (Egeo, Alpi, Giappone)
+on:
+  schedule:
+    - cron: '20 4,10,16,22 * * *'
+  workflow_dispatch:
+    inputs:
+      areas: { description: 'egeo foehn jp (vuoto = tutte)', default: '' }
+      force: { description: '1 = rifà anche la stessa corsa', default: '' }
+permissions: { contents: write }
+concurrency: { group: premhd, cancel-in-progress: false }
+jobs:
+  premhd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy matplotlib pillow eccodes netCDF4 shapely
+      - run: git clone -q --depth 1 -b premhd "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/premhd && rm -rf /tmp/premhd/.git || mkdir -p /tmp/premhd
+      - run: cp /tmp/premhd/*.json /tmp/ 2>/dev/null; FORCE='${{ inputs.force }}' python -u tools/prem_hd.py /tmp/premhd ${{ inputs.areas }}
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/premhd; ls *.json || exit 0
+          S=0; for f in *.json; do cmp -s $f /tmp/$f || S=1; done; [ $S = 1 ] || { echo 'nessuna corsa nuova'; exit 0; }
+          git init -q -b premhd; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Premium HD $(date -u +%Y-%m-%d_%H)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" premhd; du -sh .

@@ -7,5 +7,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy scipy pillow
-      - run: git clone -q --depth 1 -b adx "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/adx && python tools/adx_check.py /tmp/adx
+      - run: |
+          python - <<'P'
+          import urllib.request,json
+          P=[(lo+.25,la+.25) for la in [36.8+.5*i for i in range(11)] for lo in [-12.5+.5*j for j in range(9)]]+[(-9.3,39.6)]
+          u='https://marine-api.open-meteo.com/v1/marine?latitude='+','.join('%.2f'%p[1] for p in P)+'&longitude='+','.join('%.2f'%p[0] for p in P)+'&daily=wave_height_max,wave_direction_dominant,wave_period_max,swell_wave_height_max,swell_wave_period_max,swell_wave_direction_dominant&timezone=Europe%2FLisbon&forecast_days=7'
+          try:
+              r=json.loads(urllib.request.urlopen(u,timeout=60).read()); print(len(r), json.dumps(r[-1])[:900])
+          except Exception as e: print('ERR', e, getattr(e,'read',lambda:b'')()[:400])
+          P
+          python tools/premium_hot.py | tail -3
