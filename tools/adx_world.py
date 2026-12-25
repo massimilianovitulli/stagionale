@@ -36,7 +36,7 @@ def himawari(t, T2):
     k4 = 4; full = np.full((5500 // k4, 5500 // k4), np.nan, np.float32); ax0 = None; one = lambda k: get(f'https://noaa-himawari9.s3.amazonaws.com/{k}', 90)
     for raw in cf.ThreadPoolExecutor(8).map(one, K):
         if not raw: continue
-        f = h5py.File(io.BytesIO(raw), 'r'); v = f['Sectorized_CMI']; a = v[()]; q = a.astype(np.float32) * float(np.ravel(v.attrs.get('scale_factor', 1))[0]) + float(np.ravel(v.attrs.get('add_offset', 0))[0]); q[a == np.ravel(v.attrs.get('_FillValue', [-1]))[0]] = np.nan
+        f = h5py.File(io.BytesIO(raw), 'r'); v = f['Sectorized_CMI']; a = v[()]; q = a.astype(np.float32) * float(np.ravel(v.attrs.get('scale_factor', 1))[0]) + float(np.ravel(v.attrs.get('add_offset', 0))[0]); q[a == np.ravel(v.attrs.get('_FillValue', [-1]))[0]] = np.nan; q[(q < 160) | (q > 340)] = np.nan
         ax = lambda n: f[n][()].astype(float) * float(np.ravel(f[n].attrs.get('scale_factor', 1))[0]) + float(np.ravel(f[n].attrs.get('add_offset', 0))[0]); x, y = ax('x'), ax('y')
         if ax0 is None: log('Himawari: tessera', q.shape, 'x', x[:2], x[-1], 'y', y[0], y[-1], str(f['x'].attrs.get('units')), 'temperatura', np.nanpercentile(q, [1, 50, 99]).round(1) if np.isfinite(q).any() else None); ax0 = 1e-6 if abs(x).max() > 1 else 1.0
         x, y = x * ax0, y * ax0; d = 5.6e-5; j, i = np.round((x[::k4] + 2750 * d) / (d * k4)).astype(int), np.round((2750 * d - y[::k4]) / (d * k4)).astype(int); m = q[::k4, ::k4]; I, J = np.clip(i, 0, full.shape[0] - 1), np.clip(j, 0, full.shape[1] - 1); full[np.ix_(I, J)] = np.where(np.isfinite(m), m, full[np.ix_(I, J)])
