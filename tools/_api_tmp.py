@@ -7,8 +7,9 @@ def g(u,to=180):
         except Exception as e: print('NO',repr(e)[:150],u[:120]); time.sleep(8)
 TR='HTZA HTDA HTKJ HKMO HKJK HUEN HRYR FZAA DNMM DGAA DIAP GOBD FMMI FMNN FMEE FIMP FSIA VRMM VCBI VTBS VTSP WSSS WMKK WIII WADD RPLL RPVM VVTS VDPP VYYY MMUN MUHA MDPC MKJP TNCA TBPB TTPP SBSV SBRF SBFZ SBGL SKBO SKCG MROC MPTO MHLM NFFN NTAA PGUM NWWW'.split()
 EU='LIML LIRF LIPZ LICJ LIBD LEMD LEBL LPPT LFPG LFLL EGLL EIDW EHAM EDDF EDDM LSZH LOWW EPWA LKPR LHBP LROP LGAV ENGM ESSA EFHK'.split()
+ST='OMDB OEJN HECA GMMX GCTS LPMA GCLP KMIA KMSY KSAT MMMX MMMY VHHH RCTP ZGGG ROAH VIDP VECC OPKC YBBN YPPH FACT FAOR SAEZ SUMU SBPA PHTO MYNN'.split()
 A,B='2026-11-01','2026-12-25'; O=collections.defaultdict(dict); P={}
-for S in (TR[:25],TR[25:],EU):
+for S in (TR[:25],TR[25:],EU,ST):
     u='https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?'+'&'.join('station='+s for s in S)+'&data=wxcodes&year1=2026&month1=11&day1=1&year2=2026&month2=12&day2=26&tz=Etc/UTC&format=onlycomma&latlon=yes&missing=M&trace=T&report_type=3&report_type=4'
     b=g(u); n=0
     for r in csv.DictReader(io.StringIO((b or b'').decode())):
@@ -25,30 +26,27 @@ for a in range(0,len(K),12):
     for s,j in zip(k,json.loads(b)): D[s]=j['hourly']
     time.sleep(3)
 print('previsioni',len(D),list(D[K[0]])[:7] if D else None)
-def tab(S,name):
-    X=[];Y=[]
+
+def days(S,name):
+    R=[];Hh=[]
     for s in S:
         if s not in D: continue
-        H=D[s]
+        H=D[s]; off=round(P[s][1]/15); G=collections.defaultdict(list)
         for i,t in enumerate(H['time']):
-            o=O[s].get(dt.datetime.fromisoformat(t))
-            if o is None: continue
-            v=[(H.get('precipitation_'+m) or [None]*len(H['time']))[i] for m in M]
-            if any(x is None for x in v): continue
-            X.append(v);Y.append(np.mean(o))
-    X=np.array(X);Y=np.array(Y); 
-    if not len(Y): print(name,'vuoto'); return
-    y=Y>0; print(f'\n== {name} ore {len(y)} pioggia vista {100*y.mean():.1f}% (in ogni bollettino {100*(Y>=.99).mean():.1f}%)')
-    for j,m in enumerate(M):
-        for th in (.1,.2,.3,.5,.8,1.2,2):
-            f=X[:,j]>=th; h=(f&y).sum(); print(f'{m:14s} >={th:3}  prevista {100*f.mean():5.1f}%  vere {100*h/max(1,f.sum()):5.1f}%  prese {100*h/max(1,y.sum()):5.1f}%  CSI {h/max(1,(f|y).sum()):.3f}')
-    c=(X>=.1)[:,1:].sum(1); print('modelli d accordo (>=0.1) su 4:',[(k,int((c==k).sum()),round(100*y[c==k].mean(),1)) for k in range(5)])
-    for th in (.1,.2,.3,.5):
-        for n in (2,3,4):
-            f=(X[:,1:]>=th).sum(1)>=n; h=(f&y).sum(); print(f'almeno {n} su 4 >={th}: prevista {100*f.mean():.1f}% vere {100*h/max(1,f.sum()):.1f}% prese {100*h/max(1,y.sum()):.1f}% CSI {h/max(1,(f|y).sum()):.3f}')
-    md=X[:,1:].mean(1); med=np.median(X[:,1:],1)
-    for nm,q in (('media',md),('mediana',med)):
-        for th in (.1,.2,.3,.5,.8,1.2):
-            f=q>=th; h=(f&y).sum(); print(f'{nm:8s}>={th}: prevista {100*f.mean():.1f}% vere {100*h/max(1,f.sum()):.1f}% prese {100*h/max(1,y.sum()):.1f}% CSI {h/max(1,(f|y).sum()):.3f}')
-    b=[0,.05,.1,.2,.3,.5,.8,1.2,2,4,99]; print('probabilita vera per mm del best_match',[(b[i],int(((X[:,0]>=b[i])&(X[:,0]<b[i+1])).sum()),round(100*y[(X[:,0]>=b[i])&(X[:,0]<b[i+1])].mean(),0)) for i in range(10)]); print('per mm medi',[(b[i],int(((md>=b[i])&(md<b[i+1])).sum()),round(100*y[(md>=b[i])&(md<b[i+1])].mean(),0) if ((md>=b[i])&(md<b[i+1])).any() else None) for i in range(10)])
-tab(TR,'TROPICI'); tab(['HTZA','HTDA','HKMO'],'ZANZIBAR E COSTA'); tab(EU,'EUROPA')
+            T=dt.datetime.fromisoformat(t); o=O[s].get(T); v=[(H.get('precipitation_'+m) or [None]*len(H['time']))[i] for m in M]
+            if o is None or any(x is None for x in v): continue
+            Hh.append((np.mean(v[1:]),v[0],any(o))); l=T+dt.timedelta(hours=off); G[l.date()].append((np.mean(v[1:]),v[0],any(o)))
+        for d,x in G.items():
+            if len(x)>=20: a=np.array(x,float); R.append((a[:,0].sum(),a[:,0].max(),(a[:,0]>=.5).sum(),(a[:,1]>=.1).sum(),a[:,2].sum(),a[:,1].sum()))
+    R=np.array(R);Hh=np.array(Hh,float)
+    if not len(R): return
+    y=R[:,4]>0; print(f'\n== {name}: giorni {len(R)}, con pioggia vista {100*y.mean():.0f}%, ore viste {Hh[:,2].mean()*100:.1f}%, ore previste ora {100*(Hh[:,1]>=.1).mean():.1f}%')
+    b=[0,.02,.05,.1,.2,.3,.5,.8,1.2,2,4,99]; print('ora per ora, mm medi -> %',[(b[i],int(m.sum()),round(100*Hh[m,2].mean())) for i in range(11) for m in [(Hh[:,0]>=b[i])&(Hh[:,0]<b[i+1])] if m.sum()>20])
+    for t in (.1,.2,.3,.5,.8):
+        f=Hh[:,0]>=t; h=(f&(Hh[:,2]>0)).sum(); print(' soglia',t,f'prevista {100*f.mean():.1f}% vere {100*h/max(1,f.sum()):.0f}% prese {100*h/max(1,Hh[:,2].sum()):.0f}% CSI {h/max(1,(f|(Hh[:,2]>0)).sum()):.3f}')
+    b=[0,.2,.5,1,2,3,5,8,12,20,35,999]; print('giorno, mm medi totali -> % di giorni con pioggia, ore viste',[(b[i],int(m.sum()),round(100*y[m].mean()),round(R[m,4].mean(),1)) for i in range(11) for m in [(R[:,0]>=b[i])&(R[:,0]<b[i+1])] if m.sum()>15])
+    print('ore >=0.5 nel giorno -> %',[(k,int(m.sum()),round(100*y[m].mean()),round(R[m,4].mean(),1)) for k in range(0,9) for m in [R[:,2]==k] if m.sum()>15])
+la=lambda S,a,b:[s for s in S if s in P and a<=abs(P[s][0])<b]
+A_=TR+ST
+for a,b in ((0,8),(8,16),(16,23.5),(23.5,30),(30,36)): days(la(A_,a,b),f'latitudine {a}-{b}'); print(la(A_,a,b))
+days(la(A_,0,23.5),'TROPICI'); days(EU,'EUROPA')
