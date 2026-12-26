@@ -32,11 +32,11 @@ def lines(ax, coast, border=(), state=(), region=(), strong=False, z=3):
     """coasts, national borders, states/regions. strong=True: a pale casing under the lines, for maps filled with strong colours"""
     P = lambda l, **k: ax.plot(*np.array(l).T[:2], solid_capstyle='round', **k)
     if strong:
-        for l in coast: P(l, color='white', lw=2.1, alpha=.45, zorder=z)
-        for l in border: P(l, color='white', lw=1.7, alpha=.35, zorder=z)
-    for l in coast: P(l, color=COAST, lw=0.95 if strong else 0.85, zorder=z)
-    for l in border: P(l, color=BORDER if not strong else COAST, lw=0.75, alpha=.85, zorder=z)
-    for l in state: P(l, color=REGION, lw=0.45, alpha=.55, zorder=z)
+        for l in coast: P(l, color='white', lw=1.5, alpha=.4, zorder=z)
+        for l in border: P(l, color='white', lw=1.2, alpha=.3, zorder=z)
+    for l in coast: P(l, color=COAST, lw=0.55 if strong else 0.6, zorder=z)
+    for l in border: P(l, color=BORDER if not strong else COAST, lw=0.45, alpha=.8, zorder=z)
+    for l in state: P(l, color=REGION, lw=0.3, alpha=.55, zorder=z)
     for l in region: ax.plot(*np.array(l).T[:2], color=REGION, lw=0.45, alpha=.55, zorder=z)
 
 def towns(ax, cities, box, px, size=(10, 9), z=5, inside=False, avoid=()):

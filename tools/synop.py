@@ -264,9 +264,9 @@ def isobars(ax, lon, lat, P, iso, bold):
     """isobars every 4 hPa with their value; in between thin and unlabelled ones, every 1 hPa on the zoomed areas (iso < 4), every 2 hPa on the
     continents, none on the oceans (more than 90 degrees wide, where they would run into each other)"""
     st = 1 if iso < 4 else 2 if lon[-1] - lon[0] <= 90 else 4; v = np.arange(940, 1061, st)
-    for lev, lw, al in ((v[v % 4 == 2], 0.55, 0.75), (v[v % 2 == 1], 0.35, 0.55)):
+    for lev, lw, al in ((v[v % 4 == 2], 0.28, 0.75), (v[v % 2 == 1], 0.18, 0.6)):
         if len(lev): ax.contour(lon, lat, P, levels=lev, colors='#1d232b', linewidths=lw, alpha=al, zorder=5)
-    cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, 4), colors='#1d232b', linewidths=0.95 if bold else 0.7, alpha=1 if bold else 0.85, zorder=5)
+    cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, 4), colors='#1d232b', linewidths=0.5 if bold else 0.42, alpha=1 if bold else 0.9, zorder=5)
     for t in ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True, inline_spacing=3): t.set_path_effects(MS.halo(1.8, .8))
 def finish(fig, fn):
     """256-colour PNG: 216 colours chosen on the picture (median cut) plus the exact colours of the legend, which are only a few
@@ -304,9 +304,9 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     if mode == 'z500':     # 500 hPa: anomaly against ERA5 1991-2020 in colour, height every 6 dam, surface isobars thin; no 850 hPa lines
         Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k); ZA = sm(np.nan_to_num(S.get('z5a', np.zeros_like(Z5))), k)
         al = np.arange(-36, 37, 4); ax.contourf(lon, lat, ZA, levels=np.concatenate([[-400], al, [400]]), cmap=Z5_CMAP, norm=matplotlib.colors.BoundaryNorm(np.concatenate([[-400], al, [400]]), Z5_CMAP.N), alpha=0.85, zorder=2)
-        zs = 4 if area != 'it' else 2; ax.contour(lon, lat, Z5, levels=np.arange(480 + zs / 2, 604, zs), colors='#111827', linewidths=0.45, alpha=0.7, zorder=5)
-        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#111827', linewidths=1.1, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True)
-        P = sm(S['msl'], k); cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, A['iso']), colors='#475569', linewidths=0.45, alpha=0.7, zorder=4)
+        zs = 4 if area != 'it' else 2; ax.contour(lon, lat, Z5, levels=np.arange(480 + zs / 2, 604, zs), colors='#111827', linewidths=0.22, alpha=0.75, zorder=5)
+        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#111827', linewidths=0.5, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True)
+        P = sm(S['msl'], k); cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, A['iso']), colors='#475569', linewidths=0.25, alpha=0.75, zorder=4)
         # centres of the anomalies beyond ±12 dam, with the anomaly in dam
         MS.centres(ax, [(kd, x, y, (v - 1014) * 1.5) for kd, x, y, v in extrema(lat, lon, 1014 + ZA / 1.5, 33 if area != 'it' else 21)], fmt='{:+.0f}')
         return frame()
@@ -314,12 +314,12 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         T = sm(np.nan_to_num(S['t850']), k); Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k)
         ax.contourf(lon, lat, T, levels=np.concatenate([[-80], ZT_LEV, [80]]), cmap=ZT_CMAP, norm=matplotlib.colors.BoundaryNorm(ZT_LEV, ZT_CMAP.N, extend='both'), extend='both', alpha=0.95, zorder=2)
         tl = np.arange(-40, 41, 2 if area == 'it' else 4); tl = tl[tl != 0]
-        cs = ax.contour(lon, lat, T, levels=tl, colors='#1f2937', linewidths=0.35, alpha=0.55, zorder=4); ax.clabel(cs, fmt='%d', fontsize=6.5, inline=True)
-        for v, c, lw in ((0, '#0b2a6f', 1.5), (-5, '#3b1f8f', 1.0)):   # 0 °C and −5 °C at 850 hPa: snow to low levels with precipitation below about −5
+        cs = ax.contour(lon, lat, T, levels=tl, colors='#1f2937', linewidths=0.22, alpha=0.6, zorder=4); ax.clabel(cs, fmt='%d', fontsize=6.5, inline=True)
+        for v, c, lw in ((0, '#0b2a6f', 0.9), (-5, '#3b1f8f', 0.6)):   # 0 °C and −5 °C at 850 hPa: snow to low levels with precipitation below about −5
             cs = ax.contour(lon, lat, T, levels=[v], colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt=f'{v}°', fontsize=7.5, inline=True)
-        zs = 2 if area == 'it' else 4; ax.contour(lon, lat, Z5, levels=np.arange(480 + zs / 2, 604, zs), colors='#0f1115', linewidths=0.45, alpha=0.7, zorder=5)   # halfway lines, thin
-        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#0f1115', linewidths=1.15, zorder=5); ax.clabel(cs, fmt='%d', fontsize=8, inline=True)
-        cs = ax.contour(lon, lat, Z5, levels=[552], colors='#0f1115', linewidths=2.2, zorder=5)   # 552 dam: the usual edge of cold air aloft in winter
+        zs = 2 if area == 'it' else 4; ax.contour(lon, lat, Z5, levels=np.arange(480 + zs / 2, 604, zs), colors='#0f1115', linewidths=0.22, alpha=0.75, zorder=5)   # halfway lines, thin
+        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#0f1115', linewidths=0.5, zorder=5); ax.clabel(cs, fmt='%d', fontsize=8, inline=True)
+        cs = ax.contour(lon, lat, Z5, levels=[552], colors='#0f1115', linewidths=1.1, zorder=5)   # 552 dam: the usual edge of cold air aloft in winter
         zm = np.nanmean(Z5)   # upper lows and highs well away from the mean height
         MS.centres(ax, [(kd, x, y, (v - 1014) / 0.8 + zm) for kd, x, y, v in extrema(lat, lon, 1014 + (Z5 - zm) * 0.8, 33 if area != 'it' else 21)])
         return frame()
@@ -331,15 +331,15 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         la2, lo2, T2 = t2_downscaled(lat, lon, sm(np.nan_to_num(S['t2'], nan=np.nanmean(S['t2'])), 0.6), la0, la1, lo0, lo1, st_)
         nm = matplotlib.colors.BoundaryNorm(T2_LEV, T2_CMAP.N, extend='both')
         ax.contourf(lo2, la2, T2, levels=np.concatenate([[-80], T2_LEV, [80]]), cmap=T2_CMAP, norm=nm, extend='both', alpha=0.95, zorder=2)
-        cs = ax.contour(lo2, la2, ndimage.gaussian_filter(T2, 1), levels=[0], colors='#1b4fa0', linewidths=1.2, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=7, inline=True)
+        cs = ax.contour(lo2, la2, ndimage.gaussian_filter(T2, 1), levels=[0], colors='#1b4fa0', linewidths=0.7, linestyles='--', zorder=4); ax.clabel(cs, fmt='0°', fontsize=7, inline=True)
     else: ax.imshow(ptype_rgba(S, 10 if area == 'it' else 5), origin='lower', extent=(lon[0], lon[-1], lat[0], lat[-1]), interpolation='antialiased', aspect='auto', zorder=2)
     T = sm(S['t850'], k)
     if mode == 't850':     # the isotherms give the values of the colours; on the precipitation map only the 0 °C line is left, so the rain and the isobars can be read
         tl = np.arange(-40, 41, 4 if area != 'it' else 2)
         for lev, c in ((tl[tl < 0], '#1d2a44'), (tl[tl > 0], '#3a1a12')):
-            cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=0.5, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
+            cs = ax.contour(lon, lat, T, levels=lev, colors=c, linewidths=0.3, linestyles='--', zorder=4); ax.clabel(cs, fmt='%d', fontsize=7, inline=True)
     if mode != 't2m':
-        cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=1.8, linestyles='--', zorder=4)
+        cs = ax.contour(lon, lat, T, levels=[0], colors='#1b4fa0', linewidths=0.95, linestyles='--', zorder=4)
         for t in ax.clabel(cs, fmt='0 °C', fontsize=8, inline=True): t.set_fontweight('bold'); t.set_path_effects(MS.halo(2, .85))
     P = sm(S['msl'], k); isobars(ax, lon, lat, P, A['iso'], mode == 'prec')
     MS.centres(ax, extrema(lat, lon, P, 33 if area != 'it' else 21))

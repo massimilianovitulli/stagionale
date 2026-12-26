@@ -1,5 +1,5 @@
 """Heights of the towns of all our lists against the official ones (Wikidata: town hall for Italy, by ISTAT code; the rest by GeoNames id). A terrain model at 90 m sees roofs in the big towns (New York 57 m, Tokyo 44 m)
-and the slope beside the square in the hill towns (Matera 427 m instead of 401 m). The official height is taken when it fits the ground: between the lowest and the highest within 1.2 km, and not over 100 m from the model at the point.
+and the slope beside the square in the hill towns (Matera 427 m instead of 401 m). The official height is taken when it fits the ground: between the lowest and the highest within 400 m of the point (averages of a whole municipality stay out).
 Without an official one, in towns of 100,000 or more, the lower quarter of the ground within 400 m (streets, not roofs).   python tools/city_official.py OUT   (writes data/*.json, data/quote.json and OUT/city_official.json)"""
 import json, sys, time, math, io, re, zipfile, os, collections, unicodedata, urllib.request, urllib.parse, concurrent.futures as cf
 OUT = sys.argv[1]; UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)', 'Accept': 'application/sparql-results+json, */*'}; log = lambda *a: print('[quote]', *a, flush=True)
@@ -28,7 +28,7 @@ def ground(P, km=1.2):
                     la, lo = P[i]
                     def w(q): dy = q / 111.2; dx = dy / max(.05, math.cos(math.radians(la))); return d.read(1, window=from_bounds(max(x, lo - dx), max(y, la - dy), min(x + 1, lo + dx), min(y + 1, la + dy), d.transform))
                     A, B, C = w(km), w(.4), w(.09)
-                    if A.size and B.size and C.size: o[i] = (float(np.median(C)), float(A.min()), float(A.max()), float(np.percentile(B, 25)))
+                    if A.size and B.size and C.size: o[i] = (float(np.median(C)), float(A.min()), float(A.max()), float(np.percentile(B, 25)), float(B.min()), float(B.max()))
         except Exception as e:
             if '404' not in str(e) and 'not recognized' not in str(e) and 'does not exist' not in str(e): log(k, repr(e)[:90])
     list(cf.ThreadPoolExecutor(24).map(one, G)); return o
@@ -64,9 +64,9 @@ for f in NM:
         k = (c[2], c[3]); h = g.get(k)
         if h is None: src['senza terreno'] += 1; continue
         w = [q[2] for q in (IT.get(nm(c[0]), []) if f == 'comuni' else W.get(ids.get(k), [])) if math.hypot(q[0] - c[2], (q[1] - c[3]) * math.cos(math.radians(c[2]))) * 111 < 9]
-        w = [e for e in w if h[1] - 10 <= e <= h[2] + 10 and abs(e - h[0]) <= 100]
+        w = [e for e in w if h[4] - 8 <= e <= h[5] + 3 and (h[5] - h[4] > 45 or abs(e - h[3]) <= 12)]      # it must fit the ground within 400 m of the square; in a flat town it cannot be far from the streets
         if w: e = min(w, key=lambda e: abs(e - h[0])); src['ufficiale'] += 1
-        elif c[5] >= 1e5 and h[0] - h[3] < 70: e = min(h[0], h[3]); src['strada'] += 1
+        elif (c[5] >= 1e5 or h[5] - h[4] <= 45) and h[0] - h[3] < 70: e = min(h[0], h[3]); src['strada'] += 1
         else: e = c[4] if abs(c[4] - h[0]) < 100 else h[0]; src['terreno'] += 1
         e = round(e)
         if abs(e - c[4]) >= 1:
