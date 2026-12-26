@@ -2019,7 +2019,18 @@
   "Escursioni in montagna con i rifugi?": "Bergtouren mit Hütten?",
   "Vai a Montagna": "Zu Berge",
   "il meteo lungo la strada: in auto, in moto, in bici o a piedi": "das Wetter unterwegs: mit Auto, Motorrad, Rad oder zu Fuß",
-  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Regen, Schnee, Eis, Nebel und Seitenwind auf der Strecke, amtliche Warnungen und beste Abfahrtszeit."
+  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Regen, Schnee, Eis, Nebel und Seitenwind auf der Strecke, amtliche Warnungen und beste Abfahrtszeit.",
+  "Grafico e significato": "Diagramm und Bedeutung",
+  "Torna alle mappe": "Zurück zu den Karten",
+  "Scegli da dove guardare il cielo": "Wähle deinen Blick auf den Himmel",
+  "Pioggia, nubi e temperature in diretta": "Regen, Wolken und Temperaturen live",
+  "Alta risoluzione, i prossimi 3 giorni": "Hohe Auflösung, die nächsten 3 Tage",
+  "Pressione, piogge e masse d'aria": "Druck, Regen und Luftmassen",
+  "Le tendenze, settimana per settimana": "Die Trends, Woche für Woche",
+  "Venti, neve, tornado: i fenomeni da vicino": "Winde, Schnee, Tornados: Phänomene aus der Nähe",
+  "NAO, vortice polare, El Niño": "NAO, Polarwirbel, El Niño",
+  "Pioggia caduta": "Gefallener Regen",
+  "Dettaglio a 2 km (Italia)": "Details in 2 km (Italien)"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4040,7 +4051,18 @@
   "Escursioni in montagna con i rifugi?": "Caminhadas na montanha com refúgios?",
   "Vai a Montagna": "Ir para Montanha",
   "il meteo lungo la strada: in auto, in moto, in bici o a piedi": "o tempo no caminho: de carro, mota, bicicleta ou a pé",
-  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Chuva, neve, gelo, nevoeiro e vento lateral no percurso, avisos oficiais e melhor hora para partir."
+  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Chuva, neve, gelo, nevoeiro e vento lateral no percurso, avisos oficiais e melhor hora para partir.",
+  "Grafico e significato": "Gráfico e significado",
+  "Torna alle mappe": "Voltar aos mapas",
+  "Scegli da dove guardare il cielo": "Escolha de onde ver o céu",
+  "Pioggia, nubi e temperature in diretta": "Chuva, nuvens e temperaturas em direto",
+  "Alta risoluzione, i prossimi 3 giorni": "Alta resolução, os próximos 3 dias",
+  "Pressione, piogge e masse d'aria": "Pressão, chuvas e massas de ar",
+  "Le tendenze, settimana per settimana": "As tendências, semana a semana",
+  "Venti, neve, tornado: i fenomeni da vicino": "Ventos, neve, tornados: os fenómenos de perto",
+  "NAO, vortice polare, El Niño": "NAO, vórtice polar, El Niño",
+  "Pioggia caduta": "Chuva caída",
+  "Dettaglio a 2 km (Italia)": "Detalhe a 2 km (Itália)"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5889,7 +5911,18 @@
   "Escursioni in montagna con i rifugi?": "Randonnées en montagne avec refuges ?",
   "Vai a Montagna": "Aller à Montagne",
   "il meteo lungo la strada: in auto, in moto, in bici o a piedi": "la météo en chemin : en voiture, à moto, à vélo ou à pied",
-  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Pluie, neige, verglas, brouillard et vent de travers sur le trajet, alertes officielles et meilleure heure de départ."
+  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Pluie, neige, verglas, brouillard et vent de travers sur le trajet, alertes officielles et meilleure heure de départ.",
+  "Grafico e significato": "Graphique et signification",
+  "Torna alle mappe": "Retour aux cartes",
+  "Scegli da dove guardare il cielo": "Choisissez comment regarder le ciel",
+  "Pioggia, nubi e temperature in diretta": "Pluie, nuages et températures en direct",
+  "Alta risoluzione, i prossimi 3 giorni": "Haute résolution, les 3 prochains jours",
+  "Pressione, piogge e masse d'aria": "Pression, pluies et masses d'air",
+  "Le tendenze, settimana per settimana": "Les tendances, semaine par semaine",
+  "Venti, neve, tornado: i fenomeni da vicino": "Vents, neige, tornades : les phénomènes de près",
+  "NAO, vortice polare, El Niño": "NAO, vortex polaire, El Niño",
+  "Pioggia caduta": "Pluie tombée",
+  "Dettaglio a 2 km (Italia)": "Détail à 2 km (Italie)"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -7735,7 +7768,18 @@
   "Escursioni in montagna con i rifugi?": "¿Excursiones de montaña con refugios?",
   "Vai a Montagna": "Ir a Montaña",
   "il meteo lungo la strada: in auto, in moto, in bici o a piedi": "el tiempo en el camino: en coche, moto, bici o a pie",
-  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Lluvia, nieve, hielo, niebla y viento lateral en la ruta, avisos oficiales y mejor hora para salir."
+  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Lluvia, nieve, hielo, niebla y viento lateral en la ruta, avisos oficiales y mejor hora para salir.",
+  "Grafico e significato": "Gráfico y significado",
+  "Torna alle mappe": "Volver a los mapas",
+  "Scegli da dove guardare il cielo": "Elige desde dónde mirar el cielo",
+  "Pioggia, nubi e temperature in diretta": "Lluvia, nubes y temperaturas en directo",
+  "Alta risoluzione, i prossimi 3 giorni": "Alta resolución, los próximos 3 días",
+  "Pressione, piogge e masse d'aria": "Presión, lluvias y masas de aire",
+  "Le tendenze, settimana per settimana": "Las tendencias, semana a semana",
+  "Venti, neve, tornado: i fenomeni da vicino": "Vientos, nieve, tornados: los fenómenos de cerca",
+  "NAO, vortice polare, El Niño": "NAO, vórtice polar, El Niño",
+  "Pioggia caduta": "Lluvia caída",
+  "Dettaglio a 2 km (Italia)": "Detalle a 2 km (Italia)"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9159,7 +9203,18 @@
   "Escursioni in montagna con i rifugi?": "Bergwandelingen met hutten?",
   "Vai a Montagna": "Naar Bergen",
   "il meteo lungo la strada: in auto, in moto, in bici o a piedi": "het weer onderweg: met auto, motor, fiets of te voet",
-  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Regen, sneeuw, ijs, mist en zijwind onderweg, officiële waarschuwingen en beste vertrektijd."
+  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Regen, sneeuw, ijs, mist en zijwind onderweg, officiële waarschuwingen en beste vertrektijd.",
+  "Grafico e significato": "Grafiek en betekenis",
+  "Torna alle mappe": "Terug naar de kaarten",
+  "Scegli da dove guardare il cielo": "Kies hoe je naar de lucht kijkt",
+  "Pioggia, nubi e temperature in diretta": "Regen, wolken en temperaturen live",
+  "Alta risoluzione, i prossimi 3 giorni": "Hoge resolutie, de komende 3 dagen",
+  "Pressione, piogge e masse d'aria": "Druk, regen en luchtmassa's",
+  "Le tendenze, settimana per settimana": "De trends, week voor week",
+  "Venti, neve, tornado: i fenomeni da vicino": "Wind, sneeuw, tornado's: verschijnselen van dichtbij",
+  "NAO, vortice polare, El Niño": "NAO, poolwervel, El Niño",
+  "Pioggia caduta": "Gevallen regen",
+  "Dettaglio a 2 km (Italia)": "Detail op 2 km (Italië)"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -10583,6 +10638,17 @@
   "Escursioni in montagna con i rifugi?": "Górskie wycieczki ze schroniskami?",
   "Vai a Montagna": "Przejdź do Gór",
   "il meteo lungo la strada: in auto, in moto, in bici o a piedi": "pogoda na trasie: autem, motocyklem, rowerem lub pieszo",
-  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Deszcz, śnieg, lód, mgła i boczny wiatr na trasie, oficjalne ostrzeżenia i najlepsza pora wyjazdu."
+  "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Deszcz, śnieg, lód, mgła i boczny wiatr na trasie, oficjalne ostrzeżenia i najlepsza pora wyjazdu.",
+  "Grafico e significato": "Wykres i znaczenie",
+  "Torna alle mappe": "Wróć do map",
+  "Scegli da dove guardare il cielo": "Wybierz, skąd patrzeć na niebo",
+  "Pioggia, nubi e temperature in diretta": "Deszcz, chmury i temperatura na żywo",
+  "Alta risoluzione, i prossimi 3 giorni": "Wysoka rozdzielczość, najbliższe 3 dni",
+  "Pressione, piogge e masse d'aria": "Ciśnienie, opady i masy powietrza",
+  "Le tendenze, settimana per settimana": "Trendy, tydzień po tygodniu",
+  "Venti, neve, tornado: i fenomeni da vicino": "Wiatry, śnieg, tornada: zjawiska z bliska",
+  "NAO, vortice polare, El Niño": "NAO, wir polarny, El Niño",
+  "Pioggia caduta": "Spadły deszcz",
+  "Dettaglio a 2 km (Italia)": "Szczegóły 2 km (Włochy)"
  }
 }
