@@ -2033,7 +2033,8 @@
   "Dettaglio a 2 km (Italia)": "Details in 2 km (Italien)",
   "Non è quello giusto? Cerca meglio": "Nicht das Richtige? Genauer suchen",
   "Cerco meglio…": "Genauere Suche…",
-  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Diese Straße fehlt noch in der freien OpenStreetMap: Wähle den Punkt auf der Karte."
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Diese Straße fehlt noch in der freien OpenStreetMap: Wähle den Punkt auf der Karte.",
+  "Percorsi": "Routen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4068,7 +4069,8 @@
   "Dettaglio a 2 km (Italia)": "Detalhe a 2 km (Itália)",
   "Non è quello giusto? Cerca meglio": "Não é este? Procurar melhor",
   "Cerco meglio…": "A procurar melhor…",
-  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Esta rua ainda não está no mapa livre OpenStreetMap: escolha o ponto no mapa."
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Esta rua ainda não está no mapa livre OpenStreetMap: escolha o ponto no mapa.",
+  "Percorsi": "Percursos"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5931,7 +5933,8 @@
   "Dettaglio a 2 km (Italia)": "Détail à 2 km (Italie)",
   "Non è quello giusto? Cerca meglio": "Pas le bon ? Chercher mieux",
   "Cerco meglio…": "Recherche approfondie…",
-  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Cette rue n'est pas encore sur la carte libre OpenStreetMap : choisissez le point sur la carte."
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Cette rue n'est pas encore sur la carte libre OpenStreetMap : choisissez le point sur la carte.",
+  "Percorsi": "Itinéraires"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -7791,7 +7794,8 @@
   "Dettaglio a 2 km (Italia)": "Detalle a 2 km (Italia)",
   "Non è quello giusto? Cerca meglio": "¿No es ese? Buscar mejor",
   "Cerco meglio…": "Buscando mejor…",
-  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Esta calle aún no está en el mapa libre OpenStreetMap: elige el punto en el mapa."
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Esta calle aún no está en el mapa libre OpenStreetMap: elige el punto en el mapa.",
+  "Percorsi": "Rutas"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9229,7 +9233,8 @@
   "Dettaglio a 2 km (Italia)": "Detail op 2 km (Italië)",
   "Non è quello giusto? Cerca meglio": "Niet de juiste? Zoek verder",
   "Cerco meglio…": "Verder zoeken…",
-  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Deze straat staat nog niet op de vrije OpenStreetMap: kies het punt op de kaart."
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Deze straat staat nog niet op de vrije OpenStreetMap: kies het punt op de kaart.",
+  "Percorsi": "Routes"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -10667,6 +10672,7 @@
   "Dettaglio a 2 km (Italia)": "Szczegóły 2 km (Włochy)",
   "Non è quello giusto? Cerca meglio": "To nie to? Szukaj dokładniej",
   "Cerco meglio…": "Szukam dokładniej…",
-  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Tej ulicy nie ma jeszcze na wolnej mapie OpenStreetMap: wybierz punkt na mapie."
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Tej ulicy nie ma jeszcze na wolnej mapie OpenStreetMap: wybierz punkt na mapie.",
+  "Percorsi": "Trasy"
  }
 }
