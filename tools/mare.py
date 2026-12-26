@@ -104,6 +104,17 @@ if IR:
     from scipy.spatial import cKDTree
     la, lo = (np.asarray(grib(get(iu(q, IR[0], IR[0])))) for q in ('CLAT', 'CLON')); X = lambda a, o: np.c_[np.cos(np.radians(a)) * np.cos(np.radians(o)), np.cos(np.radians(a)) * np.sin(np.radians(o)), np.sin(np.radians(a))]
     LO, LA = np.meshgrid(*cen(G['e'])); d, i = cKDTree(X(la, lo)).query(X(LA.ravel(), LO.ravel()), k=3); w = 1 / (d + 1e-4); TREE = (i, (w / w.sum(1, keepdims=True)).astype(np.float32))
+# water of the lakes: ICON-EU carries a lake model (FLake); the mean of the cells that are mostly lake within 9 km of the middle of each Italian lake of 8 km2 or more
+LAKES = {}
+if IR:
+    try:
+        fl, tg = (np.asarray(grib(get(iu(q, IR[0], IR[0])))) for q in ('FR_LAKE', 'T_G')); C3 = X(la, lo) * 6371; wet = np.where(fl >= .5)[0]
+        for q in json.load(open('data/geo/laghi_it.json')):
+            if q[3] < 8 or q[9] == 2: continue
+            d = np.sqrt(((C3[wet] - X(np.array([q[1]]), np.array([q[2]])) * 6371) ** 2).sum(1)); z = wet[d < (22 if q[3] > 120 else 9)]
+            if len(z): LAKES[q[0]] = round(float(np.median(tg[z])) - 273.15, 1)
+        log('laghi', LAKES)
+    except Exception as e: log('laghi ERR', repr(e)[:200])
 # edges of the European grid fade into the world one over 1.5 degrees
 def fade():
     g = G['e']; x = np.minimum(np.arange(g['nx']) + .5, 1e9) * g['dx']; y = np.minimum(np.arange(g['ny']) + .5, g['ny'] - np.arange(g['ny']) - .5) * g['dy']; x = np.minimum(x, g['nx'] * g['dx'] - x); return np.clip(np.minimum(x[None], y[:, None]) / 1.5, 0, 1).astype(np.float32)
@@ -182,4 +193,4 @@ try: oisst()
 except Exception as e: log('acqua ERR', repr(e)[:200])
 if len([n for n in done if done[n] == 12]) < 3: log('INCOMPLETO', done); sys.exit(1)
 J['runs'] = {n: f'{L[0]:%Y-%m-%dT%HZ}' for n, L in (('NOAA', NW), ('EWAM', EW), ('ICON-EU', IR), ('GWAM', GW)) if L}
-json.dump(J, open(f'{OUT}/index.json', 'w'), separators=(',', ':')); log('finito', sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) // 1024, 'kB')
+J['laghi'] = LAKES; json.dump(J, open(f'{OUT}/index.json', 'w'), separators=(',', ':')); log('finito', sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) // 1024, 'kB')
