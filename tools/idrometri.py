@@ -1,6 +1,6 @@
 """Readings of the river gauges, every hour, for the map of the page "Fiumi e laghi": open data of the agencies, each station placed on the course of its river (data/geo/fiumi.json).
   python tools/idrometri.py OUT      OUT/ora.json {made, src: {key: credit}, s: [{k key, n name, la, lo, h level m, q discharge m3/s, th [three alert levels, m], z state (low, normal, high) given by the agency, r index of the river, x km from the source, t minutes ago, d change of the level or of the discharge in the last 3 hours}]}; OUT/prec.json = the readings of the last 26 hours
-Sources: Arpae Emilia-Romagna (CC BY 4.0; also the stations along the Po), Regione Lombardia / ARPA Lombardia (dati.lombardia.it), Hub'Eau (France, Licence Ouverte), PEGELONLINE (WSV, Germany, DL-DE Zero 2.0), Environment Agency (UK, OGL 3.0), BAFU / FOEN (Switzerland), IMGW-PIB (Poland), USGS (USA, public domain).
+Sources: Arpae Emilia-Romagna (CC BY 4.0; also the stations along the Po), Regione Lombardia / ARPA Lombardia (dati.lombardia.it), Hub'Eau (France, Licence Ouverte), PEGELONLINE (WSV, Germany, DL-DE Zero 2.0), Environment Agency (UK, OGL 3.0), IMGW-PIB (Poland), USGS (USA, public domain).
 Raw readings, not validated."""
 import json, math, os, sys, time, urllib.request, urllib.parse, concurrent.futures as cf
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}; NOW = time.time(); D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -79,8 +79,37 @@ def germania():
             if t['shortname'] == 'Q': o.update(q=m['value'], at=iso(m['timestamp']))
         if 'at' in o: O.append(o)
     return O
-'''ALTRE'''
-SRC = {'er': ('Arpae Emilia-Romagna, CC BY 4.0', arpae), 'lo': ('Regione Lombardia, ARPA Lombardia', lombardia), 'fr': ("Hub'Eau, Eaufrance (Licence Ouverte)", francia), 'de': ('PEGELONLINE, WSV (DL-DE Zero 2.0)', germania)}
+def regno():
+    B = 'https://environment.data.gov.uk/flood-monitoring/'; S = {}
+    for x in get(B + 'id/stations?parameter=flow&_limit=4000')['items']:
+        if not isinstance(x.get('lat'), (int, float)) or not isinstance(x.get('long'), (int, float)): continue
+        p = place(x['lat'], x['long'], .6)
+        if p:
+            for m in x.get('measures', []):
+                if m.get('parameter') == 'flow' and m.get('unitName') == 'm3/s': S[m['@id'].rsplit('/', 1)[-1]] = (x, p)
+    O = {}
+    for q in get(B + 'data/readings?latest&parameter=flow&_limit=5000')['items']:
+        m = (q['measure'] if isinstance(q['measure'], str) else q['measure']['@id']).rsplit('/', 1)[-1]
+        if m in S and isinstance(q.get('value'), (int, float)): x, p = S[m]; O[x['@id']] = dict(k='gb' + x['@id'].rsplit('/', 1)[-1], n=x['label'] if isinstance(x['label'], str) else x['label'][0], la=x['lat'], lo=x['long'], q=q['value'], at=iso(q['dateTime']), r=p[0], x=p[1])
+    return list(O.values())
+def polonia():
+    O = []; f = lambda v: float(v) if v not in (None, '') else None; W = lambda s: iso(s.replace(' ', 'T') + '+00:00')
+    for x in get('https://danepubliczne.imgw.pl/api/data/hydro'):
+        if not x.get('lat') or not x.get('stan_wody') or not x.get('stan_wody_data_pomiaru'): continue
+        p = place(float(x['lat']), float(x['lon']), .8)
+        if not p: continue
+        o = dict(k='pl' + x['id_stacji'], n=x['stacja'], la=float(x['lat']), lo=float(x['lon']), h=f(x['stan_wody']) / 100, at=W(x['stan_wody_data_pomiaru']), r=p[0], x=p[1]); a, b = f(x.get('stan_ostrzegawczy')), f(x.get('stan_alarmowy'))
+        if a and b: o['th'] = [a / 100, b / 100, 0]
+        if x.get('przeplyw') and x.get('przeplyw_data') and NOW - W(x['przeplyw_data']) < 6 * 3600: o['q'] = f(x['przeplyw'])
+        O.append(o)
+    return O
+def usa():
+    O = []
+    for t in get('https://waterservices.usgs.gov/nwis/iv/?format=json&parameterCd=00060&sites=07010000,07374000,07032000,07289000,05587450,05420500,06610000,06807000,06893000,06934500,06342500,03294500,03255000,03086000,03381700,14105700,14144700,14246900')['value']['timeSeries']:
+        v = t['values'][0]['value'] if t['values'] else []; s = t['sourceInfo']; g = s['geoLocation']['geogLocation']
+        if v and float(v[-1]['value']) > 0: O.append(dict(k='us' + s['siteCode'][0]['value'], n=(s['siteName'].split(' AT ', 1)[-1] if ' AT ' in s['siteName'] else s['siteName']).title(), la=g['latitude'], lo=g['longitude'], q=float(v[-1]['value']) * .0283168, at=iso(v[-1]['dateTime'])))
+    return O
+SRC = {'er': ('Arpae Emilia-Romagna, CC BY 4.0', arpae), 'lo': ('Regione Lombardia, ARPA Lombardia', lombardia), 'fr': ("Hub'Eau, Eaufrance (Licence Ouverte)", francia), 'de': ('PEGELONLINE, WSV (DL-DE Zero 2.0)', germania), 'gb': ('Environment Agency (Open Government Licence v3.0)', regno), 'pl': ('IMGW-PIB', polonia), 'us': ('USGS', usa)}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); H = {}
     try: H = json.load(open(f'{out}/prec.json'))
@@ -94,7 +123,7 @@ if __name__ == '__main__':
             for o in R:
                 if NOW - o['at'] > 6 * 3600 or o['at'] > NOW + 900: continue
                 if 'r' not in o:
-                    p = place(o['la'], o['lo'], 1.)
+                    p = place(o['la'], o['lo'], 1.5 if o['k'][:2] == 'us' else 1.)
                     if p: o['r'], o['x'] = p
                     elif not o.get('th'): continue
                 v = o['q'] if o.get('q') is not None else o.get('h')

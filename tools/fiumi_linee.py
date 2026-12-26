@@ -2,7 +2,7 @@
   python tools/fiumi_linee.py OUT.json      [{n: [names used by fiumi.py], id, km, g: line (polyline, 4 decimals), downstream}]      run once; the file lives in data/geo/fiumi.json"""
 import json, math, os, sys, time, urllib.request, urllib.parse
 R0 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fiumi.py'), encoding='utf8').read().split("R = '''")[1].split("'''")[0]
-S = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']; T0 = time.time()
+S = ['https://overpass-api.de/api/interpreter'] * 2; AL = {'Garigliano': 'liri', 'Fiume Azzurro': 'yangtze', 'Fiume Giallo': 'yellow river', 'San Lorenzo': 'saint lawrence', 'Rio delle Amazzoni': 'amazon', 'Aliakmonas': 'haliacmon', 'Axios': 'vardar', 'Bacchiglione': 'bacchiglione'}; T0 = time.time()
 def ask(q):
     for k in range(4):
         try: return json.loads(urllib.request.urlopen(urllib.request.Request(S[k % 2], data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}), timeout=70).read())
@@ -57,7 +57,7 @@ if __name__ == '__main__':
             j = ask(f'[out:json][timeout:180];way(around:{r},{la},{lo})[waterway~"^(river|canal)$"]->.w;rel(bw.w)[type=waterway];out tags;')
             R = [e for e in (j or {}).get('elements', []) if e['tags'].get('waterway', 'river') == 'river']
             if R:
-                nm = lambda e: ' '.join(v.lower() for k, v in e['tags'].items() if k.startswith('name') or k == 'alt_name'); H = [e for e in R if n.lower() in nm(e)] or ([] if r < 6000 else [])
+                nm = lambda e: ' '.join(v.lower() for k, v in e['tags'].items() if k.startswith('name') or k == 'alt_name'); H = [e for e in R if n.lower() in nm(e) or AL.get(n, '~') in nm(e)] or ([] if r < 6000 else [])
                 if H: best = H[0]; break
         if not best: print('NO', n, p, [e['tags'].get('name') for e in R][:6], flush=True); continue
         j = ask(f'[out:json][timeout:240];rel({best["id"]});out geom;'); M = j['elements'][0]['members'] if j and j['elements'] else []
