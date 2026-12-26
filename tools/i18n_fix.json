@@ -1938,7 +1938,10 @@
   "Schermo intero": "Vollbild",
   "Fonte: GloFAS v4, Copernicus Emergency Management Service, tramite Open-Meteo. Le portate sono calcolate da un modello su riquadri di 5 km; dove c'è un idrometro aperto con la portata, oggi vale la misura. Corsi dei fiumi: © OpenStreetMap contributors (ODbL). Idrometri: dati aperti delle agenzie, grezzi. Normale: stessi giorni degli anni 2014–2021. Per le allerte di piena valgono solo i bollettini della Protezione Civile.": "Quelle: GloFAS v4, Copernicus Emergency Management Service, über Open-Meteo. Die Abflüsse berechnet ein Modell auf 5-km-Feldern; wo ein offener Pegel den Abfluss liefert, gilt heute der Messwert. Flussläufe: © OpenStreetMap contributors (ODbL). Pegel: offene Rohdaten der Behörden. Normal: gleiche Tage der Jahre 2014–2021. Für Hochwasserwarnungen gelten nur die amtlichen Meldungen.",
   "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 In den Tropen sind Schauer kurz und verstreut: Der Prozentwert sagt, wie oft es bei einer solchen Vorhersage an Flughäfen dieser Breiten wirklich geregnet hat.",
-  "Adesso": "Jetzt"
+  "Adesso": "Jetzt",
+  "ancora": "noch",
+  "Vista dal basso": "Ansicht von unten",
+  "Profilo delle quote": "Höhenprofil"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3878,7 +3881,10 @@
   "normale": "normal",
   "Schermo intero": "Ecrã inteiro",
   "Fonte: GloFAS v4, Copernicus Emergency Management Service, tramite Open-Meteo. Le portate sono calcolate da un modello su riquadri di 5 km; dove c'è un idrometro aperto con la portata, oggi vale la misura. Corsi dei fiumi: © OpenStreetMap contributors (ODbL). Idrometri: dati aperti delle agenzie, grezzi. Normale: stessi giorni degli anni 2014–2021. Per le allerte di piena valgono solo i bollettini della Protezione Civile.": "Fonte: GloFAS v4, Copernicus Emergency Management Service, através da Open-Meteo. Os caudais são calculados por um modelo em quadrados de 5 km; onde um medidor aberto dá o caudal, hoje vale a medida. Cursos dos rios: © OpenStreetMap contributors (ODbL). Medidores: dados abertos das agências, brutos. Normal: mesmos dias dos anos 2014–2021. Para alertas de cheia só valem os boletins da Proteção Civil.",
-  "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 Nos trópicos os aguaceiros são breves e dispersos: a percentagem diz quantas vezes, com uma previsão assim, choveu mesmo nos aeroportos destas latitudes."
+  "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 Nos trópicos os aguaceiros são breves e dispersos: a percentagem diz quantas vezes, com uma previsão assim, choveu mesmo nos aeroportos destas latitudes.",
+  "ancora": "ainda",
+  "Vista dal basso": "Vista de baixo",
+  "Profilo delle quote": "Perfil de altitude"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5646,7 +5652,10 @@
   "Schermo intero": "Plein écran",
   "Fonte: GloFAS v4, Copernicus Emergency Management Service, tramite Open-Meteo. Le portate sono calcolate da un modello su riquadri di 5 km; dove c'è un idrometro aperto con la portata, oggi vale la misura. Corsi dei fiumi: © OpenStreetMap contributors (ODbL). Idrometri: dati aperti delle agenzie, grezzi. Normale: stessi giorni degli anni 2014–2021. Per le allerte di piena valgono solo i bollettini della Protezione Civile.": "Source : GloFAS v4, Copernicus Emergency Management Service, via Open-Meteo. Les débits sont calculés par un modèle sur des carrés de 5 km ; là où une station ouverte donne le débit, la mesure vaut pour aujourd'hui. Cours des fleuves : © OpenStreetMap contributors (ODbL). Stations : données ouvertes des agences, brutes. Normale : mêmes jours des années 2014–2021. Pour les alertes de crue, seuls comptent les bulletins officiels.",
   "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 Sous les tropiques, les averses sont brèves et éparses : le pourcentage dit combien de fois, avec une telle prévision, il a vraiment plu dans les aéroports de ces latitudes.",
-  "Adesso": "Maintenant"
+  "Adesso": "Maintenant",
+  "ancora": "encore",
+  "Vista dal basso": "Vue du sol",
+  "Profilo delle quote": "Profil d'altitude"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -7411,7 +7420,10 @@
   "Schermo intero": "Pantalla completa",
   "Fonte: GloFAS v4, Copernicus Emergency Management Service, tramite Open-Meteo. Le portate sono calcolate da un modello su riquadri di 5 km; dove c'è un idrometro aperto con la portata, oggi vale la misura. Corsi dei fiumi: © OpenStreetMap contributors (ODbL). Idrometri: dati aperti delle agenzie, grezzi. Normale: stessi giorni degli anni 2014–2021. Per le allerte di piena valgono solo i bollettini della Protezione Civile.": "Fuente: GloFAS v4, Copernicus Emergency Management Service, a través de Open-Meteo. Los caudales los calcula un modelo en cuadrados de 5 km; donde un medidor abierto da el caudal, hoy vale la medida. Cursos de los ríos: © OpenStreetMap contributors (ODbL). Medidores: datos abiertos de las agencias, brutos. Normal: mismos días de los años 2014–2021. Para las alertas de crecida solo valen los boletines de Protección Civil.",
   "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 En los trópicos los chubascos son breves y dispersos: el porcentaje dice cuántas veces, con una previsión así, llovió de verdad en los aeropuertos de estas latitudes.",
-  "Adesso": "Ahora"
+  "Adesso": "Ahora",
+  "ancora": "quedan",
+  "Vista dal basso": "Vista desde abajo",
+  "Profilo delle quote": "Perfil de altitud"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -8754,7 +8766,10 @@
   "normale": "normaal",
   "Schermo intero": "Volledig scherm",
   "Fonte: GloFAS v4, Copernicus Emergency Management Service, tramite Open-Meteo. Le portate sono calcolate da un modello su riquadri di 5 km; dove c'è un idrometro aperto con la portata, oggi vale la misura. Corsi dei fiumi: © OpenStreetMap contributors (ODbL). Idrometri: dati aperti delle agenzie, grezzi. Normale: stessi giorni degli anni 2014–2021. Per le allerte di piena valgono solo i bollettini della Protezione Civile.": "Bron: GloFAS v4, Copernicus Emergency Management Service, via Open-Meteo. De afvoer wordt berekend door een model op vakken van 5 km; waar een open peilmeter de afvoer geeft, geldt vandaag de meting. Rivierlopen: © OpenStreetMap contributors (ODbL). Peilmeters: open, ruwe gegevens van de diensten. Normaal: dezelfde dagen van 2014–2021. Voor hoogwaterwaarschuwingen gelden alleen de officiële berichten.",
-  "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 In de tropen zijn buien kort en verspreid: het percentage zegt hoe vaak het bij zo'n verwachting echt regende op luchthavens op deze breedten."
+  "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 In de tropen zijn buien kort en verspreid: het percentage zegt hoe vaak het bij zo'n verwachting echt regende op luchthavens op deze breedten.",
+  "ancora": "nog",
+  "Vista dal basso": "Zicht van onderaf",
+  "Profilo delle quote": "Hoogteprofiel"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -10097,6 +10112,9 @@
   "normale": "normalny",
   "Schermo intero": "Pełny ekran",
   "Fonte: GloFAS v4, Copernicus Emergency Management Service, tramite Open-Meteo. Le portate sono calcolate da un modello su riquadri di 5 km; dove c'è un idrometro aperto con la portata, oggi vale la misura. Corsi dei fiumi: © OpenStreetMap contributors (ODbL). Idrometri: dati aperti delle agenzie, grezzi. Normale: stessi giorni degli anni 2014–2021. Per le allerte di piena valgono solo i bollettini della Protezione Civile.": "Źródło: GloFAS v4, Copernicus Emergency Management Service, przez Open-Meteo. Przepływy oblicza model na polach 5 km; gdzie otwarty wodowskaz podaje przepływ, dziś obowiązuje pomiar. Biegi rzek: © OpenStreetMap contributors (ODbL). Wodowskazy: otwarte, surowe dane agencji. Norma: te same dni lat 2014–2021. W sprawie ostrzeżeń powodziowych liczą się tylko oficjalne komunikaty.",
-  "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 W tropikach opady są krótkie i rozproszone: procent mówi, jak często przy takiej prognozie naprawdę padało na lotniskach w tych szerokościach."
+  "🌴 Ai tropici i rovesci sono brevi e sparsi: la percentuale dice quante volte, con una previsione così, è piovuto davvero negli aeroporti di queste latitudini.": "🌴 W tropikach opady są krótkie i rozproszone: procent mówi, jak często przy takiej prognozie naprawdę padało na lotniskach w tych szerokościach.",
+  "ancora": "jeszcze",
+  "Vista dal basso": "Widok z dołu",
+  "Profilo delle quote": "Profil wysokości"
  }
 }
