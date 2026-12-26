@@ -5343,7 +5343,7 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=15').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('acqua.js?v=1')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=15').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('acqua.js?v=2')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
