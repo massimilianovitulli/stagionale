@@ -5378,12 +5378,12 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=15').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('acqua.js?v=2')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=16').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('acqua.js?v=2')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcStart(m) { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=15').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('percorsi.js?v=2')).catch(e => { PCP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=16').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('percorsi.js?v=2')).catch(e => { PCP = null; throw e; });
   PCP.then(() => pcOpen(m)).catch(() => { const e = $('#rtTrails'); if (e) e.innerHTML = '<p class="note">La mappa non si è caricata: controlla la connessione.</p>'; }); }
 function rtSave(name, pts, src) { // pts [[lat, lon, ele|null]...] → keep at most ~1500 points, rounded
   const k = Math.max(1, Math.ceil(pts.length / 1500)), P = pts.filter((p, i) => i % k === 0 || i === pts.length - 1).map(([a, b, e]) => [+a.toFixed(5), +b.toFixed(5), e == null ? null : Math.round(e)]);
@@ -7047,14 +7047,14 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=15'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=16'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 // the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
 let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=15').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=16').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
   F3P = F3P || AXP.then(() => sc('fc3.js?v=1')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (page === 'giorni3' && $('#f3Wait')) { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
