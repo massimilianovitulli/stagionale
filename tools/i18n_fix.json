@@ -1808,7 +1808,12 @@
   "Annulla il punto": "Punkt zurück",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: Radarkomposit der Central Weather Administration, alle 10 Minuten, nur Messungen (Open Government Data License 1.0).",
   "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico und Guam: NOAA-MRMS-Radarkomposit, alle 10 Minuten (gemeinfrei).",
-  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Die Flussdaten sind unterwegs: Die erste Berechnung dauert einige Stunden. Schau dir inzwischen die Seen an."
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Die Flussdaten sind unterwegs: Die erste Berechnung dauert einige Stunden. Schau dir inzwischen die Seen an.",
+  "I dati hanno una griglia di circa 25 km: sulle mappe della temperatura il dettaglio delle montagne viene dal rilievo a 2,5 km.": "Die Daten haben ein Gitter von etwa 25 km: Auf den Temperaturkarten stammt das Detail der Berge aus einem Relief mit 2,5 km.",
+  "🎈 500 hPa + geopotenziale": "🎈 500 hPa + Geopotential",
+  "Colori: temperatura a 500 hPa (circa 5500 m), una tinta e una linea sottile per ogni grado. Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Farben: Temperatur in 500 hPa (etwa 5500 m), ein Ton und eine feine Linie je Grad. Weiße Linien: Höhe der 500 hPa alle 4 Dekameter.",
+  "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado; linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Farben: Temperatur in 850 hPa (etwa 1500 m), ein Ton und eine feine Linie je Grad; blaue Linie: null Grad. Wo Berge höher sind, gilt die Temperatur in der wahren Geländehöhe.",
+  "Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Weiße Linien: Höhe der 500 hPa alle 4 Dekameter."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3619,7 +3624,12 @@
   "Annulla il punto": "Anular ponto",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: composto de radar da Central Weather Administration, a cada 10 minutos, só medições (Open Government Data License 1.0).",
   "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alasca, Porto Rico e Guam: composto de radar NOAA MRMS, a cada 10 minutos (domínio público).",
-  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Os dados dos rios estão a caminho: o primeiro cálculo demora algumas horas. Entretanto podes ver os lagos."
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Os dados dos rios estão a caminho: o primeiro cálculo demora algumas horas. Entretanto podes ver os lagos.",
+  "I dati hanno una griglia di circa 25 km: sulle mappe della temperatura il dettaglio delle montagne viene dal rilievo a 2,5 km.": "Os dados têm uma grelha de cerca de 25 km: nos mapas de temperatura o detalhe das montanhas vem de um relevo a 2,5 km.",
+  "🎈 500 hPa + geopotenziale": "🎈 500 hPa + geopotencial",
+  "Colori: temperatura a 500 hPa (circa 5500 m), una tinta e una linea sottile per ogni grado. Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Cores: temperatura a 500 hPa (cerca de 5500 m), um tom e uma linha fina por grau. Linhas brancas: altura dos 500 hPa a cada 4 decâmetros.",
+  "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado; linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Cores: temperatura a 850 hPa (cerca de 1500 m), um tom e uma linha fina por grau; linha azul: zero graus. Onde as montanhas passam essa cota, a temperatura é levada à altura real do terreno.",
+  "Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Linhas brancas: altura dos 500 hPa a cada 4 decâmetros."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5258,7 +5268,12 @@
   "Annulla il punto": "Annuler le point",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taïwan : composite radar de la Central Weather Administration, toutes les 10 minutes, mesures seulement (Open Government Data License 1.0).",
   "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Porto Rico et Guam : composite radar NOAA MRMS, toutes les 10 minutes (domaine public).",
-  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Les données des rivières arrivent : le premier calcul prend quelques heures. En attendant, regarde les lacs."
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Les données des rivières arrivent : le premier calcul prend quelques heures. En attendant, regarde les lacs.",
+  "I dati hanno una griglia di circa 25 km: sulle mappe della temperatura il dettaglio delle montagne viene dal rilievo a 2,5 km.": "Les données ont une grille d'environ 25 km : sur les cartes de température, le détail des montagnes vient d'un relief à 2,5 km.",
+  "🎈 500 hPa + geopotenziale": "🎈 500 hPa + géopotentiel",
+  "Colori: temperatura a 500 hPa (circa 5500 m), una tinta e una linea sottile per ogni grado. Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Couleurs : température à 500 hPa (environ 5500 m), une teinte et une ligne fine par degré. Lignes blanches : altitude des 500 hPa tous les 4 décamètres.",
+  "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado; linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Couleurs : température à 850 hPa (environ 1500 m), une teinte et une ligne fine par degré ; ligne bleue : zéro. Là où les montagnes dépassent ce niveau, la température est ramenée à l'altitude réelle du terrain.",
+  "Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Lignes blanches : altitude des 500 hPa tous les 4 décamètres."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6893,7 +6908,12 @@
   "Annulla il punto": "Deshacer punto",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwán: compuesto radar de la Central Weather Administration, cada 10 minutos, solo medidas (Open Government Data License 1.0).",
   "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico y Guam: compuesto radar NOAA MRMS, cada 10 minutos (dominio público).",
-  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Los datos de los ríos están en camino: el primer cálculo tarda unas horas. Mientras tanto puedes mirar los lagos."
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Los datos de los ríos están en camino: el primer cálculo tarda unas horas. Mientras tanto puedes mirar los lagos.",
+  "I dati hanno una griglia di circa 25 km: sulle mappe della temperatura il dettaglio delle montagne viene dal rilievo a 2,5 km.": "Los datos tienen una malla de unos 25 km: en los mapas de temperatura el detalle de las montañas viene de un relieve de 2,5 km.",
+  "🎈 500 hPa + geopotenziale": "🎈 500 hPa + geopotencial",
+  "Colori: temperatura a 500 hPa (circa 5500 m), una tinta e una linea sottile per ogni grado. Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Colores: temperatura a 500 hPa (unos 5500 m), un tono y una línea fina por grado. Líneas blancas: altura de 500 hPa cada 4 decámetros.",
+  "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado; linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Colores: temperatura a 850 hPa (unos 1500 m), un tono y una línea fina por grado; línea azul: cero grados. Donde las montañas superan esa cota, la temperatura se lleva a la altura real del terreno.",
+  "Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Líneas blancas: altura de 500 hPa cada 4 decámetros."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -8107,7 +8127,12 @@
   "Annulla il punto": "Punt ongedaan",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: radarcomposiet van de Central Weather Administration, elke 10 minuten, alleen metingen (Open Government Data License 1.0).",
   "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico en Guam: NOAA MRMS-radarcomposiet, elke 10 minuten (publiek domein).",
-  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "De riviergegevens komen eraan: de eerste berekening duurt enkele uren. Bekijk intussen de meren."
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "De riviergegevens komen eraan: de eerste berekening duurt enkele uren. Bekijk intussen de meren.",
+  "I dati hanno una griglia di circa 25 km: sulle mappe della temperatura il dettaglio delle montagne viene dal rilievo a 2,5 km.": "De gegevens hebben een raster van ongeveer 25 km: op de temperatuurkaarten komt het detail van de bergen uit een reliëf van 2,5 km.",
+  "🎈 500 hPa + geopotenziale": "🎈 500 hPa + geopotentiaal",
+  "Colori: temperatura a 500 hPa (circa 5500 m), una tinta e una linea sottile per ogni grado. Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Kleuren: temperatuur op 500 hPa (ongeveer 5500 m), één tint en één dunne lijn per graad. Witte lijnen: hoogte van 500 hPa om de 4 decameter.",
+  "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado; linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Kleuren: temperatuur op 850 hPa (ongeveer 1500 m), één tint en één dunne lijn per graad; blauwe lijn: nul graden. Waar bergen hoger zijn, geldt de temperatuur op de echte terreinhoogte.",
+  "Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Witte lijnen: hoogte van 500 hPa om de 4 decameter."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -9321,6 +9346,11 @@
   "Annulla il punto": "Cofnij punkt",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Tajwan: kompozyt radarowy Central Weather Administration, co 10 minut, tylko pomiary (Open Government Data License 1.0).",
   "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Portoryko i Guam: kompozyt radarowy NOAA MRMS, co 10 minut (domena publiczna).",
-  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Dane o rzekach są w drodze: pierwsze obliczenie trwa kilka godzin. Tymczasem zobacz jeziora."
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Dane o rzekach są w drodze: pierwsze obliczenie trwa kilka godzin. Tymczasem zobacz jeziora.",
+  "I dati hanno una griglia di circa 25 km: sulle mappe della temperatura il dettaglio delle montagne viene dal rilievo a 2,5 km.": "Dane mają siatkę około 25 km: na mapach temperatury szczegóły gór pochodzą z rzeźby terenu 2,5 km.",
+  "🎈 500 hPa + geopotenziale": "🎈 500 hPa + geopotencjał",
+  "Colori: temperatura a 500 hPa (circa 5500 m), una tinta e una linea sottile per ogni grado. Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Kolory: temperatura na 500 hPa (około 5500 m), jeden odcień i cienka linia na stopień. Białe linie: wysokość 500 hPa co 4 dekametry.",
+  "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado; linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Kolory: temperatura na 850 hPa (około 1500 m), jeden odcień i cienka linia na stopień; niebieska linia: zero stopni. Gdzie góry sięgają wyżej, temperaturę podano dla rzeczywistej wysokości terenu.",
+  "Linee bianche: altezza dei 500 hPa ogni 4 decametri.": "Białe linie: wysokość 500 hPa co 4 dekametry."
  }
 }

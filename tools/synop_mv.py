@@ -978,7 +978,7 @@ def off_fetch(cyc, mid, f, tpc, get):
 # (left + above - above left), which turns a smooth field into small numbers: n' = zigzag(n - prediction), the plane of the low bytes, then the plane of
 # the high bytes. val_unpack() is the way back, as the app does it.
 VAL_FILES = {'msl': [('msl', 'hPa', 2, 0.1, 850.0, 'lin')], 'z500': [('z500', 'dam', 2, 0.1, 400.0, 'lin')], 't850': [('t850', '°C', 2, 0.1, -80.0, 'lin')], 't2': [('t2', '°C', 1, 0.5, -70.0, 'lin')],
-             'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')], 't5': [('t500', '°C', 1, 0.5, -70.0, 'lin')]}
+             'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')], 't5': [('t500', '°C', 2, 0.1, -80.0, 'lin')]}
 def val_pack(group, F):
     """one file: the fields of `group` from F ({key: field on the Europe grid, SOUTH in the first row as everywhere in this script, NaN where unknown}), or None when one is missing"""
     P = []
