@@ -2,11 +2,11 @@
   python tools/fiumi_linee.py OUT.json      [{n: [names used by fiumi.py], id, km, g: line (polyline, 4 decimals), downstream}]      run once; the file lives in data/geo/fiumi.json"""
 import json, math, os, sys, time, urllib.request, urllib.parse
 R0 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fiumi.py'), encoding='utf8').read().split("R = '''")[1].split("'''")[0]
-S = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+S = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']; T0 = time.time()
 def ask(q):
-    for k in range(5):
-        try: return json.loads(urllib.request.urlopen(urllib.request.Request(S[k % 2], data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}), timeout=240).read())
-        except Exception as e: print('  attesa', repr(e)[:80], flush=True); time.sleep(12 + 15 * k)
+    for k in range(4):
+        try: return json.loads(urllib.request.urlopen(urllib.request.Request(S[k % 2], data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}), timeout=70).read())
+        except Exception as e: print('  attesa', S[k % 2][8:30], repr(e)[:80], round(time.time() - T0), flush=True); time.sleep(6 + 6 * k)
     return None
 def km(a, b): return 111.2 * math.hypot(a[0] - b[0], (a[1] - b[1]) * math.cos(math.radians((a[0] + b[0]) / 2)))
 def ln(P): return sum(km(P[i], P[i + 1]) for i in range(len(P) - 1))
@@ -46,7 +46,9 @@ def chain(W, at):
     return P
 if __name__ == '__main__':
     O, seen = [], {}
+    def save(): json.dump([{k: v for k, v in o.items() if k != 'P'} for o in O], open(sys.argv[1], 'w'), ensure_ascii=False, separators=(',', ':'))
     for l in R0.strip().split('\n'):
+        if time.time() - T0 > float(os.environ.get('SECONDI', '1500')): print('tempo finito', flush=True); break
         n, p, c, la, lo, m = l.split('|'); la, lo = float(la), float(lo)
         near = [o for o in O if n in o['n'] and min(km(q, (la, lo)) for q in o['P']) < 5]
         if near: print('già', n, p); continue
@@ -61,6 +63,6 @@ if __name__ == '__main__':
         j = ask(f'[out:json][timeout:240];rel({best["id"]});out geom;'); M = j['elements'][0]['members'] if j and j['elements'] else []
         W = [[(q['lat'], q['lon']) for q in x['geometry'] if q] for x in M if x['type'] == 'way' and x.get('role', '') in ('main_stream', '') and x.get('geometry')]; W = [w for w in W if len(w) > 1]
         if not W: print('NO linee', n); continue
-        P = chain(W, (la, lo)); T = ln(P); G = simp(P, .0012 if T < 300 else .002 if T < 900 else .004); o = {'n': [n], 'id': best['id'], 'P': P, 'km': round(T), 'g': enc(G)}; O.append(o)
+        P = chain(W, (la, lo)); T = ln(P); G = simp(P, .0012 if T < 300 else .002 if T < 900 else .004); o = {'n': [n], 'id': best['id'], 'P': P, 'km': round(T), 'g': enc(G)}; O.append(o); save()
         print(f'{n:14s} {p:16s} {best["tags"].get("name", "")[:24]:24s} vie {len(W):4d} km {T:6.0f} (somma {sum(map(ln, W)):6.0f}) punti {len(G)} dal posto {min(km(q, (la, lo)) for q in P):.1f} km', flush=True); time.sleep(1.5)
-    json.dump([{k: v for k, v in o.items() if k != 'P'} for o in O], open(sys.argv[1], 'w'), ensure_ascii=False, separators=(',', ':')); print(len(O), 'fiumi', os.path.getsize(sys.argv[1]) // 1024, 'KB')
+    save(); print(len(O), 'fiumi', os.path.getsize(sys.argv[1]) // 1024, 'KB')
