@@ -889,7 +889,7 @@
   "neve sulla strada": "Schnee auf der Straße",
   "possibili gelate": "möglicher Frost",
   "temporale": "Gewitter",
-  "pioggia forte": "Starkregen",
+  "pioggia forte": "starker Regen",
   "nebbia fitta": "dichter Nebel",
   "vento forte": "starker Wind",
   "raffiche molto forti": "sehr starke Böen",
@@ -1956,7 +1956,14 @@
   "tempo": "Zeit",
   "📂 Carica un percorso": "📂 Route laden",
   "▶ Avvia": "▶ Starten",
-  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "GPX-, TCX-, KML- oder GeoJSON-Dateien, auch mehrere: Export aus Komoot, Wikiloc, Strava oder Garmin. Sie bleiben nur auf deinem Handy."
+  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "GPX-, TCX-, KML- oder GeoJSON-Dateien, auch mehrere: Export aus Komoot, Wikiloc, Strava oder Garmin. Sie bleiben nur auf deinem Handy.",
+  "Cosa vuoi fare?": "Was möchtest du tun?",
+  "Il colore dice com'è la giornata per ogni attività": "Die Farbe zeigt, wie der Tag für jede Aktivität ist",
+  "buona giornata": "guter Tag",
+  "con attenzione": "mit Vorsicht",
+  "meglio di no": "lieber nicht",
+  "gelata": "Frost",
+  "onde": "Wellen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3914,7 +3921,14 @@
   "tempo": "tempo",
   "📂 Carica un percorso": "📂 Carregar um percurso",
   "▶ Avvia": "▶ Iniciar",
-  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Ficheiros GPX, TCX, KML ou GeoJSON, mesmo vários: exportam-se do Komoot, Wikiloc, Strava ou Garmin. Ficam só no seu telemóvel."
+  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Ficheiros GPX, TCX, KML ou GeoJSON, mesmo vários: exportam-se do Komoot, Wikiloc, Strava ou Garmin. Ficam só no seu telemóvel.",
+  "Cosa vuoi fare?": "O que quer fazer?",
+  "Il colore dice com'è la giornata per ogni attività": "A cor diz como está o dia para cada atividade",
+  "buona giornata": "bom dia para isso",
+  "con attenzione": "com cuidado",
+  "meglio di no": "melhor não",
+  "gelata": "geada",
+  "onde": "ondas"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5700,7 +5714,14 @@
   "tempo": "temps",
   "📂 Carica un percorso": "📂 Charger un parcours",
   "▶ Avvia": "▶ Démarrer",
-  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Fichiers GPX, TCX, KML ou GeoJSON, même plusieurs : ils s'exportent depuis Komoot, Wikiloc, Strava ou Garmin. Ils restent uniquement sur votre téléphone."
+  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Fichiers GPX, TCX, KML ou GeoJSON, même plusieurs : ils s'exportent depuis Komoot, Wikiloc, Strava ou Garmin. Ils restent uniquement sur votre téléphone.",
+  "Cosa vuoi fare?": "Que voulez-vous faire ?",
+  "Il colore dice com'è la giornata per ogni attività": "La couleur indique comment se présente la journée pour chaque activité",
+  "buona giornata": "bonne journée",
+  "con attenzione": "avec prudence",
+  "meglio di no": "mieux vaut éviter",
+  "gelata": "gelée",
+  "onde": "vagues"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -7483,7 +7504,14 @@
   "tempo": "tiempo",
   "📂 Carica un percorso": "📂 Cargar una ruta",
   "▶ Avvia": "▶ Iniciar",
-  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Archivos GPX, TCX, KML o GeoJSON, también varios: se exportan desde Komoot, Wikiloc, Strava o Garmin. Se quedan solo en tu teléfono."
+  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Archivos GPX, TCX, KML o GeoJSON, también varios: se exportan desde Komoot, Wikiloc, Strava o Garmin. Se quedan solo en tu teléfono.",
+  "Cosa vuoi fare?": "¿Qué quieres hacer?",
+  "Il colore dice com'è la giornata per ogni attività": "El color indica cómo es el día para cada actividad",
+  "buona giornata": "buen día",
+  "con attenzione": "con cuidado",
+  "meglio di no": "mejor no",
+  "gelata": "helada",
+  "onde": "olas"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -8844,7 +8872,14 @@
   "tempo": "tijd",
   "📂 Carica un percorso": "📂 Route laden",
   "▶ Avvia": "▶ Start",
-  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "GPX-, TCX-, KML- of GeoJSON-bestanden, ook meerdere: te exporteren uit Komoot, Wikiloc, Strava of Garmin. Ze blijven alleen op je telefoon."
+  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "GPX-, TCX-, KML- of GeoJSON-bestanden, ook meerdere: te exporteren uit Komoot, Wikiloc, Strava of Garmin. Ze blijven alleen op je telefoon.",
+  "Cosa vuoi fare?": "Wat wil je doen?",
+  "Il colore dice com'è la giornata per ogni attività": "De kleur zegt hoe de dag is voor elke activiteit",
+  "buona giornata": "goede dag",
+  "con attenzione": "met zorg",
+  "meglio di no": "beter niet",
+  "gelata": "vorst",
+  "onde": "golven"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -10205,6 +10240,13 @@
   "tempo": "czas",
   "📂 Carica un percorso": "📂 Wczytaj trasę",
   "▶ Avvia": "▶ Start",
-  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Pliki GPX, TCX, KML lub GeoJSON, także kilka naraz: można je wyeksportować z Komoot, Wikiloc, Strava lub Garmin. Zostają tylko na twoim telefonie."
+  "File GPX, TCX, KML o GeoJSON, anche più di uno: si esportano da Komoot, Wikiloc, Strava, Garmin o dal sito del CAI. Restano solo sul tuo telefono.": "Pliki GPX, TCX, KML lub GeoJSON, także kilka naraz: można je wyeksportować z Komoot, Wikiloc, Strava lub Garmin. Zostają tylko na twoim telefonie.",
+  "Cosa vuoi fare?": "Co chcesz robić?",
+  "Il colore dice com'è la giornata per ogni attività": "Kolor pokazuje, jaki jest dzień dla każdej aktywności",
+  "buona giornata": "dobry dzień",
+  "con attenzione": "ostrożnie",
+  "meglio di no": "lepiej nie",
+  "gelata": "przymrozek",
+  "onde": "fale"
  }
 }
