@@ -2,7 +2,7 @@
   python tools/fiumi_linee.py OUT.json      [{n: [names used by fiumi.py], id, km, g: line (polyline, 4 decimals), downstream}]      run once; the file lives in data/geo/fiumi.json"""
 import json, math, os, sys, time, urllib.request, urllib.parse
 R0 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fiumi.py'), encoding='utf8').read().split("R = '''")[1].split("'''")[0]
-S = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']; AL = {'Garigliano': 'Liri', 'Dnepr': '(Dnepr|Dnipro)', 'Aliakmonas': '(Aliakmonas|Aliacmone|Haliacmon)', 'Axios': '(Axios|Vardar)', 'Fiume Azzurro': 'yangtze', 'Fiume Giallo': 'yellow river', 'San Lorenzo': 'saint lawrence', 'Rio delle Amazzoni': 'amazon', 'Bacchiglione': 'bacchiglione'}; T0 = time.time()
+S = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']; AL = {'Pescara': '(Aterno[- /]*)?Pescara', 'Simeto': '.*Simeto', 'Loira': 'Loire', 'Duero': '(R[ií]o )?(Duero|Douro).*', 'Guadalquivir': '(R[ií]o )?Guadalquivir', 'Meno': 'Main', 'Oder': '(Oder|Odra).*', 'Moldava': 'Vltava', 'Sava': '(Sava|Save).*', 'Garigliano': 'Liri', 'Dnepr': '(Dnepr|Dnipro)', 'Aliakmonas': '(Aliakmonas|Aliacmone|Haliacmon)', 'Axios': '(Axios|Vardar)', 'Fiume Azzurro': 'yangtze', 'Fiume Giallo': 'yellow river', 'San Lorenzo': 'saint lawrence', 'Rio delle Amazzoni': 'amazon', 'Bacchiglione': 'bacchiglione'}; T0 = time.time()
 def ask(q):
     for k in range(4):
         try: return json.loads(urllib.request.urlopen(urllib.request.Request(S[k % 2], data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}), timeout=70).read())
@@ -41,7 +41,7 @@ def dec(s):
     o, a, b = [], 0, 0
     for i in range(0, len(v), 2): a += v[i]; b += v[i + 1]; o.append((a / 1e4, b / 1e4))
     return o
-def chain(W, at):
+def chain(W, at, gap=4):
     """ways (lists of points, in the direction of the water) joined up and down from the one nearest the place"""
     key = lambda p: (round(p[0], 6), round(p[1], 6)); L = [ln(w) for w in W]; st, en = {}, {}
     for i, w in enumerate(W): st.setdefault(key(w[0]), []).append(i); en.setdefault(key(w[-1]), []).append(i)
@@ -51,7 +51,7 @@ def chain(W, at):
             e = P[-1] if side else P[0]; C = [i for i in (st if side else en).get(key(e), []) if i not in use]
             if not C:   # a lake or a missing piece: the nearest end within 4 km
                 d, i = min(((km(W[i][0] if side else W[i][-1], e), i) for i in range(len(W)) if i not in use), default=(9, 0))
-                if d > 4: break
+                if d > gap: break
                 C = [i]
             i = max(C, key=lambda i: L[i]); use.add(i); P = P + W[i][1:] if side else W[i][:-1] + P
     return P
@@ -71,6 +71,8 @@ if __name__ == '__main__':
         best = max(E, key=lambda e: len(e['members'])); M = best['members']
         W = [[(q['lat'], q['lon']) for q in x['geometry'] if q] for x in M if x['type'] == 'way' and x.get('role', '') in ('main_stream', '') and x.get('geometry')]; W = [w for w in W if len(w) > 1]
         if not W: print('NO linee', n); continue
-        P = chain(W, (la, lo)); T = ln(P); G = simp(P, .0012 if T < 300 else .002 if T < 900 else .004); o = {'n': [n], 'id': best['id'], 'P': P, 'km': round(T), 'g': enc(G)}; O.append(o); save()
+        P = chain(W, (la, lo)); T = ln(P)
+        if sum(map(ln, W)) > 1.5 * T: P = chain(W, (la, lo), 60); T = ln(P)   # a big lake in the middle
+        G = simp(P, .0012 if T < 300 else .002 if T < 900 else .004); o = {'n': [n], 'id': best['id'], 'P': P, 'km': round(T), 'g': enc(G)}; O.append(o); save()
         print(f'{n:14s} {p:16s} {best["tags"].get("name", "")[:24]:24s} vie {len(W):4d} km {T:6.0f} (somma {sum(map(ln, W)):6.0f}) punti {len(G)} dal posto {min(km(q, (la, lo)) for q in P):.1f} km', flush=True); time.sleep(1.5)
     save(); print(len(O), 'fiumi', os.path.getsize(sys.argv[1]) // 1024, 'KB')
