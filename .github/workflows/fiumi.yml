@@ -1,0 +1,16 @@
+name: Fiumi (portata, GloFAS di Copernicus)
+on:
+  schedule: [{ cron: '25 9 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: fiumi }
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy
+      - run: |
+          git clone -q --depth 1 -b fiumi "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/o || mkdir -p /tmp/o; rm -rf /tmp/o/.git; python3 -u tools/fiumi.py /tmp/o
+          cd /tmp/o; git init -q -b x; git config user.name "Foreclime bot"; git config user.email bot@users.noreply.github.com; git add -A; git commit -qm "Fiumi $(date -u +%d/%m)"; git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:fiumi
