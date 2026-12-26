@@ -1805,7 +1805,9 @@
   "Percorso": "Route",
   "Normale": "Normal",
   "(senza soste)": "(ohne Pausen)",
-  "Annulla il punto": "Punkt zurück"
+  "Annulla il punto": "Punkt zurück",
+  "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: Radarkomposit der Central Weather Administration, alle 10 Minuten, nur Messungen (Open Government Data License 1.0).",
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico und Guam: NOAA-MRMS-Radarkomposit, alle 10 Minuten (gemeinfrei)."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3613,7 +3615,9 @@
   "Percorso": "Percurso",
   "Normale": "Normal",
   "(senza soste)": "(sem paragens)",
-  "Annulla il punto": "Anular ponto"
+  "Annulla il punto": "Anular ponto",
+  "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: composto de radar da Central Weather Administration, a cada 10 minutos, só medições (Open Government Data License 1.0).",
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alasca, Porto Rico e Guam: composto de radar NOAA MRMS, a cada 10 minutos (domínio público)."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5249,7 +5253,9 @@
   "Percorso": "Parcours",
   "Normale": "Normal",
   "(senza soste)": "(sans pauses)",
-  "Annulla il punto": "Annuler le point"
+  "Annulla il punto": "Annuler le point",
+  "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taïwan : composite radar de la Central Weather Administration, toutes les 10 minutes, mesures seulement (Open Government Data License 1.0).",
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Porto Rico et Guam : composite radar NOAA MRMS, toutes les 10 minutes (domaine public)."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6881,7 +6887,9 @@
   "Percorso": "Ruta",
   "Normale": "Normal",
   "(senza soste)": "(sin paradas)",
-  "Annulla il punto": "Deshacer punto"
+  "Annulla il punto": "Deshacer punto",
+  "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwán: compuesto radar de la Central Weather Administration, cada 10 minutos, solo medidas (Open Government Data License 1.0).",
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico y Guam: compuesto radar NOAA MRMS, cada 10 minutos (dominio público)."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -8092,7 +8100,9 @@
   "Percorso": "Route",
   "Normale": "Normaal",
   "(senza soste)": "(zonder pauzes)",
-  "Annulla il punto": "Punt ongedaan"
+  "Annulla il punto": "Punt ongedaan",
+  "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: radarcomposiet van de Central Weather Administration, elke 10 minuten, alleen metingen (Open Government Data License 1.0).",
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico en Guam: NOAA MRMS-radarcomposiet, elke 10 minuten (publiek domein)."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -9303,6 +9313,8 @@
   "Percorso": "Trasa",
   "Normale": "W normie",
   "(senza soste)": "(bez postojów)",
-  "Annulla il punto": "Cofnij punkt"
+  "Annulla il punto": "Cofnij punkt",
+  "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Tajwan: kompozyt radarowy Central Weather Administration, co 10 minut, tylko pomiary (Open Government Data License 1.0).",
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Portoryko i Guam: kompozyt radarowy NOAA MRMS, co 10 minut (domena publiczna)."
  }
 }

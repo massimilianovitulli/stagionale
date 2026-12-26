@@ -9,6 +9,7 @@ Usage: python tools/radar_dach.py LIVE_DIR"""
 import os, sys, json, glob, time, datetime as dt, urllib.request, urllib.error, io
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 LIVE0 = sys.argv[1] if len(sys.argv) > 1 else '/tmp/live'
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 REG = os.environ.get('REG', 'dach')   # dach = Germany, Austria, Switzerland; ukie = United Kingdom and Ireland (Met Office)
@@ -228,16 +229,34 @@ def jma_test():
     def get(u, timeout=0):
         z, x, y = map(int, u[:-4].split('/')[-3:]); a = np.zeros((256, 256, 4), np.uint8); a[...] = (255, 255, 255, 0); f = 2 ** (z - 6); px = (139.7 + 180) / 360 * 2 ** z * 256 - x * 256; py = (1 - np.arcsinh(np.tan(np.radians(35.7))) / np.pi) / 2 * 2 ** z * 256 - y * 256; yy, xx = np.mgrid[:256, :256]; a[np.hypot(xx - px, yy - py) < 5 * f] = (250, 245, 0, 255); b = io.BytesIO(); Image.fromarray(a).save(b, 'PNG'); return b.getvalue()
     F = jma(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)); i, j = np.nonzero(F > 5); assert abs(LONS[j].mean() - 139.7) < .02 and abs(LATS[i].mean() - 35.7) < .02 and .25 < np.isfinite(F).mean() < .6 and np.isfinite(F[i, j]).all() and 20 < np.nanmax(F) < 30, (LONS[j].mean(), LATS[i].mean(), F.max()); print('Giappone: prove riuscite', F.shape, 'pioggia su', len(i), 'punti')
+# ---- Taiwan: the composite reflectivity of the Central Weather Administration, 0.0125 degrees every 10 minutes, on AWS open data (Open Government Data License 1.0, compatible with CC BY 4.0).
+# Only the last picture is published: the past comes from our own rounds. No forecast of ours there: only what was measured.
+_CW = {}
+def cwa(t=None):
+    import re
+    if not _CW:
+        raw = get('https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/O-A0059-001.json', 60)
+        if not raw: return None
+        s = raw.decode('utf8', 'ignore'); q = re.search(r'"(?:DateTime|obsTime|time)"\s*:\s*"(\d{4}-\d\d-\d\dT\d\d:\d\d)[^"]*"', s[s.index('"dataset"'):]); c = max(re.findall(r'"content"\s*:\s*"([^"]+)"', s), key=len); v = np.array(c.replace('\\n', '').split(','), np.float32); assert v.size == 921 * 881, v.size
+        _CW['t'] = dt.datetime.strptime(q.group(1), '%Y-%m-%dT%H:%M').replace(tzinfo=dt.timezone(dt.timedelta(hours=8))).astimezone(dt.timezone.utc); _CW['v'] = v.reshape(881, 921)      # from the south-west corner (115 E, 18 N)
+        log('Taiwan', _CW['t'], 'dBZ massimo', float(v.max()), 'visto dai radar', round(float((v > -900).mean()), 2))
+    if t is None: return _CW['t']
+    if abs((t - _CW['t']).total_seconds()) > 60: return None
+    i = np.clip(np.rint((LATS - 18) / .0125).astype(int), 0, 880); j = np.clip(np.rint((LONS - 115) / .0125).astype(int), 0, 920); a = _CW['v'][i][:, j]; w = (a >= 7) & (a < 80); few = ndimage.uniform_filter(w.astype(np.float32), 5) < .2; return np.where(a < -900, np.nan, np.where(w & ~few, (10 ** (np.minimum(a, 58) / 10) / 200) ** .625, 0)).astype(np.float32)
 if REG == 'japan' and 'test' in sys.argv: jma_test(); sys.exit(0)
 if REG == 'japan':
     _t = [v for b, v in jma_times('N1') if v.minute % 10 == 0]; STEP, N = 10, 18
     if not _t: log('nessun dato JMA'); sys.exit(0)
     last = max(_t); SOURCES = [jma]; SRC = 'Source: Japan Meteorological Agency website (https://www.jma.go.jp/bosai/nowc/), elaborato da Foreclime'
-elif REG == 'hawaii':
-    last = mrms_last('HAWAII'); STEP, N = 10, 12
-    if not last: log('nessun dato MRMS Hawaii'); sys.exit(0)
+elif REG == 'taiwan':
+    last = cwa(); STEP, N = 10, 18
+    if not last: log('nessun dato CWA'); sys.exit(0)
+    SOURCES = [cwa]; SRC = 'Central Weather Administration, Taiwan (Open Government Data License 1.0)'
+elif REG in ('hawaii', 'carib', 'guam', 'alaska'):
+    last = mrms_last(REG.upper()); STEP, N = 10, 12
+    if not last: log('nessun dato MRMS', REG); sys.exit(0)
     last = last.replace(minute=last.minute // 10 * 10)
-    SOURCES = [lambda t: mrms(t, 'HAWAII')]; SRC = 'NOAA MRMS (pubblico dominio)'
+    SOURCES = [lambda t: mrms(t, REG.upper())]; SRC = 'NOAA MRMS (pubblico dominio)'
 elif REG == 'na':
     last = eccc_last(); STEP, N = 12, 16
     if not last: log('nessun dato ECCC'); sys.exit(0)
@@ -285,11 +304,11 @@ now_ms = int(time.time() * 1000)   # what is already published is never replaced
 seen = {f['t']: f for f in meta.get('frames', []) if not f.get('fc') and now_ms - f['t'] < 3 * 3600_000 and os.path.exists(os.path.join(LIVE, 'radar', 'v' + f['f']))}; seen.update({f['t']: f for f in frames})
 frames = [seen[t] for t in sorted(seen)][-N:]
 if not frames: log('nessun fotogramma nuovo e nessuno recente: resta quello che è pubblicato'); sys.exit(0)
-try: frames += jma_forecast(last) if REG == 'japan' else NS['nowcast'](frames)
+try: frames += jma_forecast(last) if REG == 'japan' else [] if REG == 'taiwan' else NS['nowcast'](frames)
 except Exception as e: log('previsione non fatta', repr(e)[:200])
 try: NS['lightning'](frames, (LON0, LAT0, LON1, LAT1))
 except Exception as e: log('fulmini non aggiunti', repr(e)[:200])
-if REG == 'japan':      # the app reads only the pictures of the values: the coloured ones are kept as an empty dot
+if REG in ('japan', 'taiwan', 'carib', 'guam', 'alaska'):      # the app reads only the pictures of the values: the coloured ones are kept as an empty dot
     for f in frames: Image.new('L', (1, 1)).save(os.path.join(LIVE, 'radar', f['f']))
 keep = {f['f'] for f in frames} | {'v' + f['f'] for f in frames}
 for p in glob.glob(os.path.join(LIVE, 'radar', '*.png')):
