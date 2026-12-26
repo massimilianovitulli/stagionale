@@ -171,6 +171,23 @@ def h40(t, cache):
         if (dt.datetime.now(UTC) - x).total_seconds() < 1500: continue
         r = wms('mtg_fd:h40b', x, -75, 75, 2)
         if r is not None and (r[0][..., 3] > 120).any(): k_ = np.zeros((H, W), np.uint8); k_[:, r[1]:r[2]] = adx.h40_classes(r[0]); np.savez_compressed(f'{cache}/y{t:%Y%m%d%H%M}.npz', v=k_); return
+def fronts(out, now, base):
+    """fronts.json: the fronts of every hour from 4 before to 3 after (tools/fronti.py), each hour from the newest run of the model that has it"""
+    import fronti
+    p = f'{out}/fronts.json'
+    try: old = json.load(open(p))
+    except Exception: old = {}
+    F = old.get('h', {}) if old.get('v') == 1 else {}; N = {}; run0 = now - dt.timedelta(hours=4, minutes=20); run0 = run0.replace(hour=run0.hour // 6 * 6, minute=0, second=0, microsecond=0); b = base.replace(minute=0); done = 0
+    for k in sorted(range(-4, 4), key=abs):
+        h = b + dt.timedelta(hours=k); key = str(int(h.timestamp())); run = run0
+        while run > h: run -= dt.timedelta(hours=6)
+        tag = f'{run:%d%H}'
+        if key in F and (F[key]['r'] == tag or k < 0 or done >= 3): N[key] = F[key]; continue
+        if done >= 3: continue
+        done += 1; q = fronti.make(get, run, int((h - run).total_seconds() // 3600))
+        if q is not None: N[key] = {'r': tag, 'f': q}
+        elif key in F: N[key] = F[key]
+    json.dump({'v': 1, 'h': N}, open(p + '_', 'w'), separators=(',', ':')); os.replace(p + '_', p); log('mondo: fronti', len(N), 'ore,', {k: sum(x['k'] == k for x in N[max(N)]['f']) for k in 'cwo'} if N else None)
 def main(out):
     now = dt.datetime.now(UTC); T0 = time.time(); cache = os.path.join(out, f'src{int(LA)}'); os.makedirs(cache, exist_ok=True); TEN = dt.timedelta(minutes=10); base = now - dt.timedelta(minutes=13); base = base.replace(minute=base.minute // 10 * 10, second=0, microsecond=0); done = lambda t: os.path.exists(f'{cache}/z{t:%Y%m%d%H%M}.npz')
     # the newest moment with everything published; after 28 minutes it is taken with what there is
@@ -188,6 +205,8 @@ def main(out):
     if len(G) < 4: log('mondo: modello non disponibile'); return False
     def at(t):
         a = t.replace(minute=0); b = a + dt.timedelta(hours=1); f = t.minute / 60; x, y = G.get(a), G.get(b); x = y if x is None else x; y = x if y is None else y; return (1 - f) * x + f * y
+    try: fronts(out, now, base)
+    except Exception as e: log('fronti', repr(e)[:160])
     has = lambda t: os.path.exists(f'{cache}/z{t:%Y%m%d%H%M}.npz'); new = 0
     import concurrent.futures as cf
     for n, t in enumerate(WANT):       # the newest first; then one moment of the past a round, where it is missing
