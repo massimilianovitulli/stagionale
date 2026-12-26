@@ -46,16 +46,16 @@ def find(lat, lon, T, P, Z):
                 st = max(1, len(p) // max(4, int(km(p) / 60))); p = np.concatenate([p[::st], p[-1:]]) if (len(p) - 1) % st else p[::st]; out.append((c, [[round(float(x), 2), round(float(y), 2)] for x, y in p]))
     return out
 def fields(get, run, h):
-    """T 850, sea level pressure, ground height of the GFS at 0.5 degrees"""
+    """T 850, sea level pressure, ground height of the GFS, one point in two of the 0.25 degree grid (the 0.5 degree files come only every 3 hours)"""
     import eccodes
-    raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p50.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2full.0p50.f{h:03d}&var_TMP=on&lev_850_mb=on&var_PRMSL=on&lev_mean_sea_level=on&var_HGT=on&lev_surface=on', 90)
+    raw = get('https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.' + f'{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_TMP=on&lev_850_mb=on&var_PRMSL=on&lev_mean_sea_level=on&var_HGT=on&lev_surface=on', 90)
     if not raw or raw[:4] != b'GRIB': return None
     p = f'/tmp/fro_{os.getpid()}.grb'; open(p, 'wb').write(raw); o = {}
     with open(p, 'rb') as fh:
         while True:
             g = eccodes.codes_grib_new_from_file(fh)
             if g is None: break
-            k = (eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'typeOfLevel')); a = np.roll(eccodes.codes_get_values(g).reshape(361, 720)[::-1], 360, 1).astype(np.float32); eccodes.codes_release(g)
+            k = (eccodes.codes_get(g, 'shortName'), eccodes.codes_get(g, 'typeOfLevel')); a = np.roll(eccodes.codes_get_values(g).reshape(721, 1440)[::-2, ::2], 360, 1).astype(np.float32); eccodes.codes_release(g)
             if k == ('t', 'isobaricInhPa'): o['t'] = a
             elif k[0] == 'prmsl': o['p'] = a / 100
             elif k[1] == 'surface' and k[0] in ('orog', 'gh', 'z'): o['z'] = a
