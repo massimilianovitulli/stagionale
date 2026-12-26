@@ -1,5 +1,4 @@
-"""Sea maps: sea-surface temperature and its anomaly (NOAA OISST v2.1, via ERDDAP) and wave forecast for the next
-7 days (Open-Meteo Marine API: ECMWF WAM and other wave models). Writes grid/sea_<layer>_<region>_<i>.png and data/sea.json."""
+"""Italian coastal towns: waves under the shore (from the sea map, tools/mare.py), direction, period and tide (Open-Meteo Marine). Writes data/coast.json."""
 import os, json, csv, io, math, datetime as dt, urllib.parse, numpy as np
 from PIL import Image
 import fetch as F
@@ -168,68 +167,26 @@ def frames(hr, key, how):
         out.append(np.nan if not np.isfinite(seg).any() else float(np.nanmax(seg) if how == 'max' else seg[np.isfinite(seg)][len(seg[np.isfinite(seg)]) // 2]))
     return out
 
+def mare():
+    """waves of the sea map (tools/mare.py, branch "mare"): the same number under the shore on every page of the app. None when it is not there"""
+    try:
+        B = 'https://raw.githubusercontent.com/massimilianovitulli/stagionale/mare/'; J = json.loads(F.get(B + 'index.json', tries=2)); L = J['layers']['wave']
+        return L['labels'], J['grid']['e'], [L['lo'] + (np.array(Image.open(io.BytesIO(F.get(f'{B}wave_e_{k}.png', tries=2))), float) - 1) / 253 * (L['hi'] - L['lo']) for k in range(L['n'])]
+    except Exception as e: log('onde della mappa non lette:', str(e)[:150]); return None
 def run(today):
-    out = {'updated': today.isoformat(), 'ver': dt.datetime.utcnow().strftime('%Y%m%d%H%M'), 'layers': {}, 'arrows': [], 'credits': []}
-    HV = 'wave_height,wave_direction,wave_period,sea_surface_temperature'
-    try:
-        pts = sea_points(); log('punti mare', len(pts))
-        res = F.om_points(MARINE, pts, {'hourly': HV, 'forecast_days': 3, 'timezone': 'Europe/Rome'}, weight=1.0)
-        times = res[0]['hourly']['time'][:72:6]; n = len(times)
-        H, Dd, Pp, T = (np.full((len(pts), n), np.nan) for _ in range(4))
-        for i, r in enumerate(res):
-            hr = r.get('hourly', {})
-            H[i] = frames(hr, 'wave_height', 'max')[:n]; Dd[i] = frames(hr, 'wave_direction', 'mid')[:n]; Pp[i] = frames(hr, 'wave_period', 'max')[:n]; T[i] = frames(hr, 'sea_surface_temperature', 'mid')[:n]
-        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-        for k in range(n):
-            save(field(xs, ys, H[:, k]), 'wave', k); save(field(xs, ys, Pp[:, k]), 'wper', k)
-        out['layers']['wave'] = {'n': n, 'labels': times, 'lo': LAY['wave'][0], 'hi': LAY['wave'][1]}
-        out['layers']['wper'] = {'n': n, 'labels': times, 'lo': LAY['wper'][0], 'hi': LAY['wper'][1]}
-        if np.isfinite(T).sum() > 50:
-            for k in range(n): save(field(xs, ys, T[:, k]), 'sst', k)
-            out['layers']['sst'] = {'n': n, 'labels': times, 'lo': LAY['sst'][0], 'hi': LAY['sst'][1]}
-        out['arrows'] = [[p[0], p[1], [None if not np.isfinite(Dd[i, k]) else int(Dd[i, k]) for k in range(n)], [None if not np.isfinite(H[i, k]) else round(float(H[i, k]), 1) for k in range(n)]]
-                         for i, p in enumerate(pts) if (abs(p[0] - round(p[0])) < 1e-6 and abs(p[1] - round(p[1])) < 1e-6) or abs(p[0] / 2.5 - round(p[0] / 2.5)) < 1e-6]
-        out['credits'].append('Onde e temperatura del mare: Open-Meteo Marine API (ECMWF WAM, Météo-France MFWAM, DWD EWAM; CC BY 4.0)')
-        log('mare ok', times[0], '…', times[-1])
-    except Exception as e: log('onde non disponibili:', str(e)[:200])
-    # ---- wind at 10 m over the Italian seas (every 0.5°), for the coastal close-ups: mean speed and direction per 6-hour frame
-    try:
-        wp = []                                                        # 0.25° over the Italian seas (denser arrows); open sea only
-        for x_ in np.arange(6.5, 19.5 + 1e-6, 0.25):
-            for y_ in np.arange(36.5, 45.5 + 1e-6, 0.25):
-                i, j = C.cell(y_, x_)
-                if 0 <= i < C.LAND.shape[0] and 0 <= j < C.LAND.shape[1] and not C.LAND[i, j]: wp.append((round(float(x_), 2), round(float(y_), 2)))
-        res = F.om_points('https://api.open-meteo.com/v1/forecast', wp, {'hourly': 'wind_speed_10m,wind_direction_10m,wind_gusts_10m', 'forecast_days': 3, 'timezone': 'Europe/Rome'}, weight=1.0)
-        times = res[0]['hourly']['time'][:72:6]; n = len(times); W = np.full((len(wp), n), np.nan); Wd = np.full((len(wp), n), np.nan); G = np.full((len(wp), n), np.nan)
-        for i, r in enumerate(res):
-            hr = r.get('hourly', {})
-            W[i] = frames(hr, 'wind_speed_10m', 'max')[:n]; Wd[i] = frames(hr, 'wind_direction_10m', 'mid')[:n]; G[i] = frames(hr, 'wind_gusts_10m', 'max')[:n]
-        xs, ys = [p[0] for p in wp], [p[1] for p in wp]
-        for k in range(n): save(field(xs, ys, W[:, k]), 'wind', k)
-        out['layers']['wind'] = {'n': n, 'labels': times, 'lo': LAY['wind'][0], 'hi': LAY['wind'][1]}
-        out['warrows'] = [[p[0], p[1], [None if not np.isfinite(Wd[i, k]) else int(Wd[i, k]) for k in range(n)], [None if not np.isfinite(W[i, k]) else int(W[i, k]) for k in range(n)],
-                           [None if not np.isfinite(G[i, k]) else int(G[i, k]) for k in range(n)]] for i, p in enumerate(wp)]
-        out['credits'].append('Vento: Open-Meteo (modelli ICON, ECMWF; CC BY 4.0)')
-        log('vento sul mare:', len(wp), 'punti')
-    except Exception as e: log('vento non disponibile:', str(e)[:200])
     # ---- beaches: wave height at the coast of every coastal comune, with the shelter of gulfs and headlands
     try:
         cp = coast_points()
         res = F.om_points(MARINE, [(c[2], c[3]) for c in cp], {'hourly': 'wave_height,wave_direction,wave_period,sea_level_height_msl', 'forecast_days': 3, 'timezone': 'Europe/Rome', 'cell_selection': 'sea'}, weight=1.0)
-        times = res[0]['hourly']['time'][:72:6]; rows = []
+        times = res[0]['hourly']['time'][:72:6]; rows = []; M = mare(); same = M and list(M[0]) == list(times); log('onde dalla mappa del mare', bool(same))
         for c, r in zip(cp, res):
             hr = r.get('hourly', {}); h, d, pp = frames(hr, 'wave_height', 'max'), frames(hr, 'wave_direction', 'mid'), frames(hr, 'wave_period', 'max')
             hs = [None if not np.isfinite(h[k]) else round(h[k] * (shelter(c[4], d[k]) if np.isfinite(d[k]) else 1.0), 1) for k in range(len(times))]
+            if same:
+                g = M[1]; i, j = int((g['lat0'] - c[3]) / g['dy']), int((c[2] - g['lon0']) / g['dx']); hs = [round(float(m[i, j]), 1) if m[i, j] >= 0 else hs[k] for k, m in enumerate(M[2])]
             rows.append([c[0], c[1], c[2], c[3], hs, [None if not np.isfinite(x) else int(x) for x in d[:len(times)]], [None if not np.isfinite(x) else round(x) for x in pp[:len(times)]],
                          [None if not np.isfinite(x) else round(x, 1) for x in h[:len(times)]],
                          [None if x is None else int(round(x * 100)) for x in (hr.get('sea_level_height_msl') or [])[:72]]])   # sea level (tide + surge), cm, hourly
         json.dump({'updated': today.isoformat(), 'times': times, 'comuni': rows}, open(os.path.join(ROOT, 'data', 'coast.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
         log('spiagge ok:', len(rows), 'comuni costieri')
     except Exception as e: log('spiagge non disponibili:', str(e)[:200])
-    try:
-        t, xs, ys, an = oisst(); save(field(xs, ys, an), 'ssta', 0)
-        out['layers']['ssta'] = {'n': 1, 'labels': [t], 'lo': LAY['ssta'][0], 'hi': LAY['ssta'][1]}
-        out['credits'].append('Anomalia del mare: NOAA OISST v2.1 (dominio pubblico), via ERDDAP')
-    except Exception as e: log('anomalia del mare non disponibile:', str(e)[:200])
-    if out['layers']: json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
-    return out

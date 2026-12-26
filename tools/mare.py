@@ -152,7 +152,7 @@ def wind(k):
     w = (S, GU, U, V); bl = lambda e, f: w2e(f) if e is None else tri(e) * FD + w2e(f) * (1 - FD); return w, tuple(bl(a, b) for a, b in zip((nmax(eS), nmax(eG), eU, eV), w))
 def direc(U, V, r, k):
     s = 2; U, V = (nd.uniform_filter(x, s)[::s, ::s] for x in (U, V)); d = np.degrees(np.arctan2(-U, -V)) % 360; Image.fromarray((1 + np.round(d / 360 * 240) % 240).astype(np.uint8), 'L').save(f'{OUT}/dir_{r}_{k}.png', compress_level=9)
-LAB = [f.strftime('%Y-%m-%dT%H:%M') for f in FR]; J = {'v': 1, 'made': int(time.time()), 'ver': NOW.strftime('%Y%m%d%H%M'), 'updated': NOW.strftime('%Y-%m-%d'), 'grid': G, 'layers': {}, 'runs': {}}
+LAB = [f.strftime('%Y-%m-%dT%H:%M') for f in FR]; J = {'v': 1, 't0': int(FR[0].timestamp()), 'made': int(time.time()), 'ver': NOW.strftime('%Y%m%d%H%M'), 'updated': NOW.strftime('%Y-%m-%d'), 'grid': G, 'layers': {}, 'runs': {}}
 done = {'wave': 0, 'wper': 0, 'wind': 0}
 for k in range(12):
     for name, fn in (('wave', waves), ('wper', period), ('wind', wind)):

@@ -1963,7 +1963,10 @@
   "con attenzione": "mit Vorsicht",
   "meglio di no": "lieber nicht",
   "gelata": "Frost",
-  "onde": "Wellen"
+  "onde": "Wellen",
+  "Mari europei: onde ogni 5 km e vento ogni 7. Resto del mondo: ogni 18 e 25 km. Sotto riva colore e numero sono quelli del modello nel punto di mare più vicino; piccole baie e porti possono essere più calmi.": "Europäische Meere: Wellen alle 5 km, Wind alle 7. Übrige Welt: alle 18 und 25 km. In Ufernähe sind Farbe und Zahl die des Modells am nächsten Meerespunkt; kleine Buchten und Häfen können ruhiger sein.",
+  "Altezza massima delle onde nel giorno (onda significativa, m)": "Maximale Wellenhöhe (signifikante Wellenhöhe, m)",
+  "Vento massimo a 10 m nelle 6 ore (km/h)": "Stärkster Wind in 10 m Höhe in 6 Stunden (km/h)"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3928,7 +3931,10 @@
   "con attenzione": "com cuidado",
   "meglio di no": "melhor não",
   "gelata": "geada",
-  "onde": "ondas"
+  "onde": "ondas",
+  "Mari europei: onde ogni 5 km e vento ogni 7. Resto del mondo: ogni 18 e 25 km. Sotto riva colore e numero sono quelli del modello nel punto di mare più vicino; piccole baie e porti possono essere più calmi.": "Mares europeus: ondas a cada 5 km e vento a cada 7. Resto do mundo: a cada 18 e 25 km. Junto à costa, cor e número são os do modelo no ponto de mar mais próximo; pequenas baías e portos podem estar mais calmos.",
+  "Altezza massima delle onde nel giorno (onda significativa, m)": "Altura máxima das ondas (onda significativa, m)",
+  "Vento massimo a 10 m nelle 6 ore (km/h)": "Vento máximo a 10 m em 6 horas (km/h)"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5721,7 +5727,10 @@
   "con attenzione": "avec prudence",
   "meglio di no": "mieux vaut éviter",
   "gelata": "gelée",
-  "onde": "vagues"
+  "onde": "vagues",
+  "Mari europei: onde ogni 5 km e vento ogni 7. Resto del mondo: ogni 18 e 25 km. Sotto riva colore e numero sono quelli del modello nel punto di mare più vicino; piccole baie e porti possono essere più calmi.": "Mers européennes : vagues tous les 5 km et vent tous les 7. Reste du monde : tous les 18 et 25 km. Près du rivage, couleur et chiffre sont ceux du modèle au point de mer le plus proche ; petites baies et ports peuvent être plus calmes.",
+  "Altezza massima delle onde nel giorno (onda significativa, m)": "Hauteur maximale des vagues (vague significative, m)",
+  "Vento massimo a 10 m nelle 6 ore (km/h)": "Vent maximal à 10 m sur 6 heures (km/h)"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -7511,7 +7520,10 @@
   "con attenzione": "con cuidado",
   "meglio di no": "mejor no",
   "gelata": "helada",
-  "onde": "olas"
+  "onde": "olas",
+  "Mari europei: onde ogni 5 km e vento ogni 7. Resto del mondo: ogni 18 e 25 km. Sotto riva colore e numero sono quelli del modello nel punto di mare più vicino; piccole baie e porti possono essere più calmi.": "Mares europeos: olas cada 5 km y viento cada 7. Resto del mundo: cada 18 y 25 km. Junto a la orilla, color y número son los del modelo en el punto de mar más cercano; pequeñas bahías y puertos pueden estar más tranquilos.",
+  "Altezza massima delle onde nel giorno (onda significativa, m)": "Altura máxima de las olas (ola significativa, m)",
+  "Vento massimo a 10 m nelle 6 ore (km/h)": "Viento máximo a 10 m en 6 horas (km/h)"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -8879,7 +8891,10 @@
   "con attenzione": "met zorg",
   "meglio di no": "beter niet",
   "gelata": "vorst",
-  "onde": "golven"
+  "onde": "golven",
+  "Mari europei: onde ogni 5 km e vento ogni 7. Resto del mondo: ogni 18 e 25 km. Sotto riva colore e numero sono quelli del modello nel punto di mare più vicino; piccole baie e porti possono essere più calmi.": "Europese zeeën: golven om de 5 km en wind om de 7. Rest van de wereld: om de 18 en 25 km. Bij de kust zijn kleur en getal die van het model op het dichtstbijzijnde zeepunt; kleine baaien en havens kunnen rustiger zijn.",
+  "Altezza massima delle onde nel giorno (onda significativa, m)": "Maximale golfhoogte (significante golfhoogte, m)",
+  "Vento massimo a 10 m nelle 6 ore (km/h)": "Sterkste wind op 10 m in 6 uur (km/h)"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -10247,6 +10262,9 @@
   "con attenzione": "ostrożnie",
   "meglio di no": "lepiej nie",
   "gelata": "przymrozek",
-  "onde": "fale"
+  "onde": "fale",
+  "Mari europei: onde ogni 5 km e vento ogni 7. Resto del mondo: ogni 18 e 25 km. Sotto riva colore e numero sono quelli del modello nel punto di mare più vicino; piccole baie e porti possono essere più calmi.": "Morza europejskie: fale co 5 km, wiatr co 7. Reszta świata: co 18 i 25 km. Przy brzegu kolor i liczba pochodzą z najbliższego punktu morza w modelu; małe zatoki i porty mogą być spokojniejsze.",
+  "Altezza massima delle onde nel giorno (onda significativa, m)": "Maksymalna wysokość fal (fala znacząca, m)",
+  "Vento massimo a 10 m nelle 6 ore (km/h)": "Najsilniejszy wiatr na 10 m w ciągu 6 godzin (km/h)"
  }
 }
