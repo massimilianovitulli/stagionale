@@ -7,7 +7,7 @@ Per period (UTC days and the whole 72 h) and per point:
   - probability of at least 20 mm (days) / 50 mm (72 h) = weighted share of the members above the threshold.
 Each period uses the members that cover it. Writes OUT/{var}_{area}_{period}.png + OUT/index.json; published on the branch 'mvdeep'.
 Usage: python tools/mvdeep.py OUTDIR [--test]"""
-import os, sys, json, re, datetime as dt
+import os, sys, json, re, time, datetime as dt
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import icon2i as I2
@@ -505,5 +505,5 @@ def main():
     try: extra(ref, tlat, tlon, now, J.get('steps3', []))
     except Exception as e: log('mappe aggiuntive non completate:', str(e)[:200])
     J['legend'].update({v: [I2.VARS[v][2][:-1], I2.VARS[v][3]] for v in ('vento', 'raffiche', 'quota')}); J['legend']['t2m'] = [T_LEV[1:-1], T_COL[1:len(T_LEV) - 1]]; J['extra'] = sorted({f.split('_')[0] for f in os.listdir(OUT) if f.split('_')[0] in ('tipo', 'nubi', 'nubib', 'nubim', 'nubia', 'cb', 'vento', 'raffiche', 'quota', 't2m', 'neve5')}); J['areas5'] = {k: v[0] for k, v in AREAS5.items()}
-    json.dump(J, open(os.path.join(OUT, 'index.json'), 'w'))
+    J['made'] = int(time.time()); json.dump(J, open(os.path.join(OUT, 'index.json'), 'w'))
 if __name__ == '__main__': main()

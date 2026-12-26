@@ -446,7 +446,7 @@ def main():
                 draw(D, a, title, os.path.join(OUT, f'{a}_{f:03d}_t.png'), mode='t850', credit=cr)
         if ok: frames.append([f, (cyc + dt.timedelta(hours=f)).strftime('%Y-%m-%dT%H:00Z')])
         time.sleep(1)
-    json.dump({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'NOAA GFS 0,25°', 'frames': frames, 'areas': {k: v['lab'] for k, v in AREAS.items()}}, open(os.path.join(OUT, 'index.json'), 'w'))
+    json.dump({'made': int(time.time()), 'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'NOAA GFS 0,25°', 'frames': frames, 'areas': {k: v['lab'] for k, v in AREAS.items()}}, open(os.path.join(OUT, 'index.json'), 'w'))
     log('fatto', len(frames), 'passi')
 
 if __name__ == '__main__': main()

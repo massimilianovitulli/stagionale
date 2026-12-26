@@ -1184,6 +1184,7 @@ def times():
     log('tempi (minuti):', ' · '.join(f'{k} {v / 60:.1f}' for k, v in T.items()), '· totale', round(sum(T.values()) / 60, 1))
     log('rete:', ' · '.join(f'{k} {v / 1e6:.0f} MB' if k == 'byte' else f'{k} {v}' for k, v in NET.items()) or 'nessuna richiesta')
 def write_index(I):
+    I['made'] = int(time.time())      # when these pictures were drawn: part of their address in the app
     tmp = os.path.join(OUT, 'index.json.tmp'); json.dump(I, open(tmp, 'w')); os.replace(tmp, os.path.join(OUT, 'index.json'))
 START = time.time(); SOFT = float(os.environ.get('MV_SOFT_MIN', 90)); HARD = float(os.environ.get('MV_HARD_MIN', 150)); RESERVE = float(os.environ.get('MV_RESERVE_MIN', 20)); STOPPED = []
 EXPECT = {'GEFS': 31, 'ENS': 50, 'AIFS': 50}; LOW = {}; NORAIN = {}
@@ -1304,7 +1305,7 @@ def main():
         try: scen = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames]))
         except Exception as e: log('scenari non fatti', repr(e)[:200])
         jobs_wait(); T['scenari'] += time.time() - t0
-        json.dump(index_notes({'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True, 't2': True,
+        json.dump(index_notes({'made': int(time.time()), 'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True, 't2': True,
                    'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b'], 'polar': bool(AREAS[a].get('polar'))} for a in WAREAS}}), open(os.path.join(OUT, 'index.json'), 'w'))
         log('fatto (mondo)', len(frames), 'passi'); times(); return
     try: SC_ = scenarios(cyc, [fr[0] for fr in frames]); T['scenari: scelta'] += time.time() - t0; t0 = time.time(); scen = draw_scenarios(cyc, [fr[0] for fr in frames], SC_)
