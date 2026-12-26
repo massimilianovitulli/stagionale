@@ -121,6 +121,9 @@ def noaa(t):
     if not K: return None
     f = h5py.File(io.BytesIO(get(f'https://{RRB}.s3.amazonaws.com/' + min(K, key=lambda k: abs((T(k) - t).total_seconds() + 300)), 120)), 'r'); v = f['RRQPE'][()]; ok = (v >= 0).astype(np.float32); m = ndimage.uniform_filter(ok, 3); b = np.where(m > .3, ndimage.uniform_filter(np.where(v >= 0, v * np.float32(.1), 0), 3) / np.maximum(m, .01), np.nan)
     i = np.round((70 - lat) / .02).astype(int); j = np.clip(np.round((lon + 180) / .02).astype(int), 0, v.shape[1] - 1); o = np.full((H, W), np.nan, np.float32); q = (i >= 0) & (i < v.shape[0]); o[q] = b[i[q]][:, j]; return o
+# The tropics (all of it up to 21 degrees, nothing from 27): there only the satellite says where it rains now. Against 24,900 airport readings of ten days (26 Dec 2026): with the model mixed in, the map had rain on 12 % of the points
+# (18 % near the equator) where it was seen on 5.5 % (6.6 %) and a quarter of it was true; the satellite alone 5 %, 43 % true, better score (0.26 against 0.21; equator 0.31 against 0.21). Beyond the tropics the model helps instead (0.59-0.60 with it, 0.50 without)
+TROP = np.clip((27 - np.abs(lat)) / 6, 0, 1).astype(np.float32)[:, None]
 def rain(A, Z, eye, h40=None, T2=None, B=None):
     """A model rain, Z cloud top km (NaN not seen), eye 0-1 how well the satellites see. The rain of the model in an area of about 250 km is shared among its clouds by their height"""
     z = np.nan_to_num(Z); q = 250 / 111 * W / 360; g = lambda x, s: ndimage.gaussian_filter(x, s, mode=('nearest', 'wrap')); trop = np.clip((35 - np.abs(lat)) / 12, 0, 1)[:, None]; core = np.clip((z - wide(z, 14)) / 3 + .5, .15, 1.6)      # the tops higher than those around them are the cores of the storms
@@ -130,7 +133,10 @@ def rain(A, Z, eye, h40=None, T2=None, B=None):
     # measured one; between 1.5 and 8 °C half and half is already enough; with snow it is worse than ours and stays out
     if B is not None and T2 is not None: w = np.interp(T2, [1.5, 5, 10], [0, .35, .7]).astype(np.float32) * np.isfinite(B); w = w if h40 is None else w * (1 - .4 * np.clip(h40[1], 0, 1)); r = np.where(w > 0, (1 - w) * r + w * np.nan_to_num(B), r)
     if T2 is not None: r = np.where(T2 < 1.5, np.maximum(r, .85 * A), r)      # snow falls from low clouds too
-    r = eye * r + (1 - eye) * A; r = g(r, .7); return np.where(r < .05, 0, r)
+    r = eye * r + (1 - eye) * A
+    if B is not None: w = TROP * np.isfinite(B); w = w if T2 is None else w * (T2 >= 1.5); r = (1 - w) * r + w * np.nan_to_num(B)
+    else: r = r * (1 - TROP * (A < 1))      # no satellite rain: of the model only the stronger showers
+    r = g(r, .7); return np.where(r < .05, 0, r)
 def slot(t, at, cache, stay):
     """cloud top and how well it is seen at a time, from all the satellites; kept in the cache"""
     p = f'{cache}/z{t:%Y%m%d%H%M}.npz'; T0 = time.time(); tm = ongrid(at(t)[1]); num = np.zeros((H, W), np.float32); den = num.copy(); eye = num.copy(); seen = []
@@ -235,7 +241,7 @@ def main(out):
     while b + STEP * k <= until + STEP: t = b + STEP * k; m = 30 * k; M = at(t); w = min(.15 * k, .75); jobs.append((t, w, m, None, M, 1)); k += 1
     def draw(q):
         t, R, z, e, M, fc = q
-        if fc: w, m = R, z; zz = roll(zb, m); put(t, (1 - w) * roll(RB, m) + w * rain(ongrid(M[0]), zz, eb, None, ongrid(M[1])), zz, eb, M, 1)
+        if fc: w, m = R * (1 - TROP), z; zz = roll(zb, m); put(t, (1 - w) * roll(RB, m) + w * rain(ongrid(M[0]), zz, eb, None, ongrid(M[1])), zz, eb, M, 1)
         else: put(t, R, z, e, M, 0)
     ongrid(at(b)[0]); log('mondo: preparato in', round(time.time() - T0), 's'); list(cf.ThreadPoolExecutor(3).map(draw, jobs)); names.sort(key=lambda q: q['t'])
     keep = {q['n'] for q in names}; mk = {f'{x:%Y%m%d%H%M}': f for x, f in MN.items()}
