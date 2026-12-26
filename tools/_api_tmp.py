@@ -5,16 +5,18 @@ UA={'User-Agent':'Mozilla/5.0 foreclime.com'}
 def get(u,rng=None,to=120):
     h=dict(UA)
     if rng: h['Range']='bytes=%d-%d'%rng
-    for k in range(3):
+    A='https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/'; O='https://data.ecmwf.int/forecasts/'
+    for k in range(8):
+        if k: u=u.replace(O,A) if u.startswith(O) else u.replace(A,O)
         try: return urllib.request.urlopen(urllib.request.Request(u,headers=h),timeout=to).read()
-        except Exception as e: err=e; time.sleep(2)
+        except Exception as e: err=e; time.sleep(1.5*k+.5)
     print('ERR',u,repr(err)); return b''
 D='20261226'; B={}
 for nm,b in (('ec',f'https://data.ecmwf.int/forecasts/{D}/12z/ifs/0p1/'),('aws',f'https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/{D}/12z/ifs/0p1/')):
     t=time.time(); raw=get(b+f'oper/{D}120000-24h-oper-fc-sfc.index'); print(nm,len(raw),round(time.time()-t,1))
     if raw: B[nm]=b
 def idx(b,s,part,st='oper'): return [json.loads(l) for l in get(f'{b}{st}/{D}120000-{s}h-{st}-fc-{part}.index').decode().splitlines() if l.strip()]
-b=B.get('aws') or B['ec']
+b=B.get('ec') or B['aws']
 S=idx(b,24,'sfc'); print('sfc',sorted((r['param'],round(r['_length']/1e6,2)) for r in S)); P=idx(b,24,'pl'); print('pl',sorted((r['param'],r.get('levelist'),round(r['_length']/1e6,2)) for r in P if r.get('levelist') in('250','300','500','850')))
 W=idx(b,24,'sfc','wave'); print('wave',[(r['param'],round(r['_length']/1e6,2)) for r in W])
 for s in (147,150,240,360): print(s,len(idx(b,s,'sfc')))
