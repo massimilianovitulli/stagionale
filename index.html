@@ -542,6 +542,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Fronti caldi, freddi e occlusi": "Warm, cold and occluded fronts", "Fronti:": "Fronts:", "occluso": "occluded", "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronts: found automatically in the data of the GFS model (NOAA), where the temperature at 1,500 metres changes over a short distance, and from the wind that moves it. The symbols are on the side the front advances to. There are none in the tropics or over high mountains, and they do not replace a forecaster's chart.",
  "Percorsi": "Routes",
  "Non è quello giusto? Cerca meglio": "Not the right one? Search deeper", "Cerco meglio…": "Searching deeper…", "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "This street is not on the free OpenStreetMap yet: choose the point on the map.",
  "Torna alle mappe": "Back to the maps", "Scegli da dove guardare il cielo": "Choose how to look at the sky", "Pioggia, nubi e temperature in diretta": "Rain, clouds and temperatures, live", "Alta risoluzione, i prossimi 3 giorni": "High resolution, the next 3 days", "Pressione, piogge e masse d'aria": "Pressure, rain and air masses", "Le tendenze, settimana per settimana": "The trends, week by week", "Venti, neve, tornado: i fenomeni da vicino": "Winds, snow, tornadoes: weather up close", "NAO, vortice polare, El Niño": "NAO, polar vortex, El Niño", "Pioggia caduta": "Past rain", "Dettaglio a 2 km (Italia)": "2 km detail (Italy)",
@@ -5459,17 +5460,17 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=20').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=21').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // cursor, saved and ready-made routes, alerts, GPS (rotta.js)
 let ROP = null;
 const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=4'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
 // the styles of the map "Adesso", used as a reserve when the street map does not answer
-const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=20'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
+const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=21'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcStart(m, edit, draw) { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=20').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=8'))).catch(e => { PCP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=21').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=8'))).catch(e => { PCP = null; throw e; });
   PCP.then(() => pcOpen(m, edit ? routeLoad() : null, draw)).catch(() => { const e = $('#rtTrails'); if (e) e.innerHTML = '<p class="note">La mappa non si è caricata: controlla la connessione.</p>'; }); }
 function rtSave(name, pts, src, wp) { // pts [[lat, lon, ele|null]...] → keep at most ~1500 points, rounded
   const k = Math.max(1, Math.ceil(pts.length / 1500)), P = pts.filter((p, i) => i % k === 0 || i === pts.length - 1).map(([a, b, e]) => [+a.toFixed(5), +b.toFixed(5), e == null ? null : Math.round(e)]);
@@ -7179,14 +7180,14 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=20'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=21'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 // the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
 let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=20').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=21').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
   F3P = F3P || AXP.then(() => sc('fc3.js?v=5')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (page === 'giorni3' && $('#f3Wait')) { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }

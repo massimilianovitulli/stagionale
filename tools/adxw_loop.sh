@@ -8,7 +8,7 @@ START=$(date +%s); D=${1:-10000}; mkdir -p /tmp/adxw; rm -rf /tmp/adxw/src
 for i in $(seq 30); do ls /tmp/adxw/met/fes2*.npz >/dev/null 2>&1 && break; sleep 8; done
 while [ $(( $(date +%s) - START )) -lt "$D" ]; do
   T0=$(date +%s); timeout 1500 python -u tools/adx_world.py /tmp/adxw; C=$?
-  if [ $C -eq 0 ]; then mkdir -p /tmp/pubw; find /tmp/pubw -maxdepth 1 -type f -delete; cp /tmp/adxw/*.webp /tmp/adxw/mot.png /tmp/adxw/M*.png /tmp/adxw/index.json /tmp/pubw/
+  if [ $C -eq 0 ]; then mkdir -p /tmp/pubw; find /tmp/pubw -maxdepth 1 -type f -delete; cp /tmp/adxw/*.webp /tmp/adxw/mot.png /tmp/adxw/M*.png /tmp/adxw/index.json /tmp/pubw/; cp /tmp/adxw/fronts.json /tmp/pubw/ 2>/dev/null || true
     ( cd /tmp/pubw && (test -d .git || git init -q -b adxw) && (git checkout -q --orphan n$RANDOM 2>/dev/null || true) && git config user.name "Foreclime bot" && git config user.email "massimilianovitulli@users.noreply.github.com" && git add -A && git commit -qm "Mondo $(date -u +%H:%M)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:adxw ) || echo 'pubblicazione non riuscita'; echo "pubblicato $(date -u +%H:%M:%S), giro di $(( $(date +%s) - T0 )) s"; fi
   P=40; [ $C -eq 0 ] && [ "$(ls /tmp/adxw/src84/z*.npz 2>/dev/null | wc -l)" -lt 7 ] && P=5
   W=$(( P - ($(date +%s) - T0) )); [ $W -gt 0 ] && sleep $W
