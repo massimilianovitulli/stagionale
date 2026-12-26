@@ -1,30 +1,26 @@
-import urllib.request,urllib.parse,json,time
+import urllib.request,urllib.parse,json,time,re,subprocess,sys,os,collections
 UA={'User-Agent':'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}
 def g(u,n=500,to=60):
-    try: r=urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=to); b=r.read(); print('\n##',r.status,len(b),u[:300]); print(b[:n].decode('utf8','replace')); return b
-    except urllib.error.HTTPError as e: print('\n## NO',e.code,e.read()[:200],u[:230])
-    except Exception as e: print('\n## NO',repr(e)[:160],u[:230])
-g('https://aviationweather.gov/api/data/metar?ids=HTZA,HTDA,HTTG,HKMO,HTPE&format=raw&hours=9',3500)
-g('https://aviationweather.gov/api/data/taf?ids=HTZA&format=raw',800)
-V='latitude=-5.726&longitude=39.298&timezone=UTC&past_days=1&forecast_days=2'
-b=g('https://api.open-meteo.com/v1/forecast?'+V+'&current=temperature_2m,precipitation,rain,showers,weather_code,cloud_cover&hourly=precipitation,weather_code,precipitation_probability,cloud_cover,cape',600)
+    try: r=urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=to); b=r.read(); (n and print('\n##',r.status,len(b),u[:200])); print(b[:n].decode('utf8','replace')) if n else 0; return b
+    except Exception as e: print('\n## NO',repr(e)[:160],u[:200])
+# alert levels of the Veneto stations
+S=re.findall(r'<IDSTAZ>(\d+)</IDSTAZ>.*?<TIPOSTAZ>(\w+)</TIPOSTAZ>.*?<LINKSTAZ>([^<]+)<',g('https://meteo.arpa.veneto.it/meteo/dati_meteo/xml/stazioni_idro.xml',0).decode('latin1'),re.S); T={}; print(len(S))
+for i,(a,t,l) in enumerate(S):
+    b=g('https://meteo.arpa.veneto.it/meteo/dati_meteo/xml/'+l,0); time.sleep(.4)
+    if not b: continue
+    x=b.decode('latin1')
+    if i==0: print(x[:1500]); 
+    for q in re.findall(r'<SENSORE>.*?</SENSORE>',x,re.S):
+        G=[re.search(f'<GUARDIA{k}>([^<]*)<',q) for k in (1,2,3)]
+        if 'LIVIDRO' in q.upper() and all(G) and all(m.group(1).strip() for m in G):
+            v=[float(m.group(1).replace(',','.')) for m in G]
+            if v[0]<v[1]<=v[2]: T[a]=v; break
+print('soglie Veneto',len(T),list(T.items())[:6]); os.makedirs('/tmp/o',exist_ok=True); json.dump(T,open('/tmp/o/soglie_ve.json','w'),separators=(',',':')); json.dump(T,open('data/geo/soglie_ve.json','w'))
+b=g('https://dati.trentino.it/api/3/action/package_show?id=rilevamento-sensori-idrometrici-livello',0)
 if b:
-    h=json.loads(b)['hourly']; print([(t[8:13],p,c,pp,cl) for t,p,c,pp,cl in zip(h['time'],h['precipitation'],h['weather_code'],h['precipitation_probability'],h['cloud_cover'])][24:66])
-b=g('https://api.open-meteo.com/v1/forecast?'+V+'&hourly=precipitation&models=ecmwf_ifs025,ecmwf_ifs,gfs_seamless,icon_seamless,ukmo_seamless,meteofrance_seamless,gem_seamless,jma_seamless',10)
-if b:
-    h=json.loads(b)['hourly']
-    for k in h:
-        if k!='time': print(k[14:],[x for x in h[k][28:60]])
-b=g('https://ensemble-api.open-meteo.com/v1/ensemble?'+V.replace('past_days=1&','')+'&hourly=precipitation&models=ecmwf_ifs025',10)
-if b:
-    h=json.loads(b)['hourly']; K=[k for k in h if k!='time']; print('ens >0.2mm %',[(h['time'][i][11:13],round(100*sum((h[k][i] or 0)>.2 for k in K)/len(K))) for i in range(6,30)])
-now=time.time(); f=lambda s:time.strftime('%Y-%m-%d %H:%M',time.gmtime(s)); M='https://meteohub.agenziaitaliameteo.it/api/observations?'
-for n,hh in (('dpcn-sardegna',23),('sir-toscana',23),('open-trentino',23),('arpafvg',23)):
-    b=g(M+urllib.parse.urlencode({'networks':n,'q':f'reftime: >={f(now-hh*3600)},<={f(now)};product:B13215;license:CCBY_COMPLIANT'}),200)
-g('https://utility.arpa.piemonte.it/api_realtime/pie_anag',1500); g('https://utility.arpa.piemonte.it/api_realtime/status',500)
-g('https://webgis.arpa.piemonte.it/server/rest/services/meteorologia_clima/TR_idrometri/MapServer?f=json',1500)
-g('https://webgis.arpa.piemonte.it/server/rest/services/meteorologia_clima/TR_idrometri/MapServer/4/query?where=1%3D1&outFields=*&f=json&resultRecordCount=400&outSR=4326',1500)
-g('https://dati.trentino.it/api/3/action/package_search?q=idrometric&rows=8',2500)
-g('https://dati.trentino.it/api/3/action/package_show?id=rilevamento-sensori-idrometrici-livello',2500)
-g('https://meteo.arpa.veneto.it/meteo/dati_meteo/xml/stazioni_idro.xml',3500)
-g('https://centrofunzionale.regione.basilicata.it/it/sensoriTempoReale.php?st=I',800)
+    r=json.loads(b)['result']; print(r.get('license_id'),r.get('metadata_modified'),[(x['name'],x['format'],x['url']) for x in r['resources']][:12])
+    for x in r['resources'][:3]: g(x['url'],700)
+r=subprocess.run([sys.executable,'-u','tools/idrometri.py','/tmp/o/idro'],capture_output=True,text=True);print(r.stdout[-5000:],r.stderr[-2500:])
+J=json.load(open('/tmp/o/idro/ora.json'))['s']
+for c in ('bs','sc','cl','ca','pu','ml','um','lz','bz','lg','pm','ve'):
+    Q=[s for s in J if s['k'][:2]==c]; print(c,len(Q),'soglie',sum('th' in s for s in Q),[(s['n'],s['h'],s.get('r')) for s in Q][:70 if c in('bs','sc') else 12])

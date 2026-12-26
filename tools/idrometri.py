@@ -109,13 +109,39 @@ def usa():
         v = t['values'][0]['value'] if t['values'] else []; s = t['sourceInfo']; g = s['geoLocation']['geogLocation']
         if v and float(v[-1]['value']) > 0: O.append(dict(k='us' + s['siteCode'][0]['value'], n=(s['siteName'].split(' AT ', 1)[-1] if ' AT ' in s['siteName'] else s['siteName']).title(), la=g['latitude'], lo=g['longitude'], q=float(v[-1]['value']) * .0283168, at=iso(v[-1]['dateTime'])))
     return O
-SRC = {'er': ('Arpae Emilia-Romagna, CC BY 4.0', arpae), 'lo': ('Regione Lombardia, ARPA Lombardia', lombardia), 'fr': ("Hub'Eau, Eaufrance (Licence Ouverte)", francia), 'de': ('PEGELONLINE, WSV (DL-DE Zero 2.0)', germania), 'gb': ('Environment Agency (Open Government Licence v3.0)', regno), 'pl': ('IMGW-PIB', polonia), 'us': ('USGS', usa)}
+MH = {'dpcn-basilicata': ('bs', 'Centro Funzionale Regione Basilicata'), 'dpcn-bolzanoboze': ('bz', 'Provincia autonoma di Bolzano'), 'dpcn-calabria': ('cl', 'Arpacal, Centro Funzionale Calabria'), 'dpcn-campania': ('ca', 'Centro Funzionale Regione Campania'), 'dpcn-lazio': ('lz', 'Centro Funzionale Regione Lazio'), 'dpcn-liguria': ('lg', 'Arpal, Regione Liguria'),
+      'dpcn-molise': ('ml', 'Centro Funzionale Regione Molise'), 'dpcn-piemonte': ('pm', 'Arpa Piemonte'), 'dpcn-puglia': ('pu', 'Centro Funzionale Regione Puglia'), 'dpcn-sicilia': ('sc', 'Regione Siciliana'), 'dpcn-umbria': ('um', 'Servizio Idrografico Regione Umbria')}
+def italia(net):
+    """the regional networks on the national platform MeteoHub (Agenzia ItaliaMeteo), CC BY 4.0"""
+    f = lambda t: time.strftime('%Y-%m-%d %H:%M', time.gmtime(t)); q = f'reftime: >={f(NOW - 3 * 3600)},<={f(NOW)};product:B13215;license:CCBY_COMPLIANT'; O = {}
+    for s in get('https://meteohub.agenziaitaliameteo.it/api/observations?' + urllib.parse.urlencode({'networks': net, 'q': q}), 90)['data']:
+        st = s['stat']; nm = next((str(x['val']) for x in st.get('details', []) if x.get('var') == 'B01019'), None) or next((str(x['val']) for x in st.get('details', []) if x.get('val')), '')
+        for p in s.get('prod', []):
+            V = [v for v in p['val'] if v.get('val') is not None] if p['var'] == 'B13215' else []
+            if not V or not nm: continue
+            v = max(V, key=lambda v: v['ref']); k = MH[net][0] + format(int((st['lat'] + 90) * 1e4) * 4000000 + int((st['lon'] + 180) * 1e4), 'x')
+            if re.search(r'\b(diga|invaso|lago|traversa|freatimetro|mareografo|porto|cassa|canale|galleria)\b', nm, re.I) or abs(v['val']) > 14: continue
+            O[k] = dict(k=k, n=tit(re.sub(r'\s+', ' ', nm)).strip(' -'), la=st['lat'], lo=st['lon'], h=v['val'], at=iso(v['ref'] + '+00:00'), it=1)
+    if net == 'dpcn-piemonte':      # alert levels of each station, from Arpa Piemonte itself (CC BY 4.0)
+        try:
+            A = [(x['lat'], x['lng'], [float(x[a]) for a in ('guard_threshold', 'danger_threshold')], x.get('river_name')) for x in get('https://utility.arpa.piemonte.it/api_realtime/pie_anag') if x.get('guard_threshold') and x.get('danger_threshold')]
+            for o in O.values():
+                b = min(A, key=lambda a: abs(a[0] - o['la']) + abs(a[1] - o['lo']))
+                if abs(b[0] - o['la']) + abs(b[1] - o['lo']) < .004 and 0 < b[2][0] < b[2][1]: o['th'] = b[2] + [0]
+        except Exception as e: log('soglie Piemonte', repr(e)[:100])
+    return list(O.values())
+def veneto():
+    T = json.load(open(f'{D}/data/geo/soglie_ve.json')) if os.path.exists(f'{D}/data/geo/soglie_ve.json') else {}
+    return [dict(k=f"ve{x['codice_stazione']}", n=x['nome_stazione'], la=x['latitudine'], lo=x['longitudine'], h=x['livello'], at=iso(x['dataora'] + '+01:00'), it=1, th=T.get(str(x['codice_stazione']))) for x in get('https://api.arpa.veneto.it/REST/v1/meteo_meteogrammilivello')['data'] if x['livello'] is not None and x['tipo'] == 'LIDRO' and not re.search(r'\b(lago|cassa|invaso|diga)\b', x['nome_stazione'], re.I)]
+SRC = {'er': ('Arpae Emilia-Romagna (livelli CC BY 4.0, soglie CC BY-NC-SA 4.0)', arpae), 'lo': ('Regione Lombardia, ARPA Lombardia', lombardia), 'fr': ("Hub'Eau, Eaufrance (Licence Ouverte)", francia), 'de': ('PEGELONLINE, WSV (DL-DE Zero 2.0)', germania), 'gb': ('Environment Agency (Open Government Licence v3.0)', regno), 've': ('ARPAV, CC BY 4.0', veneto), 'pl': ('IMGW-PIB', polonia), 'us': ('USGS', usa)}
+SRC.update({c: (n + ', tramite MeteoHub (CC BY 4.0)', lambda net=net: italia(net)) for net, (c, n) in MH.items()})
+IT = {'er', 'lo', 've'} | {c for c, _ in MH.values()}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); H = {}
     try: H = json.load(open(f'{out}/prec.json'))
     except Exception: pass
     O = []
-    with cf.ThreadPoolExecutor(6) as ex:
+    with cf.ThreadPoolExecutor(4) as ex:
         for f, k in {ex.submit(v[1]): k for k, v in SRC.items()}.items():
             try: R = f.result()
             except Exception as e: log('NO', k, repr(e)[:160]); continue
@@ -124,8 +150,9 @@ if __name__ == '__main__':
                 if NOW - o['at'] > 6 * 3600 or o['at'] > NOW + 900: continue
                 if 'r' not in o:
                     p = place(o['la'], o['lo'], 1.5 if o['k'][:2] == 'us' else 1.)
+                    if p and o.get('it') and not any(a.lower() in o['n'].lower() for a in L[p[0]]['n']) and not place(o['la'], o['lo'], .3): p = None   # a stream near the big river
                     if p: o['r'], o['x'] = p
-                    elif not o.get('th'): continue
+                    elif not o.get('th') and not o.get('it'): continue
                 v = o['q'] if o.get('q') is not None else o.get('h')
                 if v is None: continue
                 h = [q for q in H.get(o['k'], []) if NOW - q[0] < 26 * 3600 and q[0] < o['at'] - 600]; old = [q for q in h if 2 * 3600 <= o['at'] - q[0] <= 4.5 * 3600]; H[o['k']] = h + [[round(o['at']), round(v, 3), 'q' if o.get('q') is not None else 'h']]
@@ -137,5 +164,11 @@ if __name__ == '__main__':
                     if o.get(a) is not None: e[a] = o[a]
                 O.append(e); n += 1
             log(k, 'stazioni', len(R), 'tenute', n, 'su un fiume disegnato', sum('r' in o for o in O if o['k'].startswith(k)))
-    assert len(O) > 50; H = {k: v for k, v in H.items() if NOW - v[-1][0] < 26 * 3600}
+    # the same gauge from two networks (borders): the one with alert levels or discharge stays
+    C, U = {}, []
+    for e in sorted(O, key=lambda e: (e.get('th') is None, e.get('q') is None)):
+        c = (round(e['la'] / .003), round(e['lo'] / .004))
+        if any((c[0] + a, c[1] + b) in C for a in (-1, 0, 1) for b in (-1, 0, 1)) and e['k'][:2] in IT: continue
+        C[c] = 1; U.append(e)
+    log('doppioni tolti', len(O) - len(U)); O = U; assert len(O) > 50; H = {k: v for k, v in H.items() if NOW - v[-1][0] < 26 * 3600}
     json.dump({'v': 1, 'made': round(NOW * 1000), 'src': {k: v[0] for k, v in SRC.items()}, 's': O}, open(f'{out}/ora.json', 'w'), ensure_ascii=False, separators=(',', ':')); json.dump(H, open(f'{out}/prec.json', 'w'), separators=(',', ':')); log('fatto', len(O), 'stazioni', os.path.getsize(f'{out}/ora.json') // 1024, 'KB')
