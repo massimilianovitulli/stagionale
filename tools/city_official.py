@@ -68,9 +68,10 @@ for f in NM:
         w = [e for e in w if (abs(e - h[3]) <= 12 if flat else h[4] - 8 <= e <= h[5] + 3 or (h[1] - 5 <= e <= h[2] + 5 and abs(e - h[0]) <= 60)) and (f == 'comuni' or abs(e - h[0]) <= 35)]
         if w: e = min(w, key=lambda e: abs(e - min(h[0], h[3]))); src['ufficiale'] += 1
         elif flat: e = min(h[0], h[3]); src['strada'] += 1
-        else: e = c[4] if abs(c[4] - h[0]) < 100 else h[0]; src['terreno'] += 1
+        else: e = c[4]; src['terreno'] += 1
         e = round(e if c[0] != 'Milano' else 122)      # Milan: the value of the municipality; Wikidata has 138
         if abs(e - c[4]) >= 1:
+            if not w and abs(e - c[4]) >= 60: continue      # without an official height a big change is not trusted
             ch.append([f, c[0], c[1], c[5], c[4], e, 'uff' if w else 'mod'])
             if f != 'comuni' and abs(e - c[4]) >= 8 and c[5] >= 20000: Q[k] = [c[7], c[1], c[2], c[3], c[2], c[3], e]
             c[4] = e
