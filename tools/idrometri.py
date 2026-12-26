@@ -120,7 +120,7 @@ def italia(net):
             V = [v for v in p['val'] if v.get('val') is not None] if p['var'] == 'B13215' else []
             if not V or not nm: continue
             v = max(V, key=lambda v: v['ref']); k = MH[net][0] + format(int((st['lat'] + 90) * 1e4) * 4000000 + int((st['lon'] + 180) * 1e4), 'x')
-            if re.search(r'\b(diga|invaso|lago|traversa|freatimetro|mareografo|porto|cassa|canale|galleria)\b', nm, re.I) or abs(v['val']) > 14: continue
+            if re.search(r'\b(diga|invaso|lago|traversa|freatimetro|mareografo|porto|cassa|canale|galleria)\b', nm, re.I) or abs(v['val']) > 12: continue
             O[k] = dict(k=k, n=tit(re.sub(r'\s+', ' ', nm)).strip(' -'), la=st['lat'], lo=st['lon'], h=v['val'], at=iso(v['ref'] + '+00:00'), it=1)
     if net == 'dpcn-piemonte':      # alert levels of each station, from Arpa Piemonte itself (CC BY 4.0)
         try:
