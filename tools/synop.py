@@ -43,15 +43,15 @@ DL = {'eu': (-35, 45, 25, 72), 'na': (-135, -50, 18, 65)}          # download bo
 STEPS = list(range(6, 241, 6))
 def log(*a): print('[synop]', *a, flush=True)
 
-# ---- colours: rain green → yellow → red, snow light blue → blue → violet, mixed pink-violet, freezing rain magenta (mm/h)
+# ---- colours: rain light blue → blue → violet, snow green → yellow → red, mixed pink-violet, freezing rain magenta (mm/h)
 def stops(S):
     v = np.array([s[0] for s in S], float); c = np.array([s[1] for s in S], float) / 255
     return lambda x: np.stack([np.interp(x, v, c[:, k]) for k in range(4)], -1)
 def steps(S):   # discrete bands, no gradients: value -> colour of the highest threshold it passes
     v = np.array([q[0] for q in S], float); c = np.array([q[1] + (240,) for q in S], float) / 255
     return lambda x: c[np.clip(np.searchsorted(v, x, 'right') - 1, 0, len(v) - 1)]
-RAIN_S = [(0.1, (160, 225, 150)), (0.5, (80, 190, 80)), (1, (20, 140, 50)), (2, (250, 220, 40)), (4, (250, 150, 20)), (7, (230, 50, 30)), (12, (160, 0, 60))]; RAIN = steps(RAIN_S)
-SNOW_S = [(0.1, (190, 235, 255)), (0.3, (120, 200, 255)), (0.7, (60, 140, 240)), (1.5, (30, 80, 220)), (3, (110, 50, 210)), (6, (170, 30, 190))]; SNOW = steps(SNOW_S)
+RAIN_S = [(0.1, (190, 235, 255)), (0.5, (120, 200, 255)), (1, (60, 140, 240)), (2, (30, 80, 220)), (4, (25, 35, 140)), (7, (110, 50, 210)), (12, (170, 30, 190))]; RAIN = steps(RAIN_S)
+SNOW_S = [(0.1, (160, 225, 150)), (0.3, (80, 190, 80)), (0.7, (20, 140, 50)), (1.5, (250, 220, 40)), (3, (250, 150, 20)), (6, (230, 50, 30))]; SNOW = steps(SNOW_S)
 MIX_S = [(0.1, (235, 170, 225)), (1, (200, 90, 200)), (3, (140, 30, 150))]; MIX = steps(MIX_S)
 FZR_S = [(0.1, (255, 140, 170)), (1, (230, 30, 90)), (3, (150, 0, 50))]; FZR = steps(FZR_S)
 
@@ -261,8 +261,11 @@ def legend(ax, mode, title=None, zoom=False, polar=False):
     elif mode == 'z500': MS.legend_bar(ax, 'Anomalia del geopotenziale a 500 hPa · dam', Z5_CMAP, matplotlib.colors.BoundaryNorm(np.concatenate([[-400], np.arange(-36, 37, 4), [400]]), Z5_CMAP.N), list(range(-36, 37, 12)), notes=('linee nere: geopotenziale a 500 hPa (dam)', 'linee grigie: pressione al suolo (hPa)'))
     elif mode == 't2m': MS.legend_bar(ax, 'Temperatura a 2 m · °C', T2_CMAP, matplotlib.colors.BoundaryNorm(T2_LEV, T2_CMAP.N, extend='both'), list(range(-24, 41, 8)), notes=(pl, 'tratteggio blu: 0 °C a 2 m'))
 def isobars(ax, lon, lat, P, iso, bold):
-    """isobars every 4 hPa with their value; on the zoomed areas (iso < 4) the in-between ones thin and unlabelled"""
-    if iso < 4: ax.contour(lon, lat, P, levels=[v for v in np.arange(940, 1061, iso) if v % 4], colors='#1d232b', linewidths=0.35, alpha=0.6, zorder=5)
+    """isobars every 4 hPa with their value; in between thin and unlabelled ones, every 1 hPa on the zoomed areas (iso < 4), every 2 hPa on the
+    continents, none on the oceans (more than 90 degrees wide, where they would run into each other)"""
+    st = 1 if iso < 4 else 2 if lon[-1] - lon[0] <= 90 else 4; v = np.arange(940, 1061, st)
+    for lev, lw, al in ((v[v % 4 == 2], 0.55, 0.75), (v[v % 2 == 1], 0.35, 0.55)):
+        if len(lev): ax.contour(lon, lat, P, levels=lev, colors='#1d232b', linewidths=lw, alpha=al, zorder=5)
     cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, 4), colors='#1d232b', linewidths=0.95 if bold else 0.7, alpha=1 if bold else 0.85, zorder=5)
     for t in ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True, inline_spacing=3): t.set_path_effects(MS.halo(1.8, .8))
 def finish(fig, fn):
@@ -301,7 +304,8 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
     if mode == 'z500':     # 500 hPa: anomaly against ERA5 1991-2020 in colour, height every 6 dam, surface isobars thin; no 850 hPa lines
         Z5 = sm(np.nan_to_num(S['z500'], nan=np.nanmean(S['z500'])), k); ZA = sm(np.nan_to_num(S.get('z5a', np.zeros_like(Z5))), k)
         al = np.arange(-36, 37, 4); ax.contourf(lon, lat, ZA, levels=np.concatenate([[-400], al, [400]]), cmap=Z5_CMAP, norm=matplotlib.colors.BoundaryNorm(np.concatenate([[-400], al, [400]]), Z5_CMAP.N), alpha=0.85, zorder=2)
-        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 600, 6 if area != 'it' else 3), colors='#111827', linewidths=1.1, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True)
+        zs = 4 if area != 'it' else 2; ax.contour(lon, lat, Z5, levels=np.arange(480 + zs / 2, 604, zs), colors='#111827', linewidths=0.45, alpha=0.7, zorder=5)
+        cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#111827', linewidths=1.1, zorder=5); ax.clabel(cs, fmt='%d', fontsize=7.5, inline=True)
         P = sm(S['msl'], k); cs = ax.contour(lon, lat, P, levels=np.arange(940, 1061, A['iso']), colors='#475569', linewidths=0.45, alpha=0.7, zorder=4)
         # centres of the anomalies beyond ±12 dam, with the anomaly in dam
         MS.centres(ax, [(kd, x, y, (v - 1014) * 1.5) for kd, x, y, v in extrema(lat, lon, 1014 + ZA / 1.5, 33 if area != 'it' else 21)], fmt='{:+.0f}')
@@ -313,7 +317,7 @@ def draw(D, area, title, fn, smooth=None, credit=None, mode='prec'):
         cs = ax.contour(lon, lat, T, levels=tl, colors='#1f2937', linewidths=0.35, alpha=0.55, zorder=4); ax.clabel(cs, fmt='%d', fontsize=6.5, inline=True)
         for v, c, lw in ((0, '#0b2a6f', 1.5), (-5, '#3b1f8f', 1.0)):   # 0 °C and −5 °C at 850 hPa: snow to low levels with precipitation below about −5
             cs = ax.contour(lon, lat, T, levels=[v], colors=c, linewidths=lw, linestyles='--', zorder=4); ax.clabel(cs, fmt=f'{v}°', fontsize=7.5, inline=True)
-        zs = 2 if area == 'it' else 4
+        zs = 2 if area == 'it' else 4; ax.contour(lon, lat, Z5, levels=np.arange(480 + zs / 2, 604, zs), colors='#0f1115', linewidths=0.45, alpha=0.7, zorder=5)   # halfway lines, thin
         cs = ax.contour(lon, lat, Z5, levels=np.arange(480, 604, zs), colors='#0f1115', linewidths=1.15, zorder=5); ax.clabel(cs, fmt='%d', fontsize=8, inline=True)
         cs = ax.contour(lon, lat, Z5, levels=[552], colors='#0f1115', linewidths=2.2, zorder=5)   # 552 dam: the usual edge of cold air aloft in winter
         zm = np.nanmean(Z5)   # upper lows and highs well away from the mean height
