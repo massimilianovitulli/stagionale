@@ -1807,7 +1807,8 @@
   "(senza soste)": "(ohne Pausen)",
   "Annulla il punto": "Punkt zurück",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: Radarkomposit der Central Weather Administration, alle 10 Minuten, nur Messungen (Open Government Data License 1.0).",
-  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico und Guam: NOAA-MRMS-Radarkomposit, alle 10 Minuten (gemeinfrei)."
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico und Guam: NOAA-MRMS-Radarkomposit, alle 10 Minuten (gemeinfrei).",
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Die Flussdaten sind unterwegs: Die erste Berechnung dauert einige Stunden. Schau dir inzwischen die Seen an."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3617,7 +3618,8 @@
   "(senza soste)": "(sem paragens)",
   "Annulla il punto": "Anular ponto",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: composto de radar da Central Weather Administration, a cada 10 minutos, só medições (Open Government Data License 1.0).",
-  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alasca, Porto Rico e Guam: composto de radar NOAA MRMS, a cada 10 minutos (domínio público)."
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alasca, Porto Rico e Guam: composto de radar NOAA MRMS, a cada 10 minutos (domínio público).",
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Os dados dos rios estão a caminho: o primeiro cálculo demora algumas horas. Entretanto podes ver os lagos."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5255,7 +5257,8 @@
   "(senza soste)": "(sans pauses)",
   "Annulla il punto": "Annuler le point",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taïwan : composite radar de la Central Weather Administration, toutes les 10 minutes, mesures seulement (Open Government Data License 1.0).",
-  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Porto Rico et Guam : composite radar NOAA MRMS, toutes les 10 minutes (domaine public)."
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Porto Rico et Guam : composite radar NOAA MRMS, toutes les 10 minutes (domaine public).",
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Les données des rivières arrivent : le premier calcul prend quelques heures. En attendant, regarde les lacs."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6889,7 +6892,8 @@
   "(senza soste)": "(sin paradas)",
   "Annulla il punto": "Deshacer punto",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwán: compuesto radar de la Central Weather Administration, cada 10 minutos, solo medidas (Open Government Data License 1.0).",
-  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico y Guam: compuesto radar NOAA MRMS, cada 10 minutos (dominio público)."
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico y Guam: compuesto radar NOAA MRMS, cada 10 minutos (dominio público).",
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Los datos de los ríos están en camino: el primer cálculo tarda unas horas. Mientras tanto puedes mirar los lagos."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -8102,7 +8106,8 @@
   "(senza soste)": "(zonder pauzes)",
   "Annulla il punto": "Punt ongedaan",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Taiwan: radarcomposiet van de Central Weather Administration, elke 10 minuten, alleen metingen (Open Government Data License 1.0).",
-  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico en Guam: NOAA MRMS-radarcomposiet, elke 10 minuten (publiek domein)."
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Puerto Rico en Guam: NOAA MRMS-radarcomposiet, elke 10 minuten (publiek domein).",
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "De riviergegevens komen eraan: de eerste berekening duurt enkele uren. Bekijk intussen de meren."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -9315,6 +9320,7 @@
   "(senza soste)": "(bez postojów)",
   "Annulla il punto": "Cofnij punkt",
   "Taiwan: composito radar della Central Weather Administration, ogni 10 minuti, solo misure (Open Government Data License 1.0).": "Tajwan: kompozyt radarowy Central Weather Administration, co 10 minut, tylko pomiary (Open Government Data License 1.0).",
-  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Portoryko i Guam: kompozyt radarowy NOAA MRMS, co 10 minut (domena publiczna)."
+  "Alaska, Porto Rico e Guam: composito radar NOAA MRMS, ogni 10 minuti (pubblico dominio).": "Alaska, Portoryko i Guam: kompozyt radarowy NOAA MRMS, co 10 minut (domena publiczna).",
+  "I dati dei fiumi sono in arrivo: il primo calcolo richiede qualche ora. Intanto puoi guardare i laghi.": "Dane o rzekach są w drodze: pierwsze obliczenie trwa kilka godzin. Tymczasem zobacz jeziora."
  }
 }
