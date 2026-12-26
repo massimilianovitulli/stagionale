@@ -1,7 +1,7 @@
 """Courses of the rivers of the page "Fiumi e laghi" from OpenStreetMap (ODbL), through Overpass: for each place of tools/fiumi.py the waterway relation passing there, its ways joined from the source to the mouth.
   python tools/fiumi_linee.py OUT.json      [{n: [names used by fiumi.py], id, km, g: line (polyline, 4 decimals), downstream}]      run once; the file lives in data/geo/fiumi.json"""
 import json, math, os, sys, time, urllib.request, urllib.parse
-sys.path.insert(0, os.path.dirname(__file__)); import fiumi as F
+R0 = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fiumi.py'), encoding='utf8').read().split("R = '''")[1].split("'''")[0]
 S = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 def ask(q):
     for k in range(5):
@@ -46,7 +46,7 @@ def chain(W, at):
     return P
 if __name__ == '__main__':
     O, seen = [], {}
-    for l in F.R.strip().split('\n'):
+    for l in R0.strip().split('\n'):
         n, p, c, la, lo, m = l.split('|'); la, lo = float(la), float(lo)
         near = [o for o in O if n in o['n'] and min(km(q, (la, lo)) for q in o['P']) < 5]
         if near: print('già', n, p); continue
