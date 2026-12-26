@@ -2,7 +2,7 @@
   python tools/idrometri.py OUT      OUT/ora.json {made, src: {key: credit}, s: [{k key, n name, la, lo, h level m, q discharge m3/s, th [three alert levels, m], z state (low, normal, high) given by the agency, r index of the river, x km from the source, t minutes ago, d change of the level or of the discharge in the last 3 hours}]}; OUT/prec.json = the readings of the last 26 hours
 Sources: Arpae Emilia-Romagna (CC BY 4.0; also the stations along the Po), Regione Lombardia / ARPA Lombardia (dati.lombardia.it), Hub'Eau (France, Licence Ouverte), PEGELONLINE (WSV, Germany, DL-DE Zero 2.0), Environment Agency (UK, OGL 3.0), IMGW-PIB (Poland), USGS (USA, public domain).
 Raw readings, not validated."""
-import json, math, os, sys, time, urllib.request, urllib.parse, concurrent.futures as cf
+import json, math, os, re, sys, time, urllib.request, urllib.parse, concurrent.futures as cf
 UA = {'User-Agent': 'Foreclime/1.0 (github.com/massimilianovitulli/stagionale)'}; NOW = time.time(); D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 log = lambda *a: print(time.strftime('%H:%M:%S', time.gmtime()), *a, flush=True)
 def get(u, to=60):
@@ -40,13 +40,13 @@ def place(la, lo, mx=1.):
             dx, dy = x1 - x0, y1 - y0; q = dx * dx + dy * dy; t = max(0, min(1, -(x0 * dx + y0 * dy) / q)) if q else 0; d = math.hypot(x0 + t * dx, y0 + t * dy)
             if d <= mx and (best is None or d < best[0]): best = (d, n, r['c'][i - 1] + t * (r['c'][i] - r['c'][i - 1]))
     return best and best[1:]
-def tit(s): return ' '.join(w if len(w) < 3 and i else w[:1].upper() + w[1:].lower() for i, w in enumerate(s.split())) if s.isupper() else s
+def tit(s): return ' '.join(w if len(w) < 3 and i else w[:1].upper() + w[1:].lower() for i, w in enumerate(s.split())) if s.isupper() else s   # names all in capitals
 def arpae():
     for back in (1800, 2700, 3600, 5400):
         j = get(f'https://allertameteo.regione.emilia-romagna.it/o/api/allerta/get-sensor-values-no-time?variabile=254,0,0/1,-,-,-/B13215&time={int((NOW - back) // 900 * 900000)}'); S = [x for x in j if 'idstazione' in x]
         if sum(x['value'] is not None for x in S) > 120: break
     t = next((int(x['time']) / 1000 for x in j if 'time' in x and 'idstazione' not in x), NOW - back)
-    return [dict(k='er' + x['idstazione'], n=x['nomestaz'].replace(' SIAP', '').replace(' idro', '').replace(' Idro', ''), la=int(x['lat']) / 1e5, lo=int(x['lon']) / 1e5, h=x['value'], th=[x['soglia1'], x['soglia2'], x['soglia3']] if x['soglia2'] else None, at=t) for x in S if x['value'] is not None]
+    return [dict(k='er' + x['idstazione'], n=re.sub(r'\s+(SIAP|idro|Idro|AIPO)\b', '', x['nomestaz']), la=int(x['lat']) / 1e5, lo=int(x['lon']) / 1e5, h=x['value'], th=[x['soglia1'], x['soglia2'], x['soglia3']] if x['soglia2'] else None, at=t) for x in S if x['value'] is not None and not re.search(r'Opera Po|Mandracchio|Boicelli|[Cc]anale|Invaso|Diga|impianto|Navile|Salto|Burana|porto$', x['nomestaz'])]
 def lombardia():
     B = 'https://www.dati.lombardia.it/resource/'; S = [x for x in get(B + 'nf78-nj6b.json?$where=' + urllib.parse.quote("tipologia in('Livello Idrometrico','Portata fiume') AND storico='N'") + '&$limit=500')]; I = {x['idsensore']: x for x in S}; O = {}
     since = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(NOW + 3600 - 4 * 3600)); K = list(I)
@@ -55,7 +55,7 @@ def lombardia():
         for x in get(B + '647i-nhxk.json?$where=' + urllib.parse.quote(w) + '&$order=data&$limit=5000', 120):
             v = float(x['valore'])
             if v <= -999 or x.get('stato') not in ('VA', None): continue
-            s = I[x['idsensore']]; o = O.setdefault(s['nomestazione'], dict(k='lo' + s['idstazione'], n=s['nomestazione'], la=float(s['lat']), lo=float(s['lng']))); o['q' if s['tipologia'].startswith('Portata') else 'h'] = v if s['tipologia'].startswith('Portata') else v / 100; o['at'] = iso(x['data'][:19] + '+01:00')
+            s = I[x['idsensore']]; o = O.setdefault(s['nomestazione'], dict(k='lo' + s['idstazione'], n=tit(re.sub(r'\s+S[SP] ?\d+$', '', s['nomestazione'])), la=float(s['lat']), lo=float(s['lng']))); o['q' if s['tipologia'].startswith('Portata') else 'h'] = v if s['tipologia'].startswith('Portata') else v / 100; o['at'] = iso(x['data'][:19] + '+01:00')
     return list(O.values())
 def francia():
     J = get('https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?en_service=true&format=json&size=10000&fields=code_station,libelle_station,longitude_station,latitude_station,libelle_cours_eau')['data']; S = {}
