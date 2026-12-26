@@ -70,7 +70,7 @@ void main(){
     if (cl.x + cl.y + cl.z > .5) c = mix(wcl, mix(soft(cA, u - mc * 2. * cf, cz).rgb, soft(cB, u + mc * 2. * (1. - cf), cz).rgb, cf) * cl, edge);
     r = mix(r0, mix(soft(rA, ua, rz).r, soft(rB, ub, rz).r, f), edge); }
   // three whites: low clouds light grey, middle ones almost white, high ones white, each over the one below
-  put(o, mix(vec3(.74, .77, .81), vec3(.58, .62, .68), dark), .66 * c.r * (1. - .8 * c.g) * (1. - .8 * c.b)); put(o, mix(vec3(.875, .895, .92), vec3(.76, .79, .83), dark), .76 * c.g * (1. - .8 * c.b)); put(o, mix(vec3(1.), vec3(.94, .955, .975), dark), .84 * c.b);
+  put(o, mix(vec3(.74, .77, .81), vec3(.58, .62, .68), dark), .66 * c.r * (1. - .8 * c.g) * (1. - .8 * c.b)); put(o, mix(vec3(.875, .895, .92), vec3(.76, .79, .83), dark), .76 * c.g * (1. - .8 * c.b)); put(o, mix(vec3(1.), vec3(.94, .955, .975), dark), .84 * c.b * mix(.4, 1., max(max(c.r, c.g), smoothstep(.02, .08, r))));      /* a high veil alone is thin: seen from the ground the sky is often clear (4,350 airports, 26 Dec 2026) */
   // the national radars and the 1 km squares: read smoothly; between two pictures they are moved along the motion of the rain (sh = share of the 15 minutes from their own moment). Their edge is that of the whole area, not of the squares loaded
   vec2 mq = in_ ? (texture2D(mot, vec2(u.x, clamp(u.y, .004, .996) * mh)).rg * 255. - 128.) * 1.2 * .25 / sz * (box.zw - box.xy) * edge : vec2(0.);
   nat(hon.x, h0, g0, e0, n0, p - mq * sh.x, r); nat(hon.y, h1, g1, e1, n1, p - mq * sh.y, r); nat(hon.z, h2, g2, e2, n2, p - mq * sh.z, r);

@@ -541,6 +541,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Non è quello giusto? Cerca meglio": "Not the right one? Search deeper", "Cerco meglio…": "Searching deeper…", "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "This street is not on the free OpenStreetMap yet: choose the point on the map.",
  "Torna alle mappe": "Back to the maps", "Scegli da dove guardare il cielo": "Choose how to look at the sky", "Pioggia, nubi e temperature in diretta": "Rain, clouds and temperatures, live", "Alta risoluzione, i prossimi 3 giorni": "High resolution, the next 3 days", "Pressione, piogge e masse d'aria": "Pressure, rain and air masses", "Le tendenze, settimana per settimana": "The trends, week by week", "Venti, neve, tornado: i fenomeni da vicino": "Winds, snow, tornadoes: weather up close", "NAO, vortice polare, El Niño": "NAO, polar vortex, El Niño", "Pioggia caduta": "Past rain", "Dettaglio a 2 km (Italia)": "2 km detail (Italy)",
  "Grafico e significato": "Chart and meaning",
  "A piedi resta sotto gli 80 km.": "On foot, stay under 80 km.", "Non trovo una strada adatta tra questi due punti.": "I can't find a suitable way between these two points.", "pista ciclabile": "cycle path", "sterrato": "unpaved", "sterrato e sentiero": "unpaved and path", "strada tranquilla": "quiet road", "strada trafficata": "busy road", "zona pedonale": "pedestrian way", "Che strada vuoi fare?": "What kind of way?", "Come ti muovi?": "How are you travelling?", "Su strada": "On the road", "asfalto scorrevole": "smooth tarmac", "Piste ciclabili": "Cycle paths", "lontano dal traffico": "away from traffic", "Sterrato": "Off-road", "gravel e mountain bike": "gravel and mountain bike", "In città": "In town", "marciapiedi e zone pedonali": "pavements and pedestrian areas", "Sentieri": "Paths", "parchi, campagna, sterrati": "parks, countryside, tracks", "Corsa": "Running", "tempi e calorie di corsa": "running times and calories", "Bici": "Bike", "A piedi": "On foot", "Il meteo lungo la strada, all'ora in cui ci passi": "The weather along the way, at the time you pass", "📍 Da dove a dove": "📍 From A to B", "🕒 Ore migliori per uscire": "🕒 Best hours to go out", "Escursioni in montagna con i rifugi?": "Mountain hikes with huts?", "Vai a Montagna": "Go to Mountains", "il meteo lungo la strada: in auto, in moto, in bici o a piedi": "the weather along the way: by car, motorbike, bike or on foot", "Pioggia, neve, ghiaccio, nebbia e vento di traverso lungo il percorso, allerte ufficiali e ora migliore per partire.": "Rain, snow, ice, fog and crosswind along the route, official warnings and the best time to leave.",
@@ -5456,17 +5457,17 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=19').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=20').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // cursor, saved and ready-made routes, alerts, GPS (rotta.js)
 let ROP = null;
 const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=4'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
 // the styles of the map "Adesso", used as a reserve when the street map does not answer
-const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=19'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
+const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=20'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcStart(m, edit, draw) { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=19').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=7'))).catch(e => { PCP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=20').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=8'))).catch(e => { PCP = null; throw e; });
   PCP.then(() => pcOpen(m, edit ? routeLoad() : null, draw)).catch(() => { const e = $('#rtTrails'); if (e) e.innerHTML = '<p class="note">La mappa non si è caricata: controlla la connessione.</p>'; }); }
 function rtSave(name, pts, src, wp) { // pts [[lat, lon, ele|null]...] → keep at most ~1500 points, rounded
   const k = Math.max(1, Math.ceil(pts.length / 1500)), P = pts.filter((p, i) => i % k === 0 || i === pts.length - 1).map(([a, b, e]) => [+a.toFixed(5), +b.toFixed(5), e == null ? null : Math.round(e)]);
@@ -5670,13 +5671,19 @@ async function tvSuggest(input, base) { const q = input.value.trim(); clearTimeo
   tvSugT = setTimeout(async () => { const c = getPlace(), u = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=12${['en', 'fr', 'de'].includes(LANG) ? '&lang=' + LANG : ''}&lat=${(+c.lat).toFixed(2)}&lon=${(+c.lon).toFixed(2)}`;   // Photon speaks only en/fr/de: otherwise the local names (Italian in Italy)
     const cur = () => input.isConnected && input.value.trim() === q;   // a newer text always wins over an older, slower answer
     let j = await fetch(u).then(r => r.ok ? r.json() : null).catch(() => null); if (!cur()) return;
-    if (!j || !(j.features || []).length) {   // second chance: Nominatim (OpenStreetMap), then the towns of the app
-      const n = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=${LANG}&q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : null).catch(() => null); if (!cur()) return;
-      if (n && n.length) j = { features: n.map(x => ({ properties: Object.assign({ name: x.name || x.display_name.split(',')[0], street: (x.address || {}).road, housenumber: (x.address || {}).house_number, city: (x.address || {}).city || (x.address || {}).town || (x.address || {}).village, postcode: (x.address || {}).postcode, state: (x.address || {}).state, country: (x.address || {}).country }), geometry: { coordinates: [+x.lon, +x.lat] } })) };
-      else if (TV.towns) { const nq = norm(q); j = { features: TV.towns.filter(t => norm(t[0]).startsWith(nq)).sort((a, b) => b[3] - a[3]).slice(0, 6).map(t => ({ properties: { name: t[0] }, geometry: { coordinates: [t[2], t[1]] } })) }; } }
+    if ((!j || !(j.features || []).length) && TV.towns) { const nq = norm(q); j = { features: TV.towns.filter(t => norm(t[0]).startsWith(nq)).sort((a, b) => b[3] - a[3]).slice(0, 6).map(t => ({ properties: { name: t[0] }, geometry: { coordinates: [t[2], t[1]] } })) }; }
     const W = tvUniq(((j && j.features) || []).map(f => { const [lon, lat] = f.geometry.coordinates, p = tvItal(f.properties, lon, lat), full = tvLabel(p); return tvItName({ name: full, lat: +lat.toFixed(5), lon: +lon.toFixed(5), sub: [p.postcode, p.state].filter(Boolean).join(' · ') }); }).filter(w => w.name));
-    tvSugBox(input, W.length ? W.slice(0, 7) : [{ act: 'map', icon: '🗺', name: 'Scegli sulla mappa' }], W.length ? '' : 'Nessun indirizzo trovato', q);
-    if (TV.enterQ === q) { TV.enterQ = null; if (W.length) tvPick(tvSlot(input.id), W[0]); } }, 280); }
+    const miss = q.length > 5 && tvMiss(q, W);
+    tvSugBox(input, [...W.slice(0, 7), ...(miss ? [{ act: 'deep', icon: '🔎', name: 'Non è quello giusto? Cerca meglio' }] : []), ...(W.length ? [] : [{ act: 'map', icon: '🗺', name: 'Scegli sulla mappa' }])], W.length ? '' : 'Nessun indirizzo trovato', q);
+    if (TV.enterQ === q) { TV.enterQ = null; if (miss) tvDeep(input, q); else if (W.length) tvPick(tvSlot(input.id), W[0]); } }, 280); }
+// a word of the address that no result has: the street was not found (checked on 320 streets of the national archive, 26 Dec 2026: 4 in 5 are there, 59 of 60 in Milan)
+const ADR_T = /^(via|viale|piazza|corso|vicolo|vico|largo|strada|contrada|piazzale|localita|borgo|salita|traversa|recinto|street|road|avenue|rue|calle|strasse|della|delle|degli|dello|dell|sulla)$/;
+const tvMiss = (q, W) => { const T = norm(q).split(/[^a-z0-9]+/).filter(t => t.length > 3 && !ADR_T.test(t) && !/^\d+$/.test(t)), N = W.slice(0, 6).map(w => norm(w.name + ' ' + (w.sub || ''))); return T.some(t => !N.some(n => n.includes(t))); };
+// the second engine (Nominatim) is asked only on a tap or on Enter, never while typing: its rules want so
+async function adrDeep(q) { const n = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=${LANG}&q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  return tvUniq((n || []).map(x => { const a = x.address || {}, p = tvItal({ name: x.name || x.display_name.split(',')[0], street: a.road, housenumber: a.house_number, city: a.city || a.town || a.village || a.municipality, postcode: a.postcode, state: a.state, country: a.country }, +x.lon, +x.lat); return { name: tvLabel(p), lat: +(+x.lat).toFixed(5), lon: +(+x.lon).toFixed(5), sub: [p.postcode, p.state].filter(Boolean).join(' · ') }; }).filter(w => w.name)); }
+async function tvDeep(input, q) { q = q || input.value.trim(); tvSugBox(input, [], `<span class="tvspin"></span><span>${trText('Cerco meglio…')}</span>`); const W = await adrDeep(q); if (!input.isConnected) return; const bad = tvMiss(q, W);
+  tvSugBox(input, [...W, { act: 'map', icon: '🗺', name: 'Scegli sulla mappa' }], bad ? `<span>${trText('Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.')}</span>` : '', q); }
 // a field takes the focus: on a phone the sheet opens fully and shows only that field with its list, above the keyboard
 function tvOpen(id) { const fs = $('#tvFS'), i = $('#' + id); if (!fs || !i) return; if (TV.ui !== id) { TV.geoMsg = ''; TV.enterQ = null; } if (!TV.ui) TV.sheet0 = TV.sheet; TV.ui = id; if (TV.mp) { TV.mp = null; tvPickBar(); }
   fs.classList.add('tvtyping'); document.querySelectorAll('#tvPanel .tvin').forEach(d => d.classList.toggle('act', d.dataset.tvf === id));
@@ -5729,7 +5736,7 @@ document.addEventListener('mousedown', e => { if (e.target.closest && e.target.c
 document.addEventListener('keydown', e => { if (!['tvA', 'tvB', 'tvC'].includes(e.target.id)) return;
   if (e.key === 'Escape') { e.target.blur(); tvClose(); return; } if (e.key !== 'Enter') return; e.preventDefault();
   const q = e.target.value.trim(), box = $('#' + e.target.id + 'S'), first = box && box.dataset.q === q && box.querySelector('[data-tvaddr]'); if (q.length < 2) return;
-  if (first) first.click(); else TV.enterQ = q; });   // Enter takes the first address (as soon as it arrives, if still on its way)
+  if (first && box.querySelector('[data-tvact=deep]')) tvDeep(e.target, q); else if (first) first.click(); else TV.enterQ = q; });   // Enter takes the first address (as soon as it arrives, if still on its way)
 function tvSheet(k) { const f = $('#tvFS'), p = $('#tvPanel'); if (k) TV.lastSheet = k; TV.sheet = k; if (f) f.dataset.sheet = k; if (p) p.style.height = ''; }
 // the sheet moved by a tap (down from the map, up from its lowered strip): afterwards the map is fitted again in the part left free, unless the user has moved it
 function tvSheetTo(k) { if (TV.sheet === k) return; tvSheet(k); clearTimeout(TV.shT); TV.shT = setTimeout(() => { if (TV.map) { TV.map.resize(); tvMapDraw(); } }, 300); }
@@ -7170,14 +7177,14 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=19'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=20'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 // the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
 let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=19').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=20').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
   F3P = F3P || AXP.then(() => sc('fc3.js?v=5')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (page === 'giorni3' && $('#f3Wait')) { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
@@ -9882,7 +9889,7 @@ document.addEventListener('click', e => {
   if (T.closest('[data-scensheet]')) { scenSheet(); return; }
   if (T.closest('#mvqS [data-pick]')) { const pq = T.closest('[data-pick]'); MVT.find = false; store.set('mvSpot', J(pq)); store.set('mvPl', 0); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   { const ad = T.closest('[data-tvaddr]'); if (ad) { const o = JSON.parse(ad.dataset.tvaddr); tvPick(tvSlot(ad.closest('.sugg').id.slice(0, 3)), { name: o.name, lat: o.lat, lon: o.lon, ...(o.sub ? { sub: o.sub } : {}) }); return; } }
-  { const ac = T.closest('[data-tvact]'); if (ac) { const slot = tvSlot(ac.closest('.sugg').id.slice(0, 3)); if (ac.dataset.tvact === 'gps') tvGeoPick(slot); else tvMapPick(slot); return; } }
+  { const ac = T.closest('[data-tvact]'); if (ac) { const slot = tvSlot(ac.closest('.sugg').id.slice(0, 3)); if (ac.dataset.tvact === 'deep') tvDeep($('#' + ac.closest('.sugg').id.slice(0, 3))); else if (ac.dataset.tvact === 'gps') tvGeoPick(slot); else tvMapPick(slot); return; } }
   if (T.closest('[data-tvmpx]')) { tvMapCancel(); return; }
   if (T.closest('[data-tvback]')) { const f = document.activeElement; if (f && f.blur) f.blur(); tvClose(); return; }
   { const cl = T.closest('[data-tvclr]'); if (cl) { tvClear(cl.dataset.tvclr); return; } }

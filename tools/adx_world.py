@@ -15,7 +15,7 @@ import adx, flow
 from adx import merc, inv, log, get, UTC, D2R, enc
 LA = 84.0; W = 5760; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
 lon = -180 + (np.arange(W) + .5) * 360 / W; 
-ALG = 2      # raise it when the drawing changes: the moments already drawn are then drawn again
+ALG = 3      # raise it when the drawing changes: the moments already drawn are then drawn again
 RO, CO = 6, 8; H = H // 24 * 24; lat = inv(float(merc(LA)) - (np.arange(H) + .5) * 2 * float(merc(LA)) / H)
 _IX = {}
 def geos(name, lon0, sweep, x, y, h=35786023.0):
@@ -137,7 +137,8 @@ def rain(A, Z, eye, h40=None, T2=None, B=None):
     r = eye * r + (1 - eye) * A
     if B is not None: w = TROP * np.isfinite(B); w = w if T2 is None else w * (T2 >= 1.5); r = (1 - w) * r + w * np.nan_to_num(B)
     else: r = r * (1 - TROP * (A < 1))      # no satellite rain: of the model only the stronger showers
-    r = g(r, .7); return np.where(r < .05, 0, r)
+    # the faint edges: against 4,750 airports (26 Dec 2026, 22:30) the map gave rain on 11 % of the points outside Europe where it was seen on 6.6 %; without what is under about 0.15 mm/h it is 7 %, and more of it is true (43 % against 34 %). Not with snow, often that light
+    r = g(r, .7); e = np.clip((r - .08) / .1, 0, 1); r = r * (e if T2 is None else np.where(T2 < 1.5, 1, e)); return np.where(r < .05, 0, r)
 def slot(t, at, cache, stay):
     """cloud top and how well it is seen at a time, from all the satellites; kept in the cache"""
     p = f'{cache}/z{t:%Y%m%d%H%M}.npz'; T0 = time.time(); tm = ongrid(at(t)[1]); num = np.zeros((H, W), np.float32); den = num.copy(); eye = num.copy(); seen = []

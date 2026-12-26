@@ -2030,7 +2030,10 @@
   "Venti, neve, tornado: i fenomeni da vicino": "Winde, Schnee, Tornados: Phänomene aus der Nähe",
   "NAO, vortice polare, El Niño": "NAO, Polarwirbel, El Niño",
   "Pioggia caduta": "Gefallener Regen",
-  "Dettaglio a 2 km (Italia)": "Details in 2 km (Italien)"
+  "Dettaglio a 2 km (Italia)": "Details in 2 km (Italien)",
+  "Non è quello giusto? Cerca meglio": "Nicht das Richtige? Genauer suchen",
+  "Cerco meglio…": "Genauere Suche…",
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Diese Straße fehlt noch in der freien OpenStreetMap: Wähle den Punkt auf der Karte."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4062,7 +4065,10 @@
   "Venti, neve, tornado: i fenomeni da vicino": "Ventos, neve, tornados: os fenómenos de perto",
   "NAO, vortice polare, El Niño": "NAO, vórtice polar, El Niño",
   "Pioggia caduta": "Chuva caída",
-  "Dettaglio a 2 km (Italia)": "Detalhe a 2 km (Itália)"
+  "Dettaglio a 2 km (Italia)": "Detalhe a 2 km (Itália)",
+  "Non è quello giusto? Cerca meglio": "Não é este? Procurar melhor",
+  "Cerco meglio…": "A procurar melhor…",
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Esta rua ainda não está no mapa livre OpenStreetMap: escolha o ponto no mapa."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5922,7 +5928,10 @@
   "Venti, neve, tornado: i fenomeni da vicino": "Vents, neige, tornades : les phénomènes de près",
   "NAO, vortice polare, El Niño": "NAO, vortex polaire, El Niño",
   "Pioggia caduta": "Pluie tombée",
-  "Dettaglio a 2 km (Italia)": "Détail à 2 km (Italie)"
+  "Dettaglio a 2 km (Italia)": "Détail à 2 km (Italie)",
+  "Non è quello giusto? Cerca meglio": "Pas le bon ? Chercher mieux",
+  "Cerco meglio…": "Recherche approfondie…",
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Cette rue n'est pas encore sur la carte libre OpenStreetMap : choisissez le point sur la carte."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -7779,7 +7788,10 @@
   "Venti, neve, tornado: i fenomeni da vicino": "Vientos, nieve, tornados: los fenómenos de cerca",
   "NAO, vortice polare, El Niño": "NAO, vórtice polar, El Niño",
   "Pioggia caduta": "Lluvia caída",
-  "Dettaglio a 2 km (Italia)": "Detalle a 2 km (Italia)"
+  "Dettaglio a 2 km (Italia)": "Detalle a 2 km (Italia)",
+  "Non è quello giusto? Cerca meglio": "¿No es ese? Buscar mejor",
+  "Cerco meglio…": "Buscando mejor…",
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Esta calle aún no está en el mapa libre OpenStreetMap: elige el punto en el mapa."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9214,7 +9226,10 @@
   "Venti, neve, tornado: i fenomeni da vicino": "Wind, sneeuw, tornado's: verschijnselen van dichtbij",
   "NAO, vortice polare, El Niño": "NAO, poolwervel, El Niño",
   "Pioggia caduta": "Gevallen regen",
-  "Dettaglio a 2 km (Italia)": "Detail op 2 km (Italië)"
+  "Dettaglio a 2 km (Italia)": "Detail op 2 km (Italië)",
+  "Non è quello giusto? Cerca meglio": "Niet de juiste? Zoek verder",
+  "Cerco meglio…": "Verder zoeken…",
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Deze straat staat nog niet op de vrije OpenStreetMap: kies het punt op de kaart."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -10649,6 +10664,9 @@
   "Venti, neve, tornado: i fenomeni da vicino": "Wiatry, śnieg, tornada: zjawiska z bliska",
   "NAO, vortice polare, El Niño": "NAO, wir polarny, El Niño",
   "Pioggia caduta": "Spadły deszcz",
-  "Dettaglio a 2 km (Italia)": "Szczegóły 2 km (Włochy)"
+  "Dettaglio a 2 km (Italia)": "Szczegóły 2 km (Włochy)",
+  "Non è quello giusto? Cerca meglio": "To nie to? Szukaj dokładniej",
+  "Cerco meglio…": "Szukam dokładniej…",
+  "Questa via non è ancora sulla mappa libera OpenStreetMap: scegli il punto sulla mappa.": "Tej ulicy nie ma jeszcze na wolnej mapie OpenStreetMap: wybierz punkt na mapie."
  }
 }
