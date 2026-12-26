@@ -15,6 +15,7 @@ import adx, flow
 from adx import merc, inv, log, get, UTC, D2R, enc
 LA = 84.0; W = 5760; H = int(round(2 * float(merc(LA)) / 360 * W / 2)) * 2; STEP = dt.timedelta(minutes=30); PAST = 6
 lon = -180 + (np.arange(W) + .5) * 360 / W; 
+ALG = 2      # raise it when the drawing changes: the moments already drawn are then drawn again
 RO, CO = 6, 8; H = H // 24 * 24; lat = inv(float(merc(LA)) - (np.arange(H) + .5) * 2 * float(merc(LA)) / H)
 _IX = {}
 def geos(name, lon0, sweep, x, y, h=35786023.0):
@@ -196,7 +197,7 @@ def main(out):
     for f in glob.glob(f'{cache}/[gzyb]*.npz'):
         n = os.path.basename(f)[1:-4]
         if now - dt.datetime.strptime(n, '%Y%m%d%H' if len(n) == 10 else '%Y%m%d%H%M').replace(tzinfo=UTC) > dt.timedelta(hours=5): os.remove(f)
-    if not new and os.path.exists(f'{out}/index.json') and json.load(open(f'{out}/index.json')).get('h') == H: log('mondo: niente di nuovo'); return False
+    if not new and os.path.exists(f'{out}/index.json') and (lambda q: q.get('h') == H and q.get('alg') == ALG)(json.load(open(f'{out}/index.json'))): log('mondo: niente di nuovo'); return False
     T = sorted(t for t in WANT if has(t))
     if not T: log('mondo: nessun satellite'); return False
     def Z(t): q = np.load(f'{cache}/z{t:%Y%m%d%H%M}.npz'); return q['z'].astype(np.float32) / 14, q['e'].astype(np.float32) / 100
@@ -229,7 +230,7 @@ def main(out):
             for j in range(CO): q = np.s_[i * H // RO:(i + 1) * H // RO, j * W // CO:(j + 1) * W // CO]; save(E[q], f'w{n}_{i}{j}', lossless=True, quality=50); save(C[q], f'c{n}_{i}{j}', quality=40)
         names.append({'t': int(t.timestamp() * 1000), 'n': n, **({'fc': 1} if fc else {})})
     old = set()
-    try: q_ = json.load(open(f'{out}/index.json')); old = {q['n'] for q in q_['frames'] if not q.get('fc')} if q_.get('h') == H else set()
+    try: q_ = json.load(open(f'{out}/index.json')); old = {q['n'] for q in q_['frames'] if not q.get('fc')} if q_.get('h') == H and q_.get('alg') == ALG else set()
     except Exception: pass
     jobs = []
     for t in T:
@@ -249,7 +250,7 @@ def main(out):
     used = {q['m'] for q in names}
     for f in glob.glob(f'{out}/*.webp') + glob.glob(f'{out}/M2*.png'):
         if (os.path.basename(f) not in used) if f.endswith('.png') else (re.search(r'(\d{12})', os.path.basename(f)).group(1) not in keep): os.remove(f)
-    json.dump({'v': 2, 'made': int(time.time() * 1000), 'lat': LA, 'w': W, 'h': H, 'ro': RO, 'co': CO, 'last': int(b.timestamp() * 1000), 'frames': names}, open(f'{out}/index.json', 'w'), separators=(',', ':'))
+    json.dump({'v': 2, 'alg': ALG, 'made': int(time.time() * 1000), 'lat': LA, 'w': W, 'h': H, 'ro': RO, 'co': CO, 'last': int(b.timestamp() * 1000), 'frames': names}, open(f'{out}/index.json', 'w'), separators=(',', ':'))
     log('mondo:', len(names), 'momenti,', round(sum(os.path.getsize(f) for f in glob.glob(f'{out}/*.webp')) / 1e6, 1), 'MB,', round(time.time() - T0), 's'); return True
 def test():
     ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t)); c(f'grid {W}x{H}', abs(lat[0] - LA) < .1 and abs(lat[-1] + LA) < .1)
