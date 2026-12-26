@@ -1,0 +1,18 @@
+name: Mare di tutto il mondo (onde, vento, acqua)
+on:
+  schedule:
+    - cron: '20 5,11,17,23 * * *'
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: mare
+jobs:
+  mare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy scipy pillow h5py eccodes
+      - run: python3 -u tools/mare.py /tmp/mare
+      - run: |
+          cd /tmp/mare; git init -q -b mare; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git add -A; git commit -qm "Mare $(date -u +%Y-%m-%dT%H:%M)"
+          for i in 1 2 3; do git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mare && break; sleep 10; done
