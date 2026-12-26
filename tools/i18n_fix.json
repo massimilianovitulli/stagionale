@@ -1801,7 +1801,11 @@
   ": metti in conto più tempo.": ": plane mehr Zeit ein.",
   "di lato": "seitlich",
   "strada bagnata": "nasse Straße",
-  "La pagina non si è caricata: controlla la connessione.": "Die Seite wurde nicht geladen: Verbindung prüfen."
+  "La pagina non si è caricata: controlla la connessione.": "Die Seite wurde nicht geladen: Verbindung prüfen.",
+  "Percorso": "Route",
+  "Normale": "Normal",
+  "(senza soste)": "(ohne Pausen)",
+  "Annulla il punto": "Punkt zurück"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -3605,7 +3609,11 @@
   ": metti in conto più tempo.": ": conta com mais tempo.",
   "di lato": "de lado",
   "strada bagnata": "estrada molhada",
-  "La pagina non si è caricata: controlla la connessione.": "A página não carregou: verifica a ligação."
+  "La pagina non si è caricata: controlla la connessione.": "A página não carregou: verifica a ligação.",
+  "Percorso": "Percurso",
+  "Normale": "Normal",
+  "(senza soste)": "(sem paragens)",
+  "Annulla il punto": "Anular ponto"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5237,7 +5245,11 @@
   ": metti in conto più tempo.": ": prévois plus de temps.",
   "di lato": "de côté",
   "strada bagnata": "route mouillée",
-  "La pagina non si è caricata: controlla la connessione.": "La page ne s'est pas chargée : vérifie la connexion."
+  "La pagina non si è caricata: controlla la connessione.": "La page ne s'est pas chargée : vérifie la connexion.",
+  "Percorso": "Parcours",
+  "Normale": "Normal",
+  "(senza soste)": "(sans pauses)",
+  "Annulla il punto": "Annuler le point"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -6865,7 +6877,11 @@
   ": metti in conto più tempo.": ": calcula más tiempo.",
   "di lato": "de lado",
   "strada bagnata": "carretera mojada",
-  "La pagina non si è caricata: controlla la connessione.": "La página no se ha cargado: revisa la conexión."
+  "La pagina non si è caricata: controlla la connessione.": "La página no se ha cargado: revisa la conexión.",
+  "Percorso": "Ruta",
+  "Normale": "Normal",
+  "(senza soste)": "(sin paradas)",
+  "Annulla il punto": "Deshacer punto"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -8072,7 +8088,11 @@
   ": metti in conto più tempo.": ": reken op meer tijd.",
   "di lato": "van opzij",
   "strada bagnata": "nat wegdek",
-  "La pagina non si è caricata: controlla la connessione.": "De pagina is niet geladen: controleer de verbinding."
+  "La pagina non si è caricata: controlla la connessione.": "De pagina is niet geladen: controleer de verbinding.",
+  "Percorso": "Route",
+  "Normale": "Normaal",
+  "(senza soste)": "(zonder pauzes)",
+  "Annulla il punto": "Punt ongedaan"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -9279,6 +9299,10 @@
   ": metti in conto più tempo.": ": zaplanuj więcej czasu.",
   "di lato": "z boku",
   "strada bagnata": "mokra droga",
-  "La pagina non si è caricata: controlla la connessione.": "Strona się nie załadowała: sprawdź połączenie."
+  "La pagina non si è caricata: controlla la connessione.": "Strona się nie załadowała: sprawdź połączenie.",
+  "Percorso": "Trasa",
+  "Normale": "W normie",
+  "(senza soste)": "(bez postojów)",
+  "Annulla il punto": "Cofnij punkt"
  }
 }

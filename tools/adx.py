@@ -2,7 +2,7 @@
 the last 3 hours and the next 2, every 15 minutes, plus the clouds by height.   python tools/adx.py OUTDIR      python tools/adx.py test
 
 Rain     radar where there is one (EUMETNET OPERA, CC BY 4.0: the 1 km composite of the strongest echo, from 4 dBZ, joined with the 2 km rain rate from 0.03 mm/h. Against the airports that
-         report rain, 25 Dec 2026: the rate alone from 0.1 mm/h saw 66 of 100, this 80-90, with false alarms on 8 dry airports of 100 instead of 2), elsewhere the estimate from the satellite (H SAF H40B from Meteosat-12, EUMETSAT,
+         report rain, 25 Dec 2026: the rate alone from 0.1 mm/h saw 66 of 100, this 80-90, with false alarms on 8 dry airports of 100 instead of 2), elsewhere the estimate from the satellites at 2 km (NOAA Enterprise Rain Rate, blended; if it is missing H SAF H40B from Meteosat-12, EUMETSAT,
          CC BY 4.0: rain rate from the cloud temperature, calibrated by the microwave satellites). The satellite picture has classes, not values: each class takes the mean
          rate the radars measure under it. It arrives about 35 minutes late: the last one is carried forward with the motion of its own clouds.
 Kind     share of snow and of freezing rain from ICON-EU (DWD, CC BY 4.0) and GFS (NOAA) temperatures brought to the height of the ground.
@@ -120,6 +120,18 @@ def times():
 def wms(layer, t, w, h):
     raw = get(EV + 'GetMap&crs=EPSG:3857&styles=&transparent=true&format=image/png&tiled=false&layers=%s&time=%s&width=%d&height=%d&bbox=%.1f,%.1f,%.1f,%.1f' % (layer, iso(t), w, h, LO0 * R_E, float(merc(LA0)) * R_E, LO1 * R_E, float(merc(LA1)) * R_E), 120)
     return np.array(Image.open(io.BytesIO(raw)).convert('RGBA')) if raw and raw[:4] == b'\x89PNG' else None
+_NK = {}
+def noaa(t):
+    """rain rate mm/h of the NOAA blended satellites (GOES, Himawari, Meteosat; 2 km, every 10 minutes, 12 minutes late, public domain) on our grid, None when there is no picture within 6 minutes.
+    Against the European radars (25 Dec 2026, 11 pictures, 34-49 N): share of the rainy area found (IoU at 0.2 mm/h) 0.18 against 0.01 of H40B, detail four times finer: it takes the place of H40B where no radar sees"""
+    import h5py
+    B = 'https://noaa-enterprise-rainrate-pds.s3.amazonaws.com/'; h = f'{t:%Y/%m/%d/%H}'
+    if h not in _NK or t > dt.datetime.now(UTC) - dt.timedelta(minutes=75): _NK[h] = re.findall(r'<Key>([^<]+GLB-5[^<]+)</Key>', (get(B + f'?list-type=2&prefix=BLEND/RainRate-Blend-INST/{h}/') or b'').decode('utf8', 'ignore'))
+    T = lambda k: dt.datetime.strptime(re.search(r'_s(\d{12})', k).group(1), '%Y%m%d%H%M').replace(tzinfo=UTC); K = [k for k in _NK[h] if abs((T(k) - t).total_seconds()) <= 360]
+    raw = K and get(B + min(K, key=lambda k: abs((T(k) - t).total_seconds())), 120)
+    if not raw: return None
+    d = h5py.File(io.BytesIO(raw), 'r')['RRQPE']; lo, la = lonlat(W, H); i0, i1 = int((70 - LA1) / .02), int((70 - LA0) / .02) + 3; i0 = max(i0, 0); j0, j1 = int((LO0 + 180) / .02) - 2, int((LO1 + 180) / .02) + 3; v = d[i0:i1, j0:j1]; k = v >= 0
+    m = ndimage.uniform_filter(k.astype(np.float32), 2); q = np.where(m > .4, ndimage.uniform_filter(np.where(k, v * np.float32(.1), 0), 2) / np.maximum(m, .01), 0); i = np.round((70 - la) / .02).astype(int) - i0; j = np.clip(np.round((lo + 180) / .02).astype(int) - j0, 0, v.shape[1] - 1); o = np.zeros((H, W), np.float32); g = (i >= 0) & (i < v.shape[0]); o[g] = q[i[g]][:, j]; return o
 HCOL = np.array([[204, 255, 204], [153, 230, 153], [102, 204, 102], [51, 179, 51], [51, 153, 204], [51, 102, 255], [0, 0, 255], [102, 0, 204], [153, 51, 204], [204, 0, 153], [128, 0, 128]], np.float32)
 HVAL = np.array([0.6, 2.6, 5, 8, 12, 17, 22, 27, 34, 44, 55], np.float32)       # rates of the classes until the radars have corrected them
 def h40_classes(a):
@@ -252,6 +264,7 @@ def main(out):
             F = opera(t)
             if F is not None: np.savez_compressed(p('q', t), v=enc(F), m=np.packbits(np.isfinite(F)))
     national(now, cache)
+    have0 = lambda k: glob.glob(os.path.join(cache, k + '*.npz'))
     TT = times(); th, tc = TT['mtg_fd:h40b'], TT['msg_fes:cth']; log('ultimi dati: radar', max(_OPL) if _OPL else None, 'satellite pioggia', th, 'nubi', tc)
     sat = [th - dt.timedelta(minutes=10 * k) for k in range(0, 21)] if th else []; cl = [q15(tc) - dt.timedelta(minutes=15 * k) for k in range(0, 13)] if tc else []
     no = 0
@@ -262,11 +275,19 @@ def main(out):
             if no >= 3: log('EUMETView rifiuta: riprovo al prossimo giro'); break       # a polite client: a pause between pictures, stop after three refusals, the rest at the next round
             time.sleep(2.5); a = wms(lay, t, w2, h2); no = no + 1 if a is None else 0
             if a is not None: np.savez_compressed(p(k, t), v=fn(a))
+    for k in range(1, 23):      # the satellite rain at 2 km, every 10 minutes
+        t = now.replace(minute=now.minute // 10 * 10, second=0, microsecond=0) - dt.timedelta(minutes=10 * k)
+        if os.path.exists(p('n', t)): continue
+        if time.time() - T0 > 420: break
+        try: v = noaa(t)
+        except Exception as e: v = None; log('NOAA', f'{t:%H:%M}', repr(e)[:90])
+        if v is not None: np.savez_compressed(p('n', t), v=enc(v))
+        elif k > 3 and not have0('n'): break
     have = lambda k: {dt.datetime.strptime(os.path.basename(f)[1:-4], '%Y%m%d%H%M').replace(tzinfo=UTC): f for f in glob.glob(os.path.join(cache, k + '*.npz'))}
-    for k in 'oqhc':
+    for k in 'oqhcn':
         for t, f in have(k).items():
             if now - t > dt.timedelta(hours=4): os.remove(f)
-    HO, HH, HC = have('q'), have('h'), have('c'); base = [t for t in base if t in HO]
+    HO, HH, HC, HN = have('q'), have('h'), have('c'), have('n'); base = [t for t in base if t in HO]
     if not base: log('nessun radar: resta quello che è pubblicato'); return False
     ld = lambda f: np.load(f)['v']; cov = lambda f: np.unpackbits(np.load(f)['m'])[:W * H].reshape(H, W).astype(bool)
     # ---- rate of the satellite classes = what the radars measure under them, on the pictures at the same time (shrunk towards the first guess)
@@ -276,15 +297,17 @@ def main(out):
         R = shrink(np.where(cov(HO[t]), dec(ld(HO[t])), np.nan), 2); K = ld(HH[t])[:h2, :w2]; ok = np.isfinite(R)
         num += np.bincount(K[ok], R[ok], 12); den += np.bincount(K[ok], minlength=12)
     val = (num[1:] + 3000 * HVAL) / (den[1:] + 3000); val = np.maximum.accumulate(np.clip(val, .15, 60)); log('classi del satellite in mm/h', np.round(val, 1).tolist())
-    LUT = np.concatenate([[0], val]).astype(np.float32); sat_f = {t: ndimage.gaussian_filter(LUT[ld(f)[:h2, :w2]], 1.0) for t, f in HH.items()}
+    LUT = np.concatenate([[0], val]).astype(np.float32); sat_f = {t: grow(ndimage.gaussian_filter(LUT[ld(f)[:h2, :w2]], 1.0), H, W) for t, f in HH.items()} if len(HN) < 4 else {}
+    if not sat_f: sat_f = {t: ndimage.gaussian_filter(dec(ld(f)), .6) for t, f in HN.items()}
+    fine = len(HN) >= 4; log('pioggia da satellite:', 'NOAA 2 km' if fine else 'H40B', len(sat_f), 'immagini, ultima', max(sat_f) if sat_f else None)
     lg = lambda r: np.log1p(r)
     def sat_at(t):
         """the satellite rain at a time: the nearest picture carried there"""
-        if not sat_f: return np.zeros((h2, w2), np.float32)
+        if not sat_f: return np.zeros((H, W), np.float32)
         s = min(sat_f, key=lambda x: abs((x - t).total_seconds())); m = (t - s).total_seconds() / 60; return sat_f[s] if abs(m) < 1 else carry(sat_f[s], SU, SV, m)
-    st = sorted(sat_f); SU = SV = np.zeros((h2, w2), np.float32)
+    st = sorted(sat_f); SU = SV = np.zeros((H, W), np.float32)
     if len(st) >= 4:
-        q = [shrink(lg(sat_f[x]), 2) for x in st[-4:]]; u, v = flow.mean([flow.flow(q[i], q[i + 1], (st[i - 3] - st[i - 4]).total_seconds() / 60) for i in range(3)]); SU, SV = 2 * grow(u, h2, w2), 2 * grow(v, h2, w2); log('moto dal satellite da', len(q), 'immagini')
+        q = [shrink(lg(sat_f[x]), 4) for x in st[-4:]]; u, v = flow.mean([flow.flow(q[i], q[i + 1], (st[i - 3] - st[i - 4]).total_seconds() / 60) for i in range(3)]); SU, SV = 4 * grow(u, H, W), 4 * grow(v, H, W); log('moto dal satellite da', len(q), 'immagini')
     # ---- kind of precipitation and clouds of the models, hour by hour
     end = base[-1] + dt.timedelta(minutes=15 * FUT); hours = [base[0].replace(minute=0) + dt.timedelta(hours=k) for k in range(12)]; hours = [t for t in hours if t <= end + dt.timedelta(hours=1)]; MG = {}; z = ground(w4, h4); ML = {}; run = now.replace(minute=0, second=0, microsecond=0)
     for v_ in hours:
@@ -309,7 +332,7 @@ def main(out):
         s, fr = kind(X['t_2m'] - 273.15, X['td_2m'] - 273.15, X['t850'] - 273.15, X['hsurf'], z); TT_ = X['t_2m'] - 273.15 - .0065 * (z - X['hsurf']); save(np.concatenate([np.round(np.nan_to_num(np.stack([s, fr], -1)) * 255), tbyte(TT_)[..., None]], -1).astype(np.uint8), f); gr = graupel(TT_, X['t850'] - 273.15, X['t500'] - 273.15) if X['t500'] is not None else 0 * TT_; save(pack(s, fr, TT_, gr), f.replace('/k2', '/K2'))
         if all(X[n_] is not None for n_ in ('clcl', 'clcm', 'clch')): c = np.clip(np.nan_to_num(np.stack([X['clcl'], X['clcm'], X['clch']], -1)) / 100, 0, 1); ML[v_] = c.astype(np.float32); MG[v_] = ndimage.gaussian_filter(np.maximum(np.nan_to_num(onto(G['rain'], w4, h4)) * 3600, 0), 1.5) if 'rain' in G else np.zeros((h4, w4), np.float32); np.savez_compressed(g, c=np.round(c * 255).astype(np.uint8), g2=MG[v_].astype(np.float16))
         log('tipo e nubi', v_, 'ICON' if 't_2m' in E else '-', 'GFS' if 't_2m' in G else '-', round(time.time() - T0), 's')
-    I, Bu = model_rain(now); MH = {}
+    I, Bu = model_rain(now); MH, MR_ = {}, {}
     lx, ly = lonlat(w4, h4); inside = ndimage.gaussian_filter(((lx[None, :] > -22) & (lx[None, :] < 34) & (ly[:, None] > 31) & (ly[:, None] < 70)).astype(np.float32), 8)
     def mod(t):
         """rain of the models at a time, mm/h: ICON-EU in its area, GFS around it"""
@@ -323,15 +346,24 @@ def main(out):
         if i not in MH:
             raw = get(Bu + f'{dt.datetime.fromtimestamp(I["hours"][i] / 1000, UTC):%Y%m%d%H}.png'); MH[i] = None
             if raw:      # R rain, G snow on the log scale, B 255 = outside
-                g = np.array(Image.open(io.BytesIO(raw)).convert('RGB')); q = np.where(g[..., 2] == 255, 0, dec(g[..., 0]) + dec(g[..., 1])); MH[i] = ndimage.gaussian_filter(np.nan_to_num(onto((q[::-1], I['box'][3], I['box'][0], I['step'][0]), w4, h4)), 1.5)
+                g = np.array(Image.open(io.BytesIO(raw)).convert('RGB')); q = np.where(g[..., 2] == 255, 0, dec(g[..., 0]) + dec(g[..., 1])); MR_[i] = q[::-1]; MH[i] = ndimage.gaussian_filter(np.nan_to_num(onto((q[::-1], I['box'][3], I['box'][0], I['step'][0]), w4, h4)), 1.5)
         return MH[i]
+    MF_ = {}
+    def mod2(t):
+        """the same rain with the detail of ICON-EU (7 km), for the areas without radars"""
+        a = mod(t)
+        if not I or a is None: return None
+        ms = t.timestamp() * 1000; i = next((i for i, x in enumerate(I['hours']) if x - 3600e3 <= ms < x), None)
+        if i is None or eu(t) is None: return None
+        if i not in MF_: MF_[i] = ndimage.gaussian_filter(np.nan_to_num(onto((MR_[i], I['box'][3], I['box'][0], I['step'][0]), w2, h2)), .7)
+        k = grow(inside, h2, w2); return k * MF_[i] + (1 - k) * grow(a, h2, w2)
     lo_, la_ = lonlat(w2, h2); view = np.cos(la_ * D2R)[:, None] * np.cos(lo_ * D2R)[None]; disc = lambda lim: ndimage.gaussian_filter((view > lim).astype(np.float32), 14); eye, seen = disc(.35), disc(.46)      # cosine of the angle from the point under the satellite (0°, 0°): beyond it the picture is too slanted
     def frame(t):
         C = cov(HO[t]); R, C = overlay(np.where(C, dec(ld(HO[t])), 0), C, t, cache); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
         # cold cloud shields of winter fronts look like heavy rain to the infrared: the estimate cannot go far beyond the models (3 times their rain plus 1.2 mm/h, and light rain only where they have
         # none within 100 km). Where the satellite looks too low on the horizon the models alone
-        if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); S = np.minimum(S, grow(np.where(near > .05, 1.2, .5) + 3 * near, h2, w2)); S = eye * np.maximum(S, grow(np.where(A < .12, 0, .6 * A), h2, w2)) + (1 - eye) * grow(np.where(A < .1, 0, A), h2, w2)      # low rain and snow clouds are not cold: the satellite misses them, part of the model stays
-        return m * R + (1 - m) * grow(S, H, W), m
+        if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); lim = np.where(near > .05, 2.5, .8) + 4 * near if fine else np.where(near > .05, 1.2, .5) + 3 * near; A2 = mod2(t); A2 = grow(A, h2, w2) if A2 is None else A2; e_ = grow(eye, H, W); S = np.minimum(S, grow(lim, H, W)); S = e_ * np.maximum(S, grow(np.where(A2 < .12, 0, .6 * A2), H, W)) + (1 - e_) * grow(np.where(A2 < .1, 0, A2), H, W)      # low rain and snow clouds are not cold: the satellite misses them, part of the model stays
+        return m * R + (1 - m) * S, m
     P, meta = {}, []
     for t in base: P[t], M = frame(t)
     # ---- the next two hours
@@ -394,7 +426,7 @@ def main(out):
                 WJ = {'h': f'{wh:%Y%m%d%H}', 'f': f, **({'f2': f2} if os.path.exists(os.path.join(out, f2)) else {}), 't': int(vt.timestamp() * 1000), 'lows': L, 'tor': Z}; json.dump(WJ, open(wf, 'w')); log('mondo:', len(L), 'minimi,', len(Z), 'zone a rischio tornado, valido', vt, sorted(w_))
         except Exception as e: log('mondo non riuscito', repr(e)[:160])
     json.dump({'v': 1, 'world': WJ, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
-               'src': 'EUMETNET OPERA · Radar-DPC (CC BY-SA 4.0) · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
+               'src': 'EUMETNET OPERA · Radar-DPC (CC BY-SA 4.0) · NOAA Enterprise Rain Rate · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
     log('fatto', len(meta), 'immagini in', round(time.time() - T0), 's,', round(sum(os.path.getsize(os.path.join(out, f)) for f in keep if os.path.exists(os.path.join(out, f))) / 1e6, 1), 'MB'); return True
 
 def test():
