@@ -103,7 +103,7 @@ def api(P, q, w):
     if used[0] + w > BUD: raise StopIteration
     u = API + f"latitude={','.join(f'{a:.3f}' for a, _ in P)}&longitude={','.join(f'{b:.3f}' for _, b in P)}&" + q
     for k in range(5):
-        try: used[0] += w; j = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=120).read()); time.sleep(max(.4, w / 8)); return j if isinstance(j, list) else [j]
+        try: j = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=45).read()); used[0] += w; time.sleep(max(.4, w / 8)); return j if isinstance(j, list) else [j]
         except urllib.error.HTTPError as e:
             t = e.read()[:200]; log('errore', e.code, t)
             if e.code != 429 or b'aily' in t: raise StopIteration
@@ -121,12 +121,14 @@ def climate(r):
     for c in range(3, 366, 5): d = np.abs(doy - c); s = v[(np.minimum(d, 365 - d) <= 15) & np.isfinite(v)]; C.append([float(f'{x:.3g}') for x in np.percentile(s, [5, 25, 50, 75, 95])])
     log(r['i'], 'riquadro', round(la, 3), round(lo, 3), 'media', round(float(np.nanmean(v)), 1), 'attesa', r['m']); return [round(la, 3), round(lo, 3), float(f'{np.nanmean(v):.3g}'), C[:73]]
 def main(out):
+    # calls already made today (UTC) by an earlier run: the free limit is for the day
+    fu, day = f'{out}/uso.json', dt.datetime.utcnow().strftime('%Y-%m-%d'); U = json.load(open(fu)) if os.path.exists(fu) else {}; used[0] = float(U.get('n', 0)) if U.get('d') == day else 0.
     f = f'{out}/clim.json'; C = json.load(open(f)) if os.path.exists(f) else {}; T = [r for r in R if r['i'] in C]
     try:
         for r in R:
             if r['i'] not in C: C[r['i']] = climate(r); json.dump(C, open(f, 'w'), separators=(',', ':'))
     except StopIteration: log('per oggi basta:', len(C), 'fiumi su', len(R))
-    used[0] = -1e9; T = [r for r in R if r['i'] in C]; O = []; today = dt.date.today()
+    json.dump({'d': day, 'n': used[0]}, open(fu, 'w')); used[0] = -1e9; T = [r for r in R if r['i'] in C and 1 / 3.2 < C[r['i']][2] / r['m'] < 3.2]; O = []      # a square too far from the known discharge is another stream: left out; today = dt.date.today()
     for k in range(0, len(T), 20):
         J = api([(C[r['i']][0], C[r['i']][1]) for r in T[k:k + 20]], 'daily=river_discharge,river_discharge_p25,river_discharge_p75&past_days=10&forecast_days=31', 60)
         for r, j in zip(T[k:k + 20], J):
