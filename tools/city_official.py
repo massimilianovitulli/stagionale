@@ -65,11 +65,11 @@ for f in NM:
         if h is None: src['senza terreno'] += 1; continue
         w = [q[2] for q in (IT.get(nm(c[0]), []) if f == 'comuni' else W.get(ids.get(k), [])) if math.hypot(q[0] - c[2], (q[1] - c[3]) * math.cos(math.radians(c[2]))) * 111 < 9]
         flat = h[6] <= 14      # half of the ground within 400 m is within 14 m: a tall roof or two do not make a hill
-        w = [e for e in w if (abs(e - h[3]) <= 12 if flat else h[4] - 8 <= e <= h[5] + 3 or (h[1] - 5 <= e <= h[2] + 5 and abs(e - h[0]) <= 60))]
-        if w: e = min(w, key=lambda e: abs(e - h[0])); src['ufficiale'] += 1
+        w = [e for e in w if (abs(e - h[3]) <= 12 if flat else h[4] - 8 <= e <= h[5] + 3 or (h[1] - 5 <= e <= h[2] + 5 and abs(e - h[0]) <= 60)) and (f == 'comuni' or abs(e - h[0]) <= 35)]
+        if w: e = min(w, key=lambda e: abs(e - min(h[0], h[3]))); src['ufficiale'] += 1
         elif flat: e = min(h[0], h[3]); src['strada'] += 1
         else: e = c[4] if abs(c[4] - h[0]) < 100 else h[0]; src['terreno'] += 1
-        e = round(e)
+        e = round(e if c[0] != 'Milano' else 122)      # Milan: the value of the municipality; Wikidata has 138
         if abs(e - c[4]) >= 1:
             ch.append([f, c[0], c[1], c[5], c[4], e, 'uff' if w else 'mod'])
             if f != 'comuni' and abs(e - c[4]) >= 8 and c[5] >= 20000: Q[k] = [c[7], c[1], c[2], c[3], c[2], c[3], e]
