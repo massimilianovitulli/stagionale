@@ -40,9 +40,14 @@ def build(d, out):
     from PIL import Image
     os.makedirs(out, exist_ok=True); fcw.OUT = out; F = sorted(os.listdir(d)); Y = {f[1:5]: np.load(f'{d}/{f}') for f in F if f.startswith('y')}; C = [np.load(f'{d}/{f}') for f in F if f.startswith('c')]; N = sum(int(c['n']) for c in C); log('anni', sorted(Y), 'media su', N, 'anni'); assert N == 30
     clim = {f'{a}{m:02d}': sum(c[f'{a}{m:02d}'] * int(c['n']) for c in C) / N for a in 'ps' for m in range(1, 13)}; has = {}; mon = {y: [m for m in range(1, 13) if f'p{m:02d}' in Y[y]] for y in Y}; cur = max(Y); TOP = {'p': 10000, 's': 3000}
-    # the reanalysis leaves a belt of zeros on the sea around the coasts: a place is land where the mean year has some water; then the values reach two squares into the sea, and the map cuts them on the true coast
+    # the reanalysis gives zeros or tiny values on a belt of sea around the coasts: only the squares whose middle is on the land (Natural Earth 1:50 million) are kept; then the values reach three squares
+    # into the sea, and the map cuts them on the true coast
     from scipy import ndimage
-    P0 = sum(clim[f'p{m:02d}'] for m in range(1, 13)); land0 = np.isfinite(P0) & (np.nan_to_num(P0) > .3); D, IX = ndimage.distance_transform_edt(~land0, return_indices=True); land = D <= 2.3; log('terra', round(float(land0.mean()), 3), 'con dati', round(float(np.isfinite(P0).mean()), 3))
+    from PIL import ImageDraw
+    P0 = sum(clim[f'p{m:02d}'] for m in range(1, 13)); im = Image.new('L', (3600, 1801)); dr = ImageDraw.Draw(im)
+    for R in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land50.json'))):
+        if len(R) > 2: dr.polygon([((x + 180) * 10, (90 - y) * 10) for x, y in R], fill=1)
+    land0 = np.isfinite(P0) & (np.array(im) > 0) & (np.nan_to_num(P0) > .3); D, IX = ndimage.distance_transform_edt(~land0, return_indices=True); land = D <= 3; log('terra', round(float(land0.mean()), 3), 'con dati', round(float(np.isfinite(P0).mean()), 3))
     def draw(l, n, v):
         a = np.where(land, np.nan_to_num(v)[IX[0], IX[1]], 0).astype(np.float32); w = land.astype(np.float32); enc = lambda x, k: np.where(k > .3, np.maximum(1, np.round(fcw.lg(x / np.maximum(k, .01), TOP[l]))), 0); fcw.pack('w' + l + n, enc(fcw.coarse(a), fcw.coarse(w))); fcw.pieces(l, n, [a, w], enc, None); has.setdefault(n, []).append(l)
     for l in 'ps':
