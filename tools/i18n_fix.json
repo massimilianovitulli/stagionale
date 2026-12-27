@@ -1229,7 +1229,7 @@
   "più sole": "mehr Sonne",
   "meno vento": "weniger Wind",
   "pioggia meno probabile": "Regen weniger wahrscheinlich",
-  "Viaggio": "Reise",
+  "Viaggio": "Fahrt",
   "Tutte le sezioni": "Alle Bereiche",
   "📝 Questionario": "📝 Fragebogen",
   "♛ In arrivo": "♛ Demnächst",
@@ -1716,7 +1716,7 @@
   "Linee: pressione in hPa": "Linien: Luftdruck in hPa",
   "Le mappe dei prossimi giorni non sono arrivate: riprova tra poco.": "Die Karten der nächsten Tage sind nicht angekommen: versuche es gleich noch einmal.",
   "Altre mappe": "Weitere Karten",
-  "Camminata": "Wanderung",
+  "Camminata": "Spaziergang",
   "Giro in bici": "Radtour",
   "disegna il percorso sulla mappa: il meteo lungo il cammino": "zeichne die Route auf der Karte: das Wetter unterwegs",
   "da dove a dove: strada, tempi, vento contro e meteo": "von wo nach wo: Strecke, Zeiten, Gegenwind und Wetter",
@@ -2261,7 +2261,14 @@
   "fine tra": "Ende in",
   "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Baustellen: CCISS und Straßenbetreiber, einige können fehlen. Blitzer: nur feste in Italien, aus OpenStreetMap; anderswo kann das Warnen von Fahrern verboten sein. Tutor (Abschnittskontrolle): Liste von Autostrade per l'Italia und der Staatspolizei, Anfang und Ende ungefähr, einige Abschnitte fehlen.",
   "Linee: altezza degli 850 hPa in decametri": "Linien: Höhe von 850 hPa in Dekametern",
-  "Umidità a 2 m": "Luftfeuchte in 2 m"
+  "Umidità a 2 m": "Luftfeuchte in 2 m",
+  "Uscita in bici": "Radtour",
+  "Vuoi tenere il percorso fatto?": "Gefahrene Strecke behalten?",
+  "Non salvare": "Nicht speichern",
+  "Resta solo su questo dispositivo.": "Bleibt nur auf diesem Gerät.",
+  "I tuoi viaggi": "Deine Fahrten",
+  "Rifallo": "Nochmal",
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Am Ende einer Fahrt oder eines Spaziergangs kannst du die Strecke hier speichern."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4524,7 +4531,14 @@
   "fine tra": "termina em",
   "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Obras: CCISS e gestores das estradas, podem faltar algumas. Radares: só fixos em Itália, do OpenStreetMap; noutros países avisar os condutores pode ser proibido. Tutor (velocidade média): lista da Autostrade per l'Italia e da Polícia de Estado, início e fim indicativos, faltam alguns troços.",
   "Linee: altezza degli 850 hPa in decametri": "Linhas: altura dos 850 hPa em decâmetros",
-  "Umidità a 2 m": "Humidade a 2 m"
+  "Umidità a 2 m": "Humidade a 2 m",
+  "Uscita in bici": "Passeio de bicicleta",
+  "Vuoi tenere il percorso fatto?": "Queres guardar o percurso feito?",
+  "Non salvare": "Não guardar",
+  "Resta solo su questo dispositivo.": "Fica só neste dispositivo.",
+  "I tuoi viaggi": "As tuas viagens",
+  "Rifallo": "Repetir",
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "No fim de uma viagem ou caminhada podes guardar aqui o percurso feito."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5583,7 +5597,7 @@
   "più sole": "plus de soleil",
   "meno vento": "moins de vent",
   "pioggia meno probabile": "pluie moins probable",
-  "Viaggio": "Voyage",
+  "Viaggio": "Trajet",
   "Tutte le sezioni": "Toutes les sections",
   "📝 Questionario": "📝 Questionnaire",
   "♛ In arrivo": "♛ Bientôt",
@@ -6071,7 +6085,7 @@
   "Linee: pressione in hPa": "Lignes : pression en hPa",
   "Le mappe dei prossimi giorni non sono arrivate: riprova tra poco.": "Les cartes des prochains jours ne sont pas arrivées : réessaie bientôt.",
   "Altre mappe": "Autres cartes",
-  "Camminata": "Randonnée",
+  "Camminata": "Marche",
   "Giro in bici": "Sortie à vélo",
   "disegna il percorso sulla mappa: il meteo lungo il cammino": "dessine le parcours sur la carte : la météo en chemin",
   "da dove a dove: strada, tempi, vento contro e meteo": "d'où à où : route, temps, vent de face et météo",
@@ -6617,7 +6631,14 @@
   "fine tra": "fin dans",
   "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Travaux : CCISS et gestionnaires des routes, il peut en manquer. Radars : fixes en Italie seulement, d'après OpenStreetMap ; ailleurs, avertir les conducteurs peut être interdit. Tutor (vitesse moyenne) : liste d'Autostrade per l'Italia et de la Police d'État, début et fin indicatifs, certains tronçons manquent.",
   "Linee: altezza degli 850 hPa in decametri": "Lignes : altitude de 850 hPa en décamètres",
-  "Umidità a 2 m": "Humidité à 2 m"
+  "Umidità a 2 m": "Humidité à 2 m",
+  "Uscita in bici": "Sortie à vélo",
+  "Vuoi tenere il percorso fatto?": "Garder le parcours effectué ?",
+  "Non salvare": "Ne pas enregistrer",
+  "Resta solo su questo dispositivo.": "Il reste uniquement sur cet appareil.",
+  "I tuoi viaggi": "Vos trajets",
+  "Rifallo": "Refaire",
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "À la fin d'un trajet ou d'une marche, vous pouvez enregistrer ici le parcours effectué."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -8707,7 +8728,14 @@
   "fine tra": "termina en",
   "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Obras: CCISS y gestores de carreteras, pueden faltar algunas. Radares: solo fijos en Italia, de OpenStreetMap; en otros países avisar a los conductores puede estar prohibido. Tutor (velocidad media): lista de Autostrade per l'Italia y de la Policía del Estado, inicio y fin indicativos, faltan algunos tramos.",
   "Linee: altezza degli 850 hPa in decametri": "Líneas: altura de 850 hPa en decámetros",
-  "Umidità a 2 m": "Humedad a 2 m"
+  "Umidità a 2 m": "Humedad a 2 m",
+  "Uscita in bici": "Salida en bici",
+  "Vuoi tenere il percorso fatto?": "¿Quieres guardar el recorrido hecho?",
+  "Non salvare": "No guardar",
+  "Resta solo su questo dispositivo.": "Se queda solo en este dispositivo.",
+  "I tuoi viaggi": "Tus viajes",
+  "Rifallo": "Repetir",
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Al final de un viaje o una caminata puedes guardar aquí el recorrido hecho."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9339,7 +9367,7 @@
   "più sole": "meer zon",
   "meno vento": "minder wind",
   "pioggia meno probabile": "regen minder waarschijnlijk",
-  "Viaggio": "Reis",
+  "Viaggio": "Rit",
   "Tutte le sezioni": "Alle onderdelen",
   "📝 Questionario": "📝 Vragenlijst",
   "♛ In arrivo": "♛ Binnenkort",
@@ -10375,7 +10403,14 @@
   "fine tra": "einde over",
   "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Wegwerkzaamheden: CCISS en wegbeheerders, er kunnen er ontbreken. Flitspalen: alleen vaste in Italië, uit OpenStreetMap; elders kan het waarschuwen van bestuurders verboden zijn. Tutor (trajectcontrole): lijst van Autostrade per l'Italia en de staatspolitie, begin en einde bij benadering, sommige trajecten ontbreken.",
   "Linee: altezza degli 850 hPa in decametri": "Lijnen: hoogte van 850 hPa in decameter",
-  "Umidità a 2 m": "Vochtigheid op 2 m"
+  "Umidità a 2 m": "Vochtigheid op 2 m",
+  "Uscita in bici": "Fietstocht",
+  "Vuoi tenere il percorso fatto?": "Wil je de afgelegde route bewaren?",
+  "Non salvare": "Niet bewaren",
+  "Resta solo su questo dispositivo.": "Blijft alleen op dit apparaat.",
+  "I tuoi viaggi": "Je ritten",
+  "Rifallo": "Opnieuw",
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Aan het einde van een rit of wandeling kun je de route hier bewaren."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -12043,6 +12078,13 @@
   "fine tra": "koniec za",
   "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Roboty drogowe: CCISS i zarządcy dróg, niektórych może brakować. Fotoradary: tylko stałe we Włoszech, z OpenStreetMap; gdzie indziej ostrzeganie kierowców może być zabronione. Tutor (odcinkowy pomiar): lista Autostrade per l'Italia i Policji Państwowej, początek i koniec orientacyjne, niektórych odcinków brakuje.",
   "Linee: altezza degli 850 hPa in decametri": "Linie: wysokość 850 hPa w dekametrach",
-  "Umidità a 2 m": "Wilgotność na 2 m"
+  "Umidità a 2 m": "Wilgotność na 2 m",
+  "Uscita in bici": "Przejażdżka rowerem",
+  "Vuoi tenere il percorso fatto?": "Zachować przebytą trasę?",
+  "Non salvare": "Nie zapisuj",
+  "Resta solo su questo dispositivo.": "Zostaje tylko na tym urządzeniu.",
+  "I tuoi viaggi": "Twoje podróże",
+  "Rifallo": "Powtórz",
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Po zakończeniu podróży lub spaceru możesz tu zapisać przebytą trasę."
  }
 }
