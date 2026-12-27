@@ -2091,7 +2091,8 @@
   "Neve rispetto alla media": "Schnee im Vergleich zum Mittel",
   "Anno": "Jahr",
   "tutto l'anno": "das ganze Jahr",
-  "Pioggia caduta, giorno per giorno (Europa)": "Gefallener Regen, Tag für Tag (Europa)"
+  "Pioggia caduta, giorno per giorno (Europa)": "Gefallener Regen, Tag für Tag (Europa)",
+  "Puoi sceglierne più di una per un percorso misto": "Mehrere wählbar für eine gemischte Strecke"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4184,7 +4185,8 @@
   "Neve rispetto alla media": "Neve face à média",
   "Anno": "Ano",
   "tutto l'anno": "o ano inteiro",
-  "Pioggia caduta, giorno per giorno (Europa)": "Chuva caída, dia a dia (Europa)"
+  "Pioggia caduta, giorno per giorno (Europa)": "Chuva caída, dia a dia (Europa)",
+  "Puoi sceglierne più di una per un percorso misto": "Pode escolher mais do que uma para um percurso misto"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -6107,7 +6109,8 @@
   "Media": "Moyenne",
   "Anno": "Année",
   "tutto l'anno": "toute l'année",
-  "Pioggia caduta, giorno per giorno (Europa)": "Pluie tombée, jour par jour (Europe)"
+  "Pioggia caduta, giorno per giorno (Europa)": "Pluie tombée, jour par jour (Europe)",
+  "Puoi sceglierne più di una per un percorso misto": "Vous pouvez en choisir plusieurs pour un parcours mixte"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -8027,7 +8030,8 @@
   "Media": "Media",
   "Anno": "Año",
   "tutto l'anno": "todo el año",
-  "Pioggia caduta, giorno per giorno (Europa)": "Lluvia caída, día a día (Europa)"
+  "Pioggia caduta, giorno per giorno (Europa)": "Lluvia caída, día a día (Europa)",
+  "Puoi sceglierne più di una per un percorso misto": "Puedes elegir más de una para una ruta mixta"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9525,7 +9529,8 @@
   "Media": "Gemiddelde",
   "Anno": "Jaar",
   "tutto l'anno": "het hele jaar",
-  "Pioggia caduta, giorno per giorno (Europa)": "Gevallen regen, dag na dag (Europa)"
+  "Pioggia caduta, giorno per giorno (Europa)": "Gevallen regen, dag na dag (Europa)",
+  "Puoi sceglierne più di una per un percorso misto": "Kies er meer dan één voor een gemengde route"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -11023,6 +11028,7 @@
   "Media": "Średnia",
   "Anno": "Rok",
   "tutto l'anno": "cały rok",
-  "Pioggia caduta, giorno per giorno (Europa)": "Opady deszczu, dzień po dniu (Europa)"
+  "Pioggia caduta, giorno per giorno (Europa)": "Opady deszczu, dzień po dniu (Europa)",
+  "Puoi sceglierne più di una per un percorso misto": "Możesz wybrać kilka na trasę mieszaną"
  }
 }
