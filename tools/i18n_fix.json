@@ -2253,7 +2253,15 @@
   "Attivi il GPS per inserire il punto di partenza?": "GPS einschalten, um den Startpunkt zu setzen?",
   "Sì, attiva": "Ja, einschalten",
   "Attiva dopo": "Später",
-  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Gib den Start oben ein oder tippe ihn auf der Karte an."
+  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Gib den Start oben ein oder tippe ihn auf der Karte an.",
+  "Tutor, velocità media": "Abschnittskontrolle",
+  "tratti Tutor": "Abschnittskontrollen",
+  "tratto Tutor": "Abschnittskontrolle",
+  "di media": "im Schnitt",
+  "fine tra": "Ende in",
+  "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Baustellen: CCISS und Straßenbetreiber, einige können fehlen. Blitzer: nur feste in Italien, aus OpenStreetMap; anderswo kann das Warnen von Fahrern verboten sein. Tutor (Abschnittskontrolle): Liste von Autostrade per l'Italia und der Staatspolizei, Anfang und Ende ungefähr, einige Abschnitte fehlen.",
+  "Linee: altezza degli 850 hPa in decametri": "Linien: Höhe von 850 hPa in Dekametern",
+  "Umidità a 2 m": "Luftfeuchte in 2 m"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4508,7 +4516,15 @@
   "Attivi il GPS per inserire il punto di partenza?": "Ativas o GPS para pôr o ponto de partida?",
   "Sì, attiva": "Sim, ativar",
   "Attiva dopo": "Mais tarde",
-  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Escreve a partida em cima ou toca-a no mapa."
+  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Escreve a partida em cima ou toca-a no mapa.",
+  "Tutor, velocità media": "Controlo de velocidade média",
+  "tratti Tutor": "troços de velocidade média",
+  "tratto Tutor": "troço de velocidade média",
+  "di media": "de média",
+  "fine tra": "termina em",
+  "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Obras: CCISS e gestores das estradas, podem faltar algumas. Radares: só fixos em Itália, do OpenStreetMap; noutros países avisar os condutores pode ser proibido. Tutor (velocidade média): lista da Autostrade per l'Italia e da Polícia de Estado, início e fim indicativos, faltam alguns troços.",
+  "Linee: altezza degli 850 hPa in decametri": "Linhas: altura dos 850 hPa em decâmetros",
+  "Umidità a 2 m": "Humidade a 2 m"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -6593,7 +6609,15 @@
   "Attivi il GPS per inserire il punto di partenza?": "Activer le GPS pour définir le point de départ ?",
   "Sì, attiva": "Oui, activer",
   "Attiva dopo": "Plus tard",
-  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Écrivez le départ en haut, ou touchez-le sur la carte."
+  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Écrivez le départ en haut, ou touchez-le sur la carte.",
+  "Tutor, velocità media": "Contrôle de vitesse moyenne",
+  "tratti Tutor": "tronçons à vitesse moyenne",
+  "tratto Tutor": "tronçon à vitesse moyenne",
+  "di media": "de moyenne",
+  "fine tra": "fin dans",
+  "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Travaux : CCISS et gestionnaires des routes, il peut en manquer. Radars : fixes en Italie seulement, d'après OpenStreetMap ; ailleurs, avertir les conducteurs peut être interdit. Tutor (vitesse moyenne) : liste d'Autostrade per l'Italia et de la Police d'État, début et fin indicatifs, certains tronçons manquent.",
+  "Linee: altezza degli 850 hPa in decametri": "Lignes : altitude de 850 hPa en décamètres",
+  "Umidità a 2 m": "Humidité à 2 m"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -8675,7 +8699,15 @@
   "Attivi il GPS per inserire il punto di partenza?": "¿Activas el GPS para poner el punto de salida?",
   "Sì, attiva": "Sí, activar",
   "Attiva dopo": "Más tarde",
-  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Escribe la salida arriba o tócala en el mapa."
+  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Escribe la salida arriba o tócala en el mapa.",
+  "Tutor, velocità media": "Control de velocidad media",
+  "tratti Tutor": "tramos de velocidad media",
+  "tratto Tutor": "tramo de velocidad media",
+  "di media": "de media",
+  "fine tra": "termina en",
+  "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Obras: CCISS y gestores de carreteras, pueden faltar algunas. Radares: solo fijos en Italia, de OpenStreetMap; en otros países avisar a los conductores puede estar prohibido. Tutor (velocidad media): lista de Autostrade per l'Italia y de la Policía del Estado, inicio y fin indicativos, faltan algunos tramos.",
+  "Linee: altezza degli 850 hPa in decametri": "Líneas: altura de 850 hPa en decámetros",
+  "Umidità a 2 m": "Humedad a 2 m"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -10335,7 +10367,15 @@
   "Attivi il GPS per inserire il punto di partenza?": "Gps aanzetten om het vertrekpunt in te stellen?",
   "Sì, attiva": "Ja, aanzetten",
   "Attiva dopo": "Later",
-  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Typ het vertrekpunt bovenaan of tik het aan op de kaart."
+  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Typ het vertrekpunt bovenaan of tik het aan op de kaart.",
+  "Tutor, velocità media": "Trajectcontrole",
+  "tratti Tutor": "trajectcontroles",
+  "tratto Tutor": "trajectcontrole",
+  "di media": "gemiddeld",
+  "fine tra": "einde over",
+  "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Wegwerkzaamheden: CCISS en wegbeheerders, er kunnen er ontbreken. Flitspalen: alleen vaste in Italië, uit OpenStreetMap; elders kan het waarschuwen van bestuurders verboden zijn. Tutor (trajectcontrole): lijst van Autostrade per l'Italia en de staatspolitie, begin en einde bij benadering, sommige trajecten ontbreken.",
+  "Linee: altezza degli 850 hPa in decametri": "Lijnen: hoogte van 850 hPa in decameter",
+  "Umidità a 2 m": "Vochtigheid op 2 m"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -11995,6 +12035,14 @@
   "Attivi il GPS per inserire il punto di partenza?": "Włączyć GPS, aby ustawić punkt startu?",
   "Sì, attiva": "Tak, włącz",
   "Attiva dopo": "Później",
-  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Wpisz start u góry albo dotknij go na mapie."
+  "Scrivi la partenza in alto, oppure toccala sulla mappa.": "Wpisz start u góry albo dotknij go na mapie.",
+  "Tutor, velocità media": "Odcinkowy pomiar prędkości",
+  "tratti Tutor": "odcinki pomiaru prędkości",
+  "tratto Tutor": "odcinek pomiaru prędkości",
+  "di media": "średnio",
+  "fine tra": "koniec za",
+  "Cantieri: CCISS e gestori delle strade, possono mancarne. Autovelox: solo postazioni fisse in Italia, da OpenStreetMap; altrove avvisare chi guida può essere vietato. Tutor: elenco di Autostrade per l'Italia e Polizia di Stato, inizio e fine indicativi, alcuni tratti mancano.": "Roboty drogowe: CCISS i zarządcy dróg, niektórych może brakować. Fotoradary: tylko stałe we Włoszech, z OpenStreetMap; gdzie indziej ostrzeganie kierowców może być zabronione. Tutor (odcinkowy pomiar): lista Autostrade per l'Italia i Policji Państwowej, początek i koniec orientacyjne, niektórych odcinków brakuje.",
+  "Linee: altezza degli 850 hPa in decametri": "Linie: wysokość 850 hPa w dekametrach",
+  "Umidità a 2 m": "Wilgotność na 2 m"
  }
 }

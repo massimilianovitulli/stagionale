@@ -51,17 +51,17 @@ def grib(raw, tag):
     os.remove(p); return o
 def gfs_url(run, h): return f'https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_TMP=on&var_HGT=on&var_PRMSL=on&var_UGRD=on&var_VGRD=on&var_GUST=on&var_APCP=on&var_SNOD=on&var_CSNOW=on&lev_2_m_above_ground=on&lev_10_m_above_ground=on&lev_850_mb=on&lev_500_mb=on&lev_surface=on&lev_mean_sea_level=on'
 def wave_url(run, h): return f'https://nomads.ncep.noaa.gov/cgi-bin/filter_gfswave.pl?dir=%2Fgfs.{run:%Y%m%d}%2F{run:%H}%2Fwave%2Fgridded&file=gfswave.t{run:%H}z.global.0p25.f{h:03d}.grib2&var_HTSGW=on'
-def lines(F, step, lat, lon, s=2.0):
-    """isolines of a field on a coarser grid (0.5 degrees), smoothed: [[level, [lon, lat, lon, lat ...]] ...]"""
+def lines(F, step, lat, lon, s=2.0, k=2, tol=.06):
+    """isolines of a field on a coarser grid (0.5 degrees), smoothed; k = one point every k of the grid, tol = degrees of freedom of the points left out: [[level, [lon, lat, lon, lat ...]] ...]"""
     import contourpy
-    A = ndimage.gaussian_filter(F, s, mode=('nearest', 'wrap'))[::2, ::2]; A = np.concatenate([A, A[:, :1]], 1); x = np.append(lon[::2], 180.); C = contourpy.contour_generator(x, lat[::2], A, line_type='Separate'); o = []
+    A = ndimage.gaussian_filter(F, s, mode=('nearest', 'wrap'))[::k, ::k]; A = np.concatenate([A, A[:, :1]], 1); x = np.append(lon[::k], 180.); C = contourpy.contour_generator(x, lat[::k], A, line_type='Separate'); o = []
     for lv in np.arange(np.ceil(A.min() / step) * step, A.max(), step):
         for L in C.lines(float(lv)):
             if len(L) < 6 or np.abs(L[:, 1]).max() < 15 and step == 4 and len(L) < 30: continue
             K = [0]; 
             for i in range(1, len(L) - 1):                       # a point is kept when the line has moved away from the straight one
                 a, b = L[K[-1]], L[i + 1]; d = np.hypot(*(b - a)); m = L[(K[-1] + i + 1) // 2]; u, w = b - a, m - a; h = abs(u[0] * w[1] - u[1] * w[0]) / d if d else 0
-                if h > .06 or d > 6: K.append(i)
+                if h > tol or d > 6: K.append(i)
             K.append(len(L) - 1); o.append([int(lv), np.round(L[K], 2).ravel().tolist()])
     return o
 def centres(p, lat, lon):
@@ -158,7 +158,7 @@ def europe(now, T):
     st = .0625; return {'v': 2, 'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
 def regional(g, n, L, X):
     """writes the layers of a regional grid (south first): L values with the codes of ENC, X already coded; the waves have only the height, x 15"""
-    fcw.OUT = OUT; Q = {'t': 96, 'a': 96, 'g': 92, 'l': 72, 'm': 72, 'k': 72, 'q': 72, 'f': 88, 'h': 96, 'i': 96, 'z': 96, 's': 96}; C = {**{k: (np.where(np.isfinite(v), np.clip(np.round(np.nan_to_num(v) * 7.5) * 2, 2, 254), 0) if k == 'o' else np.round(ENC[k](v) / 3) * 3 if k in 'nd' else ENC[k](v)) for k, v in L.items() if k not in X}, **X}
+    fcw.OUT = OUT; Q = {'t': None, 'a': None, 'g': 92, 'l': 72, 'm': 72, 'k': 72, 'q': 72, 'f': 88, 'h': None, 'i': None, 'z': 96, 's': 96}; C = {**{k: (np.where(np.isfinite(v), np.clip(np.round(np.nan_to_num(v) * 7.5) * 2, 2, 254), 0) if k == 'o' else np.round(ENC[k](v) / 3) * 3 if k in 'nd' else ENC[k](v)) for k, v in L.items() if k not in X}, **X}
     for k, v in C.items(): fcw.pack(g + k + n, v[::-1], Q.get(k))
     return sorted(C)
 # ------------------------------------------------------------------ RRFS, United States

@@ -2,6 +2,7 @@
 """Road data for the navigator, all from public sources, written to the branch `strade`:
  cam.json   fixed speed cameras in Italy, from OpenStreetMap (ODbL). ITALY ONLY on purpose: in Switzerland, France, Germany and other countries warning a driver
             about cameras is forbidden or restricted, so no camera outside Italy is ever collected or shown.
+ tutor.json stretches of Italian roads where the average speed is measured: [lon, lat, lon, lat, km, limit or 0, road], from tools/tutor.txt and OpenStreetMap (Italy only, as above)
  lav.json   road works, closures, accidents and queues: CCISS Viaggiare Informati (public RSS, Italy, placed between two motorway exits known to OpenStreetMap), Autostrada del Brennero (Open Data Hub),
             Die Autobahn (Germany), DGT (Spain), Bison Futé (France, Licence Ouverte)
 Usage: strade.py out_dir [prev_dir]"""
@@ -92,6 +93,34 @@ MISS = []; TOWN = {}
 try:
     for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'comuni.json'))): TOWN.setdefault(norm(c[0]), []).append((c[3], c[2]))
 except Exception as e: print('comuni', repr(e)[:80])
+def tutor():
+    """both ends of each stretch: every known exit with those words (and, where the kilometre stones are known, the point of that kilometre); the pair whose distance suits the length of the notice"""
+    out, miss = [], []
+    for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tutor.txt')):
+        if l[0] == '#' or not l.strip(): continue
+        r, k1, k2, n1, n2 = l.strip().split('|'); L = EX.get(r, []); ln = abs(float(k1) - float(k2))
+        def cand(n, k):
+            S = sorted((abs(q[0] - k), q) for q in L if isinstance(q[0], (int, float)))
+            if S and S[0][0] <= .5: C = [q for d, q in S if d <= .5]
+            else: C = []
+            T = set(norm(n).split()); X = [q for q in L if isinstance(q[0], str) and T <= set(q[0].split())]
+            if not X: X = [q for q in L for x, y in TOWN.get(norm(n), []) if km(x, y, q[1], q[2]) < 5]
+            C = [q for q in C if not X or min(km(q[1], q[2], z[1], z[2]) for z in X) < 4]   # a stone with the numbers of another road is not used
+            return C or X
+        P = [(abs(km(a[1], a[2], b[1], b[2]) * 1.04 - ln), a, b) for a in cand(n1, float(k1)) for b in cand(n2, float(k2))]; P.sort(key=lambda p: p[0])
+        if not P or P[0][0] > max(2.5, ln * .3): miss.append((l.strip(), P and round(P[0][0], 1))); continue
+        out.append([*P[0][1][1:], *P[0][2][1:], round(ln, 1), 0, r[:3] if r.startswith('A1') and r[2:3].isdigit() else re.match(r'A\d+', r)[0]])
+    print('tutor', len(out), 'non trovate', miss)
+    E = over(AREA + 'relation[type=enforcement][enforcement~"average_speed"](area.a);out body;>;out skel;') or []; N = {e['id']: e for e in E if e['type'] == 'node'}; n = 0
+    for e in E:
+        if e['type'] != 'relation': continue
+        f, t = ([N[m['ref']] for m in e['members'] if m['type'] == 'node' and m['role'] == x and m['ref'] in N] for x in ('from', 'to'))
+        if not f or not t: continue
+        a, b = f[0], t[0]; d = km(a['lon'], a['lat'], b['lon'], b['lat'])
+        if not .4 <= d <= 25 or any(km(a['lon'], a['lat'], q[0], q[1]) < 2.5 and km(b['lon'], b['lat'], q[2], q[3]) < 2.5 for q in out): continue
+        m = re.match(r'\d+', e['tags'].get('maxspeed', '')); out.append([round(a['lon'], 5), round(a['lat'], 5), round(b['lon'], 5), round(b['lat'], 5), 0, int(m[0]) if m else 0, '']); n += 1
+    print('altre strade', n); return out if len(out) > 100 else None
+weekly('tutor.json', tutor)
 KIND = [('i', r'incident|accident|unfall'), ('x', r'chius|sbarrat|closed|closure|sperrung|cortad|interrott'), ('l', r'lavori|cantier|works|baustelle|obras|manutenz|maintenance|personale su strada'), ('q', r'cod[ae]\b|rallentat|queue|stau|traffic')]
 def kind(t): return next((k for k, r in KIND if re.search(r, t, re.I)), None)
 W, SRC = [], {}

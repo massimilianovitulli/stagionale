@@ -60,7 +60,7 @@ def level(X, Z, v0, zs):
     lo = ~done & (X[0] < v0); o[lo] = (Z[0] + (X[0] - v0) / .0065)[lo]; return np.clip(np.nan_to_num(o, nan=6000), 0, 6000)
 def pack(name, A, q=None):
     """grey (h, w) or colour (h, w, 3) picture; q = quality of the lossy ones"""
-    a = np.clip(np.round(np.nan_to_num(A)), 0, 254).astype(np.uint8); Image.fromarray(a).save(f'{OUT}/{name}.webp', **(dict(lossless=True, quality=50, method=3) if q is None else dict(quality=q, method=4)))
+    a = np.clip(np.round(np.nan_to_num(A)), 0, 254).astype(np.uint8); Image.fromarray(a).save(f'{OUT}/{name}.webp', **(dict(lossless=True, quality=60, method=4) if q is None else dict(quality=q, method=4)))
 def coarse(A, peak=0):
     """0.3 degrees: the mean of 3 x 3 (for the rain half-way between the mean and the strongest)"""
     P = np.concatenate([A[:, -1:], A, A[:, :1]], 1); P = np.concatenate([P[:1], P, P[-1:]], 0); m = sum(P[i:i + 1801, j:j + 3600] for i in range(3) for j in range(3))[::3, ::3] / 9
@@ -110,7 +110,7 @@ def step(a):
     global OUT
     run, h, n, sums, three, frun, OUT, clim = a; t0 = time.time(); has, hi = [], []
     try:
-        S, P, W = index(run, h), index(run, h, 'pl'), index(run, h, 'sfc', 'wave'); need = [('2t',), ('2d',), ('10u',), ('10v',), ('10fg',), ('msl',), ('sd',), ('rsn',), ('tp',), ('sf',), ('ptype',), ('tcc',), ('vsw', 1)] + ([('lcc',), ('mcc',), ('hcc',)])
+        S, P, W = index(run, h), index(run, h, 'pl'), index(run, h, 'sfc', 'wave'); need = [('2t',), ('2d',), ('10u',), ('10v',), ('10fg',), ('msl',), ('sd',), ('rsn',), ('tp',), ('sf',), ('ptype',), ('tcc',), ] + ([('lcc',), ('mcc',), ('hcc',)])
         jobs = {**{k: (S, 'sfc', 'oper') for k in need}, **{(k, l): (P, 'pl', 'oper') for k, l in [('t', 925), ('t', 850), ('t', 700), ('t', 500), ('gh', 925), ('gh', 850), ('gh', 700), ('gh', 500), ('r', 925), ('r', 850), ('r', 700), ('u', 250), ('v', 250)]}, ('swh',): (W, 'sfc', 'wave'), ('mwd',): (W, 'sfc', 'wave')}
         with cf.ThreadPoolExecutor(4) as ex: F = dict(zip(jobs, ex.map(lambda q: field(run, h, jobs[q][0], q[0], q[1] if len(q) > 1 else None, *jobs[q][1:]), jobs)))
         g = lambda k, l=None: F.get((k, l) if l else (k,)); t = g('2t')
@@ -120,17 +120,17 @@ def step(a):
             if any(x is None for x in A): return
             if (l in 'lmkhi' and not three) or h > 240: kw['hi'] = False
             put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
-        do('t', [t], lambda v: np.floor((v + 60) * 2), q=q); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
-        do('8', [g('t', 850)], lambda v: np.floor((v - 213.15) * 2), q=97); do('5', [g('t', 500)], lambda v: np.floor((v - 193.15) * 3), q=97, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
+        do('t', [t], lambda v: np.floor((v + 60) * 2)); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
+        do('8', [g('t', 850)], lambda v: np.floor((v - 213.15) * 2), hi=False); do('5', [g('t', 500)], lambda v: np.floor((v - 193.15) * 3), hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
         for l, k in (('q', 'tcc'), ('L', 'lcc'), ('M', 'mcc'), ('H', 'hcc')):
             if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=60)
         if g('sd') is not None: rs = g('rsn') if g('rsn') is not None else 250.; sn = g('sd') * 1e5 / np.clip(rs, 60, 500); do('d', [np.where(np.nan_to_num(sn) < .5, 0, sn)], lambda v: np.round(lg(v, 600) / 2) * 2)
         if g('swh') is not None and g('mwd') is not None:
             hs = g('swh'); d = np.radians(g('mwd')); sea = np.isfinite(hs); near = lambda x: np.where(sea, x, 0); do('o', [near(hs), near(-np.sin(d)), near(-np.cos(d)), sea.astype(np.float32)], lambda v, x, y, s: stack(np.where(s > .3, np.clip(v / np.maximum(s, .3) * 15, 1, 254), 0), np.where(s > .3, np.round(x / np.maximum(s, .3) * 15) * 8 + 128, 128), np.where(s > .3, np.round(y / np.maximum(s, .3) * 15) * 8 + 128, 128)), hi=False); fo = lambda v, x, y, s: np.where(s > .3, np.clip(np.round(v / np.maximum(s, .3) * 7.5) * 2, 2, 254), 0); pieces('o', n, [near(hs), 0 * hs, 0 * hs, sea.astype(np.float32)], fo, None); hi.append('o')
-        do('u', [g('vsw', 1)], lambda v: v * 400, q=85, hi=False)
         ws = None if g('10u') is None or g('10v') is None else np.hypot(g('10u'), g('10v')); rh = None if g('2d') is None else rhum(t, np.minimum(g('2d') - 273.15, t))
-        if rh is not None: do('h', [heat(t, rh)], lambda v: np.floor((v + 80) * 2), q=q)
-        if ws is not None: do('i', [chill(t, ws)], lambda v: np.floor((v + 80) * 2), q=q)
+        if rh is not None: do('x', [np.clip(rh, 0, 100)], lambda v: v * 2, q=88)
+        if rh is not None: do('h', [heat(t, rh)], lambda v: np.floor((v + 80) * 2))
+        if ws is not None: do('i', [chill(t, ws)], lambda v: np.floor((v + 80) * 2))
         zs = np.load(f'{OUT}/_z.npy')
         if rh is not None and all(g(k, l) is not None for k in ('t', 'gh') for l in (925, 850, 700, 500)) and all(g('r', l) is not None for l in (925, 850, 700)):
             up = lambda a, b, l: np.where(g('gh', l) > zs + 20, a, b)      # the levels under the ground are the ground
@@ -148,7 +148,9 @@ def step(a):
             import fc3
             la, lo = 90 - .2 * np.arange(901), -180 + .2 * np.arange(1800); z5, p = g('gh', 500)[::2, ::2][::-1] / 10, g('msl')[::2, ::2][::-1] / 100; J = {'z': fc3.lines(z5, 4, la[::-1], lo, 2.2), 'p': fc3.lines(p, 4, la[::-1], lo, 3)}; pc = coarse(g('msl'))[::-1] / 100
             J['x'] = fc3.centres(pc, -90 + .3 * np.arange(601), -180 + .3 * np.arange(1200)); json.dump(J, open(f'{OUT}/c{n}.json', 'w'), separators=(',', ':')); has.append('c')
-        if clim is not None: do_a = np.load(clim); pack('wa' + n, np.floor(do_a * 4 + 128), 96); has.append('a')
+            if g('gh', 850) is not None:      # height of 850 hPa, one line every 2 decametres, in a file of its own: finer than the lines of 500 hPa
+                json.dump({'e': fc3.lines(g('gh', 850)[::2, ::2][::-1] / 10, 2, la[::-1], lo, 1.8, 1, .04)}, open(f'{OUT}/e{n}.json', 'w'), separators=(',', ':')); has.append('e')
+        if clim is not None: do_a = np.load(clim); pack('wa' + n, np.floor(do_a * 4 + 128)); has.append('a')
         if frun:
             fr, fh = frun; k = fog(fr, fh, rh)
             if k is not None: do('f', [k], lambda v: v * 254, q=82)
@@ -198,7 +200,7 @@ def main():
     lim = nm(a); H = {n: L for n, L in (old.get('has') or {}).items() if n >= lim}; 
     for n, L in has.items(): H[n] = sorted(set(L) | {x for x in H.get(n, []) if os.path.exists(f'{OUT}/w{x}{n}.webp')})
     keep3, keep10 = {nm(t) for t in T3}, {nm(t) for t in T10}; H = {n: L for n, L in H.items() if n in keep3 or n in keep10}
-    ok = lambda f: (m := re.match(r'(?:w(.)|h(.)|(c))(\d{10})(?:_\d)?\.', f)) and m[4] in H and (m[1] or m[2] or m[3]) in H[m[4]]
+    ok = lambda f: (m := re.match(r'(?:w(.)|h(.)|([ce]))(\d{10})(?:_\d)?\.', f)) and m[4] in H and (m[1] or m[2] or m[3]) in H[m[4]]
     for f in os.listdir(OUT):
         if f not in ('index.json', 'strat.json') and not ok(f): os.remove(f'{OUT}/{f}')
     HH = {n: HH.get(n, (old.get('hh') or {}).get(n, '')) for n in H}
