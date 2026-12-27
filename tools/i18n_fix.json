@@ -2428,7 +2428,8 @@
   "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Farben: Neuschnee in den gezeigten 6 Stunden, nach dem offiziellen MV-Mitglied: 1 mm Wasser gilt als 1 cm.",
   "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Farben: Neuschnee in den gezeigten 3 Stunden, nach dem offiziellen MV-Mitglied: 1 mm Wasser gilt als 1 cm.",
   "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Das Modell liefert alle 25 km einen Wert: Feinere Details sind aus Relief und Monatsklima (CHELSA) geschätzt, keine Modelldaten.",
-  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Wo das Modell nur 6 Stunden veröffentlicht, sind die 3 Stunden aus dem Verlauf davor und danach geschätzt."
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Wo das Modell nur 6 Stunden veröffentlicht, sind die 3 Stunden aus dem Verlauf davor und danach geschätzt.",
+  "Neve: dettaglio stimato con quota neve e altitudine": "Schnee: Detail aus Schneefallgrenze und Höhe geschätzt"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4858,7 +4859,8 @@
   "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Cores: neve fresca nas 6 horas indicadas, segundo o membro oficial MV: 1 mm de água vale 1 cm.",
   "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Cores: neve fresca nas 3 horas indicadas, segundo o membro oficial MV: 1 mm de água vale 1 cm.",
   "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "O modelo dá um valor a cada 25 km: o detalhe mais fino é estimado pelo relevo e pelo clima do mês (CHELSA), não é um dado do modelo.",
-  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Onde o modelo só publica 6 horas, as 3 horas são estimadas pela evolução antes e depois."
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Onde o modelo só publica 6 horas, as 3 horas são estimadas pela evolução antes e depois.",
+  "Neve: dettaglio stimato con quota neve e altitudine": "Neve: detalhe estimado com cota de neve e altitude"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -7118,7 +7120,8 @@
   "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Couleurs : neige fraîche dans les 6 heures indiquées, selon le membre officiel MV : 1 mm d'eau vaut 1 cm.",
   "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Couleurs : neige fraîche dans les 3 heures indiquées, selon le membre officiel MV : 1 mm d'eau vaut 1 cm.",
   "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Le modèle donne une valeur tous les 25 km : le détail plus fin est estimé d'après le relief et le climat du mois (CHELSA), ce n'est pas une donnée du modèle.",
-  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Quand le modèle ne publie que les 6 heures, les 3 heures sont estimées d'après l'évolution avant et après."
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Quand le modèle ne publie que les 6 heures, les 3 heures sont estimées d'après l'évolution avant et après.",
+  "Neve: dettaglio stimato con quota neve e altitudine": "Neige : détail estimé avec limite pluie-neige et altitude"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9375,7 +9378,8 @@
   "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Colores: nieve nueva en las 6 horas indicadas, según el miembro oficial MV: 1 mm de agua equivale a 1 cm.",
   "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Colores: nieve nueva en las 3 horas indicadas, según el miembro oficial MV: 1 mm de agua equivale a 1 cm.",
   "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "El modelo da un valor cada 25 km: el detalle más fino se estima con el relieve y el clima del mes (CHELSA), no es un dato del modelo.",
-  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Donde el modelo solo publica 6 horas, las 3 horas se estiman con la evolución anterior y posterior."
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Donde el modelo solo publica 6 horas, las 3 horas se estiman con la evolución anterior y posterior.",
+  "Neve: dettaglio stimato con quota neve e altitudine": "Nieve: detalle estimado con cota de nieve y altitud"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -11212,7 +11216,8 @@
   "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kleuren: verse sneeuw in de getoonde 6 uur, volgens het officiële MV-lid: 1 mm water telt als 1 cm.",
   "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kleuren: verse sneeuw in de getoonde 3 uur, volgens het officiële MV-lid: 1 mm water telt als 1 cm.",
   "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Het model geeft elke 25 km een waarde: het fijnere detail is geschat uit het reliëf en het klimaat van de maand (CHELSA), het is geen modeldata.",
-  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Waar het model alleen 6 uur publiceert, zijn de 3 uur geschat uit het verloop ervoor en erna."
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Waar het model alleen 6 uur publiceert, zijn de 3 uur geschat uit het verloop ervoor en erna.",
+  "Neve: dettaglio stimato con quota neve e altitudine": "Sneeuw: detail geschat uit sneeuwgrens en hoogte"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -13049,6 +13054,7 @@
   "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kolory: świeży śnieg w pokazanych 6 godzinach według oficjalnego członka MV: 1 mm wody to 1 cm.",
   "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kolory: świeży śnieg w pokazanych 3 godzinach według oficjalnego członka MV: 1 mm wody to 1 cm.",
   "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Model daje wartość co 25 km: drobniejsze szczegóły są oszacowane z rzeźby terenu i klimatu miesiąca (CHELSA), nie są danymi modelu.",
-  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Gdy model podaje tylko 6 godzin, 3 godziny są oszacowane z przebiegu przed i po."
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Gdy model podaje tylko 6 godzin, 3 godziny są oszacowane z przebiegu przed i po.",
+  "Neve: dettaglio stimato con quota neve e altitudine": "Śnieg: szczegóły szacowane z granicy śniegu i wysokości"
  }
 }
