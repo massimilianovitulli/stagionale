@@ -1,5 +1,5 @@
 """Study for a sharper archive map: does the 9 km rain of ERA5-Land, redistributed with the 1 km climate of CHELSA (CC0), come closer to what the stations measured (EMO-1, JRC, 1 arc minute, CC BY 4.0)?
-P_fine = P_era5land * C_fine / C_coarse, C = CHELSA 1981-2010 of the month, C_coarse = C smoothed at the true detail of the reanalysis rain (31 km). Prints only."""
+P_fine = P_era5land * C_fine / C_coarse, C = CHELSA 1981-2010 of the month, C_coarse = C smoothed. Snow share moved with the temperature difference. Checked on the stations of GHCN-Daily. Prints only."""
 import os, sys, re, numpy as np
 from scipy.ndimage import gaussian_filter, zoom, map_coordinates
 import rasterio, rasterio.windows, urllib.request
@@ -22,29 +22,32 @@ def era(y):
         if k == 'n': continue
         v = z[k]; r = (90 - LA) / .1; c = (LO + 180) / .1; ok = np.isfinite(v); f = np.where(ok, v, 0); a = map_coordinates(f, [r, c], order=1, mode='nearest'); b = map_coordinates(ok.astype(np.float32), [r, c], order=1, mode='nearest'); o[k] = np.where(b > .3, a / np.maximum(b, .3), np.nan).astype(np.float32)
     return o
-def emo(y):
-    import netCDF4 as nc
-    base = 'https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-EFAS/meteorological_forcings/EMO-1arcmin/'
-    def ls(u): return re.findall(r'href="([^"?/][^"]*)"', urllib.request.urlopen(u, timeout=60).read().decode())
-    L = ls(base); log('EMO', L[:20]); d = [x for x in L if x.startswith('pr/') or x == 'pr/'] or [x for x in L if 'pr' in x.lower()]; u = base + d[0]; F = ls(u) if d[0].endswith('/') else d; log(F[:4], F[-3:]); f = [x for x in F if str(y) in x and x.endswith('.nc')][0]
-    urllib.request.urlretrieve((u if d[0].endswith('/') else base) + f, '/tmp/emo.nc'); log(f, os.path.getsize('/tmp/emo.nc') / 1e6, 'MB'); D = nc.Dataset('/tmp/emo.nc'); log(list(D.variables)); v = [k for k in D.variables if D.variables[k].ndim == 3][0]; T = D.variables['time']; t = nc.num2date(T[:], T.units); x = D.variables['lon' if 'lon' in D.variables else 'x'][:]; yy = D.variables['lat' if 'lat' in D.variables else 'y'][:]
-    M = {}
-    for i, q in enumerate(t):
-        import datetime as dt
-        q2 = dt.datetime(q.year, q.month, q.day, q.hour) - dt.timedelta(hours=12); a = np.ma.filled(D.variables[v][i].astype(np.float32), np.nan); M[q2.month] = M.get(q2.month, 0) + a
-    o = {}
-    for m, a in M.items():
-        r = (LA - yy[0]) / (yy[1] - yy[0]); c = (LO - x[0]) / (x[1] - x[0]); o[m] = np.where((r >= 0) & (r < len(yy)) & (c >= 0) & (c < len(x)), map_coordinates(np.nan_to_num(a, nan=-9e3), [r, c], order=1, mode='nearest'), np.nan); o[m][o[m] < 0] = np.nan
-    return o
+def ghcn(y):
+    """monthly sums of the stations (GHCN-Daily, NOAA, public domain): {id: (lat, lon, z, {month: (rain mm, days)}, {month: (snow cm, days)})}"""
+    import gzip, io
+    U = 'https://www.ncei.noaa.gov/pub/data/ghcn/daily/'; S = {}
+    for l in urllib.request.urlopen(U + 'ghcnd-stations.txt', timeout=300).read().decode('utf8', 'replace').splitlines(): S[l[:11]] = [float(l[12:20]), float(l[21:30]), float(l[31:37]), {}, {}]
+    urllib.request.urlretrieve(f'{U}by_year/{y}.csv.gz', '/tmp/g.gz'); log('GHCN', len(S), os.path.getsize('/tmp/g.gz') / 1e6, 'MB')
+    with gzip.open('/tmp/g.gz', 'rt') as fh:
+        for l in fh:
+            q = l.split(',')
+            if q[2] not in ('PRCP', 'SNOW') or q[5]: continue
+            d = S[q[0]][3 if q[2] == 'PRCP' else 4]; m = int(q[1][4:6]); a, n = d.get(m, (0, 0)); d[m] = (a + int(q[3]) / 10, n + 1)
+    return S
+BX = {'Alpi e centro Europa': (4, 42.5, 20, 50.5), 'Scandinavia': (4.5, 57.5, 20, 70), 'Ovest Stati Uniti': (-125, 32, -103, 49.5), 'Iberia': (-10, 36, 4.5, 44), 'Italia': (6.5, 36.5, 18.6, 46.5), 'Appalachi': (-85, 34, -69, 47)}
 if __name__ == '__main__':
-    y = int(sys.argv[1]); E = era(y); C = {m: chelsa(m) for m in range(1, 13)}; log('chelsa gennaio media', float(np.nanmean(C[1]))); O = emo(y)
-    R = {'Italia e Alpi': (6, 36.5, 18.5, 48), 'Alpi': (6, 44.5, 15, 47.8), 'Appennino': (10, 38, 17, 44.5), 'Pirenei': (-2, 42, 3, 43.5), 'Tutto': BOX}
-    S = {}
-    for km in (25, 40, 60, 90):
-        acc = {}
+    y = int(sys.argv[1]); S = ghcn(y); lg = lambda p: np.log(np.clip(p, .004, .996) / (1 - np.clip(p, .004, .996)))
+    for nm, b in BX.items():
+        BOX = b; STEP = 1 / 40; W = round((BOX[2] - BOX[0]) / STEP); H = round((BOX[3] - BOX[1]) / STEP); lon = BOX[0] + (np.arange(W) + .5) * STEP; lat = BOX[3] - (np.arange(H) + .5) * STEP; LO, LA = np.meshgrid(lon, lat); E = era(y); KM = (25, 40, 60, 90); R = {k: [] for k in KM}; N = {(k, c): [] for k in (40, 60) for c in (0, .3, .5, .7, .9)}
+        st = [(int((BOX[3] - v[0]) / STEP), int((v[1] - BOX[0]) / STEP), v) for v in S.values() if BOX[0] < v[1] < BOX[2] and BOX[1] < v[0] < BOX[3] and (v[3] or v[4])]; import calendar
         for m in range(1, 13):
-            if m not in O: continue
-            p = E[f'p{m:02d}']; r = np.clip(C[m] / np.maximum(smooth(C[m], km), 1), .25, 4); f = p * r; o = O[m]
-            for nm, b in R.items():
-                k = (LO > b[0]) & (LO < b[2]) & (LA > b[1]) & (LA < b[3]) & np.isfinite(p) & np.isfinite(f) & np.isfinite(o); q = acc.setdefault(nm, []); q.append((np.abs(p[k] - o[k]).mean(), np.abs(f[k] - o[k]).mean(), np.corrcoef(p[k], o[k])[0, 1], np.corrcoef(f[k], o[k])[0, 1], o[k].mean(), p[k].mean(), f[k].mean()))
-        for nm, q in acc.items(): a = np.mean(q, 0); log(f'{km} km  {nm:14s} errore medio 9 km {a[0]:.1f} mm, affinata {a[1]:.1f} | correlazione {a[2]:.3f} -> {a[3]:.3f} | medie mis {a[4]:.0f} era {a[5]:.0f} aff {a[6]:.0f}')
+            C = chelsa(m); T = chelsa(m, 'tas'); p, s = E[f'p{m:02d}'], E[f's{m:02d}']; nd = calendar.monthrange(y, m)[1]; F = {k: p * np.clip(C / np.maximum(smooth(C, k), 1), .2, 5) for k in KM}; X = {}
+            for k, c in N: X[k, c] = F[k] / (1 + np.exp(-(lg(s / np.maximum(p, .1)) - c * (T - smooth(T, k)))))
+            for i, j, v in st:
+                r = v[3].get(m)
+                if r and r[1] >= nd - 1 and np.isfinite(p[i, j]): [R[k].append((r[0], p[i, j], F[k][i, j])) for k in KM]
+                q = v[4].get(m)
+                if q and q[1] >= nd - 1 and np.isfinite(p[i, j]) and (q[0] > 0 or s[i, j] > 1): [N[k].append((q[0], s[i, j], X[k][i, j])) for k in N]
+        rp = lambda A: (lambda a: f'n {len(a)} | errore {np.abs(a[:, 1] - a[:, 0]).mean():.1f} -> {np.abs(a[:, 2] - a[:, 0]).mean():.1f} | correlazione {np.corrcoef(a[:, 0], a[:, 1])[0, 1]:.3f} -> {np.corrcoef(a[:, 0], a[:, 2])[0, 1]:.3f} | medie {a[:, 0].mean():.1f} {a[:, 1].mean():.1f} {a[:, 2].mean():.1f}')(np.array([x for x in A if np.isfinite(x).all()]))
+        for k in KM: log(nm, 'pioggia', k, 'km', rp(R[k]) if len(R[k]) > 50 else '-')
+        for k in N: log(nm, 'neve', k, rp(N[k]) if len(N[k]) > 50 else '-')
