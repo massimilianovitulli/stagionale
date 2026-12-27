@@ -2092,7 +2092,8 @@
   "Anno": "Jahr",
   "tutto l'anno": "das ganze Jahr",
   "Pioggia caduta, giorno per giorno (Europa)": "Gefallener Regen, Tag für Tag (Europa)",
-  "Puoi sceglierne più di una per un percorso misto": "Mehrere wählbar für eine gemischte Strecke"
+  "Puoi sceglierne più di una per un percorso misto": "Mehrere wählbar für eine gemischte Strecke",
+  "Nebbia: solo Europa e Stati Uniti. Per il resto del mondo apri i 10 giorni": "Nebel: nur Europa und USA. Für den Rest der Welt die 10 Tage öffnen"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4186,7 +4187,8 @@
   "Anno": "Ano",
   "tutto l'anno": "o ano inteiro",
   "Pioggia caduta, giorno per giorno (Europa)": "Chuva caída, dia a dia (Europa)",
-  "Puoi sceglierne più di una per un percorso misto": "Pode escolher mais do que uma para um percurso misto"
+  "Puoi sceglierne più di una per un percorso misto": "Pode escolher mais do que uma para um percurso misto",
+  "Nebbia: solo Europa e Stati Uniti. Per il resto del mondo apri i 10 giorni": "Nevoeiro: só Europa e Estados Unidos. Para o resto do mundo abra os 10 dias"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -6110,7 +6112,8 @@
   "Anno": "Année",
   "tutto l'anno": "toute l'année",
   "Pioggia caduta, giorno per giorno (Europa)": "Pluie tombée, jour par jour (Europe)",
-  "Puoi sceglierne più di una per un percorso misto": "Vous pouvez en choisir plusieurs pour un parcours mixte"
+  "Puoi sceglierne più di una per un percorso misto": "Vous pouvez en choisir plusieurs pour un parcours mixte",
+  "Nebbia: solo Europa e Stati Uniti. Per il resto del mondo apri i 10 giorni": "Brouillard : Europe et États-Unis seulement. Pour le reste du monde, ouvrez les 10 jours"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -8031,7 +8034,8 @@
   "Anno": "Año",
   "tutto l'anno": "todo el año",
   "Pioggia caduta, giorno per giorno (Europa)": "Lluvia caída, día a día (Europa)",
-  "Puoi sceglierne più di una per un percorso misto": "Puedes elegir más de una para una ruta mixta"
+  "Puoi sceglierne più di una per un percorso misto": "Puedes elegir más de una para una ruta mixta",
+  "Nebbia: solo Europa e Stati Uniti. Per il resto del mondo apri i 10 giorni": "Niebla: solo Europa y Estados Unidos. Para el resto del mundo abre los 10 días"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9530,7 +9534,8 @@
   "Anno": "Jaar",
   "tutto l'anno": "het hele jaar",
   "Pioggia caduta, giorno per giorno (Europa)": "Gevallen regen, dag na dag (Europa)",
-  "Puoi sceglierne più di una per un percorso misto": "Kies er meer dan één voor een gemengde route"
+  "Puoi sceglierne più di una per un percorso misto": "Kies er meer dan één voor een gemengde route",
+  "Nebbia: solo Europa e Stati Uniti. Per il resto del mondo apri i 10 giorni": "Mist: alleen Europa en de Verenigde Staten. Open voor de rest van de wereld de 10 dagen"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -11029,6 +11034,7 @@
   "Anno": "Rok",
   "tutto l'anno": "cały rok",
   "Pioggia caduta, giorno per giorno (Europa)": "Opady deszczu, dzień po dniu (Europa)",
-  "Puoi sceglierne più di una per un percorso misto": "Możesz wybrać kilka na trasę mieszaną"
+  "Puoi sceglierne più di una per un percorso misto": "Możesz wybrać kilka na trasę mieszaną",
+  "Nebbia: solo Europa e Stati Uniti. Per il resto del mondo apri i 10 giorni": "Mgła: tylko Europa i USA. Dla reszty świata otwórz 10 dni"
  }
 }
