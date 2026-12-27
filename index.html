@@ -153,7 +153,7 @@ body:is([data-page=mappe],[data-page=adesso],[data-page=radar]) .card:not(.info-
 .ubar.mlu{padding:6px 8px;margin-bottom:8px}.ubar.mlu .useg{display:flex;flex-wrap:nowrap;margin:0}.ubar.mlu .useg button{flex:1 0 auto;padding:9px 8px;font-size:13px;white-space:nowrap;min-width:max-content}
 .mlhide{display:none!important}
 .card.mlay{padding-top:2px;overflow:hidden}.card.mlay>.mlmap:not(.mapfull){margin:0 -14px 10px!important;border-radius:0!important;max-width:none!important;width:auto!important;position:relative}
-.card.mlay>.mlmap img,.card.mlay>.mlmap canvas{border-radius:0!important}
+@media(min-width:900px){.mlmap:not(.mapfull)>#rkCv,.mlmap:not(.mapfull)>#mapCv{width:min(100%,calc(76vh*var(--ar,.885)))!important;margin:0 auto}.mlmap:not(.mapfull):has(>#rkCv,>#mapCv){background:var(--line)}}.card.mlay>.mlmap img,.card.mlay>.mlmap canvas{border-radius:0!important}
 .card.mlay .tbar{position:static!important;box-shadow:none!important;border:0!important;padding:0!important;background:none!important}.card.mlay .tbar input[type=range],.card.mlay .mltime input[type=range]{width:100%}
 /* touch: small round buttons, chips and the "In parole semplici" line keep their look but answer a finger on at least about 44 px (an unseen area around them) */
 @media(pointer:coarse){.tarr,.ib,.chip{position:relative}.tarr::after,.ib::after{content:'';position:absolute;inset:-8px}.chip::after{content:'';position:absolute;left:0;right:0;top:-7px;bottom:-7px}.plain>summary{padding:13px 0;margin:-13px 0}}
@@ -6871,7 +6871,7 @@ async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!e
   try { const T = await osmTrails(lat, lon); store.set('rtSearch', { lat, lon, label, T, t: Date.now() }); rtTrailList(); }
   catch (e) { if (el.isConnected) el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
 let MMP = null;
-const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=1')); })().catch(e => { MMP = null; throw e; }));
+const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=2')); })().catch(e => { MMP = null; throw e; }));
 function mntPage() { setTimeout(() => { avaCard(); mmLoad().then(() => { const b = $('#mmBox'); if (b && !b.firstChild) { b.innerHTML = mmHtml(); mmMap(); } }).catch(() => { const b = $('#mmBox'); if (b) b.hidden = true; }); }, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div id="mmBox" class="mmwrap"></div><p class="note" id="mmNote" style="margin:0 4px 10px"></p><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>⛰ Montagna</h2><span class="row" style="gap:6px;flex-wrap:wrap"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici di Italia, Europa e Nord America, rifugi e bivacchi delle Alpi, dei Pirenei e della Scozia: previsione alla loro quota, neve, zero termico, pericolo valanghe e tendenza delle prossime settimane</p>
@@ -8933,7 +8933,7 @@ async function landCompose(field, base, r, b) {   // the field drawn at the base
   x.imageSmoothingEnabled = true; x.drawImage(field, 0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0); return c;
 }
 async function mapImgs(r) { if (!MV.imgs[r]) MV.imgs[r] = Promise.all([loadImg(`grid/base_${r}.jpg`), loadImg(`grid/lines_${r}.png`)]); return MV.imgs[r]; }
-function mapGeom(cv, r) { const b = GM.regions[r]; const cw = cv.clientWidth, s0 = cw / b.w; return { b, cw, ch: b.h * s0, s0 }; }
+function mapGeom(cv, r) { const b = GM.regions[r]; cv.style.setProperty('--ar', (b.w / b.h).toFixed(3)); const cw = cv.clientWidth, s0 = cw / b.w; return { b, cw, ch: b.h * s0, s0 }; }
 function lonlatToPx(b, lon, lat) { return [(lon - b.lon0) / (b.nx * b.dlon) * b.w, (b.lat0 - lat) / (b.ny * b.dlat) * b.h]; }
 function pxToLonlat(b, x, y) { return [b.lon0 + x / b.w * b.nx * b.dlon, b.lat0 - y / b.h * b.ny * b.dlat]; }
 async function plainLR() {
