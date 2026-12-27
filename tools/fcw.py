@@ -114,13 +114,13 @@ def step(a):
         with cf.ThreadPoolExecutor(4) as ex: F = dict(zip(jobs, ex.map(lambda q: field(run, h, jobs[q][0], q[0], q[1] if len(q) > 1 else None, *jobs[q][1:]), jobs)))
         g = lambda k, l=None: F.get((k, l) if l else (k,)); t = g('2t')
         if t is None: log('manca', n); return n, [], ''
-        t = t - 273.15; q = 92
+        t = t - 273.15; q = 96
         def do(l, A, enc, **kw):
             if any(x is None for x in A): return
             if l in 'lmkhi' and not three: kw['hi'] = False
             put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
-        do('t', [t], lambda v: (v + 60) * 2, q=q); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=q); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
-        do('8', [g('t', 850)], lambda v: (v - 213.15) * 2, q=97, hi=False); do('5', [g('t', 500)], lambda v: (v - 193.15) * 3, q=97, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=q, hi=False)
+        do('t', [t], lambda v: (v + 60) * 2, q=q); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
+        do('8', [g('t', 850)], lambda v: (v - 213.15) * 2, q=97, hi=False); do('5', [g('t', 500)], lambda v: (v - 193.15) * 3, q=97, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
         for l, k in (('q', 'tcc'), ('L', 'lcc'), ('M', 'mcc'), ('H', 'hcc')):
             if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=60)
         if g('sd') is not None: rs = g('rsn') if g('rsn') is not None else 250.; sn = g('sd') * 1e5 / np.clip(rs, 60, 500); do('d', [np.where(np.nan_to_num(sn) < .5, 0, sn)], lambda v: np.round(lg(v, 600) / 2) * 2)
@@ -147,7 +147,7 @@ def step(a):
             import fc3
             la, lo = 90 - .2 * np.arange(901), -180 + .2 * np.arange(1800); z5, p = g('gh', 500)[::2, ::2][::-1] / 10, g('msl')[::2, ::2][::-1] / 100; J = {'z': fc3.lines(z5, 4, la[::-1], lo, 2.2), 'p': fc3.lines(p, 4, la[::-1], lo, 3)}; pc = coarse(g('msl'))[::-1] / 100
             J['x'] = fc3.centres(pc, -90 + .3 * np.arange(601), -180 + .3 * np.arange(1200)); json.dump(J, open(f'{OUT}/c{n}.json', 'w'), separators=(',', ':')); has.append('c')
-        if clim is not None: do_a = np.load(clim); pack('wa' + n, do_a * 4 + 128, q); has.append('a')
+        if clim is not None: do_a = np.load(clim); pack('wa' + n, do_a * 4 + 128, 96); has.append('a')
         if frun:
             fr, fh = frun; k = fog(fr, fh)
             if k is not None: pack('wf' + n, ndimage.gaussian_filter(k, .5) * 254, 88); has.append('f')

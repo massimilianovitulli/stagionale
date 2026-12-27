@@ -128,7 +128,7 @@ def europe(now, T):
     D2 = adx._D2[0]; lat, lon = D2.LAT.astype(float), D2.LON.astype(float); hs = {t: int((t - run).total_seconds() // 3600) for t in T}; hm = max(hs.values()); g = lambda n, h: (adx.icon(run, h, [n]).get(n) or [None])[0]
     V = {}; S = sorted(h for h in set(hs.values()) if h >= 0); jobs = [(n, h) for h in S for n in ('u_10m', 'v_10m', 'h_snow', 'td_2m', 'clcl', 'clcm', 'clch', 'clct', 'ww', 'hzerocl', 'snowlmt')] + [('vmax_10m', k) for h in S for k in (h - 2, h - 1, h) if k > 0] + [(n, k) for h in sorted(set(S) | {h - 3 for h in S}) if h > 0 for n in ('tot_prec', 'snow_gsp', 'snow_con') for k in (h,)] + [('t_2m', h) for h in range(0, hm + 1, 3)] + [('hsurf', 0)]; jobs = sorted(set(jobs)); log('ICON-EU', run, len(jobs), 'campi'); t0 = time.time()
     with cf.ThreadPoolExecutor(6) as ex: V = dict(zip(jobs, ex.map(lambda q: g(*q), jobs)))
-    log('scaricati in', round(time.time() - t0), 's; mancanti', [q for q in jobs if V[q] is None][:8]); W = ewam(set(T)); C = Clim(lat, lon, V[('hsurf', 0)]); TT = {h: V[('t_2m', h)] - 273.15 for h in range(0, hm + 1, 3) if V[('t_2m', h)] is not None}; has = {}
+    log('scaricati in', round(time.time() - t0), 's; mancanti', [q for q in jobs if V[q] is None][:8]); W = ewam(set(T)); EC = next((r for r in ((now - dt.timedelta(hours=b)).replace(minute=0, second=0, microsecond=0) for b in range(6, 30)) if r.hour % 12 == 0 and fcw.index(r, 96, 'sfc', 'wave')), None); C = Clim(lat, lon, V[('hsurf', 0)]); TT = {h: V[('t_2m', h)] - 273.15 for h in range(0, hm + 1, 3) if V[('t_2m', h)] is not None}; has = {}
     for t in T:
         h = hs[t]; n = f'{t:%Y%m%d%H}'; x = lambda k, q=None: V.get((k, h if q is None else q))
         if h not in TT or x('u_10m') is None or x('v_10m') is None: log('ICON-EU incompleto a', h); continue
@@ -140,6 +140,11 @@ def europe(now, T):
         m = mean24(TT, h, hm)
         if m is not None: L['a'] = m - C.at(t)
         if t in W: v, a0, o0, da, do = W[t]; I = np.meshgrid((lat - a0) / da, (lon - o0) / do, indexing='ij'); k = np.isfinite(v).astype(np.float32); d = ndimage.map_coordinates(k, I, order=1, cval=0); L['o'] = np.where(d > .35, ndimage.map_coordinates(np.nan_to_num(v), I, order=1, cval=0) / np.maximum(d, .01), np.nan)
+        if t in W and EC:      # towards the open edges of the sea model its waves become, over 3 degrees, those of ECMWF that the world map draws around it
+            hh = int((t - EC).total_seconds() // 3600); w_ = fcw.field(EC, hh, fcw.index(EC, hh, 'sfc', 'wave'), 'swh', None, 'sfc', 'wave') if hh >= 0 else None
+            if w_ is not None:
+                k = np.isfinite(w_).astype(np.float32); G = np.meshgrid((90 - lat) / .1, (lon + 180) / .1, indexing='ij'); d = ndimage.map_coordinates(k, G, order=1, mode='grid-wrap'); q = ndimage.map_coordinates(np.nan_to_num(w_), G, order=1, mode='grid-wrap') / np.maximum(d, .01); lo1, la0, la1 = o0 + v.shape[1] * do, a0, a0 + v.shape[0] * da
+                edge = np.minimum(np.minimum((lon - o0)[None], (lo1 - lon)[None]) * np.ones((lat.size, 1)), np.minimum(lat - la0, la1 - lat)[:, None]); f = np.clip(edge / 3, 0, 1); f = f * f * (3 - 2 * f); L['o'] = np.where(np.isfinite(L['o']) & (d > .4), f * np.nan_to_num(L['o']) + (1 - f) * q, L['o'])
         for a_, b_ in (('l', 'clcl'), ('m', 'clcm'), ('k', 'clch'), ('q', 'clct')):
             if x(b_) is not None: X[a_] = x(b_) * 2.54
         if x('ww') is not None: X['f'] = ndimage.gaussian_filter(np.isin(np.round(np.nan_to_num(x('ww'))), (45, 48)).astype(np.float32), .8) * 236
@@ -151,7 +156,7 @@ def europe(now, T):
     st = .0625; return {'v': 2, 'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
 def regional(g, n, L, X):
     """writes the layers of a regional grid (south first): L values with the codes of ENC, X already coded; the waves have only the height, x 15"""
-    fcw.OUT = OUT; Q = {'t': 92, 'a': 92, 'v': 92, 'g': 88, 'l': 72, 'm': 72, 'k': 72, 'q': 72, 'f': 88, 'h': 92, 'i': 92, 'z': 92, 's': 92}; C = {**{k: (np.where(np.isfinite(v), np.clip(np.round(np.nan_to_num(v) * 7.5) * 2, 2, 254), 0) if k == 'o' else np.round(ENC[k](v) / 3) * 3 if k in 'nd' else ENC[k](v)) for k, v in L.items() if k not in X}, **X}
+    fcw.OUT = OUT; Q = {'t': 96, 'a': 96, 'g': 92, 'l': 72, 'm': 72, 'k': 72, 'q': 72, 'f': 88, 'h': 96, 'i': 96, 'z': 96, 's': 96}; C = {**{k: (np.where(np.isfinite(v), np.clip(np.round(np.nan_to_num(v) * 7.5) * 2, 2, 254), 0) if k == 'o' else np.round(ENC[k](v) / 3) * 3 if k in 'nd' else ENC[k](v)) for k, v in L.items() if k not in X}, **X}
     for k, v in C.items(): fcw.pack(g + k + n, v[::-1], Q.get(k))
     return sorted(C)
 # ------------------------------------------------------------------ RRFS, United States
