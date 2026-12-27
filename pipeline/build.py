@@ -292,6 +292,11 @@ def main():
         meta['scales'].update(sc_mv)
     except Exception as e:
         import traceback; traceback.print_exc(); log('MV Model non aggiornato:', e)
+    try:      # after the 15th day: weather regimes and probabilities of weeks 3-5, from what is already here
+        import oltre
+        q = oltre.run(today, m46, an['weekly'], DENSE, CLUS, os.path.join(HERE, '..', 'data', 'oltre15.json')); log('dopo i 15 giorni:', [w['r'] for w in q['w']] if q else 'nessun dato')
+    except Exception as e:
+        import traceback; traceback.print_exc(); log('dopo i 15 giorni non calcolato:', e)
     try:
         import layers
         meta['scales'].update(layers.run(iv, XPTS, soil, OUT_GRID)); meta['enc'] = C.ENC
