@@ -4,6 +4,7 @@ on:
     inputs:
       months: { description: 'mesi JSON, es. ["2025-12","2026-01"]', default: '["2025-12"]' }
       models: { description: 'ana,ifs,aifs,gefs', default: 'ana,ifs,aifs,gefs,ens' }
+      fill: { description: 'completa solo i campi che mancano', type: boolean, default: false }
       force: { description: 'rifai anche i file già presenti', type: boolean, default: false }
 permissions:
   contents: write
@@ -13,10 +14,10 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: ${{ inputs.fill && 4 || 8 }}
       matrix:
         month: ${{ fromJSON(inputs.months) }}
-    env: { GH_TOKEN: '${{ github.token }}', HIND_MODELS: '${{ inputs.models }}' }
+    env: { GH_TOKEN: '${{ github.token }}', HIND_MODELS: '${{ inputs.models }}', HIND_FILL: '${{ inputs.fill && 1 || 0 }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,6 +28,7 @@ jobs:
           gh release view hindcast >/dev/null 2>&1 || gh release create hindcast --title "Hindcast (dati, non è una versione dell'app)" --notes "Previsioni passate ricostruite per la verifica dei modelli. Generato da tools/hindcast.py." --prerelease || true
           mkdir -p /tmp/hind; M=$(echo ${{ matrix.month }} | tr -d -)
           [ "${{ inputs.force }}" = "true" ] && exit 0
+          if [ "${{ inputs.fill }}" = "true" ]; then gh release download hindcast -p "msl_*_${M}.npz" -D /tmp/hind || true; ls -la /tmp/hind; exit 0; fi
           for f in $(gh release view hindcast --json assets -q '.assets[].name' | grep "_${M}.npz" || true); do touch /tmp/hind/$f; done
           ls /tmp/hind
       - run: python -u tools/hind_msl.py ${{ matrix.month }}
