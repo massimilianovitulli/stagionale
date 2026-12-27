@@ -2416,7 +2416,19 @@
   "le ore migliori per corsa e bici": "die besten Stunden zum Laufen und Radeln",
   "nessuna finestra buona per corsa e bici": "kein gutes Zeitfenster zum Laufen oder Radeln",
   "di massima a": "Höchstwert auf",
-  "nelle prossime settimane a": "in den nächsten Wochen in"
+  "nelle prossime settimane a": "in den nächsten Wochen in",
+  "🎲 Probabilità di pioggia": "🎲 Regenwahrscheinlichkeit",
+  "🌧 Pioggia in 6 ore": "🌧 Regen in 6 Stunden",
+  "❄ Neve in 6 ore": "❄ Schnee in 6 Stunden",
+  "❄ Neve in 3 ore": "❄ Schnee in 3 Stunden",
+  "Probabilità non disponibile a questo passo": "Wahrscheinlichkeit für diesen Schritt nicht verfügbar",
+  "Colori: quanti scenari su 100, tra tutti i membri dei modelli, danno almeno 1 mm nelle 6 ore indicate. Arriva al giorno 10.": "Farben: wie viele von 100 Szenarien aller Modellmitglieder mindestens 1 mm in den gezeigten 6 Stunden geben. Bis Tag 10.",
+  "Colori: pioggia e neve fusa cadute nelle 6 ore indicate, secondo il membro ufficiale MV.": "Farben: Regen und geschmolzener Schnee in den gezeigten 6 Stunden, nach dem offiziellen MV-Mitglied.",
+  "Colori: pioggia e neve fusa cadute nelle 3 ore indicate, secondo il membro ufficiale MV.": "Farben: Regen und geschmolzener Schnee in den gezeigten 3 Stunden, nach dem offiziellen MV-Mitglied.",
+  "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Farben: Neuschnee in den gezeigten 6 Stunden, nach dem offiziellen MV-Mitglied: 1 mm Wasser gilt als 1 cm.",
+  "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Farben: Neuschnee in den gezeigten 3 Stunden, nach dem offiziellen MV-Mitglied: 1 mm Wasser gilt als 1 cm.",
+  "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Das Modell liefert alle 25 km einen Wert: Feinere Details sind aus Relief und Monatsklima (CHELSA) geschätzt, keine Modelldaten.",
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Wo das Modell nur 6 Stunden veröffentlicht, sind die 3 Stunden aus dem Verlauf davor und danach geschätzt."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4834,7 +4846,19 @@
   "le ore migliori per corsa e bici": "as melhores horas para correr e pedalar",
   "nessuna finestra buona per corsa e bici": "nenhuma janela boa para correr ou pedalar",
   "di massima a": "de máxima a",
-  "nelle prossime settimane a": "nas próximas semanas em"
+  "nelle prossime settimane a": "nas próximas semanas em",
+  "🎲 Probabilità di pioggia": "🎲 Probabilidade de chuva",
+  "🌧 Pioggia in 6 ore": "🌧 Chuva em 6 horas",
+  "❄ Neve in 6 ore": "❄ Neve em 6 horas",
+  "❄ Neve in 3 ore": "❄ Neve em 3 horas",
+  "Probabilità non disponibile a questo passo": "Probabilidade não disponível neste passo",
+  "Colori: quanti scenari su 100, tra tutti i membri dei modelli, danno almeno 1 mm nelle 6 ore indicate. Arriva al giorno 10.": "Cores: quantos cenários em 100, entre todos os membros dos modelos, dão pelo menos 1 mm nas 6 horas indicadas. Vai até ao dia 10.",
+  "Colori: pioggia e neve fusa cadute nelle 6 ore indicate, secondo il membro ufficiale MV.": "Cores: chuva e neve derretida nas 6 horas indicadas, segundo o membro oficial MV.",
+  "Colori: pioggia e neve fusa cadute nelle 3 ore indicate, secondo il membro ufficiale MV.": "Cores: chuva e neve derretida nas 3 horas indicadas, segundo o membro oficial MV.",
+  "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Cores: neve fresca nas 6 horas indicadas, segundo o membro oficial MV: 1 mm de água vale 1 cm.",
+  "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Cores: neve fresca nas 3 horas indicadas, segundo o membro oficial MV: 1 mm de água vale 1 cm.",
+  "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "O modelo dá um valor a cada 25 km: o detalhe mais fino é estimado pelo relevo e pelo clima do mês (CHELSA), não é um dado do modelo.",
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Onde o modelo só publica 6 horas, as 3 horas são estimadas pela evolução antes e depois."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -7082,7 +7106,19 @@
   "le ore migliori per corsa e bici": "les meilleures heures pour courir et pédaler",
   "nessuna finestra buona per corsa e bici": "pas de bon créneau pour courir ou pédaler",
   "di massima a": "de maximale à",
-  "nelle prossime settimane a": "dans les prochaines semaines à"
+  "nelle prossime settimane a": "dans les prochaines semaines à",
+  "🎲 Probabilità di pioggia": "🎲 Probabilité de pluie",
+  "🌧 Pioggia in 6 ore": "🌧 Pluie en 6 heures",
+  "❄ Neve in 6 ore": "❄ Neige en 6 heures",
+  "❄ Neve in 3 ore": "❄ Neige en 3 heures",
+  "Probabilità non disponibile a questo passo": "Probabilité non disponible à ce pas",
+  "Colori: quanti scenari su 100, tra tutti i membri dei modelli, danno almeno 1 mm nelle 6 ore indicate. Arriva al giorno 10.": "Couleurs : combien de scénarios sur 100, parmi tous les membres des modèles, donnent au moins 1 mm dans les 6 heures indiquées. Jusqu'au jour 10.",
+  "Colori: pioggia e neve fusa cadute nelle 6 ore indicate, secondo il membro ufficiale MV.": "Couleurs : pluie et neige fondue dans les 6 heures indiquées, selon le membre officiel MV.",
+  "Colori: pioggia e neve fusa cadute nelle 3 ore indicate, secondo il membro ufficiale MV.": "Couleurs : pluie et neige fondue dans les 3 heures indiquées, selon le membre officiel MV.",
+  "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Couleurs : neige fraîche dans les 6 heures indiquées, selon le membre officiel MV : 1 mm d'eau vaut 1 cm.",
+  "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Couleurs : neige fraîche dans les 3 heures indiquées, selon le membre officiel MV : 1 mm d'eau vaut 1 cm.",
+  "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Le modèle donne une valeur tous les 25 km : le détail plus fin est estimé d'après le relief et le climat du mois (CHELSA), ce n'est pas une donnée du modèle.",
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Quand le modèle ne publie que les 6 heures, les 3 heures sont estimées d'après l'évolution avant et après."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9327,7 +9363,19 @@
   "le ore migliori per corsa e bici": "las mejores horas para correr y pedalear",
   "nessuna finestra buona per corsa e bici": "ninguna franja buena para correr o pedalear",
   "di massima a": "de máxima a",
-  "nelle prossime settimane a": "en las próximas semanas en"
+  "nelle prossime settimane a": "en las próximas semanas en",
+  "🎲 Probabilità di pioggia": "🎲 Probabilidad de lluvia",
+  "🌧 Pioggia in 6 ore": "🌧 Lluvia en 6 horas",
+  "❄ Neve in 6 ore": "❄ Nieve en 6 horas",
+  "❄ Neve in 3 ore": "❄ Nieve en 3 horas",
+  "Probabilità non disponibile a questo passo": "Probabilidad no disponible en este paso",
+  "Colori: quanti scenari su 100, tra tutti i membri dei modelli, danno almeno 1 mm nelle 6 ore indicate. Arriva al giorno 10.": "Colores: cuántos escenarios de 100, entre todos los miembros de los modelos, dan al menos 1 mm en las 6 horas indicadas. Llega al día 10.",
+  "Colori: pioggia e neve fusa cadute nelle 6 ore indicate, secondo il membro ufficiale MV.": "Colores: lluvia y nieve fundida en las 6 horas indicadas, según el miembro oficial MV.",
+  "Colori: pioggia e neve fusa cadute nelle 3 ore indicate, secondo il membro ufficiale MV.": "Colores: lluvia y nieve fundida en las 3 horas indicadas, según el miembro oficial MV.",
+  "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Colores: nieve nueva en las 6 horas indicadas, según el miembro oficial MV: 1 mm de agua equivale a 1 cm.",
+  "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Colores: nieve nueva en las 3 horas indicadas, según el miembro oficial MV: 1 mm de agua equivale a 1 cm.",
+  "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "El modelo da un valor cada 25 km: el detalle más fino se estima con el relieve y el clima del mes (CHELSA), no es un dato del modelo.",
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Donde el modelo solo publica 6 horas, las 3 horas se estiman con la evolución anterior y posterior."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -11151,7 +11199,20 @@
   "le ore migliori per corsa e bici": "de beste uren om te lopen en fietsen",
   "nessuna finestra buona per corsa e bici": "geen goed moment om te lopen of fietsen",
   "di massima a": "maximum op",
-  "nelle prossime settimane a": "de komende weken in"
+  "nelle prossime settimane a": "de komende weken in",
+  "🎲 Probabilità di pioggia": "🎲 Kans op regen",
+  "🌧 Pioggia in 6 ore": "🌧 Regen in 6 uur",
+  "🌧 Pioggia in 3 ore": "🌧 Regen in 3 uur",
+  "❄ Neve in 6 ore": "❄ Sneeuw in 6 uur",
+  "❄ Neve in 3 ore": "❄ Sneeuw in 3 uur",
+  "Probabilità non disponibile a questo passo": "Kans niet beschikbaar voor deze stap",
+  "Colori: quanti scenari su 100, tra tutti i membri dei modelli, danno almeno 1 mm nelle 6 ore indicate. Arriva al giorno 10.": "Kleuren: hoeveel scenario's op 100, van alle modelleden, minstens 1 mm geven in de getoonde 6 uur. Tot dag 10.",
+  "Colori: pioggia e neve fusa cadute nelle 6 ore indicate, secondo il membro ufficiale MV.": "Kleuren: regen en gesmolten sneeuw in de getoonde 6 uur, volgens het officiële MV-lid.",
+  "Colori: pioggia e neve fusa cadute nelle 3 ore indicate, secondo il membro ufficiale MV.": "Kleuren: regen en gesmolten sneeuw in de getoonde 3 uur, volgens het officiële MV-lid.",
+  "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kleuren: verse sneeuw in de getoonde 6 uur, volgens het officiële MV-lid: 1 mm water telt als 1 cm.",
+  "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kleuren: verse sneeuw in de getoonde 3 uur, volgens het officiële MV-lid: 1 mm water telt als 1 cm.",
+  "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Het model geeft elke 25 km een waarde: het fijnere detail is geschat uit het reliëf en het klimaat van de maand (CHELSA), het is geen modeldata.",
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Waar het model alleen 6 uur publiceert, zijn de 3 uur geschat uit het verloop ervoor en erna."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -12975,6 +13036,19 @@
   "le ore migliori per corsa e bici": "najlepsze godziny na bieganie i rower",
   "nessuna finestra buona per corsa e bici": "brak dobrego okna na bieganie i rower",
   "di massima a": "maksimum na",
-  "nelle prossime settimane a": "w najbliższych tygodniach w"
+  "nelle prossime settimane a": "w najbliższych tygodniach w",
+  "🎲 Probabilità di pioggia": "🎲 Szansa na deszcz",
+  "🌧 Pioggia in 6 ore": "🌧 Deszcz w 6 godzin",
+  "🌧 Pioggia in 3 ore": "🌧 Deszcz w 3 godziny",
+  "❄ Neve in 6 ore": "❄ Śnieg w 6 godzin",
+  "❄ Neve in 3 ore": "❄ Śnieg w 3 godziny",
+  "Probabilità non disponibile a questo passo": "Brak prawdopodobieństwa dla tego kroku",
+  "Colori: quanti scenari su 100, tra tutti i membri dei modelli, danno almeno 1 mm nelle 6 ore indicate. Arriva al giorno 10.": "Kolory: ile scenariuszy na 100, spośród wszystkich członków modeli, daje co najmniej 1 mm w pokazanych 6 godzinach. Do 10. dnia.",
+  "Colori: pioggia e neve fusa cadute nelle 6 ore indicate, secondo il membro ufficiale MV.": "Kolory: deszcz i stopiony śnieg w pokazanych 6 godzinach według oficjalnego członka MV.",
+  "Colori: pioggia e neve fusa cadute nelle 3 ore indicate, secondo il membro ufficiale MV.": "Kolory: deszcz i stopiony śnieg w pokazanych 3 godzinach według oficjalnego członka MV.",
+  "Colori: neve fresca caduta nelle 6 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kolory: świeży śnieg w pokazanych 6 godzinach według oficjalnego członka MV: 1 mm wody to 1 cm.",
+  "Colori: neve fresca caduta nelle 3 ore indicate, secondo il membro ufficiale MV: 1 mm di acqua vale 1 cm.": "Kolory: świeży śnieg w pokazanych 3 godzinach według oficjalnego członka MV: 1 mm wody to 1 cm.",
+  "Il modello dà un valore ogni 25 km: il dettaglio più fine è stimato dal rilievo e dal clima del mese (CHELSA), non è un dato del modello.": "Model daje wartość co 25 km: drobniejsze szczegóły są oszacowane z rzeźby terenu i klimatu miesiąca (CHELSA), nie są danymi modelu.",
+  "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Gdy model podaje tylko 6 godzin, 3 godziny są oszacowane z przebiegu przed i po."
  }
 }

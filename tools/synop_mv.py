@@ -978,7 +978,17 @@ def off_fetch(cyc, mid, f, tpc, get):
 # (left + above - above left), which turns a smooth field into small numbers: n' = zigzag(n - prediction), the plane of the low bytes, then the plane of
 # the high bytes. val_unpack() is the way back, as the app does it.
 VAL_FILES = {'msl': [('msl', 'hPa', 2, 0.1, 850.0, 'lin')], 'z500': [('z500', 'dam', 2, 0.1, 400.0, 'lin')], 't850': [('t850', '°C', 2, 0.1, -80.0, 'lin')], 't2': [('t2', '°C', 1, 0.5, -70.0, 'lin')],
-             'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')], 't5': [('t500', '°C', 2, 0.1, -80.0, 'lin')]}
+             'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')], 't5': [('t500', '°C', 2, 0.1, -80.0, 'lin')],
+             'pp': [(f'pp{i}', '%', 1, 0.5, 0.0, 'lin') for i in range(5)]}
+# pp: how many members out of 100 have at least PP_THR mm in the 6 hours that end at the step (each system weighs the same): one plane per threshold, so that the app can move the threshold with the relief
+PP_THR = [0.3, 1.0, 2.0, 5.0, 10.0]
+def prob_planes(z):
+    a = z['pr'].astype(np.float32) * 6; S = np.array([str(i).split()[0] for i in z['ids'].tolist()]); out = {}; good = np.isfinite(a).reshape(len(a), -1).mean(1) > .9
+    for i, thr in enumerate(PP_THR):
+        P = [np.nanmean(np.where(np.isfinite(a[(S == s) & good]), a[(S == s) & good] >= thr, np.nan), 0) for s in sorted(set(S)) if ((S == s) & good).sum() >= 10]
+        if not P: return {}
+        out[f'pp{i}'] = (np.nanmean(P, 0) * 100).astype(np.float32)
+    return out
 def val_pack(group, F):
     """one file: the fields of `group` from F ({key: field on the Europe grid, SOUTH in the first row as everywhere in this script, NaN where unknown}), or None when one is missing"""
     P = []
@@ -1031,7 +1041,7 @@ def val_index(mid):
     sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]; fr = VAL['frames']; wind = sum(1 for x in fr.values() if 'w' in x['has']); gust = sum(1 for x in fr.values() if 'g' in x['has'])
     return {'v': 2, 'dir': 'offv', 'name': '{FFF}_{field}.png', 'nx': len(lo), 'ny': len(la), 'lat1': float(la[-1]), 'lon0': float(lo[0]), 'd': 0.25, 'grid': '0.25° (circa 25 km)',
             'files': {g: [dict(k=k, unit=unit, bytes=nb, step=step, off=off, code=code) for k, unit, nb, step, off, code in L] for g, L in VAL_FILES.items()},
-            'frames': {f'{f:03d}': fr[f] for f in sorted(fr)},
+            'pp': PP_THR, 'frames': {f'{f:03d}': fr[f] for f in sorted(fr)},
             'wind': {'steps': wind, 'level': '10 m', 'gust': gust > 0, 'note': 'raffiche: campo del modello' if gust else 'il modello di questo membro non pubblica le raffiche: solo il vento medio a 10 m'},
             'model': SYSNAME.get(mid.split()[0], mid.split()[0]), 'member': mid, 'bytes': VAL['bytes']}
 # what the steps of the main run still need for the map of the phone: the 10 m wind, and pressure and 500 hPa height at full precision (the member files keep them in half precision)
@@ -1073,7 +1083,10 @@ def official_long(cyc, frames, fetch=off_fetch, workers=None, wind=None):
     for f in old:
         try:
             z = np.load(os.path.join(SCEN, f'f{f:03d}.npz')); ids_ = z['ids'].tolist(); i = ids_.index(mid) if mid in ids_ or not TEST else 0; g = lambda k: z[k][i].astype(np.float32) if k in z.files else None      # (the test's made-up member is not among the members: the first one stands in)
-            kept[f] = dict(msl=g('msl'), z500=g('z500'), t850=g('t850'), t2=g('t2'), prate=g('pr')); val_write(f, kept[f], 6, lo=('msl', 'z500'))
+            kept[f] = dict(msl=g('msl'), z500=g('z500'), t850=g('t850'), t2=g('t2'), prate=g('pr'))
+            try: kept[f].update(prob_planes(z))
+            except Exception as e: log('  probabilità del passo', f, 'non calcolata:', repr(e)[:90])
+            val_write(f, kept[f], 6, lo=('msl', 'z500'))
         except Exception as e: log('  valori del passo', f, 'non letti:', repr(e)[:90])
     fin = lambda: out.update(val=val_index(mid)) or out
     if OFF_MAX <= 0: return fin()
