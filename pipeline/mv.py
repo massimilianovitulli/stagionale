@@ -341,24 +341,29 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None, h
     st = {'history': hist, 'pending': pend, 'points': pts, 'obs': obs_cache}
     json.dump(st, open(STATE, 'w'), separators=(',', ':'))
     # ---- scores (mean absolute error of the period mean) and history for the app
+    # GEFS, UKMO and GEM have no climate of their own: in the period closest to the run they are shifted onto EC46 point by point, so there they are
+    # a copy of it and must not be scored as another model
+    def anchored(h, m):
+        if m not in ('GEFS', 'UKMO', 'GEM') or 'EC46' not in h['fc'] or m not in h['fc']: return False
+        g, e = np.array(h['fc'][m]['t'], float), np.array(h['fc']['EC46']['t'], float); ok = np.isfinite(g) & np.isfinite(e); return bool(ok.any() and np.allclose(g[ok], e[ok], atol=.011))
     score = {}
     for m in MODELS + ['MV']:
         et, ep, byl = [], [], [[] for _ in range(5)]
         for h in hist:
             f = h['fc'].get(m)
-            if not f: continue
+            if not f or anchored(h, m): continue
             for v, acc in (('t', et), ('p', ep)):
                 a_, o_ = np.array(f[v], float), np.array(h['obs'][v], float); ok = np.isfinite(a_) & np.isfinite(o_)
                 acc += list(np.abs(a_[ok] - o_[ok]))
                 if v == 't': byl[LCLASS(h['lead'])] += list(np.abs(a_[ok] - o_[ok]))
         if et or ep: score[m] = {'t': round(float(np.mean(et)), 2) if et else None, 'p': round(float(np.mean(ep)), 1) if ep else None,
-                                 'n': sum(1 for h in hist if m in h['fc']), 'lead': [round(float(np.mean(x)), 2) if x else None for x in byl]}
+                                 'n': sum(1 for h in hist if m in h['fc'] and not anchored(h, m)), 'lead': [round(float(np.mean(x)), 2) if x else None for x in byl]}
     it = [i for i, p in enumerate(pts) if 6 <= p[0] <= 19.5 and 36 <= p[1] <= 47.5]
     vh = []
     for h in hist[-24:]:
         o = np.array(h['obs']['t'], float)[it]; f = np.array(h['fc'].get('MV', {}).get('t', [np.nan] * len(pts)), float)[it]
-        if np.isfinite(o).any(): vh.append({'start': h['start'], 'end': h['end'], 'lead': h['lead'], 'obs': round(float(np.nanmean(o)), 2), 'mv': round(float(np.nanmean(f)), 2) if np.isfinite(f).any() else None,
-                                            **{m: round(float(np.nanmean(np.array(h['fc'][m]['t'], float)[it])), 2) for m in MODELS if m in h['fc'] and np.isfinite(np.array(h['fc'][m]['t'], float)[it]).any()}})
+        if np.isfinite(o).any(): vh.append({'start': h['start'], 'end': h['end'], 'issued': h['issued'], 'lead': h['lead'], 'obs': round(float(np.nanmean(o)), 2), 'mv': round(float(np.nanmean(f)), 2) if np.isfinite(f).any() else None,
+                                            **{m: round(float(np.nanmean(np.array(h['fc'][m]['t'], float)[it])), 2) for m in MODELS if m in h['fc'] and not anchored(h, m) and np.isfinite(np.array(h['fc'][m]['t'], float)[it]).any()}})
     # ---- maps (5-km gradient) of the MV temperature and precipitation
     for k in range(NP_):
         for v, key in (('t', 'v'), ('p', 'w')):
