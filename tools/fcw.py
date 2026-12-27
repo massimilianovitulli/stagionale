@@ -1,4 +1,4 @@
-"""The whole world for the next 10 days, 0.1 degrees (about 9 km), from ECMWF IFS (open data, CC BY 4.0), with the fog of the Met Office (10 km, CC BY-SA 4.0: the files of the layer f have the same licence): branch 'fcw', no history. The map of the app (fc3.js) reads it for the 3 days
+"""The whole world for the next 15 days, 0.1 degrees (about 9 km; after the tenth day only the 0.3 degree pictures: finer detail would mean nothing), from ECMWF IFS (open data, CC BY 4.0), with the fog of the Met Office (10 km, CC BY-SA 4.0: the files of the layer f have the same licence): branch 'fcw', no history. The map of the app (fc3.js) reads it for the 3 days
 (every 3 hours) and for the 10 days (every 6 hours); over Europe and North America the finer grids of tools/fc3.py (branch 'fc3') are laid on it.
 Files, lat-lon, north in the first row, <time> = yyyymmddHH UTC:   w<layer><time>.webp the world at 0.3 degrees      h<layer><time>_<k>.webp the same at 0.1 degrees in 10 pieces (each with 2 points more on every side)
   r rain and snow of the 3 hours, R of 6 hours, S of 24 hours: red = mm of water, 0 dry, else 1 + 253 log(1+v)/log(top+1), top 150 (S 400); green = share of snow, blue = share of freezing rain or ice pellets
@@ -118,7 +118,7 @@ def step(a):
         t = t - 273.15; q = 96
         def do(l, A, enc, **kw):
             if any(x is None for x in A): return
-            if l in 'lmkhi' and not three: kw['hi'] = False
+            if (l in 'lmkhi' and not three) or h > 240: kw['hi'] = False
             put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
         do('t', [t], lambda v: (v + 60) * 2, q=q); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
         do('8', [g('t', 850)], lambda v: (v - 213.15) * 2, q=97, hi=False); do('5', [g('t', 500)], lambda v: (v - 193.15) * 3, q=97, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
@@ -171,8 +171,8 @@ def newest(now, prev):
     for bk in range(4, 30):
         r = (now - dt.timedelta(hours=bk)).replace(minute=0, second=0, microsecond=0)
         if r.hour % 12: continue      # two runs a day are enough: the regional grids are renewed four times
-        last = 240
-        if index(r, last, 'pl') and index(r, last, 'sfc', 'wave'): return r, last
+        for last in (360, 240):
+            if index(r, last, 'pl') and (last == 360 or bk >= 10) and index(r, 240, 'sfc', 'wave'): return r, last
     return None, 0
 def main():
     os.makedirs(OUT, exist_ok=True); now = dt.datetime.now(UTC); old = {}; T0 = time.time()
@@ -181,13 +181,13 @@ def main():
     run, last = newest(now, old)
     if not run: log('nessuna corsa'); return False
     if old.get('run') == f'{run:%Y%m%d%H}' and not os.environ.get('RIFAI'): log('corsa già fatta', run); return None
-    a = now.replace(minute=0, second=0, microsecond=0); a = a.replace(hour=a.hour // 3 * 3); hh = lambda t: int((t - run).total_seconds() // 3600); nm = lambda t: f'{t:%Y%m%d%H}'; T3 = [a + dt.timedelta(hours=3 * k) for k in range(26)]; T10 = [t for t in (a + dt.timedelta(hours=3 * k) for k in range(82)) if t.hour % 6 == 0]
+    a = now.replace(minute=0, second=0, microsecond=0); a = a.replace(hour=a.hour // 3 * 3); hh = lambda t: int((t - run).total_seconds() // 3600); nm = lambda t: f'{t:%Y%m%d%H}'; T3 = [a + dt.timedelta(hours=3 * k) for k in range(26)]; T10 = [t for t in (a + dt.timedelta(hours=3 * k) for k in range(123)) if t.hour % 6 == 0]
     todo = {}
     for t in T3: todo.setdefault(t, set()).update('r')
     for t in T10:
-        if hh(t) <= (240 if last == 240 else 144): todo.setdefault(t, set()).update('R'); t.hour % 12 == 0 and todo[t].add('S')
+        if hh(t) <= last: todo.setdefault(t, set()).update('R'); t.hour % 12 == 0 and todo[t].add('S')
     if last == 90: todo = {t: s for t, s in todo.items() if t in T3}
-    todo = {t: s for t, s in todo.items() if 0 <= hh(t) <= 240}; N = os.environ.get('SOLO'); todo = dict(list(sorted(todo.items()))[:int(N)]) if N else todo; TM = {nm(t): hh(t) for t in todo}; log('ECMWF', run, len(todo), 'momenti, fino a +', max(TM.values())); A = anomaly(run, TM); fr = None
+    todo = {t: s for t, s in todo.items() if 0 <= hh(t) <= last}; N = os.environ.get('SOLO'); todo = dict(list(sorted(todo.items()))[:int(N)]) if N else todo; TM = {nm(t): hh(t) for t in todo}; log('ECMWF', run, len(todo), 'momenti, fino a +', max(TM.values())); A = anomaly(run, TM); fr = None
     for bk in range(4, 30):
         r = (now - dt.timedelta(hours=bk)).replace(minute=0, second=0, microsecond=0)
         if r.hour % 12 == 0 and mo(r, 120, 'fog_fraction_at_screen_level') is not None: fr = r; break
