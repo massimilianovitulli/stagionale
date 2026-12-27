@@ -5288,26 +5288,35 @@ async function fillTimeline(p) {
 // ================= Weather profiles =================
 const PROF = { meteo: ['🌀', 'Appassionato meteo'], sci: ['⛷', 'Sciatore'], surf: ['🏄', 'Surfista'], pesca: ['🎣', 'Pescatore'], agri: ['🚜', 'Agricoltore'], pend: ['🚗', 'Pendolare'], alle: ['🤧', 'Allergico'], trek: ['🥾', 'Escursionista'], bici: ['🚴', 'Corsa e bici'] };
 const myProf = () => store.get('profiles', []);
+// the last surf spot opened (country + number); with none, the box of the surfer leaves its place to another one: the sea nearest to home says nothing to who surfs
+const surfLast = () => { const v = store.get('surfL', null) || store.get('surfS', null), m = /^([a-z]{2})(\d+)$/.exec(v || ''); return m && SURF[m[1]] && SURF[m[1]][+m[2]] ? [m[1], +m[2]] : null; };
+const homeProf = () => { const P = myProf(); if (!P.includes('surf') || surfLast()) return P; const alt = ['trek', 'bici', 'pend', 'meteo'].find(k => !P.includes(k)); return P.flatMap(k => k === 'surf' ? (alt ? [alt] : []) : [k]); };
+// the ski area of the Home: the last one opened, or the largest of one's region (tools/sci_top.py: kilometres of runs, OpenSkiMap)
+let SCI_TOP = null;
+async function homeSki(p) { const l = store.get('lastSki', null); if (l && l.length > 4) return l; if (!SCI_TOP) SCI_TOP = await fetch('data/sci_top.json').then(r => r.json()); const it = PROV_FULL[p.prov] && SCI_TOP.filter(r => r[5] === 'IT' && r[6] === PROV_FULL[p.prov][1])[0]; if (it) return it;
+  const N = SCI_TOP.map(r => [kmTo(p.lat, p.lon, r[1], r[2]), r]).sort((a, b) => a[0] - b[0])[0]; return N && N[0] < 500 ? N[1] : null; }
 // "For you": one strong answer per profile (a big number, a few words, one tap), the first profile larger than the others
 function profCard() {
-  const P = myProf(), btn = Object.entries(PROF).map(([k, [i, n]]) => `<button data-prof="${k}"><span>${i}</span>${n}</button>`).join('');
+  const P = homeProf(), btn = Object.entries(PROF).map(([k, [i, n]]) => `<button data-prof="${k}"><span>${i}</span>${n}</button>`).join('');
   if (!P.length) { if (!store.get('profAsk', true)) return ''; const in_ = `<p>${trText('Scegli cosa fai: qui troverai solo la risposta che ti serve')}</p><div class="profs">${btn}</div><button class="ptno" data-profno>Non ora</button>`;
     return caroPc() ? `<div class="card pt pt0"><h2>Per te</h2>${in_}</div>` : `<details class="card pt pt0"><summary><b>Per te</b><small>Cosa ti fa uscire di casa?</small></summary>${in_}</details>`; }
   return `<div class="card pt${P.length > 4 ? ' cut' : ''}"><div class="pth"><h2>Per te</h2><button data-go="impostazioni" aria-label="Cambia profili">✎</button></div>${P.map((k, i) => `<button class="ptc${i ? '' : ' big'}" id="pc_${k}" data-go="${PROFGO[k]}"><small><i>${PROF[k][0]}</i>${PROF[k][1]}</small><b>…</b><span></span><em></em></button>`).join('')}${P.length > 4 ? `<button class="ptno" data-ptall>${trText('Mostra tutti')} (${P.length}) ▾</button>` : ''}</div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ptall]'); if (b) { b.closest('.pt').classList.add('all'); b.remove(); } });
-const PROFGO = { meteo: 'indici', sci: 'montagna', surf: 'mare', pesca: 'mare', agri: 'agricoltura', pend: 'percorsi', alle: 'citta', trek: 'percorso', bici: 'bici' }, PTN = { g: '#3ddc84', y: '#ffc53d', r: '#ff6b57', b: '#6cc0ff' };
+const PROFGO = { meteo: 'indici', sci: 'montagna', surf: 'surf', pesca: 'mare', agri: 'agricoltura', pend: 'percorsi', alle: 'citta', trek: 'percorso', bici: 'bici' }, PTN = { g: '#3ddc84', y: '#ffc53d', r: '#ff6b57', b: '#6cc0ff' };
 function ptSet(k, tone, v, t, sub) { const e = $('#pc_' + k); if (!e) return; e.style.setProperty('--pt', PTN[tone]); e.classList.toggle('long', String(v).length > 8); e.querySelector('b').textContent = v; e.querySelector('span').textContent = trText(t); e.querySelector('em').textContent = sub || ''; }
 function nearestCoast(C, p) { let b = null, bd = 1e9; C.comuni.forEach(c => { if (!c[4] || !c[4].some(v => v != null && v >= 0)) return; /* lake towns have no waves */ const d = Math.hypot((c[2] - p.lon) * Math.cos(p.lat * Math.PI / 180), c[3] - p.lat); if (d < bd) { bd = d; b = c; } }); return [b, bd * 111]; }
 async function fillProf(p) {
-  const P = myProf(); if (!P.length) return; const na = k => ptSet(k, 'b', '—', 'Dati non disponibili al momento'), dn = t => dayName(t), T = s => trText(s), mt = v => v.toFixed(1).replace('.', LANG === 'en' ? '.' : ',') + ' m';
+  const P = homeProf(); if (!P.length) return; const na = k => ptSet(k, 'b', '—', 'Dati non disponibili al momento'), dn = t => dayName(t), T = s => trText(s), mt = v => v.toFixed(1).replace('.', LANG === 'en' ? '.' : ',') + ' m';
   if (P.includes('meteo')) { const L = idxList().filter(g => ['NAO', 'AO', 'SCAND', 'PNA', 'EA', 'Vortice'].includes(g.p)).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), g = L[0];   // the strongest signal of today, in plain words
     if (!g) na('meteo'); else ptSet('meteo', 'b', `${g.p} ${fmt(g.o.today, g.p === 'Vortice' ? 0 : 1)}`, Math.abs(g.v) < 0.4 ? 'nessun segnale forte: atmosfera vicina alla norma' : (z => { const q = trText(z), i = q.indexOf(': '); return i > 0 ? q.slice(i + 2) : q; })(g.o.today >= 0 ? g.o.pos : g.o.neg), T('il segnale più forte di oggi')); }
-  if (P.includes('sci')) try { const s = SKI.map(r => [r, kmTo(p.lat, p.lon, r[3], r[2])]).sort((a, b) => a[1] - b[1])[0]; if (s[1] > 500) ptSet('sci', 'b', '⛷', 'Neve al suolo e impianti sulla mappa'); else { const [nm, , lo, la, base, top] = s[0], q = (await fcst({ lat: la, lon: lo, elev: Math.round((base + top) / 2) })).daily, cm = Math.round(q.snowfall_sum.slice(0, 3).reduce((a, v) => a + (v || 0), 0));
+  if (P.includes('sci')) try { const s = await homeSki(p); if (!s) ptSet('sci', 'b', '⛷', 'Neve al suolo e impianti sulla mappa'); else { const [nm, la, lo, base, top] = s, q = (await fcst({ lat: la, lon: lo, elev: Math.round((base + top) / 2) })).daily, cm = Math.round(q.snowfall_sum.slice(0, 3).reduce((a, v) => a + (v || 0), 0));
       ptSet('sci', cm >= 10 ? 'g' : cm ? 'b' : 'y', cm + ' cm', cm >= 10 ? 'neve fresca in arrivo nei prossimi 3 giorni' : cm ? 'poca neve nuova nei prossimi 3 giorni' : 'niente neve nuova per 3 giorni', nm); } } catch (e) { na('sci'); }
-  if (P.includes('surf') || P.includes('pesca')) try { const C = await beachData(), [c] = nearestCoast(C, p), tl = i => `${dn(C.times[i].slice(0, 10))} ${C.times[i].slice(11, 13)}:00`, H = c[4].map(v => v == null ? -1 : v), best = H.indexOf(Math.max(...H)), calm = H.findIndex((h, i) => i > 0 && h >= 0 && h < 0.5);
-    if (H[best] < 0) { na('surf'); na('pesca'); } else { ptSet('surf', H[best] >= 1 ? 'g' : 'y', mt(H[best]), H[best] >= 1 ? 'onde buone: è la giornata giusta' : 'mare piatto: niente onde per tre giorni', `${c[0]} · ${tl(best)}`);
-      ptSet('pesca', calm > 0 ? 'g' : 'r', calm > 0 ? dn(C.times[calm].slice(0, 10)) : mt(Math.max(0, H[0])), calm > 0 ? 'mare calmo, sotto mezzo metro' : 'mare mosso nei prossimi tre giorni', c[0]); } } catch (e) { na('surf'); na('pesca'); }
+  if (P.includes('surf')) try { const [c, k] = surfLast(), [, , la, lo] = SURF[c][k], g = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }), q = `?latitude=${la}&longitude=${lo}&forecast_days=6&timezone=auto&cell_selection=sea&hourly=`;
+    const [M, W] = await Promise.all([g(`https://marine-api.open-meteo.com/v1/marine${q}wave_height,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height,sea_surface_temperature,sea_level_height_msl`), g(`https://api.open-meteo.com/v1/forecast${q}wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day`)]), S = surfSpot(c, k, { M: { [k]: M }, W: { [k]: W } }), b = S.days.map(x => x.best).filter(Boolean).sort((x, y) => y.r.s - x.r.s || y.r.face - x.r.face)[0];
+    if (!b) na('surf'); else ptSet('surf', b.r.s >= 3 ? 'g' : b.r.s >= 1.5 ? 'b' : 'y', mt(b.r.face), b.r.s >= 3 ? 'onde buone: è la giornata giusta' : b.r.s >= 1.5 ? 'onde piccole: si surfa appena' : 'mare piatto nei prossimi giorni', `${S.n} · ${dn(b.d)} ${b.h}:00`); } catch (e) { na('surf'); }
+  if (P.includes('pesca')) try { const C = await beachData(), [c] = nearestCoast(C, p), H = c[4].map(v => v == null ? -1 : v), calm = H.findIndex((h, i) => i > 0 && h >= 0 && h < 0.5);
+    if (Math.max(...H) < 0) na('pesca'); else ptSet('pesca', calm > 0 ? 'g' : 'r', calm > 0 ? dn(C.times[calm].slice(0, 10)) : mt(Math.max(0, H[0])), calm > 0 ? 'mare calmo, sotto mezzo metro' : 'mare mosso nei prossimi tre giorni', c[0]); } catch (e) { na('pesca'); }
   let d = null; try { d = (await fcst(p)).daily; } catch (e) {}
   if (!d) ['agri', 'pend', 'trek', 'bici'].forEach(na); else { const g = d.wind_gusts_10m_max || [], n = Math.min(14, d.time.length), fr = d.temperature_2m_min.slice(1, n).filter(v => v != null && v <= 0).length, pr = Math.round(d.precipitation_sum.slice(0, n).reduce((a, b) => a + (b || 0), 0));
     if (fr) ptSet('agri', 'r', String(fr), 'notti di gelo nelle prossime 2 settimane', `${pr} mm`); else ptSet('agri', pr < 10 ? 'y' : 'g', pr + ' mm', pr < 10 ? 'due settimane quasi senza pioggia' : 'di pioggia in 2 settimane, nessuna gelata');
@@ -5533,18 +5542,18 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=23').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // cursor, saved and ready-made routes, alerts, GPS (rotta.js)
 let ROP = null;
 let GUP = null; const guLoad = () => GUP || (GUP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'guida.js?v=2'; s.onload = ok; s.onerror = () => { s.remove(); GUP = null; ko(); }; document.head.appendChild(s); }));   // the car navigator
 const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=6'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
 // the styles of the map "Adesso", used as a reserve when the street map does not answer
-const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=23'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
+const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=24'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcStart(m, edit, draw) { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=23').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
   PCP.then(() => pcOpen(m, edit ? routeLoad() : null, draw)).catch(() => { const e = $('#rtTrails'); if (e) e.innerHTML = '<p class="note">La mappa non si è caricata: controlla la connessione.</p>'; }); }
 function rtSave(name, pts, src, wp) { // pts [[lat, lon, ele|null]...] → keep at most ~1500 points, rounded
   const k = Math.max(1, Math.ceil(pts.length / 1500)), P = pts.filter((p, i) => i % k === 0 || i === pts.length - 1).map(([a, b, e]) => [+a.toFixed(5), +b.toFixed(5), e == null ? null : Math.round(e)]);
@@ -6608,7 +6617,7 @@ document.addEventListener('input', e => { if (e.target.id !== 'tvT' || !TV.alts)
 async function tvWxLayer() { tvrBar(); tvNowDraw(true); tvDetDraw(); tvWx2(); }
 // weather over the street map and over the satellite, also before a route is chosen: rain and snow, visibility, wind. With a route the rain comes from the frames of the trip (tvrShow) and these follow the same moment
 const TV_WX = [['r', '🌧', 'Pioggia e neve'], ['f', '🌫', 'Visibilità'], ['v', '💨', 'Vento']], tvWxOn = () => store.get('tvWxL', 'rfv');
-const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=23').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=14')).catch(e => { F3P = null; throw e; }); };
+const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=15')).catch(e => { F3P = null; throw e; }); };
 function tvWx2() { const el = $('#tvMap'), m = TV.map; if (!el || !m || TV.mapOk !== m) return; const on = !!store.get('tvWx', true), A = TV.alts && TV.alts[TV.sel] && TV.plan && TV.plan.pts, L = tvWxOn(); let d = el.querySelector('.tvwxs'); if (!on) { if (d) d.remove(); if (typeof f3Guest === 'function') f3Guest(m, ''); return; }
   if (!d) { d = document.createElement('div'); d.className = 'tvwxs'; el.appendChild(d); } const h = TV_WX.map(([k, i, n]) => `<button data-tvwxl="${k}" class="${L.includes(k) ? 'on' : ''}" aria-pressed="${L.includes(k)}">${i} ${trText(n)}</button>`).join('') + (L.includes('f') ? `<small><i style="background:rgba(184,176,208,.85)"></i>${trText('foschia')} <i style="background:rgb(86,70,132)"></i>${trText('nebbia')}</small>` : ''); if (d._h !== h) { d._h = h; d.innerHTML = h; }
   clearTimeout(tvWx2.t); tvWx2.t = setTimeout(() => f3Lib().then(() => { if (TV.map === m && page === 'viaggio') f3Guest(m, A ? L.replace('r', '') : L, A && TVR.t ? TVR.t : TV.now ? Date.now() : tvT0(), store.get('tvLayer', 'map') === 'sat'); }).catch(() => {}), 150); }
@@ -6812,7 +6821,7 @@ async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!e
   try { const T = await osmTrails(lat, lon); store.set('rtSearch', { lat, lon, label, T, t: Date.now() }); rtTrailList(); }
   catch (e) { if (el.isConnected) el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
 let MMP = null;
-const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=23').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=1')); })().catch(e => { MMP = null; throw e; }));
+const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=1')); })().catch(e => { MMP = null; throw e; }));
 function mntPage() { setTimeout(() => { avaCard(); mmLoad().then(() => { const b = $('#mmBox'); if (b && !b.firstChild) { b.innerHTML = mmHtml(); mmMap(); } }).catch(() => { const b = $('#mmBox'); if (b) b.hidden = true; }); }, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div id="mmBox" class="mmwrap"></div><p class="note" id="mmNote" style="margin:0 4px 10px"></p><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>⛰ Montagna</h2><span class="row" style="gap:6px;flex-wrap:wrap"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici di Italia, Europa e Nord America, rifugi e bivacchi delle Alpi, dei Pirenei e della Scozia: previsione alla loro quota, neve, zero termico, pericolo valanghe e tendenza delle prossime settimane</p>
@@ -6889,6 +6898,7 @@ async function avaCard() {
   el.innerHTML = `<div class="card"><h2>⚠️ Pericolo valanghe</h2><p class="sub">Dai bollettini ufficiali dei servizi valanghe europei (EAWS) e di Avalanche Canada, per le tue località in montagna. Tocca un impianto o un rifugio qui sopra per il bollettino della sua zona.</p>
     ${pls.length ? pls.map(([p, b]) => `<p class="note" style="margin:8px 0 0"><b>${p.name}</b></p>` + avaHtml(b, p.elev)).join('') : '<p class="note">Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).</p>'}</div>`; decorate(el); }
 async function fillMntDet(r) {
+  if (r && MNT.tab === 'impianti') store.set('lastSki', r.slice(0, 5));   // for the box of the skier in the Home
   const el = $('#mDet'); if (!el || !r) return; const imp = MNT.tab === 'impianti', hs = imp ? [r[3], r[4]] : [r[3]];
   const place = { name: r[0], lat: r[1], lon: r[2], elev: imp ? r[4] : r[3] };
   let fc = []; try { fc = await Promise.all(hs.map(h => mntFc(r[1], r[2], h))); } catch (e) {}
@@ -7282,15 +7292,15 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=23'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=24'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 // the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
 let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=23').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=14')).catch(e => { F3P = null; throw e; });
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=15')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (/^(giorni|storico)/.test(page) && $('#f3Wait')) { F3.m = page === 'storico' ? 'S' : page === 'giorni10' ? 10 : 3; F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
@@ -9919,7 +9929,7 @@ document.addEventListener('click', e => {
   const mo = T.closest('[data-mopen]'); if (mo) { const id = decodeURIComponent(mo.dataset.mopen); MNT.open = MNT.open === id ? null : id; fillMnt(); return; }
   if (T.closest('[data-mmore]')) { MNT.n += 20; fillMnt(); return; }
   const sfc = T.closest('[data-surfc]'); if (sfc) { store.set('surfC', sfc.dataset.surfc); render(); return; }
-  const sfs = T.closest('[data-surfs]'); if (sfs && !T.closest('.hscroll')) { store.set('surfS', store.get('surfS', null) === sfs.dataset.surfs ? null : sfs.dataset.surfs); fillSurf(); return; }
+  const sfs = T.closest('[data-surfs]'); if (sfs && !T.closest('.hscroll')) { store.set('surfL', sfs.dataset.surfs); store.set('surfS', store.get('surfS', null) === sfs.dataset.surfs ? null : sfs.dataset.surfs); fillSurf(); return; }
   const spb = T.closest('[data-sport]'); if (spb) { store.set('sportA', spb.dataset.sport); render(); return; }
   const stb = T.closest('[data-soilt]'); if (stb) { store.set('soilT', stb.dataset.soilt); const y = window.scrollY; fillAgri().then(() => window.scrollTo(0, y)); return; }
   if (T.closest('[data-auro]')) { store.set('prem1', Object.assign(premState(), { sec: 'mondo', m: 'aurora', ex: false })); store.set('mapMode', 'prem'); render.keepMap = true; location.hash = 'mappe'; return; }

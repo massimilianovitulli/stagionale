@@ -37,7 +37,9 @@ function axStyle(dark) {
 }
 let AX_LAND = null;
 async function axLand(m) { if (!AX_LAND) AX_LAND = await fetch('data/geo/land50.json').then(r => r.json()).catch(() => []); if (!m.isStyleLoaded() && !m.getSource('land')) await new Promise(ok => m.once('style.load', ok)); if (!m.getSource('land')) return;      // with the land already in memory this can come before the style
-  m.getSource('land').setData({ type: 'FeatureCollection', features: AX_LAND.filter(r => r.length > 3).map(r => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })) }); }
+  m.getSource('land').setData({ type: 'FeatureCollection', features: AX_LAND.filter(r => r.length > 3).map(r => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })) }); axReal(m); }
+// The simple shape of the lands is only for the first moments: as soon as the true coasts (OpenStreetMap) are on the screen it goes away, in every map, so that two coasts are never drawn together
+function axReal(m) { if (m._rw) return; m._rw = 1; const go = () => { if (m._real) return; try { if (!m.getLayer('landl') || !m.getSource('omt') || !m.isSourceLoaded('omt') || !['water', 'boundary', 'place', 'landcover'].some(l => m.querySourceFeatures('omt', { sourceLayer: l }).length)) return; m._real = 1; const c = m.getPaintProperty('land', 'fill-color'); if (typeof c === 'string') m.setPaintProperty('bg', 'background-color', c); m.setLayoutProperty('land', 'visibility', 'none'); m.setLayoutProperty('landl', 'visibility', 'none'); m.fire('fcreal'); } catch (e) {} }; m.on('sourcedata', e => { if (e.sourceId === 'omt') go(); }); m.on('idle', go); go(); }
 
 // ---------------------------------------------------------------- the shader
 const AX_VS = 'attribute vec2 a; uniform mat4 m; varying highp vec2 p; void main(){ p = a; gl_Position = m * vec4(a, 0., 1.); }';
