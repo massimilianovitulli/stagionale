@@ -1,0 +1,48 @@
+name: Storico di pioggia e neve, tutte le terre (ERA5-Land)
+on:
+  schedule: [{ cron: '20 4 9 * *' }]      # the month before is out by then
+  workflow_dispatch:
+permissions: { contents: write, actions: read }
+concurrency: { group: storico, cancel-in-progress: false }
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        p: [y2020, y2021, y2022, y2023, y2024, y2025, y2026, c1991, c1996, c2001, c2006, c2011, c2016]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: k
+        with: { path: 'st_${{ matrix.p }}.npz', key: 'storico-1-${{ matrix.p }}' }      # the years that are over never change
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.k.outputs.cache-hit != 'true' || matrix.p == 'y2026'
+        env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', P: '${{ matrix.p }}' }
+        run: |
+          pip install -q numpy scipy pillow cdsapi eccodes
+          Y=${P:1}; if [ "${P:0:1}" = c ]; then Y="$Y $((Y+1)) $((Y+2)) $((Y+3)) $((Y+4))"; fi
+          python -u tools/storico.py months st_$P.npz $Y
+      - uses: actions/upload-artifact@v4
+        with: { name: 'st_${{ matrix.p }}', path: 'st_${{ matrix.p }}.npz', retention-days: 2, compression-level: 0 }
+  disegna:
+    needs: scarica
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/st, merge-multiple: true }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy scipy pillow eccodes
+          mkdir -p /tmp/in; for f in /tmp/st/st_*.npz; do mv $f /tmp/in/$(basename $f | sed 's/^st_//'); done; ls -la /tmp/in
+          python -u tools/storico.py build /tmp/in /tmp/out
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/out; test -f index.json; git init -q -b storico; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git config http.postBuffer 1000000000
+          git add -A && git commit -qm "Storico $(date -u +%Y-%m-%d)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" storico
