@@ -69,6 +69,7 @@ class Dach(Base):
         return s.C[k, h]
     def f(s, k, h):
         if k == 'hs': return s.one('hs', 0)
+        if k not in s.V: return None
         if k != 'g': return s.one(k, h)
         G = [x for x in (s.one('g', q) for q in (h - 2, h - 1, h) if q > 0) if x is not None]; return np.fmax.reduce(G) if G else None
 class Britain(Base):

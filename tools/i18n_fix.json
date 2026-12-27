@@ -2329,7 +2329,12 @@
   "Pioggia e neve a": "Regen und Schnee mit",
   "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado (ogni mezzo grado ingrandendo); linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Farben: Temperatur auf 850 hPa (etwa 1500 m), ein Ton und eine feine Linie je Grad (beim Vergrößern je halbes Grad); blaue Linie: null Grad. Wo Berge darüber hinausragen, gilt die Temperatur in der wahren Geländehöhe.",
   "Linee bianche: altezza dei 500 hPa ogni 4 decametri, poi ogni 2 e ogni 1 ingrandendo.": "Weiße Linien: Höhe der 500-hPa-Fläche alle 4 Dekameter, beim Vergrößern alle 2 und jedes einzelne.",
-  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Farben: Windgeschwindigkeit in 10 m. Streifen: Richtung. Linien: Luftdruck auf Meereshöhe alle 4 hPa."
+  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Farben: Windgeschwindigkeit in 10 m. Streifen: Richtung. Linien: Luftdruck auf Meereshöhe alle 4 hPa.",
+  "Mappe ad alta risoluzione": "Hochauflösende Karten",
+  "Dettaglio di 2-4 km dove esiste un modello nazionale": "2-4 km Detail, wo es ein nationales Modell gibt",
+  "In questa zona non c'è un modello più fine": "Für dieses Gebiet gibt es kein feineres Modell",
+  "A quest'ora il modello fine non arriva: vedi la mappa normale": "Das feine Modell reicht nicht bis zu dieser Stunde: normale Karte",
+  "Questo dato manca nel modello fine: vedi la mappa normale": "Diese Größe fehlt im feinen Modell: normale Karte"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4660,7 +4665,12 @@
   "Pioggia e neve a": "Chuva e neve a",
   "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado (ogni mezzo grado ingrandendo); linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Cores: temperatura a 850 hPa (cerca de 1500 m), um tom e uma linha fina por grau (a cada meio grau ao ampliar); linha azul: zero graus. Onde as montanhas ultrapassam esse nível, a temperatura é levada à altura real do terreno.",
   "Linee bianche: altezza dei 500 hPa ogni 4 decametri, poi ogni 2 e ogni 1 ingrandendo.": "Linhas brancas: altura de 500 hPa a cada 4 decâmetros, depois a cada 2 e a cada 1 ao ampliar.",
-  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Cores: velocidade do vento a 10 m. Rastos: direção. Linhas: pressão ao nível do mar a cada 4 hPa."
+  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Cores: velocidade do vento a 10 m. Rastos: direção. Linhas: pressão ao nível do mar a cada 4 hPa.",
+  "Mappe ad alta risoluzione": "Mapas de alta resolução",
+  "Dettaglio di 2-4 km dove esiste un modello nazionale": "Detalhe de 2-4 km onde existe um modelo nacional",
+  "In questa zona non c'è un modello più fine": "Não há um modelo mais fino nesta zona",
+  "A quest'ora il modello fine non arriva: vedi la mappa normale": "O modelo fino não chega a esta hora: vê o mapa normal",
+  "Questo dato manca nel modello fine: vedi la mappa normale": "O modelo fino não tem este dado: vê o mapa normal"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -6821,7 +6831,12 @@
   "Pioggia e neve a": "Pluie et neige à",
   "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado (ogni mezzo grado ingrandendo); linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Couleurs : température à 850 hPa (environ 1500 m), une teinte et une ligne fine par degré (tous les demi-degrés en zoomant) ; ligne bleue : zéro degré. Là où les montagnes dépassent ce niveau, la température est ramenée à la hauteur réelle du sol.",
   "Linee bianche: altezza dei 500 hPa ogni 4 decametri, poi ogni 2 e ogni 1 ingrandendo.": "Lignes blanches : altitude de 500 hPa tous les 4 décamètres, puis tous les 2 et tous les 1 en zoomant.",
-  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Couleurs : vitesse du vent à 10 m. Traînées : direction. Lignes : pression au niveau de la mer tous les 4 hPa."
+  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Couleurs : vitesse du vent à 10 m. Traînées : direction. Lignes : pression au niveau de la mer tous les 4 hPa.",
+  "Mappe ad alta risoluzione": "Cartes haute résolution",
+  "Dettaglio di 2-4 km dove esiste un modello nazionale": "Détail de 2 à 4 km là où un modèle national existe",
+  "In questa zona non c'è un modello più fine": "Aucun modèle plus fin dans cette zone",
+  "A quest'ora il modello fine non arriva: vedi la mappa normale": "Le modèle fin ne va pas jusqu'à cette heure : carte normale",
+  "Questo dato manca nel modello fine: vedi la mappa normale": "Le modèle fin ne fournit pas cette donnée : carte normale"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -8979,7 +8994,12 @@
   "Pioggia e neve a": "Lluvia y nieve a",
   "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado (ogni mezzo grado ingrandendo); linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Colores: temperatura a 850 hPa (unos 1500 m), un tono y una línea fina por grado (cada medio grado al ampliar); línea azul: cero grados. Donde las montañas superan ese nivel, la temperatura se lleva a la altura real del terreno.",
   "Linee bianche: altezza dei 500 hPa ogni 4 decametri, poi ogni 2 e ogni 1 ingrandendo.": "Líneas blancas: altura de 500 hPa cada 4 decámetros, luego cada 2 y cada 1 al ampliar.",
-  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Colores: velocidad del viento a 10 m. Estelas: dirección. Líneas: presión a nivel del mar cada 4 hPa."
+  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Colores: velocidad del viento a 10 m. Estelas: dirección. Líneas: presión a nivel del mar cada 4 hPa.",
+  "Mappe ad alta risoluzione": "Mapas de alta resolución",
+  "Dettaglio di 2-4 km dove esiste un modello nazionale": "Detalle de 2-4 km donde hay un modelo nacional",
+  "In questa zona non c'è un modello più fine": "No hay un modelo más fino en esta zona",
+  "A quest'ora il modello fine non arriva: vedi la mappa normale": "El modelo fino no llega a esta hora: ves el mapa normal",
+  "Questo dato manca nel modello fine: vedi la mappa normale": "El modelo fino no da este dato: ves el mapa normal"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -10715,7 +10735,12 @@
   "Pioggia e neve a": "Regen en sneeuw op",
   "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado (ogni mezzo grado ingrandendo); linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Kleuren: temperatuur op 850 hPa (ongeveer 1500 m), één tint en één dunne lijn per graad (per halve graad bij inzoomen); blauwe lijn: nul graden. Waar bergen boven dat niveau uitsteken, geldt de temperatuur op de echte hoogte van het terrein.",
   "Linee bianche: altezza dei 500 hPa ogni 4 decametri, poi ogni 2 e ogni 1 ingrandendo.": "Witte lijnen: hoogte van 500 hPa om de 4 decameter, bij inzoomen om de 2 en elke 1.",
-  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Kleuren: windsnelheid op 10 m. Slierten: richting. Lijnen: luchtdruk op zeeniveau om de 4 hPa."
+  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Kleuren: windsnelheid op 10 m. Slierten: richting. Lijnen: luchtdruk op zeeniveau om de 4 hPa.",
+  "Mappe ad alta risoluzione": "Kaarten in hoge resolutie",
+  "Dettaglio di 2-4 km dove esiste un modello nazionale": "2-4 km detail waar een nationaal model bestaat",
+  "In questa zona non c'è un modello più fine": "Geen fijner model voor dit gebied",
+  "A quest'ora il modello fine non arriva: vedi la mappa normale": "Het fijne model reikt niet tot dit uur: dit is de normale kaart",
+  "Questo dato manca nel modello fine: vedi la mappa normale": "Dit gegeven ontbreekt in het fijne model: normale kaart"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -12451,6 +12476,11 @@
   "Pioggia e neve a": "Deszcz i śnieg co",
   "Colori: temperatura a 850 hPa (circa 1500 m), una tinta e una linea sottile per ogni grado (ogni mezzo grado ingrandendo); linea blu: zero gradi. Dove le montagne superano quella quota, la temperatura è riportata all'altezza vera del terreno.": "Kolory: temperatura na 850 hPa (ok. 1500 m), jeden odcień i cienka linia na każdy stopień (co pół stopnia po powiększeniu); niebieska linia: zero stopni. Tam, gdzie góry przekraczają ten poziom, temperatura jest przeliczona na rzeczywistą wysokość terenu.",
   "Linee bianche: altezza dei 500 hPa ogni 4 decametri, poi ogni 2 e ogni 1 ingrandendo.": "Białe linie: wysokość 500 hPa co 4 dekametry, po powiększeniu co 2 i co 1.",
-  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Kolory: prędkość wiatru na 10 m. Smugi: kierunek. Linie: ciśnienie na poziomie morza co 4 hPa."
+  "Colori: velocità del vento a 10 m. Scie: direzione. Linee: pressione al livello del mare ogni 4 hPa.": "Kolory: prędkość wiatru na 10 m. Smugi: kierunek. Linie: ciśnienie na poziomie morza co 4 hPa.",
+  "Mappe ad alta risoluzione": "Mapy wysokiej rozdzielczości",
+  "Dettaglio di 2-4 km dove esiste un modello nazionale": "Szczegóły 2-4 km tam, gdzie istnieje model krajowy",
+  "In questa zona non c'è un modello più fine": "Brak dokładniejszego modelu dla tego obszaru",
+  "A quest'ora il modello fine non arriva: vedi la mappa normale": "Dokładny model nie sięga tej godziny: widzisz zwykłą mapę",
+  "Questo dato manca nel modello fine: vedi la mappa normale": "Tych danych brak w dokładnym modelu: widzisz zwykłą mapę"
  }
 }
