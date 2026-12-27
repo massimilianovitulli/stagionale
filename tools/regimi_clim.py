@@ -39,6 +39,16 @@ for nm, M in (('w', (10, 11, 12, 1, 2, 3)), ('s', (4, 5, 6, 7, 8, 9))):
     B = np.array([[b(q, -50, -10, 60, 75), b(q, -40, -10, 35, 45), b(q, -40, -10, 45, 60), b(q, 0, 30, 55, 70)] for q in range(4)]); print(nm, 'riquadri', B.round(1).tolist(), 'quote', [round(float((L == q).mean()), 3) for q in range(5)])
     mm = mo[s]; R[nm + '_cen'] = cen.astype(np.float32); R[nm + '_box'] = B; R[nm + '_freq'] = np.array([[(L[mm == q] == k).mean() if (mm == q).any() else 0 for k in range(5)] for q in range(1, 13)], np.float32)
     R[nm + '_p'] = np.stack([A[s][L == k].mean(0) for k in range(5)]).astype(np.float32); R[nm + '_t'] = np.stack([tA[s][L == k].mean(0) for k in range(5)]).astype(np.float32); R[nm + '_r'] = np.stack([pA[s][L == k].mean(0) / np.maximum(cR[doy[s][L == k]].mean(0), .15) * 100 for k in range(5)]).astype(np.float32)
+# the same classes read only from the 28 points of the ensemble members the app already downloads (10 x 10 degrees, 20W-40E, 35-65N), on weekly and monthly means
+CX, CY = np.arange(-20, 41, 10.), np.arange(35, 66, 10.); ci = [int(np.argmin(abs(la - y))) for y in CY]; cj = [int(np.argmin(abs(lo - x))) for x in CX]; cw = np.sqrt(np.cos(np.radians(np.repeat(CY, len(CX)))))
+def cls(X, cen, w):
+    c = (X * w) @ (cen * w).T / (np.linalg.norm(X * w, axis=1)[:, None] * np.linalg.norm(cen * w, axis=1)[None]); L = c.argmax(1); L[c.max(1) < .3] = 4; return L
+for nm, M in (('w', (10, 11, 12, 1, 2, 3)), ('s', (4, 5, 6, 7, 8, 9))):
+    s = np.isin(mo, M); small = R[nm + '_p'][:4][:, ci][:, :, cj].reshape(4, -1); R[nm + '_c28'] = small
+    for n in (7, 30):
+        Y = uniform_filter1d(A, n, 0)[s]; full = cls(Y[:, ii][:, :, jj].reshape(len(Y), -1), R[nm + '_cen'], wt); red = cls(Y[:, ci][:, :, cj].reshape(len(Y), -1), small, cw); mm = mo[s]
+        print(nm, n, 'giorni: accordo 28 punti / tutti', round(float((full == red).mean()), 3), 'matrice', np.round([[np.mean(red[full == a] == b) for b in range(5)] for a in range(5)], 2).tolist())
+        R[f'{nm}_f{n}'] = np.array([[(red[mm == q] == k).mean() if (mm == q).any() else 0 for k in range(5)] for q in range(1, 13)], np.float32); R[f'{nm}_F{n}'] = np.array([[(full[mm == q] == k).mean() if (mm == q).any() else 0 for k in range(5)] for q in range(1, 13)], np.float32)
 # spread of the 7-day and 30-day means around the usual value, by month
 def spread(X, n):
     Y = uniform_filter1d(X, n, 0); return np.stack([Y[np.isin(mo, [(q - 2) % 12 + 1, q, q % 12 + 1])].std(0) for q in range(1, 13)]).astype(np.float32)

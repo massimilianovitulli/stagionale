@@ -1,0 +1,23 @@
+name: Stagione in probabilità (Copernicus C3S, ogni mese)
+on:
+  schedule: [{ cron: '40 4 13,14,15,16,18 * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: stagione, cancel-in-progress: false }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow cdsapi eccodes
+      - run: git clone -q --depth 1 -b stagione "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/st && rm -rf /tmp/st/.git || mkdir -p /tmp/st
+      - env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}' }
+        run: python -u tools/stag_c3s.py /tmp/st
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -s /tmp/stag_new || exit 0
+          cd /tmp/st; du -sh .; git init -q -b stagione; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Stagione $(date -u +%Y-%m)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" stagione
