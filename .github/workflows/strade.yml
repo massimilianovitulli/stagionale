@@ -14,6 +14,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/strade.py
+            /tools/tutor.txt
             /data/comuni.json
       - run: git clone -q --depth 1 -b strade "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/prev || mkdir -p /tmp/prev
       - run: python3 -u tools/strade.py /tmp/out /tmp/prev
