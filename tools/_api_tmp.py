@@ -22,17 +22,17 @@ for s in ST:
         e=G.setdefault(a,{}); o=e.get(s); pr={'GS':3,'GR':2}.get(k,1)
         if o is None or pr>o[0]: e[s]=(pr,k,T,round(float(tw),2),float(r['lat']),float(r['lon']),'TS' in w)
     time.sleep(1.2)
-A=sorted(a for a in G if any(x[1]=='GS' for x in G[a].values())); O=[a for a in G if a not in set(A) and len(G[a])>=2]; random.seed(4); random.shuffle(O); O=O[:320]
-print('PROBE-GRAUPEL2',len(G),'ore con graupel',len(A),'altre',len(O),flush=True)
+A=sorted(a for a in G if any(x[1]=='GS' for x in G[a].values())); O=[a for a in G if a not in set(A) and len(G[a])>=2]; random.seed(4); random.shuffle(O); O=O[:400]
+print('PROBE-GRAUPEL3',len(G),'ore con graupel',len(A),'altre',len(O),flush=True)
 B='https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com'
-W=[('t',850),('t',700),('t',500),('gh',850),('gh',500),('r',850),('r',700),('mucape',None),('2t',None)]
+W=[('t',850),('t',700),('t',500),('r',700)]; ALT=['https://storage.googleapis.com/ecmwf-open-data','https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com']
 def get(u,rg=None):
-    for q in range(3):
-        try: return urllib.request.urlopen(urllib.request.Request(u,headers={'Range':'bytes=%d-%d'%rg} if rg else {}),timeout=90).read()
+    for q in range(8):
+        try: return urllib.request.urlopen(urllib.request.Request(ALT[q%2]+u[len(B):],headers={'Range':'bytes=%d-%d'%rg} if rg else {}),timeout=60).read()
         except urllib.error.HTTPError as e:
-            if e.code in (403,404): return None
+            if e.code in (403,404) and q>=1: return None
         except Exception: pass
-        time.sleep(2+3*q)
+        time.sleep(1+2*q)
 def one(a):
     d,H=f'{a:%Y%m%d}',f'{a:%H}'; st='oper' if a.hour%12==0 else 'scda'; I=None
     for p in (f'{H}z/ifs/0p25/{st}',f'{H}z/0p25/{st}',f'{H}z/0p4-beta/{st}'):
@@ -55,7 +55,7 @@ def one(a):
         out.append([f'{a:%Y%m%d%H}',s,k,T,tw,int(ts),int(a in SA)]+r)
     return out
 SA=set(A); n=0
-with cf.ThreadPoolExecutor(6) as ex:
+with cf.ThreadPoolExecutor(3) as ex:
     for R in ex.map(one,A+O):
         for r in R: print(json.dumps(r,separators=(',',':'))); n+=1
 print('FINE',n)
