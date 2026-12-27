@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        p: [y2020, y2021, y2022, y2023, y2024, y2025, y2026, c1991, c1996, c2001, c2006, c2011, c2016]
+        p: [y2020, y2021, y2022, y2023, y2024, y2025, y2026, y2027, c1991, c1996, c2001, c2006, c2011, c2016]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -20,7 +20,7 @@ jobs:
         with: { path: 'st_${{ matrix.p }}.npz', key: 'storico-1-${{ matrix.p }}' }      # the years that are over never change
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - if: steps.k.outputs.cache-hit != 'true' || matrix.p == 'y2026'
+      - if: steps.k.outputs.cache-hit != 'true' || matrix.p == 'y2026' || matrix.p == 'y2027'
         env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', P: '${{ matrix.p }}' }
         run: |
           pip install -q numpy scipy pillow cdsapi eccodes

@@ -12,6 +12,7 @@ def fetch(y):
     """{(variable, month): mm in the month, north first, from 180 W}"""
     import cdsapi, eccodes
     now = dt.date.today(); last = 12 if y < now.year else now.month - 1; c = cdsapi.Client(url='https://cds.climate.copernicus.eu/api', key=os.environ['CDSAPI_KEY'], quiet=True); o = {}
+    if last < 1: log(y, 'ancora nessun mese'); return o
     while last > 0:
         p = f'/tmp/st_{y}.grib'; req = {'product_type': ['monthly_averaged_reanalysis'], 'variable': ['total_precipitation', 'snowfall'], 'year': [str(y)], 'month': [f'{m:02d}' for m in range(1, last + 1)], 'time': ['00:00'], 'data_format': 'grib', 'download_format': 'unarchived'}; ok = False
         for k in range(8):
@@ -57,7 +58,7 @@ def chelsa(k):
     log('CHELSA griglia', k, (H, W)); return o
 def build(d, out):
     from PIL import Image
-    os.makedirs(out, exist_ok=True); fcw.OUT = out; F = sorted(os.listdir(d)); Y = {f[1:5]: np.load(f'{d}/{f}') for f in F if f.startswith('y')}; C = [np.load(f'{d}/{f}') for f in F if f.startswith('c')]; N = sum(int(c['n']) for c in C); log('anni', sorted(Y), 'media su', N, 'anni'); assert N == 30
+    os.makedirs(out, exist_ok=True); fcw.OUT = out; F = sorted(os.listdir(d)); Y = {y: z for y, z in ((f[1:5], np.load(f'{d}/{f}')) for f in F if f.startswith('y')) if 'p01' in z.files}; C = [np.load(f'{d}/{f}') for f in F if f.startswith('c')]; N = sum(int(c['n']) for c in C); log('anni', sorted(Y), 'media su', N, 'anni'); assert N == 30
     clim = {f'{a}{m:02d}': sum(c[f'{a}{m:02d}'] * int(c['n']) for c in C) / N for a in 'ps' for m in range(1, 13)}; has = {}; mon = {y: [m for m in range(1, 13) if f'p{m:02d}' in Y[y]] for y in Y}; cur = max(Y); TOP = {'p': 10000, 's': 3000}
     # the reanalysis gives zeros or tiny values on a belt of sea around the coasts: only the squares whose middle is on the land (Natural Earth 1:50 million) are kept; then the values reach three squares
     # into the sea, and the map cuts them on the true coast
