@@ -1,0 +1,15 @@
+name: Storico piu fine, studio (CHELSA e stazioni EMO-1)
+on: { workflow_dispatch: }
+permissions: { contents: read, actions: read }
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { y: [2020, 2022] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: 'st_y${{ matrix.y }}.npz', key: 'storico-1-y${{ matrix.y }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy rasterio netCDF4 && python -u tools/storico_hd.py ${{ matrix.y }}
