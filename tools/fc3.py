@@ -153,7 +153,7 @@ def europe(now, T):
         ws = np.hypot(x('u_10m'), x('v_10m')); X['i'] = (fcw.chill(t2, ws) + 80) * 2
         if x('td_2m') is not None: X['h'] = (fcw.heat(t2, fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2))) + 80) * 2
         if x('hzerocl') is not None: X['z'] = np.clip(np.nan_to_num(x('hzerocl')), 0, 6000) / 24
-        if x('snowlmt') is not None: w_ = np.nan_to_num(x('snowlmt'), nan=9999); X['s'] = np.clip(np.where(w_ > 9000, np.where(t2 < 3, 0, 6000), w_), 0, 6000) / 24      # 9999: no limit in the air, it snows down to the ground
+        if x('snowlmt') is not None and x('hzerocl') is not None: w_ = np.nan_to_num(x('snowlmt'), nan=9999); hs_ = np.clip(np.nan_to_num(V[('hsurf', 0)]), 0, None); X['s'] = np.clip(np.where(w_ > 9000, np.where(np.nan_to_num(x('hzerocl')) > hs_ + 700, np.nan_to_num(x('hzerocl')) - 300, hs_), w_), 0, 6000) / 24      # 9999: no limit in the air, it snows down to the ground, whose height is given
         X['v'] = np.concatenate([x('v_10m') * 2 + 128, x('u_10m') * 2 + 128]); has[n] = regional('e', n, L, X)
     st = .0625; return {'v': 2, 'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
 def regional(g, n, L, X):
