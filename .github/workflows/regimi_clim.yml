@@ -1,0 +1,17 @@
+name: Regimi del tempo, preparazione (una volta)
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy xarray zarr gcsfs dask matplotlib
+      - run: mkdir -p /tmp/o && python3 -u tools/regimi_clim.py /tmp/o
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/o; git init -q -b prova-studio; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Regimi" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" prova-studio
