@@ -31,7 +31,7 @@ jobs:
   disegna:
     needs: scarica
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
-          pip install -q numpy scipy pillow eccodes
+          pip install -q numpy scipy pillow eccodes rasterio
           mkdir -p /tmp/in; for f in /tmp/st/st_*.npz; do mv $f /tmp/in/$(basename $f | sed 's/^st_//'); done; ls -la /tmp/in
           python -u tools/storico.py build /tmp/in /tmp/out
       - env: { GH_TOKEN: '${{ github.token }}' }

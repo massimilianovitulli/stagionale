@@ -41,7 +41,7 @@ class Base:
         b = s.f(k, h - 3); return None if b is None else np.clip(a - b, 0, None)
 class Italy(Base):
     src, step, hours, st, box, lim = 'ICON-2I · ItaliaMeteo-ARPAE', 12, 72, .02, (3.02, 21.98, 33.72, 48.86), .0006
-    U = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 's2': 'SNOW_CON', 'hs': 'HSURF'}
+    U = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 's2': 'SNOW_CON', 'gr': 'GRAU_GSP', 'hs': 'HSURF'}
     def run_ok(s, r): return bool(re.search(r'href="[^"]+\.grib2?"', (get(f'{s.U}{r:%Y%m%d%H}/TOT_PREC/', 40, 1) or b'').decode('utf8', 'replace'))) and bool(re.search(r'href="[^"]+\.grib2?"', (get(f'{s.U}{r:%Y%m%d%H}/VMAX_10M/', 40, 1) or b'').decode('utf8', 'replace')))
     def prep(s, H):
         def one(k):
@@ -60,7 +60,7 @@ class Italy(Base):
         v = s.C.get(('gm' if k == 'g' else k, h)); return None if v is None else s.on(v)
 class Dach(Base):
     src, step, hours, st, box, lim, ll = 'ICON-D2 · DWD', 3, 48, .02, (-3.4, 19.8, 43.4, 57.8), .0006, False
-    U = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 'hs': 'HSURF'}
+    U = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 'gr': 'GRAU_GSP', 'hs': 'HSURF'}
     def url(s, r, k, h): return f'{s.U}{k}/r/{r:%Y-%m-%dT%H}%3A00/s/PT{h:03d}H00M.grib2'
     def run_ok(s, r): return get(s.url(r, 'TOT_PREC', 48), 40, 1) is not None and get(s.url(r, 'VMAX_10M', 48), 40, 1) is not None
     def prep(s, H): q = lambda k: s.msgs(get(s.url(s.run, k, 0), 120))[-1][1]; s.grid(q('CLAT'), q('CLON'), s.lim)
@@ -155,6 +155,8 @@ def main(g, out):
         if r is not None:
             sn = np.zeros_like(t2) if sn is None else np.clip(sn, 0, None); fz = m.acc3('fz', h) if g == 'h' else None; ice = (fz > .2 * r) & (r > .1) if fz is not None else np.isin(w0, (56, 57, 66, 67)) if w0 is not None else np.zeros(t2.shape, bool)
             X['r'] = fcw.rgbr(150)(r, np.clip(sn, 0, r), ndimage.maximum_filter(ice.astype(np.float32), 3), (t2 < .8).astype(np.float32)); L['n'] = fc3.fresh(np.nan_to_num(sn), np.minimum(np.nan_to_num(t2), 0))
+        gp = m.acc3('gr', h) if g in 'ic' else None      # graupel (snow pellets) of the model, mm of water in the 3 hours
+        if gp is not None: X['u'] = fc3.ENC['r'](np.nan_to_num(gp))
         d = f('d')
         if d is not None: L['d'] = d * 100
         gu = f('g')

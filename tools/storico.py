@@ -36,6 +36,25 @@ def months(out, years):
         for k, v in fetch(y).items(): S[k] = S.get(k, 0) + v.astype(np.float64)
         n += 1
     np.savez_compressed(out, n=n, **{f'{a}{m:02d}': np.where(np.isfinite(v), np.round(v / n, 2), np.nan).astype(np.float32) for (a, m), v in S.items()}); log(out, round(os.path.getsize(out) / 1e6), 'MB')
+# ---- finer than the reanalysis: its rain comes from a model of about 31 km. The climate of CHELSA (1 km, 1981-2010, CC0) says how it is spread inside, and the share of snow follows the height.
+# Checked in Dec 2026 on the stations of GHCN-Daily, 2020 and 2022: rain, error -2 to -17 %; snow in the western United States -29 and -20 %, in the Appalachians -7 % (tools/storico_hd.py)
+FG = [((-180., -60., 180., 85.), .05), ((-12., 34., 45., 72.), .025)]
+def chelsa(k):
+    """(ratio of the rain, difference of temperature) of the 12 months on the fine grid k: value inside / value smoothed over 40 km"""
+    import rasterio, rasterio.windows; from scipy.ndimage import gaussian_filter
+    b, st = FG[k]; W, H = round((b[2] - b[0]) / st), round((b[3] - b[1]) / st); o = {}
+    for v in ('pr', 'tas'):
+        for m in range(1, 13):
+            for q in range(5):
+                try:
+                    with rasterio.open(f'/vsicurl/https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{v}/CHELSA_{v}_{m:02d}_1981-2010_V.2.1.tif') as D:
+                        a = D.read(1, window=rasterio.windows.from_bounds(*b, D.transform), boundless=False, out_shape=(H, W), resampling=rasterio.enums.Resampling.average, masked=True).astype(np.float32) * (D.scales[0] or 1) + (D.offsets[0] or 0); a = a.filled(np.nan); break
+                except Exception as e: log('CHELSA', v, m, repr(e)[:120]); time.sleep(20 * (q + 1)); a = None
+            assert a is not None; ok = np.isfinite(a); s = 40 / 111.2 / st / 2.355; lat = b[3] - (np.arange(H) + .5) * st; n, z = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
+            for i in range(0, H, 200):      # the kilometres of a degree of longitude change with the latitude: strips
+                i0, i1 = max(0, i - 40), min(H, i + 240); sg = (s, s / max(.15, np.cos(np.radians(lat[min(H - 1, i + 100)])))); f = gaussian_filter(np.where(ok[i0:i1], a[i0:i1], 0), sg); w = gaussian_filter(ok[i0:i1].astype(np.float32), sg); e = min(H, i + 200); n[i:e] = f[i - i0:e - i0]; z[i:e] = w[i - i0:e - i0]
+            c = n / np.maximum(z, 1e-3); o[v, m] = np.where(ok, np.clip(a / np.maximum(c, 1), .25, 4) if v == 'pr' else a - c, 1 if v == 'pr' else 0).astype(np.float16)
+    log('CHELSA griglia', k, (H, W)); return o
 def build(d, out):
     from PIL import Image
     os.makedirs(out, exist_ok=True); fcw.OUT = out; F = sorted(os.listdir(d)); Y = {f[1:5]: np.load(f'{d}/{f}') for f in F if f.startswith('y')}; C = [np.load(f'{d}/{f}') for f in F if f.startswith('c')]; N = sum(int(c['n']) for c in C); log('anni', sorted(Y), 'media su', N, 'anni'); assert N == 30
@@ -48,17 +67,37 @@ def build(d, out):
     for R in json.load(open(os.path.join(HERE, '..', 'data', 'geo', 'land50.json'))):
         if len(R) > 2: dr.polygon([((x + 180) * 10, (90 - y) * 10) for x, y in R], fill=1)
     land0 = np.isfinite(P0) & (np.array(im) > 0) & (np.nan_to_num(P0) > .3); D, IX = ndimage.distance_transform_edt(~land0, return_indices=True); land = D <= 3; log('terra', round(float(land0.mean()), 3), 'con dati', round(float(np.isfinite(P0).mean()), 3))
-    def draw(l, n, v):
-        a = np.where(land, np.nan_to_num(v)[IX[0], IX[1]], 0).astype(np.float32); w = land.astype(np.float32); enc = lambda x, k: np.where(k > .3, np.maximum(1, np.round(fcw.lg(x / np.maximum(k, .01), TOP[l]))), 0); fcw.pack('w' + l + n, enc(fcw.coarse(a), fcw.coarse(w))); fcw.pieces(l, n, [a, w], enc, None); has.setdefault(n, []).append(l)
-    for l in 'ps':
-        for m in range(1, 13): draw(l, f'0000{m:02d}', clim[f'{l}{m:02d}'])
-        draw(l, '000000', sum(clim[f'{l}{m:02d}'] for m in range(1, 13))); draw(l, '000013', sum(clim[f'{l}{m:02d}'] for m in mon[cur]))
-        for y in sorted(Y):
-            for m in mon[y]: draw(l, f'{y}{m:02d}', Y[y][f'{l}{m:02d}'])
-            draw(l, f'{y}00', sum(Y[y][f'{l}{m:02d}'] for m in mon[y]))
-        log('strato', l)
+    tl = fcw.tiles(); H5 = [{'g': q['g'], 'w': 2 * q['w'], 'h': 2 * q['h']} for q in tl]; b, st = FG[1]; H5.append({'g': [b[0], b[2] - b[0], b[3], b[3] - b[1]], 'w': round((b[2] - b[0]) / st), 'h': round((b[3] - b[1]) / st), 'o': 2}); CH = [chelsa(0), chelsa(1)]; GR = []
+    lgt = lambda p: np.log(np.clip(p, .004, .996) / (1 - np.clip(p, .004, .996)))
+    for (b, st) in FG:      # where every fine row and column falls on the grid of 0.1 degrees
+        r = (90 - (b[3] - (np.arange(round((b[3] - b[1]) / st)) + .5) * st)) * 10; c = ((b[0] + (np.arange(round((b[2] - b[0]) / st)) + .5) * st) + 180) * 10; GR.append((np.floor(r).astype(int), (r % 1).astype(np.float32)[:, None], np.floor(c).astype(int), (c % 1).astype(np.float32)[None]))
+    def up(A, k): r, fr, c, fc = GR[k]; r1 = np.minimum(r + 1, 1800); c0, c1 = c % 3600, (c + 1) % 3600; t = A[r][:, c0] * (1 - fc) + A[r][:, c1] * fc; u = A[r1][:, c0] * (1 - fc) + A[r1][:, c1] * fc; return t * (1 - fr) + u * fr
+    fill = lambda v: np.where(land, np.nan_to_num(v)[IX[0], IX[1]], 0).astype(np.float32); lw = land.astype(np.float32); LW = [up(lw, k) > .3 for k in (0, 1)]
+    def fine(p, s, m, k): P, S = up(p, k), up(s, k); q = P * CH[k]['pr', m]; return q, q / (1 + np.exp(-(lgt(S / np.maximum(P, .1)) - .5 * CH[k]['tas', m].astype(np.float32)))) * (S > .02)
+    even = lambda v, l: np.where(v > 0, np.maximum(1, np.round(fcw.lg(v, TOP[l]) / 2) * 2), 1)      # codes two by two: steps of 2-3 %, files a third smaller
+    def out_(l, n, F):
+        w5 = np.zeros((3602, 7200), np.float32); k5 = np.zeros((3602, 7200), np.float32); w5[100:3000] = np.where(LW[0], F[0], 0); k5[100:3000] = LW[0]      # rows from 90 N, 0.05 degrees
+        a = w5.reshape(1801, 2, 3600, 2).mean((1, 3)); kk = k5.reshape(1801, 2, 3600, 2).mean((1, 3)); enc = lambda x, k: np.where(k > .3, even(x / np.maximum(k, .01), l), 0); fcw.pack('w' + l + n, enc(fcw.coarse(a), fcw.coarse(kk)))
+        P = np.where(k5 > .3, even(w5, l), 0).astype(np.uint8)
+        for i, q in enumerate(tl):
+            r0, c0 = round((90 - q['g'][2]) * 20), round((q['g'][0] + 180) * 20); R = np.clip(np.arange(r0, r0 + 2 * q['h']), 0, 3601); Cc = np.arange(c0, c0 + 2 * q['w']) % 7200; fcw.pack(f'h{l}{n}_{i}', P[R][:, Cc])
+        fcw.pack(f'h{l}{n}_{len(tl)}', np.where(LW[1], even(F[1], l), 0)); has.setdefault(n, []).append(l)
+    def year(Z, ms, name, extra=None):
+        T = {(l, k): 0. for l in 'ps' for k in (0, 1)}; X = {(l, k): 0. for l in 'ps' for k in (0, 1)}
+        for m in ms:
+            p, s = fill(Z[f'p{m:02d}']), fill(Z[f's{m:02d}']); F = [fine(p, np.minimum(s, p), m, k) for k in (0, 1)]
+            for i, l in enumerate('ps'):
+                out_(l, f'{name}{m:02d}', [F[0][i], F[1][i]])
+                for k in (0, 1):
+                    T[l, k] = T[l, k] + F[k][i]
+                    if extra and m in extra: X[l, k] = X[l, k] + F[k][i]
+        for l in 'ps':
+            out_(l, name + '00', [T[l, 0], T[l, 1]])
+            if extra: out_(l, name + '13', [X[l, 0], X[l, 1]])
+        log('anno', name, 'fatto')
+    year(clim, range(1, 13), '0000', mon[cur]); [year(Y[y], mon[y], y) for y in sorted(Y)]
     t = 40.7, 16.6; i, j = int(round((90 - t[0]) * 10)), int(round((t[1] + 180) * 10)); log('Matera, mm l\'anno', {y: round(float(sum(Y[y][f'p{m:02d}'][i, j] for m in mon[y]))) for y in sorted(Y)}, 'media', round(float(sum(clim[f'p{m:02d}'][i, j] for m in range(1, 13)))))
-    json.dump({'v': 1, 'made': int(time.time() * 1000), 'years': {y: mon[y] for y in sorted(Y)}, 'base': '1991-2020', 'src': 'ERA5-Land', 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': fcw.tiles(), 'has': has, 'hh': {n: ''.join(L) for n, L in has.items()}}, open(f'{out}/index.json', 'w'), separators=(',', ':')); log('MB', round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6))
+    json.dump({'v': 1, 'made': int(time.time() * 1000), 'years': {y: mon[y] for y in sorted(Y)}, 'base': '1991-2020', 'src': 'ERA5-Land', 'fine': 'CHELSA', 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': H5, 'has': has, 'hh': {n: ''.join(L) for n, L in has.items()}}, open(f'{out}/index.json', 'w'), separators=(',', ':')); log('MB', round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6))
 if __name__ == '__main__':
     if sys.argv[1] == 'months': months(sys.argv[2], [int(y) for y in sys.argv[3:]])
     else: build(sys.argv[2], sys.argv[3])

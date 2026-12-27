@@ -34,8 +34,8 @@ def era5():
         while (g := eccodes.codes_grib_new_from_file(h)) is not None:
             q = lambda k: eccodes.codes_get(g, k); v = eccodes.codes_get_values(g).reshape(q('Nj'), q('Ni')).astype(np.float32); d = q('dataDate'); A.setdefault({'2t': 't', 'tp': 'p', 'msl': 'm'}[q('shortName')], {})[(d // 10000, d // 100 % 100)] = np.roll(v, int(round((q('longitudeOfFirstGridPointInDegrees') + 180) % 360)), 1); eccodes.codes_release(g)
     o = {}
-    for k, D in A.items():
-        a = np.stack([[D[(y, m)] for m in range(1, 13)] for y in range(1991, 2021)]) * (1000 if k == 'p' else .01 if k == 'm' else 1)      # mm a day, hPa
+    for k, D in A.items():      # the date of the rain is that of the forecast behind it, one day before: the months are counted in order
+        K = sorted(D); assert len(K) == 360, (k, len(K), K[:2]); a = np.stack([D[q] for q in K]).reshape(30, 12, *D[K[0]].shape) * (1000 if k == 'p' else .01 if k == 'm' else 1)      # mm a day, hPa
         o[k + 'm'] = a.mean(0); o[k + 'd'] = a.mean(0) - a[2:26].mean(0); b = np.sort(a, 0); w = np.stack([np.sort(a[:, [(m - 1) % 12, m, (m + 1) % 12]] - a.mean(0)[None][:, [(m - 1) % 12, m, (m + 1) % 12]], None).reshape(90, 181, 360) if False else np.sort((a[:, [(m - 1) % 12, m, (m + 1) % 12]] - a.mean(0)[None][:, [(m - 1) % 12, m, (m + 1) % 12]]).reshape(90, 181, 360), 0) for m in range(12)])
         o[k + 'lo'], o[k + 'hi'] = w[:, 30], w[:, 59]; o[k + 's'] = w.std(1)      # the limits of the three thirds, from three months together (90 values)
     o = {k: v.astype(np.float32) for k, v in o.items()}; np.savez_compressed(p, **o); log('ERA5', os.path.getsize(p) // 1024, 'kB'); return o
