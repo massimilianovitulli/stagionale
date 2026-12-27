@@ -16,6 +16,7 @@ def cat():
     for k, c, cc, at, box, mo, lay, rule, ni, ne, ti, te in rows():
         q = {'k': k, 'c': c, 'cc': cc.split(','), 'at': [float(x) for x in at.split(',')], 'b': [float(x) for x in box.split(',')], 'mo': months(mo), 'l': lay, 'n': ni, 'd': ti}
         if lay == 'sat': q['sat'] = rule.split(' ')
+        if '@' in rule: q['r'] = 1
         J.append(q)
     json.dump(J, open(f'{HERE}/../data/fenomeni.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':')); print(len(J), 'fenomeni')
 def parse(r):
@@ -27,7 +28,7 @@ def parse(r):
 FILE = {'r': 'R', 'n': 'N'}; DEC = {'t': lambda c: c / 2 - 59.75, 'g': lambda c: c, 'r': lambda c: np.where(c > 0, np.expm1((c - 1) / 253 * np.log1p(150)), 0), 'n': lambda c: np.where(c > 0, np.expm1((c - 1) / 253 * np.log1p(150)), 0), 'o': lambda c: c / 15, 'f': lambda c: c / 2.54, 'x': lambda c: c / 2, 'l': lambda c: c / 2.54, 'h': lambda c: c / 2 - 79.75}
 def state(d):
     from PIL import Image
-    I = json.load(open(f'{d}/index.json')); T = I['t10']; g = I['w']['g']; W, H = I['w']['w'], I['w']['h']; R = {k[0]: parse(k[7]) for k in rows() if k[6] != 'sat'}; ON = {k[0]: set(months(k[5])) for k in rows()};      # out of its season a phenomenon is never called by its name
+    I = json.load(open(f'{d}/index.json')); T = I['t10']; g = I['w']['g']; W, H = I['w']['w'], I['w']['h']; R = {k[0]: parse(k[7]) for k in rows() if '@' in k[7]}; ON = {k[0]: set(months(k[5])) for k in rows()};      # out of its season a phenomenon is never called by its name
     S = {k: '' for k in R}; X = {k: None for k in R}
     for n in T:
         C = {}

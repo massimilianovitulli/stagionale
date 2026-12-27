@@ -1,0 +1,35 @@
+foehn|North-westerly foehn|Warm, dry wind that falls from the western Alps onto Piedmont and Lombardy when pressure is higher north of the Alps. Even in winter the temperature can jump by ten degrees or more.
+bora|Bora|Cold, violent wind that pours through the gaps of the Karst onto Trieste, Istria and the northern Adriatic. It blows in gusts, stronger when high pressure sits over the Balkans.
+maestrale|Maestrale|North-westerly that comes down from the Gulf of Lion onto Sardinia and Corsica. It clears the sky and builds very rough seas on the western coasts.
+garbino|Garbino|South-westerly that falls from the Apennines onto the Adriatic side, from Emilia-Romagna to Apulia. It turns dry and warm, with strong gusts in the valleys.
+scirocco|Scirocco|Warm, humid south-easterly on Italy. It brings African air, clouds and rain on exposed slopes, rough seas on the Ionian and high water in Venice.
+mistral|Mistral and tramontane|Cold northerly winds that race down the Rhône valley and through the gap of Languedoc. They are born from high pressure over France and a low in the Gulf of Genoa.
+cierzo|Cierzo and tramontana|The cierzo sweeps the Ebro valley from north-west down to Zaragoza and Tortosa. The tramontana hits the Empordà, the Costa Brava and Menorca.
+levante|Levante and poniente|The Strait of Gibraltar squeezes the wind: levante from the east, poniente from the west. That is why Tarifa is a European capital of kitesurfing.
+meltemi|Meltemi|Summer northerly on the Aegean, with clear skies and strong gusts between the islands. It matters a lot for sailors and ferries.
+santaana|Santa Ana|Hot, bone-dry wind that falls from the desert to the coast of Southern California. It is the wind of the great fires.
+chinook|Chinook|Warm wind off the Rocky Mountains onto Alberta and Montana. In a few hours the temperature can rise by 20 °C and the snow disappears: they call it the snow eater.
+pampero|Pampero|Cold south-westerly that sweeps the Pampas and the River Plate behind a cold front. It arrives suddenly, often with storms and a sharp drop in temperature.
+zonda|Zonda|Argentina's foehn: a hot, very dry wind that falls from the Andes onto Mendoza and San Juan, with dust and strong gusts.
+ase|Adriatic effect snow (ASE)|Cold air from the north-east crosses the warmer Adriatic, picks up moisture and forms narrow bands of snow showers. They hit the Adriatic side of Italy from the Marche to Apulia and Basilicata.
+nwsnow|Snow in north-west Italy|A cushion of cold air stays in the plain while moist air flows over it from the south-west. It snows in Piedmont and inland Liguria even when it is mild higher up.
+emsnow|Snow in Emilia|Cold air trapped in the Po Valley or pushed against the Apennines brings snow to the plain of Emilia. Without that cushion the same clouds bring rain.
+les|Great Lakes snow|Arctic air crosses the much warmer lakes and drops narrow, very intense snow bands on the downwind shores: Buffalo, Tug Hill and Michigan. Same mechanism as the Adriatic snow.
+jpsnow|Sea-effect snow of Japan|The winter monsoon brings frigid Siberian air over the warmer Sea of Japan. Western Japan and Hokkaido get some of the heaviest snowfalls in the world.
+dana|DANA (cold drop)|A pool of cold air aloft draws moist air from the Mediterranean against Spain's eastern coast. In autumn it can bring months of rain in a few hours.
+cevenol|Cévenol episode|In autumn the warm sea sends moist air against the Cévennes. The mountains lift it and storms keep pouring on the same valleys.
+tornado_n|Po Valley tornadoes|The plain between Lombardy, Emilia-Romagna and Veneto is among the areas with most tornadoes in Europe. They need heat, moisture and winds that change with height.
+tornado|Tornadoes and waterspouts|Waterspouts form when the sea is much warmer than the air above. Some come ashore on Italy's coasts.
+hail|Hail|Strong storms keep the ice aloft until it is heavy enough to fall. In summer northern Italy is one of Europe's most affected areas.
+tornado_us|US tornadoes|Warm, moist air from the Gulf meets dry and cold air over the Great Plains. No other place in the world has so many tornadoes.
+medicane|Medicanes|Mediterranean cyclones that take on a tropical look, with an eye and very strong winds. They are rare and form mostly between autumn and winter.
+tc_atl|Atlantic hurricanes|They are born over the warm ocean between Africa and the Caribbean. The season runs from June to November, with the peak from August to October.
+tc_pac|Typhoons|The western Pacific is the most active basin in the world. They can form in any month, more often between July and October.
+tc_ind|Indian Ocean cyclones|They strike the Bay of Bengal and the Arabian Sea before and after the monsoon, Madagascar and the Mascarene Islands from November to April.
+nazare|Giant waves at Nazaré|An underwater canyon up to 5,000 m deep reaches almost to the shore and focuses Atlantic swells. This is where the biggest waves ever surfed were ridden.
+acqua|High water in Venice|Tide, scirocco and low pressure push the Adriatic into the lagoon. From 110 cm the MOSE barriers are normally raised.
+dust|Saharan dust on Italy|Southerly winds carry desert dust over the sea. The sky turns milky and the rain leaves a reddish film on cars.
+calima|Calima in Spain|Saharan dust over the Iberian Peninsula, carried by southerly winds ahead of Atlantic fronts. It colours the sky yellow and dirties the rain.
+calima_ca|Calima in the Canaries|East winds bring Saharan dust to the islands. Visibility can collapse, airports may close and temperatures rise sharply.
+sabbia|Saharan sandstorms|Strong winds lift sand and dust from the largest hot desert in the world. Part of it crosses the Atlantic and fertilises the Amazon.
+aurora|Northern lights|Particles from the Sun light up the upper atmosphere near the poles. You need a geomagnetic storm, darkness and a clear sky.
