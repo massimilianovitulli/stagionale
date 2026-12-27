@@ -49,10 +49,38 @@ def cams():
 def norm(s):
     s = unicodedata.normalize('NFKD', s.lower()).encode('ascii', 'ignore').decode(); s = re.sub(r"\b(svincolo|casello|uscita|raccordo|allacciamento|barriera|di|del|della|dell|d|area|servizio)\b", ' ', re.sub(r"[^a-z0-9]+", ' ', s)); return ' '.join(s.split())
 def exits():
-    E = over(AREA + 'node[highway=motorway_junction][name](area.a);out;')
-    return [[norm(e['tags']['name']), round(e['lon'], 4), round(e['lat'], 4)] for e in E if norm(e['tags']['name'])] if E and len(E) > 1500 else None
-weekly('cam.json', cams); EX = {}
-for n, x, y in weekly('uscite.json', exits, 27)['d']: EX.setdefault(n, []).append((x, y))
+    """exits and junctions with the roads they are on: {road: [[name, lon, lat]...]}; for state roads also the kilometre stones"""
+    W = over(AREA + 'way[highway~"^(motorway|trunk|primary)$"][ref](area.a);out body;'); N = over(AREA + 'node[highway=motorway_junction][name](area.a);out;'); M = over(AREA + 'node[highway=milestone](area.a);out;') or []
+    if not W or not N or len(N) < 1500: return None
+    I = {e['id']: e for e in N}; I.update({e['id']: e for e in M}); R = {}
+    for w in W:
+        rs = [roadn(r) for r in w['tags']['ref'].split(';')]
+        for q in w['nodes']:
+            if q in I:
+                for r in rs: R.setdefault(r, set()).add(q)
+    out = {}
+    for r, S in R.items():
+        L = []
+        for q in S:
+            e = I[q]; t = e['tags']; k = re.match(r'(\d+)(?:[+,.](\d+))?', t.get('distance') or t.get('pk') or t.get('ref') or '') if t['highway'] == 'milestone' else None
+            if t['highway'] == 'milestone':
+                if k: L.append([float(k[1] + '.' + (k[2] or '0')), round(e['lon'], 4), round(e['lat'], 4)])
+            else: L.append([norm(t['name']), round(e['lon'], 4), round(e['lat'], 4)])
+        if L: out[r] = L
+    print('strade con uscite', len(out), 'pietre', len(M)); return out
+def roadn(r): r = re.sub(r'[^A-Z0-9]', '', r.upper()); m = re.match(r'(RA|SS|SP|SR|A|T|NSA)(\d+)(BIS|TER|VAR|DIR|RACC|\b)?', r); return m[1] + m[2] + (m[3] or '') if m else r
+weekly('cam.json', cams); EX = weekly('uscite2.json', exits, 27)['d'] or {}
+def place(road, name):
+    """where an exit (or a kilometre) of a road is: the same words, or all the words of the shorter name inside the longer one; None when it is not clear"""
+    L = EX.get(roadn(road), []); m = re.match(r'^(?:km\.? ?)(\d+)(?:[.,+](\d+))?', name.strip(), re.I)
+    if m:
+        k = float(m[1] + '.' + (m[2] or '0')); S = sorted((abs(q[0] - k), q) for q in L if isinstance(q[0], float)); return S[0][1][1:] if S and S[0][0] <= 1.5 else None
+    n = norm(re.sub(r'^[\d.,]+ k?m (prima|dopo)( di)? ', '', name)); T = set(n.split())
+    if not n: return None
+    C = [q for q in L if q[0] == n] or [q for q in L if isinstance(q[0], str) and (T <= set(q[0].split()) or set(q[0].split()) <= T)]
+    if not C or max(km(C[0][1], C[0][2], q[1], q[2]) for q in C) > 6: return None
+    return C[0][1:]
+MISS = []
 KIND = [('i', r'incident|accident|unfall'), ('x', r'chius|sbarrat|closed|closure|sperrung|cortad|interrott'), ('l', r'lavori|cantier|works|baustelle|obras|manutenz|maintenance|personale su strada'), ('q', r'cod[ae]\b|rallentat|queue|stau|traffic')]
 def kind(t): return next((k for k, r in KIND if re.search(r, t, re.I)), None)
 W, SRC = [], {}
@@ -63,18 +91,16 @@ def cciss():
     for it in R.iter('item'):
         road = (it.findtext('title') or '').strip(); d = html.unescape(html.unescape(it.findtext('description') or '')); d = re.sub(r'<[^>]+>|\(Fonte[^)]*\)|\xa0', ' ', d); d = re.sub(r'\s+', ' ', d).strip(); body = d[len(road):].strip() if d.startswith(road) else d; k = kind(re.split(r'\btra\b|\bdalle\b', body)[0] or body) or kind(body); tot += 1
         if not k: continue
-        m = re.search(r'\btra (.+?) e (.+?)(?: in direzione (.+))?$', body); names = [m[1], m[2]] if m else re.findall(r'(Svincolo [A-Z][^,;(]*?)(?= in direzione| e |$)', body)[:1]
-        P = [EX.get(norm(re.sub(r'^[\d.,]+ km (prima|dopo)( di)? ', '', x)), []) for x in names]
-        if len(P) == 2 and P[0] and P[1]: a, b = min(((a, b) for a in P[0] for b in P[1]), key=lambda q: km(*q[0], *q[1])); 
-        elif P and any(P): L = next(q for q in P if q); a, b = L[0], None; 
-        else: continue
-        if b and km(*a, *b) > 60: continue
-        if not b and any(km(*a, *q) > 5 for q in next(q for q in P if q)): continue   # the same name in two places: no guess
+        m = re.search(r'\btra (.+?) e (.+?)(?: in direzione (.+))?$', body); names = [m[1], m[2]] if m else re.findall(r'((?:Svincolo|[Kk]m) ?[A-Z0-9][^;(]*?)(?= in direzione| e |$)', body)[:1]
+        P = [place(road, x) for x in names]; P = [q for q in P if q]
+        if not P: MISS.append(d[:170]); continue
+        a, b = P[0], P[1] if len(P) > 1 and P[1] != P[0] else None
+        if b and km(*a, *b) > 60: b = None
         end = 0; q = re.search(r'alle (\d+):(\d+) del (\d+) (\w+) (\d{4})', body)
         if q and q[4] in MES: end = int(dt.datetime(int(q[5]), MES[q[4]], int(q[3]), int(q[1]), int(q[2])).timestamp()) - 3600 * (2 if 3 < MES[q[4]] < 11 else 1)
         if end and end < NOW: continue
         cl = lambda s: re.sub(r'^(Svincolo|Casello) ', '', s).strip(); W.append([*a, *(b or (None, None)), k, road.split(' ')[0] if re.match(r'(A|SS|RA|T|E)\d', road) else road, f'{cl(names[0])} – {cl(names[1])}' if m else cl(names[0]), end, 'CCISS']); n += 1
-    add('CCISS', n); print('  su', tot)
+    add('CCISS', n); print('  su', tot); print('\n'.join('   ? ' + x for x in MISS[:45]))
 def a22():
     n = 0; J = json.loads(get('https://tourism.api.opendatahub.com/v1/Announcement?pagesize=400&active=true&source=a22&rawsort=-StartTime')); print('  a22 tot', J['TotalResults'], json.dumps(J['Items'][0], ensure_ascii=False)[-1500:] if J['Items'] else '')
     for i in J['Items']:
