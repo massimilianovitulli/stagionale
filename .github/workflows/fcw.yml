@@ -1,0 +1,24 @@
+name: Mondo a 9 km, 10 giorni (ECMWF)
+on:
+  schedule: [{ cron: '25 1,7,8,13,19,20 * * *' }]      # ECMWF is whole 7-8 hours after its run; a run already done stops at once
+  workflow_dispatch: { inputs: { rifai: { default: '' }, solo: { default: '' } } }
+permissions: { contents: write }
+concurrency: { group: fcw, cancel-in-progress: false }
+jobs:
+  fcw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow eccodes netCDF4 matplotlib contourpy opencv-python-headless
+      - run: git clone -q --depth 1 -b fcw "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/fcw && rm -rf /tmp/fcw/.git || mkdir -p /tmp/fcw
+      - run: python -u tools/fcw.py /tmp/fcw
+        env: { RIFAI: '${{ inputs.rifai }}', SOLO: '${{ inputs.solo }}' }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -s /tmp/fcw_new || exit 0
+          cd /tmp/fcw; test -f index.json; du -sh .
+          git init -q -b fcw; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git config http.postBuffer 1000000000
+          git add -A && git commit -qm "Mondo 9 km $(date -u +%Y-%m-%d_%H)" && for k in 1 2 3; do git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" fcw && exit 0; sleep 20; done; exit 1
