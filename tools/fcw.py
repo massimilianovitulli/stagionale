@@ -3,7 +3,7 @@
 Files, lat-lon, north in the first row, <time> = yyyymmddHH UTC:   w<layer><time>.webp the world at 0.3 degrees      h<layer><time>_<k>.webp the same at 0.1 degrees in 10 pieces (each with 2 points more on every side)
   r rain and snow of the 3 hours, R of 6 hours, S of 24 hours: red = mm of water, 0 dry, else 1 + 253 log(1+v)/log(top+1), top 150 (S 400); green = share of snow, blue = share of freezing rain or ice pellets
   n, N, M fresh snow of 3, 6, 24 hours, cm, same scale (top 150)      d snow on the ground, cm (top 600)      t 2 m temperature (°C + 60) x 2      a its anomaly x 4 + 128      v 10 m wind, m/s x 2 + 128 (red east, green north)
-  g gust km/h      8, 5 temperature at 850 hPa (°C + 60) x 2 and 500 hPa (°C + 80) x 3      j wind at 250 hPa, m/s + 128      o waves: red height m x 15, green and blue where they go x 120 + 128      L M H q low, middle, high, total cloud x 2.54
+  g gust km/h      8, 5 temperature at 850 hPa (°C + 60) x 2 and 500 hPa (°C + 80) x 3      j wind at 250 hPa, m/s + 128      o waves: red height m x 15, green and blue where they go x 120 + 128 (the pieces: only the height, grey)      L M H q low, middle, high, total cloud x 2.54
   f fog: 254 (1 - visibility / 5 km)      u water in the first 7 cm of soil, m3/m3 x 400      h heat index and i wind chill, (°C + 80) x 2      z freezing level and s snow level, m / 24      c<time>.json lines, as in fc3.py
 python tools/fcw.py OUT      python tools/fcw.py test"""
 import os, sys, io, re, json, time, threading, datetime as dt, concurrent.futures as cf, multiprocessing as mp, urllib.request
@@ -14,7 +14,6 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 UTC = dt.timezone.utc; OUT = '/tmp/fcw'
 H1 = [('https://data.ecmwf.int/forecasts/'), ('https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/')]
 CX, CY = [0, 800, 1500, 2400, 3000, 3600], [0, 630, 1801]          # pieces: columns from 180 W, rows from the north (Europe in one)
-HI = set('rRSnNMdtvgqoLMHzs') - {'M'} | {'M'}
 def log(*a): print('[mondo 9 km]', *a, flush=True)
 def get(u, rng=None, to=90, tries=9):
     h = {'User-Agent': 'Mozilla/5.0 (foreclime.com)'}
@@ -71,6 +70,8 @@ def put(l, n, f, peak=0, q=None, hi=True, ex=None):
     """f: function that turns the values (tuple of fields) into codes"""
     A, enc = f; C = [coarse(a, peak if i == 0 else 0) for i, a in enumerate(A)]; pack('w' + l + n, enc(*C), q)
     if not hi: return
+    pieces(l, n, A, enc, q)
+def pieces(l, n, A, enc, q):
     P = [np.concatenate([a[:, -2:], a, a[:, :2]], 1) for a in A]; P = [np.concatenate([a[:1], a[:1], a, a[-1:], a[-1:]], 0) for a in P]
     for r in range(2):
         for c in range(5): pack(f'h{l}{n}_{r * 5 + c}', enc(*[a[CY[r]:CY[r + 1] + 4, CX[c]:CX[c + 1] + 4] for a in P]), q)
@@ -106,24 +107,25 @@ def acc(run, h, k):
 def step(a):
     """all the pictures of one moment; a = (run, h, time name, kinds of sums, first 3 days?, fog run)"""
     global OUT
-    run, h, n, sums, three, frun, OUT, clim = a; t0 = time.time(); has = []
+    run, h, n, sums, three, frun, OUT, clim = a; t0 = time.time(); has, hi = [], []
     try:
         S, P, W = index(run, h), index(run, h, 'pl'), index(run, h, 'sfc', 'wave'); need = [('2t',), ('2d',), ('10u',), ('10v',), ('10fg',), ('msl',), ('sd',), ('rsn',), ('tp',), ('sf',), ('ptype',), ('tcc',), ('vsw', 1)] + ([('lcc',), ('mcc',), ('hcc',)])
         jobs = {**{k: (S, 'sfc', 'oper') for k in need}, **{(k, l): (P, 'pl', 'oper') for k, l in [('t', 925), ('t', 850), ('t', 700), ('t', 500), ('gh', 925), ('gh', 850), ('gh', 700), ('gh', 500), ('r', 925), ('r', 850), ('r', 700), ('u', 250), ('v', 250)]}, ('swh',): (W, 'sfc', 'wave'), ('mwd',): (W, 'sfc', 'wave')}
         with cf.ThreadPoolExecutor(4) as ex: F = dict(zip(jobs, ex.map(lambda q: field(run, h, jobs[q][0], q[0], q[1] if len(q) > 1 else None, *jobs[q][1:]), jobs)))
         g = lambda k, l=None: F.get((k, l) if l else (k,)); t = g('2t')
-        if t is None: log('manca', n); return n, []
+        if t is None: log('manca', n); return n, [], ''
         t = t - 273.15; q = 92
         def do(l, A, enc, **kw):
             if any(x is None for x in A): return
-            put(l, n, (A, enc), **kw); has.append(l)
+            if l in 'lmkhi' and not three: kw['hi'] = False
+            put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
         do('t', [t], lambda v: (v + 60) * 2, q=q); do('v', [g('10u'), g('10v')], lambda u, v: stack(u * 2 + 128, v * 2 + 128, 0 * u + 128), q=q); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
         do('8', [g('t', 850)], lambda v: (v - 213.15) * 2, q=q, hi=False); do('5', [g('t', 500)], lambda v: (v - 193.15) * 3, q=q, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: stack(u + 128, v + 128, 0 * u + 128), q=q, hi=False)
         for l, k in (('q', 'tcc'), ('L', 'lcc'), ('M', 'mcc'), ('H', 'hcc')):
-            if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=80)
+            if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=70)
         if g('sd') is not None: rs = g('rsn') if g('rsn') is not None else 250.; sn = g('sd') * 1e5 / np.clip(rs, 60, 500); do('d', [np.where(np.nan_to_num(sn) < .5, 0, sn)], lambda v: np.round(lg(v, 600) / 2) * 2)
         if g('swh') is not None and g('mwd') is not None:
-            hs = g('swh'); d = np.radians(g('mwd')); sea = np.isfinite(hs); near = lambda x: np.where(sea, x, 0); do('o', [near(hs), near(-np.sin(d)), near(-np.cos(d)), sea.astype(np.float32)], lambda v, x, y, s: stack(np.where(s > .3, np.clip(v / np.maximum(s, .3) * 15, 1, 254), 0), np.where(s > .3, x / np.maximum(s, .3) * 120 + 128, 128), np.where(s > .3, y / np.maximum(s, .3) * 120 + 128, 128)))
+            hs = g('swh'); d = np.radians(g('mwd')); sea = np.isfinite(hs); near = lambda x: np.where(sea, x, 0); do('o', [near(hs), near(-np.sin(d)), near(-np.cos(d)), sea.astype(np.float32)], lambda v, x, y, s: stack(np.where(s > .3, np.clip(v / np.maximum(s, .3) * 15, 1, 254), 0), np.where(s > .3, x / np.maximum(s, .3) * 120 + 128, 128), np.where(s > .3, y / np.maximum(s, .3) * 120 + 128, 128)), hi=False); fo = lambda v, x, y, s: np.where(s > .3, np.clip(np.round(v / np.maximum(s, .3) * 7.5) * 2, 2, 254), 0); pieces('o', n, [near(hs), 0 * hs, 0 * hs, sea.astype(np.float32)], fo, None); hi.append('o')
         do('u', [g('vsw', 1)], lambda v: v * 400, q=85, hi=False)
         ws = None if g('10u') is None or g('10v') is None else np.hypot(g('10u'), g('10v')); rh = None if g('2d') is None else rhum(t, np.minimum(g('2d') - 273.15, t))
         if rh is not None: do('h', [heat(t, rh)], lambda v: (v + 80) * 2, q=q)
@@ -150,7 +152,7 @@ def step(a):
             fr, fh = frun; k = fog(fr, fh)
             if k is not None: pack('wf' + n, ndimage.gaussian_filter(k, .5) * 254, 88); has.append('f')
     except Exception as e: import traceback; traceback.print_exc(); log('errore', n, repr(e)[:120])
-    log(n, 'h', h, len(has), 'strati', round(time.time() - t0), 's'); return n, has
+    log(n, 'h', h, len(has), 'strati', round(time.time() - t0), 's'); return n, has, ''.join(hi)
 def anomaly(run, TM):
     """anomaly of the mean of the 24 hours around each time, 0.3 degrees; also writes the height of the ground"""
     import fc3
@@ -188,18 +190,19 @@ def main():
     for bk in range(4, 18):
         r = (now - dt.timedelta(hours=bk)).replace(minute=0, second=0, microsecond=0)
         if r.hour % 6 == 0 and fog(r, 120) is not None: fr = r; break
-    J = [(run, hh(t), nm(t), s, t in T3, (fr, int((t - fr).total_seconds() // 3600)) if fr and int((t - fr).total_seconds() // 3600) >= 0 else None, OUT, A.get(nm(t))) for t, s in sorted(todo.items())]; has = {}
+    J = [(run, hh(t), nm(t), s, t in T3, (fr, int((t - fr).total_seconds() // 3600)) if fr and int((t - fr).total_seconds() // 3600) >= 0 else None, OUT, A.get(nm(t))) for t, s in sorted(todo.items())]; has, HH = {}, {}
     with mp.get_context('spawn').Pool(4, maxtasksperchild=6) as p:
-        for n, L in p.imap_unordered(step, J):
-            if 't' in L: has[n] = L
+        for n, L, h_ in p.imap_unordered(step, J):
+            if 't' in L: has[n] = L; HH[n] = h_
     lim = nm(a); H = {n: L for n, L in (old.get('has') or {}).items() if n >= lim}; 
     for n, L in has.items(): H[n] = sorted(set(L) | {x for x in H.get(n, []) if os.path.exists(f'{OUT}/w{x}{n}.webp')})
     keep3, keep10 = {nm(t) for t in T3}, {nm(t) for t in T10}; H = {n: L for n, L in H.items() if n in keep3 or n in keep10}
     ok = lambda f: (m := re.match(r'(?:w(.)|h(.)|(c))(\d{10})(?:_\d)?\.', f)) and m[4] in H and (m[1] or m[2] or m[3]) in H[m[4]]
     for f in os.listdir(OUT):
         if f != 'index.json' and not ok(f): os.remove(f'{OUT}/{f}')
+    HH = {n: HH.get(n, (old.get('hh') or {}).get(n, '')) for n in H}
     if len(has) < len(J) * .7: log('troppo poco', len(has), len(J)); return False
-    json.dump({'v': 1, 'made': int(time.time() * 1000), 'run': f'{run:%Y%m%d%H}', 'src': 'ECMWF IFS', 't3': sorted(n for n in H if n in keep3), 't10': sorted(n for n in H if n in keep10 and ('R' in H[n])), 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': tiles(), 'hi': 'tvgdorRSnNMqlmkhizs', 'has': H}, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
+    json.dump({'v': 1, 'made': int(time.time() * 1000), 'run': f'{run:%Y%m%d%H}', 'src': 'ECMWF IFS', 't3': sorted(n for n in H if n in keep3), 't10': sorted(n for n in H if n in keep10 and ('R' in H[n])), 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': tiles(), 'hh': HH, 'has': H}, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
     by = {}
     for f in os.listdir(OUT): k = f[:2] if f[0] != 'c' else 'c'; s = os.path.getsize(f'{OUT}/{f}'); by[k] = by.get(k, 0) + s
     log('MB per strato', {k: round(v / 1e6, 1) for k, v in sorted(by.items(), key=lambda q: -q[1])}); log('fatto', len(H), 'momenti', round(sum(by.values()) / 1e6), 'MB', len(os.listdir(OUT)), 'file', round(time.time() - T0), 's'); return True
