@@ -2268,7 +2268,19 @@
   "Resta solo su questo dispositivo.": "Bleibt nur auf diesem Gerät.",
   "I tuoi viaggi": "Deine Fahrten",
   "Rifallo": "Nochmal",
-  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Am Ende einer Fahrt oder eines Spaziergangs kannst du die Strecke hier speichern."
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Am Ende einer Fahrt oder eines Spaziergangs kannst du die Strecke hier speichern.",
+  "adesso a": "jetzt in",
+  "di pioggia": "Regen",
+  "la raffica più forte dei prossimi 3 giorni": "stärkste Böe der nächsten 3 Tage",
+  "il giorno più caldo": "der wärmste Tag",
+  "la notte più fredda": "die kälteste Nacht",
+  "onda più alta": "höchste Welle",
+  "di neve nuova in 7 giorni": "Neuschnee in 7 Tagen",
+  "Dicci la tua": "Sag uns deine Meinung",
+  "Cinque minuti, anonimo: decidi con noi cosa costruire": "Fünf Minuten, anonym: entscheide mit, was wir bauen",
+  "Rispondi": "Antworten",
+  "Premium in arrivo": "Premium kommt bald",
+  "Scopri che cosa arriva e scegli cosa fare prima": "Sieh, was kommt, und wähle, was zuerst dran ist"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4538,7 +4550,19 @@
   "Resta solo su questo dispositivo.": "Fica só neste dispositivo.",
   "I tuoi viaggi": "As tuas viagens",
   "Rifallo": "Repetir",
-  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "No fim de uma viagem ou caminhada podes guardar aqui o percurso feito."
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "No fim de uma viagem ou caminhada podes guardar aqui o percurso feito.",
+  "adesso a": "agora em",
+  "di pioggia": "de chuva",
+  "la raffica più forte dei prossimi 3 giorni": "a rajada mais forte dos próximos 3 dias",
+  "il giorno più caldo": "o dia mais quente",
+  "la notte più fredda": "a noite mais fria",
+  "onda più alta": "onda mais alta",
+  "di neve nuova in 7 giorni": "de neve nova em 7 dias",
+  "Dicci la tua": "Dá a tua opinião",
+  "Cinque minuti, anonimo: decidi con noi cosa costruire": "Cinco minutos, anónimo: decide connosco o que construir",
+  "Rispondi": "Responder",
+  "Premium in arrivo": "Premium em breve",
+  "Scopri che cosa arriva e scegli cosa fare prima": "Descobre o que aí vem e escolhe o que fazer primeiro"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -6638,7 +6662,19 @@
   "Resta solo su questo dispositivo.": "Il reste uniquement sur cet appareil.",
   "I tuoi viaggi": "Vos trajets",
   "Rifallo": "Refaire",
-  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "À la fin d'un trajet ou d'une marche, vous pouvez enregistrer ici le parcours effectué."
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "À la fin d'un trajet ou d'une marche, vous pouvez enregistrer ici le parcours effectué.",
+  "adesso a": "maintenant à",
+  "di pioggia": "de pluie",
+  "la raffica più forte dei prossimi 3 giorni": "la plus forte rafale des 3 prochains jours",
+  "il giorno più caldo": "le jour le plus chaud",
+  "la notte più fredda": "la nuit la plus froide",
+  "onda più alta": "vague la plus haute",
+  "di neve nuova in 7 giorni": "de neige fraîche en 7 jours",
+  "Dicci la tua": "Donnez votre avis",
+  "Cinque minuti, anonimo: decidi con noi cosa costruire": "Cinq minutes, anonyme : décidez avec nous quoi construire",
+  "Rispondi": "Répondre",
+  "Premium in arrivo": "Premium bientôt",
+  "Scopri che cosa arriva e scegli cosa fare prima": "Découvrez ce qui arrive et choisissez la priorité"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -8569,7 +8605,7 @@
   "dalle": "desde las",
   "strade gelate": "carreteras heladas",
   "Chi siamo": "Quiénes somos",
-  "Scopri": "Descubre",
+  "Scopri": "Descubrir",
   "Contatti": "Contacto",
   "Un progetto indipendente: dati pubblici, misure vere e nessuna certezza inventata": "Un proyecto independiente: datos públicos, medidas reales y ninguna certeza inventada",
   "chi fa Foreclime, come lavoriamo e come scriverci": "quién hace Foreclime, cómo trabajamos y cómo escribirnos",
@@ -8735,7 +8771,19 @@
   "Resta solo su questo dispositivo.": "Se queda solo en este dispositivo.",
   "I tuoi viaggi": "Tus viajes",
   "Rifallo": "Repetir",
-  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Al final de un viaje o una caminata puedes guardar aquí el recorrido hecho."
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Al final de un viaje o una caminata puedes guardar aquí el recorrido hecho.",
+  "adesso a": "ahora en",
+  "di pioggia": "de lluvia",
+  "la raffica più forte dei prossimi 3 giorni": "la racha más fuerte de los próximos 3 días",
+  "il giorno più caldo": "el día más cálido",
+  "la notte più fredda": "la noche más fría",
+  "onda più alta": "ola más alta",
+  "di neve nuova in 7 giorni": "de nieve nueva en 7 días",
+  "Dicci la tua": "Danos tu opinión",
+  "Cinque minuti, anonimo: decidi con noi cosa costruire": "Cinco minutos, anónimo: decide con nosotros qué construir",
+  "Rispondi": "Responder",
+  "Premium in arrivo": "Premium próximamente",
+  "Scopri che cosa arriva e scegli cosa fare prima": "Descubre qué llega y elige qué hacer primero"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -10410,7 +10458,19 @@
   "Resta solo su questo dispositivo.": "Blijft alleen op dit apparaat.",
   "I tuoi viaggi": "Je ritten",
   "Rifallo": "Opnieuw",
-  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Aan het einde van een rit of wandeling kun je de route hier bewaren."
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Aan het einde van een rit of wandeling kun je de route hier bewaren.",
+  "adesso a": "nu in",
+  "di pioggia": "regen",
+  "la raffica più forte dei prossimi 3 giorni": "de zwaarste windstoot van de komende 3 dagen",
+  "il giorno più caldo": "de warmste dag",
+  "la notte più fredda": "de koudste nacht",
+  "onda più alta": "hoogste golf",
+  "di neve nuova in 7 giorni": "verse sneeuw in 7 dagen",
+  "Dicci la tua": "Laat je stem horen",
+  "Cinque minuti, anonimo: decidi con noi cosa costruire": "Vijf minuten, anoniem: beslis mee wat we bouwen",
+  "Rispondi": "Antwoorden",
+  "Premium in arrivo": "Premium binnenkort",
+  "Scopri che cosa arriva e scegli cosa fare prima": "Bekijk wat er komt en kies wat eerst komt"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -12085,6 +12145,18 @@
   "Resta solo su questo dispositivo.": "Zostaje tylko na tym urządzeniu.",
   "I tuoi viaggi": "Twoje podróże",
   "Rifallo": "Powtórz",
-  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Po zakończeniu podróży lub spaceru możesz tu zapisać przebytą trasę."
+  "Alla fine di un viaggio o di una camminata puoi salvare qui il percorso fatto.": "Po zakończeniu podróży lub spaceru możesz tu zapisać przebytą trasę.",
+  "adesso a": "teraz w",
+  "di pioggia": "deszczu",
+  "la raffica più forte dei prossimi 3 giorni": "najsilniejszy poryw w ciągu 3 dni",
+  "il giorno più caldo": "najcieplejszy dzień",
+  "la notte più fredda": "najzimniejsza noc",
+  "onda più alta": "najwyższa fala",
+  "di neve nuova in 7 giorni": "świeżego śniegu w 7 dni",
+  "Dicci la tua": "Powiedz, co myślisz",
+  "Cinque minuti, anonimo: decidi con noi cosa costruire": "Pięć minut, anonimowo: zdecyduj z nami, co budować",
+  "Rispondi": "Odpowiedz",
+  "Premium in arrivo": "Premium już wkrótce",
+  "Scopri che cosa arriva e scegli cosa fare prima": "Zobacz, co nadchodzi, i wybierz, co najpierw"
  }
 }
