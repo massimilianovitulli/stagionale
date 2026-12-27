@@ -5,13 +5,14 @@ Files  <grid><layer><time>.webp, lossless grey (wind: red = eastward, green = no
   r precipitation of the 3 hours, mm: 0 dry, else 1 + 253 log(1+v)/log(151)      n fresh snow of the 3 hours, cm, same scale      d snow on the ground, cm: 1 + 253 log(1+v)/log(601)
   t 2 m temperature (°C + 60) x 2      a anomaly of the mean of the 24 hours around, against ERA5 1991-2020: °C x 4 + 128      v 10 m wind, m/s x 2 + 128      g gust, km/h      8, 5 temperature at 850 hPa
   (°C + 60) x 2 and 500 hPa (°C + 80) x 3      o significant wave height, m x 20 (0 = land or no data)      c<time>.json lines: z = 500 hPa height every 4 dam, p = pressure every 4 hPa, x = highs and lows
+  Since 27 Dec 2026 the regional grids (index: v = 2) have the letters and the codes of tools/fcw.py, the world comes from there, and  u  is the United States, 0.03 degrees (3 km), RRFS (NOAA, public domain)
 python tools/fc3.py OUT      python tools/fc3.py test"""
 import os, sys, io, re, json, bz2, time, datetime as dt, concurrent.futures as cf
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import adx
+import adx, fcw
 from adx import get, UTC
 NH = 24; OUT = '/tmp/fc3'
 def log(*a): print('[3 giorni]', *a, flush=True)
@@ -125,35 +126,116 @@ def europe(now, T):
         if 'v_10m' in adx.icon(r, h, ['v_10m']) and 'h_snow' in adx.icon(r, h, ['h_snow']): run = r; break
     if not run: log('ICON-EU non disponibile'); return None
     D2 = adx._D2[0]; lat, lon = D2.LAT.astype(float), D2.LON.astype(float); hs = {t: int((t - run).total_seconds() // 3600) for t in T}; hm = max(hs.values()); g = lambda n, h: (adx.icon(run, h, [n]).get(n) or [None])[0]
-    V = {}; S = sorted(h for h in set(hs.values()) if h >= 0); jobs = [(n, h) for h in S for n in ('u_10m', 'v_10m', 'h_snow')] + [('vmax_10m', k) for h in S for k in (h - 2, h - 1, h) if k > 0] + [(n, k) for h in sorted(set(S) | {h - 3 for h in S}) if h > 0 for n in ('tot_prec', 'snow_gsp', 'snow_con') for k in (h,)] + [('t_2m', h) for h in range(0, hm + 1, 3)] + [('hsurf', 0)]; jobs = sorted(set(jobs)); log('ICON-EU', run, len(jobs), 'campi'); t0 = time.time()
+    V = {}; S = sorted(h for h in set(hs.values()) if h >= 0); jobs = [(n, h) for h in S for n in ('u_10m', 'v_10m', 'h_snow', 'td_2m', 'clcl', 'clcm', 'clch', 'clct', 'ww', 'hzerocl', 'snowlmt')] + [('vmax_10m', k) for h in S for k in (h - 2, h - 1, h) if k > 0] + [(n, k) for h in sorted(set(S) | {h - 3 for h in S}) if h > 0 for n in ('tot_prec', 'snow_gsp', 'snow_con') for k in (h,)] + [('t_2m', h) for h in range(0, hm + 1, 3)] + [('hsurf', 0)]; jobs = sorted(set(jobs)); log('ICON-EU', run, len(jobs), 'campi'); t0 = time.time()
     with cf.ThreadPoolExecutor(6) as ex: V = dict(zip(jobs, ex.map(lambda q: g(*q), jobs)))
     log('scaricati in', round(time.time() - t0), 's; mancanti', [q for q in jobs if V[q] is None][:8]); W = ewam(set(T)); C = Clim(lat, lon, V[('hsurf', 0)]); TT = {h: V[('t_2m', h)] - 273.15 for h in range(0, hm + 1, 3) if V[('t_2m', h)] is not None}; has = {}
     for t in T:
         h = hs[t]; n = f'{t:%Y%m%d%H}'; x = lambda k, q=None: V.get((k, h if q is None else q))
         if h not in TT or x('u_10m') is None or x('v_10m') is None: log('ICON-EU incompleto a', h); continue
-        t2 = TT[h]; acc = lambda k: None if x(k) is None or (h > 3 and x(k, h - 3) is None) else np.clip(x(k) - (x(k, h - 3) if h > 3 else 0), 0, None); L = {'t': t2}; r, s1, s2 = acc('tot_prec'), acc('snow_gsp'), acc('snow_con'); gu = [x('vmax_10m', k) for k in (h - 2, h - 1, h) if x('vmax_10m', k) is not None]
-        if r is not None: L['r'] = r
+        t2 = TT[h]; X = {}; acc = lambda k: None if x(k) is None or (h > 3 and x(k, h - 3) is None) else np.clip(x(k) - (x(k, h - 3) if h > 3 else 0), 0, None); L = {'t': t2}; r, s1, s2 = acc('tot_prec'), acc('snow_gsp'), acc('snow_con'); gu = [x('vmax_10m', k) for k in (h - 2, h - 1, h) if x('vmax_10m', k) is not None]
+        if r is not None: L['r'] = r; sn = s1 + (s2 if s2 is not None else 0) if s1 is not None else 0 * r; ww = np.round(np.nan_to_num(x('ww'))) if x('ww') is not None else 0 * r; X['r'] = fcw.rgbr(150)(r, np.clip(sn, 0, r), ndimage.maximum_filter(np.isin(ww, (56, 57, 66, 67)).astype(np.float32), 3), (t2 < .8).astype(np.float32))
         if s1 is not None: L['n'] = fresh(s1 + (s2 if s2 is not None else 0), t2)
         if x('h_snow') is not None: L['d'] = x('h_snow') * 100
         if gu: L['g'] = np.max(gu, 0) * 3.6
         m = mean24(TT, h, hm)
         if m is not None: L['a'] = m - C.at(t)
         if t in W: v, a0, o0, da, do = W[t]; I = np.meshgrid((lat - a0) / da, (lon - o0) / do, indexing='ij'); k = np.isfinite(v).astype(np.float32); d = ndimage.map_coordinates(k, I, order=1, cval=0); L['o'] = np.where(d > .35, ndimage.map_coordinates(np.nan_to_num(v), I, order=1, cval=0) / np.maximum(d, .01), np.nan)
-        for k, v in L.items(): save('e' + k + n, ENC[k](v))
-        save('ev' + n, x('u_10m') * 2 + 128, x('v_10m') * 2 + 128); has[n] = sorted(L) + ['v']
-    st = .0625; return {'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
+        for a_, b_ in (('l', 'clcl'), ('m', 'clcm'), ('k', 'clch'), ('q', 'clct')):
+            if x(b_) is not None: X[a_] = x(b_) * 2.54
+        if x('ww') is not None: X['f'] = ndimage.gaussian_filter(np.isin(np.round(np.nan_to_num(x('ww'))), (45, 48)).astype(np.float32), .8) * 236
+        ws = np.hypot(x('u_10m'), x('v_10m')); X['i'] = (fcw.chill(t2, ws) + 80) * 2
+        if x('td_2m') is not None: X['h'] = (fcw.heat(t2, fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2))) + 80) * 2
+        if x('hzerocl') is not None: X['z'] = np.clip(np.nan_to_num(x('hzerocl')), 0, 6000) / 24
+        if x('snowlmt') is not None: w_ = x('snowlmt'); h == sorted(S)[1] and log('quota neve: senza valore', round(float(np.mean(~np.isfinite(w_) | (w_ < -400))), 3), 'min', np.nanmin(w_), 'max', np.nanmax(w_)); X['s'] = np.clip(np.where(np.isfinite(w_) & (w_ > -400), w_, 0), 0, 6000) / 24
+        X['v'] = np.stack([x('u_10m') * 2 + 128, x('v_10m') * 2 + 128, 0 * t2 + 128], -1); has[n] = regional('e', n, L, X)
+    st = .0625; return {'v': 2, 'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
+def regional(g, n, L, X):
+    """writes the layers of a regional grid (south first): L values with the codes of ENC, X already coded; the waves have only the height, x 15"""
+    fcw.OUT = OUT; Q = {'t': 92, 'a': 92, 'v': 92, 'g': 88, 'l': 72, 'm': 72, 'k': 72, 'q': 72, 'f': 88, 'h': 92, 'i': 92, 'z': 92, 's': 92}; C = {**{k: (np.where(np.isfinite(v), np.clip(np.round(np.nan_to_num(v) * 7.5) * 2, 2, 254), 0) if k == 'o' else np.round(ENC[k](v) / 3) * 3 if k in 'nd' else ENC[k](v)) for k, v in L.items() if k not in X}, **X}
+    for k, v in C.items(): fcw.pack(g + k + n, v[::-1], Q.get(k))
+    return sorted(C)
+# ------------------------------------------------------------------ RRFS, United States
+RR = 'https://nomads.ncep.noaa.gov/pub/data/nccf/com/rrfs/prod/rrfs.'
+RF = {'t': ('TMP', '2 m above ground'), 'td': ('DPT', '2 m above ground'), 'u': ('UGRD', '10 m above ground'), 'v': ('VGRD', '10 m above ground'), 'g': ('GUST', 'surface'), 'r': ('APCP', 'surface'), 'sn': ('ASNOW', 'surface'), 'd': ('SNOD', 'surface'), 'cs': ('CSNOW', 'surface'), 'ci': ('CICEP', 'surface'), 'cf': ('CFRZR', 'surface'),
+      'l': ('LCDC', 'low cloud layer'), 'm': ('MCDC', 'middle cloud layer'), 'k': ('HCDC', 'high cloud layer'), 'q': ('TCDC', 'entire atmosphere'), 'vis': ('VIS', 'surface'), 'z': ('HGT', '0C isotherm'), 'hs': ('HGT', 'surface')}
+PN = {'UGRD': 2, 'VGRD': 3}
+def rr_url(run, h): return f'{RR}{run:%Y%m%d}/{run:%H}/rrfs.t{run:%H}z.2dfld.3km.f{h:03d}.conus.grib2'
+def rr_read(run, h, want):
+    """the fields of one hour {name: values in the order of the model grid}, each by its byte range"""
+    import eccodes, urllib.request
+    raw = get(rr_url(run, h) + '.idx', 60)
+    if not raw: return {}
+    L = [l.split(':') for l in raw.decode().splitlines() if l.count(':') >= 5]; off = [int(l[1]) for l in L]; o = {}
+    for k in want:
+        var, lev = RF[k]; tot = [f'0-{h} hour acc'] + ([f'0-{h // 24} day acc'] if h % 24 == 0 else [])
+        c = [i for i, l in enumerate(L) if l[3] == var and l[4].startswith(lev) and (any(l[5].startswith(t) for t in tot) if var in ('APCP', 'ASNOW') else not re.search(r'\d+-\d+ (hour|min|day)', l[5]))]
+        if not c: continue
+        i = c[0]; b = next((x for x in off[i + 1:] if x > off[i]), None)
+        for q in range(4):
+            try: buf = urllib.request.urlopen(urllib.request.Request(rr_url(run, h), headers={**adx.UA, 'Range': f'bytes={off[i]}-{b - 1 if b else ""}'}), timeout=120).read(); break
+            except Exception as e: buf = None; time.sleep(3 + 5 * q)
+        if not buf: continue
+        p = f'/tmp/rr_{h}_{k}.grb'; open(p, 'wb').write(buf)
+        with _RL:
+            eccodes.codes_grib_multi_support_on()
+            with open(p, 'rb') as fh:
+                while True:
+                    g = eccodes.codes_grib_new_from_file(fh)
+                    if g is None: break
+                    if var not in PN or eccodes.codes_get(g, 'parameterNumber') == PN[var]:
+                        eccodes.codes_set(g, 'missingValue', 1e20); v = eccodes.codes_get_values(g).astype(np.float32); v[v > 1e19] = np.nan; o[k] = v
+                        if 'll' not in _RG: _RG['ll'] = (eccodes.codes_get_array(g, 'latitudes'), eccodes.codes_get_array(g, 'longitudes'))
+                    eccodes.codes_release(g)
+        os.remove(p)
+    return o
+import threading; _RL, _RG = threading.Lock(), {}
+def america(now, T):
+    run = None
+    for bk in range(2, 15):
+        r = (now - dt.timedelta(hours=bk)).replace(minute=0, second=0, microsecond=0)
+        if r.hour % 6: continue
+        h = min(84, int((T[-1] - r).total_seconds() // 3600))
+        if get(rr_url(r, h) + '.idx', 40): run = r; break
+    if not run: log('RRFS non disponibile'); return None
+    hs = {t: int((t - run).total_seconds() // 3600) for t in T}; hs = {t: h for t, h in hs.items() if 0 <= h <= 84}; W = sorted({k for h in hs.values() for k in (h, h - 3) if k >= 0}); hm = max(hs.values()); t0 = time.time(); every = [k for k in RF if k != 'hs']; wet = ['r', 'sn', 'cs', 'ci', 'cf']
+    V = {}
+    def one(h): return h, rr_read(run, h, (every if h in hs.values() else ['r', 'sn', 't']) + (['hs'] if h == min(W) else []))
+    H3 = [h for h in range(hm % 3, hm + 1, 3) if h not in W]
+    with cf.ThreadPoolExecutor(4) as ex: V = dict(ex.map(one, W)); V.update(dict(ex.map(lambda h: (h, rr_read(run, h, ['t'])), H3)))
+    log('RRFS', run, 'scaricato in', round(time.time() - t0), 's; campi', sorted(V[max(W)])); la, lo = _RG['ll']; lo = np.where(lo > 180, lo - 360, lo); st = .03; LON = np.arange(-134.1, -60.9, st); LAT = np.arange(21.12, 52.6, st)
+    from scipy.spatial import cKDTree
+    xyz = lambda a, o: np.c_[np.cos(np.radians(a)) * np.cos(np.radians(o)), np.cos(np.radians(a)) * np.sin(np.radians(o)), np.sin(np.radians(a))]; GO, GA = np.meshgrid(LON, LAT); d, ix = cKDTree(xyz(la, lo)).query(xyz(GA.ravel(), GO.ravel()), workers=-1); ix = ix.reshape(GA.shape); ok = d.reshape(GA.shape) < .0006; ok = ndimage.binary_erosion(ok, iterations=12); on = lambda v: v[ix]
+    fcw.OUT = OUT; fcw.pack('umask', ndimage.gaussian_filter(ok.astype(np.float32), 5)[::-1] * 254); z = on(V[min(W)]['hs']) if 'hs' in V[min(W)] else None; C = Clim(LAT, LON, z); TT = {h: V[h]['t'] - 273.15 for h in V if 't' in V[h]}; has = {}
+    for t, h in hs.items():
+        f = V.get(h, {}); p = V.get(h - 3, {}); n = f'{t:%Y%m%d%H}'
+        if not all(k in f for k in ('t', 'u', 'v')): log('RRFS incompleto a', h, sorted(f)); continue
+        t2 = on(f['t']) - 273.15; L, X = {'t': t2}, {}; d3 = lambda k: None if k not in f else on(np.clip(f[k] - (p[k] if k in p else 0), 0, None)) if h <= 3 or k in p else None; r, sn = d3('r'), d3('sn'); g = lambda k: on(np.nan_to_num(f[k])) if k in f else None; near = ndimage.maximum_filter
+        if r is not None: cs, ci, cz = (g(k) if k in f else 0 * t2 for k in ('cs', 'ci', 'cf')); X['r'] = fcw.rgbr(150)(r, np.where(cs > .5, r, np.where(ci > .5, .45 * r, 0)), cz, (t2 < .8).astype(np.float32))
+        if sn is not None: L['n'] = sn * 100
+        if 'd' in f: L['d'] = g('d') * 100
+        if 'g' in f: L['g'] = g('g') * 3.6
+        a = min(max(hm % 3, h - 12), hm - 24); S = [(k, .5 if k in (a, a + 24) else 1) for k in range(a, a + 25, 3) if k in TT]
+        if len(S) >= 7: L['a'] = on(sum(w * TT[k] for k, w in S) / sum(w for _, w in S)) - C.at(t)
+        for k in 'lmkq':
+            if k in f: X[k] = g(k) * 2.54
+        ws = on(np.hypot(f['u'], f['v'])); X['i'] = (fcw.chill(t2, ws) + 80) * 2; rh = None
+        if 'td' in f: rh = fcw.rhum(t2, np.minimum(g('td') - 273.15, t2)); X['h'] = (fcw.heat(t2, rh) + 80) * 2
+        if 'vis' in f and rh is not None and r is not None: X['f'] = np.clip(1 - g('vis') / 5000, 0, 1) * np.clip((rh - 85) / 6, 0, 1) * np.clip((2 - r) / 1.5, 0, 1) * 254
+        if 'z' in f: X['z'] = np.clip(np.nan_to_num(on(f['z'])), 0, 6000) / 24
+        X['v'] = np.stack([on(f['u']) * 2 + 128, on(f['v']) * 2 + 128, 0 * t2 + 128], -1); has[n] = regional('u', n, L, X)
+    log('RRFS pronto in', round(time.time() - t0), 's', len(has)); return {'v': 2, 'msk': 'umask', 'run': f'{run:%Y%m%d%H}', 'src': 'NOAA RRFS', 'g': [float(LON[0]) - st / 2, LON.size * st, float(LAT[-1]) + st / 2, LAT.size * st], 'w': LON.size, 'h': LAT.size, 'has': has}
 def main():
     os.makedirs(OUT, exist_ok=True); now = dt.datetime.now(UTC); T0 = time.time(); a = now.replace(minute=0, second=0, microsecond=0); a = a.replace(hour=a.hour // 3 * 3) + dt.timedelta(hours=3); T = [a + dt.timedelta(hours=3 * k) for k in range(NH + 1)]; J = {}
     old = {}
     try: old = json.load(open(f'{OUT}/index.json'))
     except Exception: pass
-    for k, f in (('w', world), ('e', europe)):
+    for k, f in (('w', world), ('e', europe), ('u', america)):
         try: J[k] = f(now, T)
         except Exception as e: import traceback; traceback.print_exc(); J[k] = None
         if not J[k] and old.get(k): J[k] = old[k]; log(k, 'resta la corsa di prima')
-    J = {k: v for k, v in J.items() if v}; use = {(k, l, n) for k, v in J.items() for n, L in v['has'].items() for l in L}; keep = {f'c{n}.json' if l == 'c' else f'{k}{l}{n}.webp' for k, l, n in use}
+    J = {k: v for k, v in J.items() if v}; use = {(k, l, n) for k, v in J.items() for n, L in v['has'].items() for l in L}; keep = {'umask.webp'} | {f'c{n}.json' if l == 'c' else f'{k}{l}{n}.webp' for k, l, n in use}
     for f in os.listdir(OUT):
-        if re.match(r'[ewc]', f) and f not in keep: os.remove(f'{OUT}/{f}')
+        if re.match(r'[ewcu]', f) and f not in keep: os.remove(f'{OUT}/{f}')
     N = sorted({n for v in J.values() for n in v['has']}); json.dump({'v': 1, 'made': int(time.time() * 1000), 't': N, **J}, open(f'{OUT}/index.json', 'w'), separators=(',', ':')); log('fatto', len(N), 'momenti,', len(keep), 'file,', round(sum(os.path.getsize(f'{OUT}/{f}') for f in keep if os.path.exists(f'{OUT}/{f}')) / 1e6, 1), 'MB,', round(time.time() - T0), 's'); return bool(J)
 def test():
     ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t)); lat, lon = -90 + .25 * np.arange(721), -180 + .25 * np.arange(1440); X, Y = np.meshgrid(lon, lat); p = 1013 - 40 * np.exp(-((X - 10) ** 2 + (Y - 45) ** 2) / 60) + 25 * np.exp(-((X + 60) ** 2 + (Y - 30) ** 2) / 200)

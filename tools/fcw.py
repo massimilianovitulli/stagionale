@@ -78,7 +78,7 @@ def pieces(l, n, A, enc, q):
 stack = lambda *a: np.stack(a, -1)
 def tiles():
     return [{'g': [round(-180.05 + (CX[c] - 2) * .1, 3), round((CX[c + 1] - CX[c] + 4) * .1, 3), round(90.05 - (CY[r] - 2) * .1, 3), round((CY[r + 1] - CY[r] + 4) * .1, 3)], 'w': CX[c + 1] - CX[c] + 4, 'h': CY[r + 1] - CY[r] + 4} for r in range(2) for c in range(5)]
-rgbr = lambda top: lambda mm, sn, fz: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 3) * 3), np.where(mm < .1, 0, np.round(np.clip(sn / np.maximum(mm, .01), 0, 1) * 6) * 42), np.where(mm < .1, 0, np.where(fz > .5, 252, 0)))
+rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 3) * 3), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 6) * 42, np.where(mm < .1, 0, np.where(fz > .5, 252, 0)))      # where it is dry the green says if it would snow, so that the edges keep their colour
 def fog(run, h):
     """visibility of GFS (km), only where the air is damp and it does not rain or snow much; 0.25 degrees, north first, from 180 W"""
     import eccodes
@@ -142,7 +142,7 @@ def step(a):
                 if l not in sums or h < min(k, 24): continue
                 a0, b0 = acc(run, h - k, 'tp'), acc(run, h - k, 'sf')
                 if a0 is None or b0 is None: continue
-                mm = np.clip(tp * 1000 - a0, 0, None); sn = np.clip(sf * 1000 - b0, 0, mm); do(l, [mm, sn, fz * mm / np.maximum(mm, .01)], rgbr(top), peak=.4); cm = fresh(sn, np.minimum(t, 0)); do(m, [np.where(cm < .1, 0, cm)], lambda v: np.round(lg(v, 150) / 3) * 3, peak=.3)
+                mm = np.clip(tp * 1000 - a0, 0, None); sn = np.clip(sf * 1000 - b0, 0, mm); do(l, [mm, sn, fz, (t < .8).astype(np.float32)], rgbr(top), peak=.4); cm = fresh(sn, np.minimum(t, 0)); do(m, [np.where(cm < .1, 0, cm)], lambda v: np.round(lg(v, 150) / 3) * 3, peak=.3)
         if g('gh', 500) is not None and g('msl') is not None:
             import fc3
             la, lo = 90 - .2 * np.arange(901), -180 + .2 * np.arange(1800); z5, p = g('gh', 500)[::2, ::2][::-1] / 10, g('msl')[::2, ::2][::-1] / 100; J = {'z': fc3.lines(z5, 4, la[::-1], lo, 2.2), 'p': fc3.lines(p, 4, la[::-1], lo, 3)}; pc = coarse(g('msl'))[::-1] / 100
@@ -199,7 +199,7 @@ def main():
     keep3, keep10 = {nm(t) for t in T3}, {nm(t) for t in T10}; H = {n: L for n, L in H.items() if n in keep3 or n in keep10}
     ok = lambda f: (m := re.match(r'(?:w(.)|h(.)|(c))(\d{10})(?:_\d)?\.', f)) and m[4] in H and (m[1] or m[2] or m[3]) in H[m[4]]
     for f in os.listdir(OUT):
-        if f != 'index.json' and not ok(f): os.remove(f'{OUT}/{f}')
+        if f not in ('index.json', 'strat.json') and not ok(f): os.remove(f'{OUT}/{f}')
     HH = {n: HH.get(n, (old.get('hh') or {}).get(n, '')) for n in H}
     if len(has) < len(J) * .7: log('troppo poco', len(has), len(J)); return False
     json.dump({'v': 1, 'made': int(time.time() * 1000), 'run': f'{run:%Y%m%d%H}', 'src': 'ECMWF IFS', 't3': sorted(n for n in H if n in keep3), 't10': sorted(n for n in H if n in keep10 and ('R' in H[n])), 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': tiles(), 'hh': HH, 'has': H}, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
@@ -210,7 +210,7 @@ def test():
     ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t))
     c('heat index 32 °C 70 %: 41', abs(float(heat(np.array([32.]), np.array([70.]))[0]) - 40.5) < 1.2); c('chill -10 °C 30 km/h: -20', abs(float(chill(np.array([-10.]), np.array([30 / 3.6]))[0]) + 19.5) < .8); c('wet bulb 20 °C 50 %: 13.7', abs(float(wetb(20., 50.)) - 13.7) < .3)
     Z = [np.array([100.]), np.array([750.]), np.array([1500.]), np.array([3000.]), np.array([5500.])]; T = [np.array([10.]), np.array([5.]), np.array([0.5]), np.array([-9.]), np.array([-25.])]; z = level(T, Z, 0, Z[0])[0]; c(f'freezing level {z:.0f}', 1500 < z < 1650); c('all frozen', level([x - 20 for x in T], Z, 0, Z[0])[0] == 0)
-    g = tiles(); c('pieces cover the world', g[0]['g'][0] < -180 and abs(g[4]['g'][0] + g[4]['g'][1] - 180.15) < .01 and abs(g[7]['g'][3] - g[7]['h'] * .1) < 1e-6); e = rgbr(150)(np.array([[0, 5., 5.]]), np.array([[0, 5., 0]]), np.array([[0, 0, 1.]])); c('codes of the rain', e[0, 0].sum() == 0 and e[0, 1, 1] == 252 and e[0, 2, 2] == 252)
+    g = tiles(); c('pieces cover the world', g[0]['g'][0] < -180 and abs(g[4]['g'][0] + g[4]['g'][1] - 180.15) < .01 and abs(g[7]['g'][3] - g[7]['h'] * .1) < 1e-6); e = rgbr(150)(np.array([[0, 5., 5.]]), np.array([[0, 5., 0]]), np.array([[0, 0, 1.]]), np.array([[0, 0, 0.]])); c('codes of the rain', e[0, 0].sum() == 0 and e[0, 1, 1] == 252 and e[0, 2, 2] == 252)
     x = np.zeros((1801, 3600), np.float32); x[900, 0] = 9; c('mean of 3 x 3 across the date line', abs(coarse(x)[300, 0] - 1) < 1e-6 and coarse(x).shape == (601, 1200)); print(sum(ok), 'su', len(ok)); return all(ok)
 if __name__ == '__main__':
     if sys.argv[1] == 'test': sys.exit(0 if test() else 1)

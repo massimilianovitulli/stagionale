@@ -16,6 +16,7 @@ jobs:
       - run: git clone -q --depth 1 -b fcw "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/fcw && rm -rf /tmp/fcw/.git || mkdir -p /tmp/fcw
       - run: python -u tools/fcw.py /tmp/fcw
         env: { RIFAI: '${{ inputs.rifai }}', SOLO: '${{ inputs.solo }}' }
+      - run: test -s /tmp/fcw_new && timeout 1500 python -u tools/strat_ec.py /tmp/fcw || true
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           test -s /tmp/fcw_new || exit 0
