@@ -2,7 +2,7 @@
 (every 3 hours) and for the 10 days (every 6 hours); over Europe and North America the finer grids of tools/fc3.py (branch 'fc3') are laid on it.
 Files, lat-lon, north in the first row, <time> = yyyymmddHH UTC:   w<layer><time>.webp the world at 0.3 degrees      h<layer><time>_<k>.webp the same at 0.1 degrees in 10 pieces (each with 2 points more on every side)
   r rain and snow of the 3 hours, R of 6 hours, S of 24 hours: red = mm of water, 0 dry, else 1 + 253 log(1+v)/log(top+1), top 150 (S 400); green = share of snow, blue = share of freezing rain or ice pellets
-  n, N, M fresh snow of 3, 6, 24 hours, cm, same scale (top 150)      d snow on the ground, cm (top 600)      t 2 m temperature (°C + 60) x 2      a its anomaly x 4 + 128      v 10 m wind, m/s x 2 + 128 (red east, green north)
+  n, N, M fresh snow of 3, 6, 24 hours, cm, same scale (top 150)      d snow on the ground, cm (top 600)      t 2 m temperature (°C + 60) x 2      a its anomaly x 4 + 128      v 10 m wind, m/s x 2 + 128 (grey: above the part to the east, below the part to the north, so that the compression does not mix them)
   g gust km/h      8, 5 temperature at 850 hPa (°C + 60) x 2 and 500 hPa (°C + 80) x 3      j wind at 250 hPa, m/s + 128      o waves: red height m x 15, green and blue where they go x 120 + 128 (the pieces: only the height, grey)      L M H q low, middle, high, total cloud x 2.54
   f fog: 254 (1 - visibility / 5 km)      u water in the first 7 cm of soil, m3/m3 x 400      h heat index and i wind chill, (°C + 80) x 2      z freezing level and s snow level, m / 24      c<time>.json lines, as in fc3.py
 python tools/fcw.py OUT      python tools/fcw.py test"""
@@ -78,7 +78,7 @@ def pieces(l, n, A, enc, q):
 stack = lambda *a: np.stack(a, -1)
 def tiles():
     return [{'g': [round(-180.05 + (CX[c] - 2) * .1, 3), round((CX[c + 1] - CX[c] + 4) * .1, 3), round(90.05 - (CY[r] - 2) * .1, 3), round((CY[r + 1] - CY[r] + 4) * .1, 3)], 'w': CX[c + 1] - CX[c] + 4, 'h': CY[r + 1] - CY[r] + 4} for r in range(2) for c in range(5)]
-rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 3) * 3), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 6) * 42, np.where(mm < .1, 0, np.where(fz > .5, 252, 0)))      # where it is dry the green says if it would snow, so that the edges keep their colour
+rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 4) * 4), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 4) * 63, np.where(mm < .1, 0, np.where(fz > .5, 252, 0)))      # where it is dry the green says if it would snow, so that the edges keep their colour
 def fog(run, h):
     """visibility of GFS (km), only where the air is damp and it does not rain or snow much; 0.25 degrees, north first, from 180 W"""
     import eccodes
@@ -119,13 +119,13 @@ def step(a):
             if any(x is None for x in A): return
             if l in 'lmkhi' and not three: kw['hi'] = False
             put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
-        do('t', [t], lambda v: (v + 60) * 2, q=q); do('v', [g('10u'), g('10v')], lambda u, v: stack(u * 2 + 128, v * 2 + 128, 0 * u + 128), q=q); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
-        do('8', [g('t', 850)], lambda v: (v - 213.15) * 2, q=q, hi=False); do('5', [g('t', 500)], lambda v: (v - 193.15) * 3, q=q, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: stack(u + 128, v + 128, 0 * u + 128), q=q, hi=False)
+        do('t', [t], lambda v: (v + 60) * 2, q=q); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=q); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
+        do('8', [g('t', 850)], lambda v: (v - 213.15) * 2, q=q, hi=False); do('5', [g('t', 500)], lambda v: (v - 193.15) * 3, q=q, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=q, hi=False)
         for l, k in (('q', 'tcc'), ('L', 'lcc'), ('M', 'mcc'), ('H', 'hcc')):
-            if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=70)
+            if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=60)
         if g('sd') is not None: rs = g('rsn') if g('rsn') is not None else 250.; sn = g('sd') * 1e5 / np.clip(rs, 60, 500); do('d', [np.where(np.nan_to_num(sn) < .5, 0, sn)], lambda v: np.round(lg(v, 600) / 2) * 2)
         if g('swh') is not None and g('mwd') is not None:
-            hs = g('swh'); d = np.radians(g('mwd')); sea = np.isfinite(hs); near = lambda x: np.where(sea, x, 0); do('o', [near(hs), near(-np.sin(d)), near(-np.cos(d)), sea.astype(np.float32)], lambda v, x, y, s: stack(np.where(s > .3, np.clip(v / np.maximum(s, .3) * 15, 1, 254), 0), np.where(s > .3, x / np.maximum(s, .3) * 120 + 128, 128), np.where(s > .3, y / np.maximum(s, .3) * 120 + 128, 128)), hi=False); fo = lambda v, x, y, s: np.where(s > .3, np.clip(np.round(v / np.maximum(s, .3) * 7.5) * 2, 2, 254), 0); pieces('o', n, [near(hs), 0 * hs, 0 * hs, sea.astype(np.float32)], fo, None); hi.append('o')
+            hs = g('swh'); d = np.radians(g('mwd')); sea = np.isfinite(hs); near = lambda x: np.where(sea, x, 0); do('o', [near(hs), near(-np.sin(d)), near(-np.cos(d)), sea.astype(np.float32)], lambda v, x, y, s: stack(np.where(s > .3, np.clip(v / np.maximum(s, .3) * 15, 1, 254), 0), np.where(s > .3, np.round(x / np.maximum(s, .3) * 15) * 8 + 128, 128), np.where(s > .3, np.round(y / np.maximum(s, .3) * 15) * 8 + 128, 128)), hi=False); fo = lambda v, x, y, s: np.where(s > .3, np.clip(np.round(v / np.maximum(s, .3) * 7.5) * 2, 2, 254), 0); pieces('o', n, [near(hs), 0 * hs, 0 * hs, sea.astype(np.float32)], fo, None); hi.append('o')
         do('u', [g('vsw', 1)], lambda v: v * 400, q=85, hi=False)
         ws = None if g('10u') is None or g('10v') is None else np.hypot(g('10u'), g('10v')); rh = None if g('2d') is None else rhum(t, np.minimum(g('2d') - 273.15, t))
         if rh is not None: do('h', [heat(t, rh)], lambda v: (v + 80) * 2, q=q)
@@ -169,8 +169,8 @@ def anomaly(run, TM):
 def newest(now, prev):
     for bk in range(4, 30):
         r = (now - dt.timedelta(hours=bk)).replace(minute=0, second=0, microsecond=0)
-        if r.hour % 6: continue
-        last = 240 if r.hour % 12 == 0 else 90
+        if r.hour % 12: continue      # two runs a day are enough: the regional grids are renewed four times
+        last = 240
         if index(r, last, 'pl') and index(r, last, 'sfc', 'wave'): return r, last
     return None, 0
 def main():

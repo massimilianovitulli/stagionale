@@ -147,7 +147,7 @@ def europe(now, T):
         if x('td_2m') is not None: X['h'] = (fcw.heat(t2, fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2))) + 80) * 2
         if x('hzerocl') is not None: X['z'] = np.clip(np.nan_to_num(x('hzerocl')), 0, 6000) / 24
         if x('snowlmt') is not None: w_ = x('snowlmt'); h == sorted(S)[1] and log('quota neve: senza valore', round(float(np.mean(~np.isfinite(w_) | (w_ < -400))), 3), 'min', np.nanmin(w_), 'max', np.nanmax(w_)); X['s'] = np.clip(np.where(np.isfinite(w_) & (w_ > -400), w_, 0), 0, 6000) / 24
-        X['v'] = np.stack([x('u_10m') * 2 + 128, x('v_10m') * 2 + 128, 0 * t2 + 128], -1); has[n] = regional('e', n, L, X)
+        X['v'] = np.concatenate([x('v_10m') * 2 + 128, x('u_10m') * 2 + 128]); has[n] = regional('e', n, L, X)
     st = .0625; return {'v': 2, 'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
 def regional(g, n, L, X):
     """writes the layers of a regional grid (south first): L values with the codes of ENC, X already coded; the waves have only the height, x 15"""
@@ -222,7 +222,7 @@ def america(now, T):
         if 'td' in f: rh = fcw.rhum(t2, np.minimum(g('td') - 273.15, t2)); X['h'] = (fcw.heat(t2, rh) + 80) * 2
         if 'vis' in f and rh is not None and r is not None: X['f'] = np.clip(1 - g('vis') / 5000, 0, 1) * np.clip((rh - 85) / 6, 0, 1) * np.clip((2 - r) / 1.5, 0, 1) * 254
         if 'z' in f: X['z'] = np.clip(np.nan_to_num(on(f['z'])), 0, 6000) / 24
-        X['v'] = np.stack([on(f['u']) * 2 + 128, on(f['v']) * 2 + 128, 0 * t2 + 128], -1); has[n] = regional('u', n, L, X)
+        X['v'] = np.concatenate([on(f['v']) * 2 + 128, on(f['u']) * 2 + 128]); has[n] = regional('u', n, L, X)
     log('RRFS pronto in', round(time.time() - t0), 's', len(has)); return {'v': 2, 'msk': 'umask', 'run': f'{run:%Y%m%d%H}', 'src': 'NOAA RRFS', 'g': [float(LON[0]) - st / 2, LON.size * st, float(LAT[-1]) + st / 2, LAT.size * st], 'w': LON.size, 'h': LAT.size, 'has': has}
 def main():
     os.makedirs(OUT, exist_ok=True); now = dt.datetime.now(UTC); T0 = time.time(); a = now.replace(minute=0, second=0, microsecond=0); a = a.replace(hour=a.hour // 3 * 3) + dt.timedelta(hours=3); T = [a + dt.timedelta(hours=3 * k) for k in range(NH + 1)]; J = {}
