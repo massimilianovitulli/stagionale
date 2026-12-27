@@ -147,7 +147,9 @@ def europe(now, T):
                 edge = np.minimum(np.minimum((lon - o0)[None], (lo1 - lon)[None]) * np.ones((lat.size, 1)), np.minimum(lat - la0, la1 - lat)[:, None]); f = np.clip(edge / 3, 0, 1); f = f * f * (3 - 2 * f); L['o'] = np.where(np.isfinite(L['o']) & (d > .4), f * np.nan_to_num(L['o']) + (1 - f) * q, L['o'])
         for a_, b_ in (('l', 'clcl'), ('m', 'clcm'), ('k', 'clch'), ('q', 'clct')):
             if x(b_) is not None: X[a_] = x(b_) * 2.54
-        if x('ww') is not None: X['f'] = ndimage.gaussian_filter(np.isin(np.round(np.nan_to_num(x('ww'))), (45, 48)).astype(np.float32), .8) * 236
+        if x('ww') is not None:      # fog where the model says so; mist (1-5 km) where the air is over 95 % and it does not rain, as the WMO defines it
+            mist = np.clip((fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2)) - 94) / 4, 0, 1) * .45 if x('td_2m') is not None else 0 * t2; mist = mist * (np.nan_to_num(L.get('r', 0 * t2)) < .2)
+            X['f'] = np.maximum(ndimage.gaussian_filter(np.isin(np.round(np.nan_to_num(x('ww'))), (45, 48)).astype(np.float32), .8) * .93, ndimage.gaussian_filter(mist, .8)) * 254
         ws = np.hypot(x('u_10m'), x('v_10m')); X['i'] = (fcw.chill(t2, ws) + 80) * 2
         if x('td_2m') is not None: X['h'] = (fcw.heat(t2, fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2))) + 80) * 2
         if x('hzerocl') is not None: X['z'] = np.clip(np.nan_to_num(x('hzerocl')), 0, 6000) / 24
