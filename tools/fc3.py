@@ -17,7 +17,7 @@ from adx import get, UTC
 NH = 24; OUT = '/tmp/fc3'
 def log(*a): print('[3 giorni]', *a, flush=True)
 lg = lambda v, top: np.where(np.nan_to_num(v) < .05, 0, np.clip(np.round(1 + 253 * np.log1p(np.clip(np.nan_to_num(v), 0, top)) / np.log1p(top)), 1, 254))
-ENC = {'r': lambda v: lg(v, 150), 'n': lambda v: lg(v, 150), 'd': lambda v: lg(np.where(v < .5, 0, v), 600), 't': lambda v: (v + 60) * 2, 'a': lambda v: v * 4 + 128, 'g': lambda v: v, '8': lambda v: (v + 60) * 2, '5': lambda v: (v + 80) * 3, 'o': lambda v: np.where(np.isfinite(v), np.clip(v * 20, 1, 254), 0)}
+ENC = {'r': lambda v: lg(v, 150), 'n': lambda v: lg(v, 150), 'd': lambda v: lg(np.where(v < .5, 0, v), 600), 't': lambda v: np.floor((v + 60) * 2), 'a': lambda v: v * 4 + 128, 'g': lambda v: v, '8': lambda v: np.floor((v + 60) * 2), '5': lambda v: (v + 80) * 3, 'o': lambda v: np.where(np.isfinite(v), np.clip(v * 20, 1, 254), 0)}
 def save(name, v, w=None):
     """south-first field(s) -> picture with the north in the first row"""
     q = lambda a: np.clip(np.round(np.nan_to_num(a)), 0, 254).astype(np.uint8)[::-1]; A = Image.fromarray(q(v)) if w is None else Image.fromarray(np.stack([q(v), q(w), 0 * q(v)], -1)); A.save(f'{OUT}/{name}.webp', lossless=True, quality=60, method=4)

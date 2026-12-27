@@ -120,8 +120,8 @@ def step(a):
             if any(x is None for x in A): return
             if (l in 'lmkhi' and not three) or h > 240: kw['hi'] = False
             put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
-        do('t', [t], lambda v: (v + 60) * 2, q=q); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
-        do('8', [g('t', 850)], lambda v: (v - 213.15) * 2, q=97, hi=False); do('5', [g('t', 500)], lambda v: (v - 193.15) * 3, q=97, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
+        do('t', [t], lambda v: np.floor((v + 60) * 2), q=q); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
+        do('8', [g('t', 850)], lambda v: np.floor((v - 213.15) * 2), q=97); do('5', [g('t', 500)], lambda v: np.floor((v - 193.15) * 3), q=97, hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
         for l, k in (('q', 'tcc'), ('L', 'lcc'), ('M', 'mcc'), ('H', 'hcc')):
             if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=60)
         if g('sd') is not None: rs = g('rsn') if g('rsn') is not None else 250.; sn = g('sd') * 1e5 / np.clip(rs, 60, 500); do('d', [np.where(np.nan_to_num(sn) < .5, 0, sn)], lambda v: np.round(lg(v, 600) / 2) * 2)
@@ -129,8 +129,8 @@ def step(a):
             hs = g('swh'); d = np.radians(g('mwd')); sea = np.isfinite(hs); near = lambda x: np.where(sea, x, 0); do('o', [near(hs), near(-np.sin(d)), near(-np.cos(d)), sea.astype(np.float32)], lambda v, x, y, s: stack(np.where(s > .3, np.clip(v / np.maximum(s, .3) * 15, 1, 254), 0), np.where(s > .3, np.round(x / np.maximum(s, .3) * 15) * 8 + 128, 128), np.where(s > .3, np.round(y / np.maximum(s, .3) * 15) * 8 + 128, 128)), hi=False); fo = lambda v, x, y, s: np.where(s > .3, np.clip(np.round(v / np.maximum(s, .3) * 7.5) * 2, 2, 254), 0); pieces('o', n, [near(hs), 0 * hs, 0 * hs, sea.astype(np.float32)], fo, None); hi.append('o')
         do('u', [g('vsw', 1)], lambda v: v * 400, q=85, hi=False)
         ws = None if g('10u') is None or g('10v') is None else np.hypot(g('10u'), g('10v')); rh = None if g('2d') is None else rhum(t, np.minimum(g('2d') - 273.15, t))
-        if rh is not None: do('h', [heat(t, rh)], lambda v: (v + 80) * 2, q=q)
-        if ws is not None: do('i', [chill(t, ws)], lambda v: (v + 80) * 2, q=q)
+        if rh is not None: do('h', [heat(t, rh)], lambda v: np.floor((v + 80) * 2), q=q)
+        if ws is not None: do('i', [chill(t, ws)], lambda v: np.floor((v + 80) * 2), q=q)
         zs = np.load(f'{OUT}/_z.npy')
         if rh is not None and all(g(k, l) is not None for k in ('t', 'gh') for l in (925, 850, 700, 500)) and all(g('r', l) is not None for l in (925, 850, 700)):
             up = lambda a, b, l: np.where(g('gh', l) > zs + 20, a, b)      # the levels under the ground are the ground
@@ -148,7 +148,7 @@ def step(a):
             import fc3
             la, lo = 90 - .2 * np.arange(901), -180 + .2 * np.arange(1800); z5, p = g('gh', 500)[::2, ::2][::-1] / 10, g('msl')[::2, ::2][::-1] / 100; J = {'z': fc3.lines(z5, 4, la[::-1], lo, 2.2), 'p': fc3.lines(p, 4, la[::-1], lo, 3)}; pc = coarse(g('msl'))[::-1] / 100
             J['x'] = fc3.centres(pc, -90 + .3 * np.arange(601), -180 + .3 * np.arange(1200)); json.dump(J, open(f'{OUT}/c{n}.json', 'w'), separators=(',', ':')); has.append('c')
-        if clim is not None: do_a = np.load(clim); pack('wa' + n, do_a * 4 + 128, 96); has.append('a')
+        if clim is not None: do_a = np.load(clim); pack('wa' + n, np.floor(do_a * 4 + 128), 96); has.append('a')
         if frun:
             fr, fh = frun; k = fog(fr, fh, rh)
             if k is not None: do('f', [k], lambda v: v * 254, q=82)
