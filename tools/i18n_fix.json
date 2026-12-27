@@ -2366,7 +2366,9 @@
   "Verde della vegetazione (NDVI), media del mese": "Grün der Vegetation (NDVI), Monatsmittel",
   "assente": "nicht vorhanden",
   "Graupel (neve tonda)": "Graupel",
-  "distribuita sul rilievo con": "auf das Relief verteilt mit"
+  "distribuita sul rilievo con": "auf das Relief verteilt mit",
+  "Passa a visione globo": "Zur Globusansicht",
+  "Torna alla mappa": "Zurück zur Karte"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4734,7 +4736,9 @@
   "Verde della vegetazione (NDVI), media del mese": "Verde da vegetação (NDVI), média do mês",
   "assente": "ausente",
   "Graupel (neve tonda)": "Graupel (neve granulada)",
-  "distribuita sul rilievo con": "distribuída pelo relevo com"
+  "distribuita sul rilievo con": "distribuída pelo relevo com",
+  "Passa a visione globo": "Mudar para a vista de globo",
+  "Torna alla mappa": "Voltar ao mapa"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -6932,7 +6936,9 @@
   "Verde della vegetazione (NDVI), media del mese": "Verdure de la végétation (NDVI), moyenne du mois",
   "assente": "absent",
   "Graupel (neve tonda)": "Neige roulée (graupel)",
-  "distribuita sul rilievo con": "répartie sur le relief avec"
+  "distribuita sul rilievo con": "répartie sur le relief avec",
+  "Passa a visione globo": "Passer à la vue globe",
+  "Torna alla mappa": "Retour à la carte"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9127,7 +9133,9 @@
   "Verde della vegetazione (NDVI), media del mese": "Verdor de la vegetación (NDVI), media del mes",
   "assente": "ausente",
   "Graupel (neve tonda)": "Graupel (nieve granulada)",
-  "distribuita sul rilievo con": "distribuida sobre el relieve con"
+  "distribuita sul rilievo con": "distribuida sobre el relieve con",
+  "Passa a visione globo": "Pasar a la vista de globo",
+  "Torna alla mappa": "Volver al mapa"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -10900,7 +10908,9 @@
   "Verde della vegetazione (NDVI), media del mese": "Groenheid van de vegetatie (NDVI), maandgemiddelde",
   "assente": "afwezig",
   "Graupel (neve tonda)": "Korrelsneeuw (graupel)",
-  "distribuita sul rilievo con": "over het reliëf verdeeld met"
+  "distribuita sul rilievo con": "over het reliëf verdeeld met",
+  "Passa a visione globo": "Naar globeweergave",
+  "Torna alla mappa": "Terug naar de kaart"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -12673,6 +12683,8 @@
   "Verde della vegetazione (NDVI), media del mese": "Zieleń roślinności (NDVI), średnia miesięczna",
   "assente": "brak",
   "Graupel (neve tonda)": "Krupa śnieżna",
-  "distribuita sul rilievo con": "rozłożone na rzeźbie terenu za pomocą"
+  "distribuita sul rilievo con": "rozłożone na rzeźbie terenu za pomocą",
+  "Passa a visione globo": "Przejdź do widoku globu",
+  "Torna alla mappa": "Wróć do mapy"
  }
 }
