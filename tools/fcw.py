@@ -1,4 +1,4 @@
-"""The whole world for the next 10 days, 0.1 degrees (about 9 km), from ECMWF IFS (open data, CC BY 4.0), with the fog of GFS (NOAA): branch 'fcw', no history. The map of the app (fc3.js) reads it for the 3 days
+"""The whole world for the next 10 days, 0.1 degrees (about 9 km), from ECMWF IFS (open data, CC BY 4.0), with the fog of the Met Office (10 km, CC BY-SA 4.0: the files of the layer f have the same licence): branch 'fcw', no history. The map of the app (fc3.js) reads it for the 3 days
 (every 3 hours) and for the 10 days (every 6 hours); over Europe and North America the finer grids of tools/fc3.py (branch 'fc3') are laid on it.
 Files, lat-lon, north in the first row, <time> = yyyymmddHH UTC:   w<layer><time>.webp the world at 0.3 degrees      h<layer><time>_<k>.webp the same at 0.1 degrees in 10 pieces (each with 2 points more on every side)
   r rain and snow of the 3 hours, R of 6 hours, S of 24 hours: red = mm of water, 0 dry, else 1 + 253 log(1+v)/log(top+1), top 150 (S 400); green = share of snow, blue = share of freezing rain or ice pellets
@@ -79,26 +79,27 @@ stack = lambda *a: np.stack(a, -1)
 def tiles():
     return [{'g': [round(-180.05 + (CX[c] - 2) * .1, 3), round((CX[c + 1] - CX[c] + 4) * .1, 3), round(90.05 - (CY[r] - 2) * .1, 3), round((CY[r + 1] - CY[r] + 4) * .1, 3)], 'w': CX[c + 1] - CX[c] + 4, 'h': CY[r + 1] - CY[r] + 4} for r in range(2) for c in range(5)]
 rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 4) * 4), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 4) * 63, np.where(mm < .1, 0, np.where(fz > .5, 252, 0)))      # where it is dry the green says if it would snow, so that the edges keep their colour
-def fog(run, h):
-    """visibility of GFS (km), only where the air is damp and it does not rain or snow much; 0.25 degrees, north first, from 180 W"""
-    import eccodes
-    u = f'https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.{run:%Y%m%d}%2F{run:%H}%2Fatmos&file=gfs.t{run:%H}z.pgrb2.0p25.f{h:03d}&var_VIS=on&var_RH=on&var_PRATE=on&lev_2_m_above_ground=on&lev_surface=on'; raw = None
-    for k in range(3):
-        try: raw = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=120).read()
-        except Exception: time.sleep(5)
-        if raw and raw[:4] == b'GRIB': break
-    if not raw or raw[:4] != b'GRIB': return None
-    p = f'/tmp/fog_{os.getpid()}.grb'; open(p, 'wb').write(raw); o = {}
-    with open(p, 'rb') as fh:
-        while True:
-            g = eccodes.codes_grib_new_from_file(fh)
-            if g is None: break
-            k = eccodes.codes_get(g, 'shortName')
-            if k not in o or eccodes.codes_get(g, 'stepType') == 'instant': o[k] = np.roll(eccodes.codes_get_values(g).reshape(721, 1440).astype(np.float32), 720, 1)
-            eccodes.codes_release(g)
-    v, rh = o.get('vis'), o.get('2r', o.get('r'))
-    if v is None or rh is None: return None
-    pr = o.get('prate', 0 * v) * 3600; k = np.clip(1 - v / 5000, 0, 1) * np.clip((rh - 88) / 6, 0, 1) * np.clip((.8 - pr) / .5, 0, 1); return ndimage.zoom(k, (601 / 721, 1200 / 1440), order=1, mode='grid-wrap', grid_mode=False)
+MO = 'https://met-office-atmospheric-model-data.s3.eu-west-2.amazonaws.com/global-deterministic-10km/'
+def mo(run, h, name):
+    """one field of the global model of the Met Office on the grid of 0.1 degrees, north first, from 180 W (visibility: metres)"""
+    import netCDF4
+    u = f'{MO}{run:%Y%m%dT%H}00Z/{run + dt.timedelta(hours=h):%Y%m%dT%H}00Z-PT{h:04d}H00M-{name}.nc'; b = None
+    for k in range(4):
+        try: b = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime/1.0'}), timeout=120).read(); break
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404): return None
+        except Exception: pass
+        time.sleep(3 + 4 * k)
+    if not b: return None
+    with netCDF4.Dataset('x', memory=b) as d:
+        v = next(d[k] for k in d.variables if d[k].ndim >= 2 and d[k].shape[-1] > 1000 and d[k].shape[-2] > 1000); yn, xn = v.dimensions[-2:]; la, lo = np.asarray(d[yn][:], float), np.asarray(d[xn][:], float); a = np.ma.filled(np.squeeze(v[:]).astype(np.float32), np.nan)
+    if la[0] > la[-1]: la, a = la[::-1], a[::-1]
+    y = np.clip((90 - .1 * np.arange(1801) - la[0]) / (la[1] - la[0]), 0, la.size - 1); x = ((-180 + .1 * np.arange(3600) - lo[0]) % 360) / (lo[1] - lo[0]); a = np.concatenate([a, a[:, :1]], 1); return ndimage.map_coordinates(np.nan_to_num(a), np.meshgrid(y, np.clip(x, 0, a.shape[1] - 1), indexing='ij'), order=1).astype(np.float32)
+def fog(run, h, rh=None):
+    """how thick the fog is, 0 (visibility of 5 km or more) to 1, from the visibility of the Met Office (10 km, CC BY-SA 4.0): only where that model has fog, or where the air is damp and it does not rain or snow"""
+    v = mo(run, h, 'visibility_at_screen_level'); f = v is not None and mo(run, h, 'fog_fraction_at_screen_level')
+    if v is None or f is None: return None
+    pr = mo(run, h, 'precipitation_rate'); dry = 1 if pr is None else np.clip((.5 - pr * 36e5) / .4, 0, 1); damp = 1 if rh is None else np.clip((rh - 88) / 6, 0, 1); return np.clip(1 - v / 5000, 0, 1) * np.maximum(np.clip(f * 2, 0, 1), dry * damp)
 _ACC, _LK = {}, threading.Lock()
 def acc(run, h, k):
     """total since the start of the run (mm)"""
@@ -149,8 +150,8 @@ def step(a):
             J['x'] = fc3.centres(pc, -90 + .3 * np.arange(601), -180 + .3 * np.arange(1200)); json.dump(J, open(f'{OUT}/c{n}.json', 'w'), separators=(',', ':')); has.append('c')
         if clim is not None: do_a = np.load(clim); pack('wa' + n, do_a * 4 + 128, 96); has.append('a')
         if frun:
-            fr, fh = frun; k = fog(fr, fh)
-            if k is not None: pack('wf' + n, ndimage.gaussian_filter(k, .5) * 254, 88); has.append('f')
+            fr, fh = frun; k = fog(fr, fh, rh)
+            if k is not None: do('f', [k], lambda v: v * 254, q=82)
     except Exception as e: import traceback; traceback.print_exc(); log('errore', n, repr(e)[:120])
     log(n, 'h', h, len(has), 'strati', round(time.time() - t0), 's'); return n, has, ''.join(hi)
 def anomaly(run, TM):
@@ -187,9 +188,9 @@ def main():
         if hh(t) <= (240 if last == 240 else 144): todo.setdefault(t, set()).update('R'); t.hour % 12 == 0 and todo[t].add('S')
     if last == 90: todo = {t: s for t, s in todo.items() if t in T3}
     todo = {t: s for t, s in todo.items() if 0 <= hh(t) <= 240}; N = os.environ.get('SOLO'); todo = dict(list(sorted(todo.items()))[:int(N)]) if N else todo; TM = {nm(t): hh(t) for t in todo}; log('ECMWF', run, len(todo), 'momenti, fino a +', max(TM.values())); A = anomaly(run, TM); fr = None
-    for bk in range(4, 18):
+    for bk in range(4, 30):
         r = (now - dt.timedelta(hours=bk)).replace(minute=0, second=0, microsecond=0)
-        if r.hour % 6 == 0 and fog(r, 120) is not None: fr = r; break
+        if r.hour % 12 == 0 and mo(r, 120, 'fog_fraction_at_screen_level') is not None: fr = r; break
     J = [(run, hh(t), nm(t), s, t in T3, (fr, int((t - fr).total_seconds() // 3600)) if fr and int((t - fr).total_seconds() // 3600) >= 0 else None, OUT, A.get(nm(t))) for t, s in sorted(todo.items())]; has, HH = {}, {}
     with mp.get_context('spawn').Pool(4, maxtasksperchild=6) as p:
         for n, L, h_ in p.imap_unordered(step, J):
