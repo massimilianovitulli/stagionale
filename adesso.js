@@ -36,7 +36,7 @@ function axStyle(dark) {
     sl('city', ['==', ['get', 'class'], 'city'], { 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 11, 10, 16] }, {}, 4), sl('country', ['==', ['get', 'class'], 'country'], { 'text-font': B, 'text-size': ['interpolate', ['linear'], ['zoom'], 2, 10, 6, 15] }, { 'text-opacity': .8 }, 0, 6.5)] };
 }
 let AX_LAND = null;
-async function axLand(m) { if (!AX_LAND) AX_LAND = await fetch('data/geo/land50.json').then(r => r.json()).catch(() => []); if (!m.getSource('land')) return;
+async function axLand(m) { if (!AX_LAND) AX_LAND = await fetch('data/geo/land50.json').then(r => r.json()).catch(() => []); if (!m.isStyleLoaded() && !m.getSource('land')) await new Promise(ok => m.once('style.load', ok)); if (!m.getSource('land')) return;      // with the land already in memory this can come before the style
   m.getSource('land').setData({ type: 'FeatureCollection', features: AX_LAND.filter(r => r.length > 3).map(r => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })) }); }
 
 // ---------------------------------------------------------------- the shader

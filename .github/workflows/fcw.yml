@@ -1,6 +1,6 @@
 name: Mondo a 9 km, 10 giorni (ECMWF)
 on:
-  schedule: [{ cron: '25 7,8,9,19,20,21 * * *' }]      # ECMWF is whole 7-8 hours after its run; a run already done stops at once
+  schedule: [{ cron: '25 7,8,9,10,11,19,20,21,22,23 * * *' }]      # ECMWF is whole 7-8 hours after its run; a run already done stops at once
   workflow_dispatch: { inputs: { rifai: { default: '' }, solo: { default: '' } } }
 permissions: { contents: write }
 concurrency: { group: fcw, cancel-in-progress: false }
