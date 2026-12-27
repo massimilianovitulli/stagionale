@@ -77,9 +77,11 @@ void main(){ float lo = p.x * 360. - 180., la = degrees(atan(sinh_(PI * (1. - 2.
   else if (mode < 1.5) { vec3 x = texture2D(A, u).rgb; float v = soft(A, u).r, s = x.g, z = x.b; if (two > .5) { vec3 y = texture2D(B, u).rgb; float a = ex(v), b = ex(soft(B, u).r), t = max(a + b, .001); s = (s * a + y.g * b) / t; z = max(z, y.b); if (a + b < .05) s = max(x.g, y.g); v = code(a + b); }
     c = mix(mix(col(v, 0.), col(v, 2.), smoothstep(.16, .3, s)), col(v, 1.), smoothstep(.62, .8, s)); c = mix(c, col(v, 3.), smoothstep(.45, .6, z)); }
   else if (mode < 2.5) { vec2 w = (vec2(soft(A, vec2(u.x, u.y * .5)).r, soft(A, vec2(u.x, .5 + u.y * .5)).r) * 255. - 128.) / vk; c = col(length(w) * 3.6 / vt, 0.); }
-  else if (mode > 3.5) { float a = 0., qa = 0., b = 0., qb = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 o = vec2(float(i), float(j)); float x = texture2D(A, u + o * .8 / n).r, y = texture2D(B, u + o * .8 / n).r, w = exp(-dot(o, o) * .7); if (x > .002) { a += ex(x) * w; qa += w; } if (y > .002) { b += ex(y) * w; qb += w; } }
-    float m = b / max(qb, .001); c = col(clamp(a / max(qa, .001) / max(m, .01) / 3., 0., 1.), 0.); k *= step(.01, qa) * step(.01, qb) * smoothstep(lim * .6, lim, m); }
-  else { float s = 0., q = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 o = vec2(float(i), float(j)); float v = texture2D(A, u + o * .8 / n).r, w = exp(-dot(o, o) * .7); if (v > .002) { s += v * w; q += w; } } c = col(q > 0. ? s / q : 0., 0.); k *= step(.01, q); }
+  else {   // maps with holes (sea, land): the points are read one by one at their centres, never mixed with an empty neighbour, or the edges would take false low values
+    vec2 q = u * n, f = floor(q - .5) + .5; float a = 0., qa = 0., b = 0., qb = 0., t = 0.;
+    for (int i = -1; i <= 2; i++) for (int j = -1; j <= 2; j++) { vec2 o = f + vec2(float(i), float(j)), d = o - q; float w = exp(-dot(d, d) * 1.1), x = texture2D(A, o / n).r; t += w; if (x > .002) { a += (mode > 3.5 ? ex(x) : x) * w; qa += w; } if (mode > 3.5) { float y = texture2D(B, o / n).r; if (y > .002) { b += ex(y) * w; qb += w; } } }
+    if (mode < 3.5) { c = col(qa > 0. ? a / qa : 0., 0.); k *= step(.42, qa / t); }
+    else { float m = b / max(qb, .001); c = col(clamp(a / max(qa, .001) / max(m, .01) / 3., 0., 1.), 0.); k *= step(.42, qa / t) * step(.42, qb / t) * smoothstep(lim * .6, lim, m); } }
   gl_FragColor = era > .5 ? vec4(0., 0., 0., k) : vec4(c.rgb * c.a, c.a) * k; }`;
 const F3_CV = 'attribute vec2 a; varying highp vec2 p; void main(){ p = a; gl_Position = vec4(a * 2. - 1., 0., 1.); }', F3_CF = 'precision mediump float; varying highp vec2 p; uniform sampler2D A; uniform float op; void main(){ gl_FragColor = texture2D(A, p) * op; }';
 const F3_UN = ['m', 'bx', 'A', 'B', 'pal', 'msk', 'g', 'n', 'mode', 'two', 'fea', 'era', 'top', 'vk', 'vt', 'hm', 'lim'];
