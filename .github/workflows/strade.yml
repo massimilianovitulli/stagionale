@@ -10,7 +10,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: tools }
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/strade.py
+            /data/comuni.json
       - run: git clone -q --depth 1 -b strade "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/prev || mkdir -p /tmp/prev
       - run: python3 -u tools/strade.py /tmp/out /tmp/prev
       - env: { GH_TOKEN: '${{ github.token }}' }

@@ -47,7 +47,7 @@ def cams():
         G.setdefault(k, []).append(c); R.append(c)
     print('autovelox', len(E), '->', len(R)); return R
 def norm(s):
-    s = unicodedata.normalize('NFKD', s.lower()).encode('ascii', 'ignore').decode(); s = re.sub(r"\b(svincolo|casello|uscita|raccordo|allacciamento|barriera|di|del|della|dell|d|area|servizio)\b", ' ', re.sub(r"[^a-z0-9]+", ' ', s)); return ' '.join(s.split())
+    s = unicodedata.normalize('NFKD', s.lower()).encode('ascii', 'ignore').decode(); s = re.sub(r"\b(svincolo|casello|incrocio|uscita|raccordo|allacciamento|barriera|di|del|della|dell|d|area|servizio)\b", ' ', re.sub(r"[^a-z0-9]+", ' ', s)); return ' '.join(s.split())
 def exits():
     """exits and junctions with the roads they are on: {road: [[name, lon, lat]...]}; for state roads also the kilometre stones"""
     W = over(AREA + 'way[highway~"^(motorway|trunk|primary)$"][ref](area.a);out body;'); N = over(AREA + 'node[highway=motorway_junction][name](area.a);out;'); M = over(AREA + 'node[highway=milestone](area.a);out;') or []
@@ -78,9 +78,20 @@ def place(road, name):
     n = norm(re.sub(r'^[\d.,]+ k?m (prima|dopo)( di)? ', '', name)); T = set(n.split())
     if not n: return None
     C = [q for q in L if q[0] == n] or [q for q in L if isinstance(q[0], str) and (T <= set(q[0].split()) or set(q[0].split()) <= T)]
-    if not C or max(km(C[0][1], C[0][2], q[1], q[2]) for q in C) > 6: return None
+    if not C:
+        c = re.search(r'\b(a\d+|ss\d+)\b', n)
+        if c: C = [q for q in L if isinstance(q[0], str) and c[1] in q[0].split()]
+    if not C:   # the name of a town: the nearest known point of that road, within 5 km
+        for t in (n, *[norm(x) for x in re.split(r' - |/|\bdi\b', name)]):
+            t = re.sub(r'^incrocio ', '', t).strip(); X = sorted((km(x, y, q[1], q[2]), q) for x, y in TOWN.get(t, []) for q in L)
+            if X and X[0][0] < 5: return X[0][1][1:]
+        return None
+    if max(km(C[0][1], C[0][2], q[1], q[2]) for q in C) > 6: return None
     return C[0][1:]
-MISS = []
+MISS = []; TOWN = {}
+try:
+    for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'comuni.json'))): TOWN.setdefault(norm(c[0]), []).append((c[3], c[2]))
+except Exception as e: print('comuni', repr(e)[:80])
 KIND = [('i', r'incident|accident|unfall'), ('x', r'chius|sbarrat|closed|closure|sperrung|cortad|interrott'), ('l', r'lavori|cantier|works|baustelle|obras|manutenz|maintenance|personale su strada'), ('q', r'cod[ae]\b|rallentat|queue|stau|traffic')]
 def kind(t): return next((k for k, r in KIND if re.search(r, t, re.I)), None)
 W, SRC = [], {}
@@ -99,7 +110,9 @@ def cciss():
         end = 0; q = re.search(r'alle (\d+):(\d+) del (\d+) (\w+) (\d{4})', body)
         if q and q[4] in MES: end = int(dt.datetime(int(q[5]), MES[q[4]], int(q[3]), int(q[1]), int(q[2])).timestamp()) - 3600 * (2 if 3 < MES[q[4]] < 11 else 1)
         if end and end < NOW: continue
-        cl = lambda s: re.sub(r'^(Svincolo|Casello) ', '', s).strip(); W.append([*a, *(b or (None, None)), k, road.split(' ')[0] if re.match(r'(A|SS|RA|T|E)\d', road) else road, f'{cl(names[0])} – {cl(names[1])}' if m else cl(names[0]), end, 'CCISS']); n += 1
+        q = re.search(r'dalle (\d+):(\d+) del (\d+) (\w+) (\d{4})', body)
+        if q and q[4] in MES and dt.datetime(int(q[5]), MES[q[4]], int(q[3]), int(q[1]), int(q[2])).timestamp() - 3600 > NOW + 3600: continue
+        cl = lambda s: re.sub(r'\b(Svincolo|Casello|Incrocio|Allacciamento) ', '', s).strip(); W.append([*a, *(b or (None, None)), k, road.split(' ')[0] if re.match(r'(A|SS|RA|T|E)\d', road) else road, f'{cl(names[0])} – {cl(names[1])}' if m else cl(names[0]), end, 'CCISS']); n += 1
     add('CCISS', n); print('  su', tot); print('\n'.join('   ? ' + x for x in MISS[:45]))
 def a22():
     n = 0; J = json.loads(get('https://tourism.api.opendatahub.com/v1/Announcement?pagesize=400&active=true&source=a22&rawsort=-StartTime')); print('  a22 tot', J['TotalResults'], json.dumps(J['Items'][0], ensure_ascii=False)[-1500:] if J['Items'] else '')
