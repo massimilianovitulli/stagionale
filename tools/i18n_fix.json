@@ -2038,7 +2038,10 @@
   "Fronti caldi, freddi e occlusi": "Warm-, Kalt- und Okklusionsfronten",
   "Fronti:": "Fronten:",
   "occluso": "okkludiert",
-  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronten: automatisch in den Daten des GFS-Modells (NOAA) gefunden, wo sich die Temperatur in 1.500 Metern auf kurzer Strecke ändert, und nach dem Wind, der sie bewegt. Die Symbole stehen auf der Seite, zu der die Front zieht. In den Tropen und über hohen Gebirgen gibt es keine, und sie ersetzen nicht die Karte eines Meteorologen."
+  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronten: automatisch in den Daten des GFS-Modells (NOAA) gefunden, wo sich die Temperatur in 1.500 Metern auf kurzer Strecke ändert, und nach dem Wind, der sie bewegt. Die Symbole stehen auf der Seite, zu der die Front zieht. In den Tropen und über hohen Gebirgen gibt es keine, und sie ersetzen nicht die Karte eines Meteorologen.",
+  "Neve, piogge, frane, caldo, gelo, nebbia": "Schnee, Regen, Erdrutsche, Hitze, Frost, Nebel",
+  "Onde, venti, mareggiate e spiagge": "Wellen, Wind, Sturmfluten und Strände",
+  "Quanta ne è scesa, giorno per giorno": "Wie viel gefallen ist, Tag für Tag"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4078,7 +4081,10 @@
   "Fronti caldi, freddi e occlusi": "Frentes quentes, frias e oclusas",
   "Fronti:": "Frentes:",
   "occluso": "oclusa",
-  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Frentes: encontradas automaticamente nos dados do modelo GFS (NOAA), onde a temperatura a 1.500 metros muda em pouco espaço e segundo o vento que a move. Os símbolos ficam do lado para onde a frente avança. Não existem nos trópicos nem sobre as grandes montanhas, e não substituem a carta de um meteorologista."
+  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Frentes: encontradas automaticamente nos dados do modelo GFS (NOAA), onde a temperatura a 1.500 metros muda em pouco espaço e segundo o vento que a move. Os símbolos ficam do lado para onde a frente avança. Não existem nos trópicos nem sobre as grandes montanhas, e não substituem a carta de um meteorologista.",
+  "Neve, piogge, frane, caldo, gelo, nebbia": "Neve, chuvas, deslizamentos, calor, gelo, nevoeiro",
+  "Onde, venti, mareggiate e spiagge": "Ondas, ventos, agitação marítima e praias",
+  "Quanta ne è scesa, giorno per giorno": "Quanta caiu, dia a dia"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -5946,7 +5952,10 @@
   "Fronti caldi, freddi e occlusi": "Fronts chauds, froids et occlus",
   "Fronti:": "Fronts :",
   "occluso": "occlus",
-  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronts : trouvés automatiquement dans les données du modèle GFS (NOAA), là où la température à 1 500 mètres change sur une courte distance, et selon le vent qui la déplace. Les symboles sont du côté vers lequel le front avance. Il n'y en a pas sous les tropiques ni sur les hautes montagnes, et ils ne remplacent pas la carte d'un météorologue."
+  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronts : trouvés automatiquement dans les données du modèle GFS (NOAA), là où la température à 1 500 mètres change sur une courte distance, et selon le vent qui la déplace. Les symboles sont du côté vers lequel le front avance. Il n'y en a pas sous les tropiques ni sur les hautes montagnes, et ils ne remplacent pas la carte d'un météorologue.",
+  "Neve, piogge, frane, caldo, gelo, nebbia": "Neige, pluies, glissements, chaleur, gel, brouillard",
+  "Onde, venti, mareggiate e spiagge": "Vagues, vents, tempêtes et plages",
+  "Quanta ne è scesa, giorno per giorno": "Combien il en est tombé, jour après jour"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -7811,7 +7820,10 @@
   "Fronti caldi, freddi e occlusi": "Frentes cálidos, fríos y ocluidos",
   "Fronti:": "Frentes:",
   "occluso": "ocluido",
-  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Frentes: se encuentran automáticamente en los datos del modelo GFS (NOAA), donde la temperatura a 1.500 metros cambia en poco espacio y según el viento que la mueve. Los símbolos están del lado hacia el que avanza el frente. No los hay en los trópicos ni sobre las altas montañas, y no sustituyen la carta de un meteorólogo."
+  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Frentes: se encuentran automáticamente en los datos del modelo GFS (NOAA), donde la temperatura a 1.500 metros cambia en poco espacio y según el viento que la mueve. Los símbolos están del lado hacia el que avanza el frente. No los hay en los trópicos ni sobre las altas montañas, y no sustituyen la carta de un meteorólogo.",
+  "Neve, piogge, frane, caldo, gelo, nebbia": "Nieve, lluvias, deslizamientos, calor, heladas, niebla",
+  "Onde, venti, mareggiate e spiagge": "Olas, vientos, temporales y playas",
+  "Quanta ne è scesa, giorno per giorno": "Cuánta ha caído, día a día"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9254,7 +9266,10 @@
   "Fronti caldi, freddi e occlusi": "Warmte-, kou- en occlusiefronten",
   "Fronti:": "Fronten:",
   "occluso": "occlusie",
-  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronten: automatisch gevonden in de gegevens van het GFS-model (NOAA), waar de temperatuur op 1.500 meter over korte afstand verandert, en volgens de wind die haar beweegt. De symbolen staan aan de kant waar het front naartoe trekt. In de tropen en boven hoge bergen zijn er geen, en ze vervangen de kaart van een meteoroloog niet."
+  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronten: automatisch gevonden in de gegevens van het GFS-model (NOAA), waar de temperatuur op 1.500 meter over korte afstand verandert, en volgens de wind die haar beweegt. De symbolen staan aan de kant waar het front naartoe trekt. In de tropen en boven hoge bergen zijn er geen, en ze vervangen de kaart van een meteoroloog niet.",
+  "Neve, piogge, frane, caldo, gelo, nebbia": "Sneeuw, regen, aardverschuivingen, hitte, vorst, mist",
+  "Onde, venti, mareggiate e spiagge": "Golven, wind, stormen en stranden",
+  "Quanta ne è scesa, giorno per giorno": "Hoeveel er is gevallen, dag na dag"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -10697,6 +10712,9 @@
   "Fronti caldi, freddi e occlusi": "Fronty ciepłe, chłodne i zokludowane",
   "Fronti:": "Fronty:",
   "occluso": "zokludowany",
-  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronty: znajdowane automatycznie w danych modelu GFS (NOAA), tam gdzie temperatura na 1500 metrach zmienia się na krótkim odcinku, i według wiatru, który ją przesuwa. Symbole są po stronie, w którą front się przemieszcza. Nie ma ich w tropikach ani nad wysokimi górami i nie zastępują mapy meteorologa."
+  "Fronti: li trova in automatico il computer nei dati del modello GFS (NOAA), dove la temperatura a 1.500 metri cambia in poco spazio e secondo il vento che la muove. I simboli stanno dalla parte verso cui avanza il fronte. Non ci sono ai tropici né sulle grandi montagne, e non sostituiscono la carta di un meteorologo.": "Fronty: znajdowane automatycznie w danych modelu GFS (NOAA), tam gdzie temperatura na 1500 metrach zmienia się na krótkim odcinku, i według wiatru, który ją przesuwa. Symbole są po stronie, w którą front się przemieszcza. Nie ma ich w tropikach ani nad wysokimi górami i nie zastępują mapy meteorologa.",
+  "Neve, piogge, frane, caldo, gelo, nebbia": "Śnieg, ulewy, osuwiska, upał, mróz, mgła",
+  "Onde, venti, mareggiate e spiagge": "Fale, wiatr, sztormy i plaże",
+  "Quanta ne è scesa, giorno per giorno": "Ile spadło, dzień po dniu"
  }
 }
