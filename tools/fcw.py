@@ -78,7 +78,7 @@ def pieces(l, n, A, enc, q):
 stack = lambda *a: np.stack(a, -1)
 def tiles():
     return [{'g': [round(-180.05 + (CX[c] - 2) * .1, 3), round((CX[c + 1] - CX[c] + 4) * .1, 3), round(90.05 - (CY[r] - 2) * .1, 3), round((CY[r + 1] - CY[r] + 4) * .1, 3)], 'w': CX[c + 1] - CX[c] + 4, 'h': CY[r + 1] - CY[r] + 4} for r in range(2) for c in range(5)]
-rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 4) * 4), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 4) * 63, np.where(mm < .1, 0, np.where(fz > .5, 252, 0)))      # where it is dry the green says if it would snow, so that the edges keep their colour
+rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 4) * 4), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 4) * 63, np.where(mm < .1, 0, np.round(np.clip(fz, 0, 1) * 28) * 9))      # the blue: how much of the total fell as freezing rain; where it is dry the green says if it would snow, so that the edges keep their colour
 MO = 'https://met-office-atmospheric-model-data.s3.eu-west-2.amazonaws.com/global-deterministic-10km/'
 def mo(run, h, name):
     """one field of the global model of the Met Office on the grid of 0.1 degrees, north first, from 180 W (visibility: metres)"""
@@ -105,6 +105,23 @@ def acc(run, h, k):
     """total since the start of the run (mm)"""
     if h <= 0: return np.zeros((1801, 3600), np.float32)
     v = field(run, h, index(run, h), k); return None if v is None else v * 1000
+def freezing(run, h):
+    """1 where at this moment the rain freezes on the ground: freezing rain or drizzle (codes 3 and 12, not ice pellets) with the air at 2 m within half a degree of zero or below"""
+    if ('fz', run, h) not in _FZ:
+        I = index(run, h); p, t = field(run, h, I, 'ptype'), field(run, h, I, '2t'); _FZ[('fz', run, h)] = None if p is None or t is None else (np.isin(np.round(np.nan_to_num(p)), (3, 12)) & (t < 273.65)).astype(np.float32)
+        while len(_FZ) > 8: _FZ.pop(next(iter(_FZ)))
+    return _FZ[('fz', run, h)]
+_FZ = {}
+def iced(run, h, k):
+    """mm fallen as freezing rain in the last k hours: window by window (3 or 6 hours) the rain that is not snow, weighed with how it was at the two ends. A flag of the last moment alone would paint a whole day"""
+    d = 3 if k == 3 else 6; o = np.zeros((1801, 3600), np.float32); a = [acc(run, h, 'tp'), acc(run, h, 'sf'), freezing(run, h)]
+    for e in range(h - d, h - k - 1, -d):
+        b = [acc(run, e, 'tp'), acc(run, e, 'sf'), freezing(run, e) if e > 0 else a[2]]
+        if any(x is None for x in a + b): return None
+        w = (a[2] + b[2]) / 2
+        if w.any(): o += w * np.clip((a[0] - b[0]) - np.clip(a[1] - b[1], 0, None), 0, None)
+        a = b
+    return o
 def step(a):
     """all the pictures of one moment; a = (run, h, time name, kinds of sums, first 3 days?, fog run)"""
     global OUT
@@ -138,12 +155,11 @@ def step(a):
             do('z', [level(T, Z, 0, zs)], lambda v: v / 24, q=q); do('s', [level(B, Z, 1.0, zs)], lambda v: v / 24, q=q)
         tp, sf, pt = g('tp'), g('sf'), g('ptype')
         if tp is not None and sf is not None:
-            fz = np.zeros_like(t) if pt is None else np.isin(np.round(np.nan_to_num(pt)), (3, 8, 12)).astype(np.float32)
             for l, m, k, top in (('r', 'n', 3, 150), ('R', 'N', 6, 150), ('S', 'M', 24, 400)):
                 if l not in sums or h < min(k, 24): continue
                 a0, b0 = acc(run, h - k, 'tp'), acc(run, h - k, 'sf')
                 if a0 is None or b0 is None: continue
-                mm = np.clip(tp * 1000 - a0, 0, None); sn = np.clip(sf * 1000 - b0, 0, mm); do(l, [mm, sn, fz, (t < .8).astype(np.float32)], rgbr(top), peak=.4); cm = fresh(sn, np.minimum(t, 0)); do(m, [np.where(cm < .1, 0, cm)], lambda v: np.round(lg(v, 150) / 3) * 3, peak=.3)
+                mm = np.clip(tp * 1000 - a0, 0, None); fz = iced(run, h, k) if pt is not None else None; fz = np.zeros_like(t) if fz is None else np.where(mm > .1, fz / np.maximum(mm, .1), 0); sn = np.clip(sf * 1000 - b0, 0, mm); do(l, [mm, sn, fz, (t < .8).astype(np.float32)], rgbr(top), peak=.4); cm = fresh(sn, np.minimum(t, 0)); do(m, [np.where(cm < .1, 0, cm)], lambda v: np.round(lg(v, 150) / 3) * 3, peak=.3)
         if g('gh', 500) is not None and g('msl') is not None:
             import fc3
             la, lo = 90 - .2 * np.arange(901), -180 + .2 * np.arange(1800); z5, p = g('gh', 500)[::2, ::2][::-1] / 10, g('msl')[::2, ::2][::-1] / 100; J = {'z': fc3.lines(z5, 4, la[::-1], lo, 2.2), 'p': fc3.lines(p, 4, la[::-1], lo, 3)}; pc = coarse(g('msl'))[::-1] / 100
@@ -205,7 +221,7 @@ def main():
         if f not in ('index.json', 'strat.json') and not ok(f): os.remove(f'{OUT}/{f}')
     HH = {n: HH.get(n, (old.get('hh') or {}).get(n, '')) for n in H}
     if len(has) < len(J) * .7: log('troppo poco', len(has), len(J)); return False
-    json.dump({'v': 1, 'made': int(time.time() * 1000), 'run': f'{run:%Y%m%d%H}', 'src': 'ECMWF IFS', 't3': sorted(n for n in H if n in keep3), 't10': sorted(n for n in H if n in keep10 and ('R' in H[n])), 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': tiles(), 'hh': HH, 'has': H}, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
+    json.dump({'v': 1, 'fz': 2, 'made': int(time.time() * 1000), 'run': f'{run:%Y%m%d%H}', 'src': 'ECMWF IFS', 't3': sorted(n for n in H if n in keep3), 't10': sorted(n for n in H if n in keep10 and ('R' in H[n])), 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': tiles(), 'hh': HH, 'has': H}, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
     by = {}
     for f in os.listdir(OUT): k = f[:2] if f[0] != 'c' else 'c'; s = os.path.getsize(f'{OUT}/{f}'); by[k] = by.get(k, 0) + s
     log('MB per strato', {k: round(v / 1e6, 1) for k, v in sorted(by.items(), key=lambda q: -q[1])}); log('fatto', len(H), 'momenti', round(sum(by.values()) / 1e6), 'MB', len(os.listdir(OUT)), 'file', round(time.time() - T0), 's'); return True
@@ -214,6 +230,7 @@ def test():
     c('heat index 32 °C 70 %: 41', abs(float(heat(np.array([32.]), np.array([70.]))[0]) - 40.5) < 1.2); c('chill -10 °C 30 km/h: -20', abs(float(chill(np.array([-10.]), np.array([30 / 3.6]))[0]) + 19.5) < .8); c('wet bulb 20 °C 50 %: 13.7', abs(float(wetb(20., 50.)) - 13.7) < .3)
     Z = [np.array([100.]), np.array([750.]), np.array([1500.]), np.array([3000.]), np.array([5500.])]; T = [np.array([10.]), np.array([5.]), np.array([0.5]), np.array([-9.]), np.array([-25.])]; z = level(T, Z, 0, Z[0])[0]; c(f'freezing level {z:.0f}', 1500 < z < 1650); c('all frozen', level([x - 20 for x in T], Z, 0, Z[0])[0] == 0)
     g = tiles(); c('pieces cover the world', g[0]['g'][0] < -180 and abs(g[4]['g'][0] + g[4]['g'][1] - 180.15) < .01 and abs(g[7]['g'][3] - g[7]['h'] * .1) < 1e-6); e = rgbr(150)(np.array([[0, 5., 5.]]), np.array([[0, 5., 0]]), np.array([[0, 0, 1.]]), np.array([[0, 0, 0.]])); c('codes of the rain', e[0, 0].sum() == 0 and e[0, 1, 1] == 252 and e[0, 2, 2] == 252)
+    global acc, freezing; A_, F_ = acc, freezing; I_ = np.zeros((1801, 3600), np.float32); acc = lambda r, h, k: I_ + (h if k == 'tp' else 0); freezing = lambda r, h: I_ + (h == 24); c('freezing rain of one window only', abs(float(iced(0, 24, 24).max()) - 3) < 1e-6 and float(iced(0, 18, 6).max()) == 0); acc, freezing = A_, F_
     x = np.zeros((1801, 3600), np.float32); x[900, 0] = 9; c('mean of 3 x 3 across the date line', abs(coarse(x)[300, 0] - 1) < 1e-6 and coarse(x).shape == (601, 1200)); print(sum(ok), 'su', len(ok)); return all(ok)
 if __name__ == '__main__':
     if sys.argv[1] == 'test': sys.exit(0 if test() else 1)

@@ -18,6 +18,7 @@ jobs:
         env: { RIFAI: '${{ inputs.rifai }}', SOLO: '${{ inputs.solo }}' }
       - run: test -s /tmp/fcw_new && timeout 1500 python -u tools/strat_ec.py /tmp/fcw || true
       - run: test -s /tmp/fcw_new && python -u tools/fenomeni.py state /tmp/fcw || true
+      - run: test -s /tmp/fcw_new && python -u tools/notizie.py /tmp/fcw || true      # the facts behind the headlines of the Home
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           test -s /tmp/fcw_new || exit 0
