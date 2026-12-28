@@ -571,6 +571,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Nella stessa zona": "In the same area", "Ricostruzione": "Reconstruction", "Esempio reale, ricostruito con le previsioni di allora.": "Real example, rebuilt from the forecasts of that time.", "Le mappe di questo fenomeno non sono arrivate: riprova più tardi.": "The maps of this phenomenon did not arrive: try again later.",
  "Confronta due anni": "Compare two years", "Chiudi il confronto": "Close the comparison", "Secondo anno": "Second year", "Temperatura rispetto alla media": "Temperature against the average", "Siccità": "Drought", "Giorni di gelo": "Frost days", "Notti tropicali": "Tropical nights", "Giorni di pioggia": "Rainy days", "ultimi 3 mesi": "last 3 months", "ultimi 6 mesi": "last 6 months", "ultimi 12 mesi": "last 12 months", "fino a": "up to", "mesi": "months", "sulla media": "against the average", "della media": "of the average", "Tutti gli anni": "All the years", "Mese per mese": "Month by month", "Barre: l'anno scelto. Linea gialla: la media 1991–2020.": "Bars: the chosen year. Yellow line: the 1991–2020 average.", "100% = pioggia normale. Linea gialla: la media 1991–2020.": "100% = normal rain. Yellow line: the 1991–2020 average.", "Linea gialla: la media 1991–2020 dello stesso periodo.": "Yellow line: the 1991–2020 average of the same period.", "Qui non ci sono dati: tocca un punto sulla terra.": "No data here: tap a point on land.", "I dati non sono arrivati: riprova.": "The data did not arrive: try again.", "Sposta la linea tra i due anni": "Move the line between the two years", "Giorni con minima sotto 0 °C": "Days with a minimum below 0 °C", "Notti con minima di almeno 20 °C": "Nights with a minimum of at least 20 °C", "Giorni con almeno 1 mm": "Days with at least 1 mm", "Pioggia degli ultimi mesi in percentuale del normale: sotto il 75% è scarsa": "Rain of the last months in percent of normal: below 75% it is scarce", "Scarto dalla media 1991–2020": "Difference from the 1991–2020 average",
  "Quanto è sicura la tendenza a": "How sure is the outlook for", "Quanti dei 50 membri vanno nella stessa direzione, rispetto alla media del periodo": "How many of the 50 members go the same way, against the average of the period", "Vicino al 50% la previsione è incerta: metà dei membri dice una cosa, metà l'altra. Dice quanto i membri sono d'accordo, non è una garanzia: oltre le due settimane va presa come indicazione.": "Near 50% the forecast is uncertain: half of the members say one thing, half the other. It tells how much the members agree, it is not a guarantee: beyond two weeks take it as an indication.", "incerto": "uncertain", "più secco": "drier", "nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell'ensemble ECMWF, poi passa gradualmente al calcolo MV": "in the first 5 days each member starts from today's situation and follows a member of the ECMWF ensemble, then passes gradually to the MV calculation", "0–14 giorni": "0–14 days",
  "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Against the mean of the 50 ECMWF scenarios the gain is small: about 3% at 7 days, none at 10. For tomorrow ECMWF alone does just as well.", "Pressione": "Pressure", "Italia": "Italy",
@@ -4007,6 +4008,12 @@ function plainPrem(k, src) {
   const d = new Date(T[best.i]), dd = Math.round((new Date(d.toDateString()) - new Date(new Date().toDateString())) / 864e5), w = (dd === 0 ? 'oggi' : dd === 1 ? 'domani' : d.toLocaleDateString(LOC, { weekday: 'long' })) + ' verso le ' + d.getHours() + ':00';
   return `${nm}: <b>${best.l >= 3 ? 'forte' : 'moderato'}</b> ${w}${tw && tw[1] < 3600 ? ` vicino a ${tw[0]}` : ''}${hrs > 3 ? `; in tutto circa ${hrs} ore nei prossimi giorni` : ''}.`;
 }
+// the hourly grids of the Adriatic snow, asked once
+function aseGrids(st, src) { if (st.m !== 'ase' || src.ex || PM.rg !== undefined) return; PM.rg = null; const again = () => { if ((page === 'mappe' || page === 'fenomeno') && PM.st && PM.st.m === 'ase' && $('#pmCv')) render(); };
+    tvrIndex('it').then(j => { PM.rg = j || false; if (j) again(); });
+    fetch(ASEHD_SRC + 'index.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => j && Array.isArray(j.hours) && j.hours.length >= 6 && j.box && j.step && j.size ? j : null).catch(() => null).then(j => { PM.hd = j || false; if (j) again(); }); }
+// the phenomena drawn on the big canvas open on the whole window (page 'fenomeno'); the others keep their own page
+const pmBig = m => !!PMAPS[m] && !/^(aurora|nazare|acqua|tc_)/.test(m);
 function premPage0() {
   PM.st = premState();
   if ((!PM.d || !PM.more) && !PM.loaded) { PM.loaded = true; Promise.all([premData(), premMore()]).then(() => { if (page === 'mappe') render(); }); return '<div class="card"><div class="skel"></div></div>'; }
@@ -4025,9 +4032,7 @@ function premPage0() {
   if (st.m === 'acqua') { setTimeout(fillAcqua, 0); return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}<div id="acqBox" style="margin-top:10px"><div class="skel"></div></div><p class="note" style="margin-top:8px">${PMAPS.acqua[1]}</p></div>`; }
   if (!src) return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}<p class="note" style="margin-top:10px">Le mappe ad alta risoluzione arrivano con l'aggiornamento di domattina alle 05:41.</p></div>`;
   const o0 = pmFirst(src); st.i = Math.max(o0, Math.min(st.i, src.times.length - 1));
-  if (st.m === 'ase' && !src.ex && PM.rg === undefined) { PM.rg = null; const again = () => { if (page === 'mappe' && PM.st && PM.st.m === 'ase' && $('#pmCv')) render(); };
-    tvrIndex('it').then(j => { PM.rg = j || false; if (j) again(); });
-    fetch(ASEHD_SRC + 'index.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => j && Array.isArray(j.hours) && j.hours.length >= 6 && j.box && j.step && j.size ? j : null).catch(() => null).then(j => { PM.hd = j || false; if (j) again(); }); }
+  aseGrids(st, src);
   const HR = pmHours(src), hk = HR ? pmHk(HR, st) : 0; if (HR) st.i = HR[hk][1];
   return `<div class="card"><div class="row" style="justify-content:space-between"><h2>Mappe premium</h2><span class="crown">♛ Premium · beta</span></div>${chips}${exb}${vwb}
     ${src.ex ? `<p class="note" style="margin:8px 0 0">${src.ex.src ? `Ricostruzione del <b>${new Date(src.ex.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}</b> · fonte: <b>${src.ex.src}</b>.${st.m === 'ase' ? ' <span>Nuvole, precipitazioni e neve vengono dal modello di rianalisi; l\'aria fredda in quota è stimata dal suolo.</span>' : ''}${src.ex.sst_adriatico != null && st.m === 'ase' ? ` <span>Mare Adriatico</span> <b>${String(src.ex.sst_adriatico).replace('.', ',')} °C</b>.` : ''}` : `Esempio: caso reale del ${new Date(src.ex.start + 'T12:00:00').toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}, ricostruito con le previsioni di allora.`}</p>` : ''}
@@ -4724,7 +4729,7 @@ async function drawPrem() {
     bx = a0 < 99 ? [a0 - B.step / 2, a1 + B.step / 2, b0 - B.step / 2, b1 + B.step / 2] : ca ? [-18.6, -11.8, 26.8, 30.6] : [-9.8, 4.6, 35.8, 44]; }
   else if (M.box) { const B = M.box; bx = [B.x0 + B.step * 0.1, B.x0 + (B.nx - 1.1) * B.step, B.y1 - (B.ny - 1.1) * B.step, B.y1 - B.step * 0.1]; } else bx = [6.3, 18.9, 36.3, 47.4];
   if (HX && HX.H.v) bx = HX.H.v;
-  const b = GM.regions.it, box_ = cv.parentElement, hold = box_ && box_.parentElement, full = box_ && box_.classList.contains('mapfull'), lay = !full && box_ && box_.classList.contains('mlmap'); let cw = full ? window.innerWidth : lay ? box_.clientWidth : hold ? hold.clientWidth - parseFloat(getComputedStyle(hold).paddingLeft) - parseFloat(getComputedStyle(hold).paddingRight) : cv.clientWidth; let [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]);
+  const b = GM.regions.it, box_ = cv.parentElement, hold = box_ && box_.parentElement, full = box_ && (box_.id === 'pnMap' || box_.classList.contains('mapfull')), lay = !full && box_ && box_.classList.contains('mlmap'); let cw = full ? mfFree(box_)[0] : lay ? box_.clientWidth : hold ? hold.clientWidth - parseFloat(getComputedStyle(hold).paddingLeft) - parseFloat(getComputedStyle(hold).paddingRight) : cv.clientWidth; let [qx0, qy1] = lonlatToPx(b, bx[0], bx[2]), [qx1, qy0] = lonlatToPx(b, bx[1], bx[3]);
   if (!M.box) { const need = (qx1 - qx0) * (cw < 600 ? 0.8 : 0.62) - (qy1 - qy0); if (need > 0) { qy0 -= need / 2; qy1 += need / 2; } }   // with a data box the view stays inside it: clouds and colours cover the whole map   // wide areas (Great Lakes, Adriatic): taller view with more land around, not a thin strip
   // never stretched: the height follows the area, up to most of the window, and on wide screens the view shows more sea and land around instead of squashing it
   // fullscreen: the map takes all the room above the docked controls; the view grows north-south (or east-west) to that shape instead of leaving an empty band
@@ -4736,7 +4741,7 @@ async function drawPrem() {
   if (lay && cw * (qy1 - qy0) / (qx1 - qx0) > hMax) { const a = (qy1 - qy0) * cw / hMax - (qx1 - qx0); qx0 -= a / 2; qx1 += a / 2; if (EX) { const w = qx1 - qx0, s = w > EX[1] - EX[0] ? (EX[0] + EX[1] - w) / 2 - qx0 : Math.max(0, EX[0] - qx0) + Math.min(0, EX[1] - qx1); qx0 += s; qx1 += s; } const p0 = pxToLonlat(b, qx0, qy1), p1 = pxToLonlat(b, qx1, qy0); bx = [p0[0], p1[0], p0[1], p1[1]]; }   // the map fills the width of the page: more sea and land at the sides, never a stretched picture
   const ch = full ? chF : Math.min(hMax, cw * (qy1 - qy0) / (qx1 - qx0)), dpr = window.devicePixelRatio || 1;
   // where the buttons sit over the map (zoom at the top left, share or close at the top right, fullscreen at the bottom right): no label goes there
-  const AV = PM.av = full ? [[cw - 66, 0, cw, 218], [0, 0, cw - 66, 52], [0, ch - 46, Math.min(cw, 300), ch]] : [[0, 0, 46, 128], [cw - 52, 0, cw, 52], [cw - 50, ch - 50, cw, ch]];   // whole screen: ✕ and + − ⟲ on the right, title at the top, legend at the bottom left
+  const AV = PM.av = box_ && box_.id === 'pnMap' ? [[cw - 62, 0, cw, 300], ...(cw < 700 ? [[0, 0, cw, 58]] : [])] : full ? [[cw - 66, 0, cw, 218], [0, 0, cw - 66, 52], [0, ch - 46, Math.min(cw, 300), ch]] : [[0, 0, 46, 128], [cw - 52, 0, cw, 52], [cw - 50, ch - 50, cw, ch]];   // whole screen: ✕ and + − ⟲ on the right, title at the top, legend at the bottom left
   // too tall for the window: the map gets narrower and stays centred, so nothing outside the data shows and nothing is squashed
   { const r_ = (qy1 - qy0) / (qx1 - qx0); if (!full && !lay && cw * r_ > ch + 1) cw = Math.round(ch / r_); if (box_ && lay) { box_.style.maxWidth = box_.style.marginLeft = box_.style.marginRight = ''; } else if (box_ && !full) { box_.style.maxWidth = cw + 'px'; box_.style.marginLeft = box_.style.marginRight = 'auto'; } cw = full ? cw : Math.min(cw, cv.clientWidth || cw); }
   if (PM.vwm !== st.m) { if (PM.vwm) PM.vw = null; PM.vwm = st.m; }
@@ -4745,7 +4750,7 @@ async function drawPrem() {
     const V = val && phdAim(val, w0); if (V) PM.vw = Object.assign(V, { z: H && H.a === 'foehn' ? Math.min(1.3, V.z) : H && H.sn ? Math.min(1.25, V.z) : V.z });
     if (lay && EX) { const w = qx1 - qx0, L = (EX[0] - qx0) / w, R = (EX[1] - qx0) / w, v = PM.vw || { z: 1, fx: .5, fy: .5 }, z = Math.max(v.z, Math.min(1.6, 1 / Math.max(.1, Math.min(1, R) - Math.max(0, L)))), h = .5 / z; if (PM.vw || z > 1.03) PM.vw = { z, fx: R - L > 2 * h ? Math.max(L + h, Math.min(R - h, v.fx)) : (L + R) / 2, fy: v.fy }; } }   // at the start no empty strip where the data end
   // zoom window (pinch, wheel, +/−): a smaller piece of the same map, so lines and labels stay the same size
-  const [px0, px1, py0, py1] = PMZ.win(qx0, qx1, qy0, qy1); PMZ.bind(cv);
+  const [px0, px1, py0, py1] = PMZ.win(qx0, qx1, qy0, qy1); { const a = pxToLonlat(b, px0, py1), c = pxToLonlat(b, px1, py0); PM.see = [a[0], a[1], c[0], c[1]]; } PMZ.bind(cv);
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const sx = cw / (px1 - px0), sy = ch / (py1 - py0), P = (lo, la) => { const [px, py] = lonlatToPx(b, lo, la); return [(px - px0) * sx, (py - py0) * sy]; };
   x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch);
@@ -4775,7 +4780,7 @@ async function drawPrem() {
   const field = (colorOf) => { const B = M.box, off = document.createElement('canvas'); off.width = B.nx; off.height = B.ny; const ox = off.getContext('2d');
     for (let r = 0; r < B.ny; r++) for (let c = 0; c < B.nx; c++) { const k = r * B.nx + c, col = colorOf(k); if (col) { ox.fillStyle = col; ox.fillRect(c, r, 1, 1); } }
     const [a0, b0] = P(B.x0 - B.step / 2, B.y1 + B.step / 2), [a1, b1] = P(B.x0 + (B.nx - 0.5) * B.step, B.y1 - (B.ny - 0.5) * B.step); x.imageSmoothingEnabled = true; x.drawImage(off, a0, b0, a1 - a0, b1 - b0); };
-  const NY = x.canvas.closest('.mapfull') ? 104 : 24;   /* the notice at the top: below the buttons when the map fills the screen */
+  const NY = x.canvas.closest('.mapfull') ? 104 : cw < 700 && x.canvas.closest('#pnMap') ? 74 : 24;   /* the notice at the top: below the buttons when the map fills the screen */
   const placed = PM.placed = []; const lab = (X, Y, txt, bg) => { x.font = '700 10.5px system-ui'; const w = x.measureText(txt).width + 8; [X, Y] = pmClear(X, Y, w, 16, cw, ch); if (placed.some(([a, c, w2]) => Math.abs(a - X) < (w + w2) / 2 && Math.abs(c - Y) < 17)) return false; placed.push([X, Y, w]); x.fillStyle = bg || 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(X - w / 2, Y - 8, w, 16, 5); x.fill(); x.fillStyle = '#13202f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, X, Y); x.textAlign = 'start'; return true; };   // false: no room there
   const dot = (X, Y) => { x.beginPath(); x.arc(X, Y, 3, 0, 7); x.fillStyle = '#13202f'; x.fill(); };
   let leg = ''; const LVS = [[.35, [250, 220, 100, 0]], [.8, [248, 212, 80, 190]], [1.6, [241, 150, 48, 214]], [2.6, [204, 44, 38, 226]]], hrs = src.times[i] ? pmLab(src.times[i]).split('ore ')[1] : '', names = L => { const U = []; L.forEach(([n, lo, la]) => { const [X, Y] = P(lo, la); if (X < 4 || Y < 4 || X > cw - 4 || Y > ch - 4) return; dot(X, Y); x.font = '600 10.5px system-ui'; const q = labPos(x, n, X, Y - 2, U, 5, 10); if (q) { x.lineWidth = 2.6; x.strokeStyle = 'rgba(255,255,255,.85)'; x.strokeText(n, q[0], q[1]); x.fillStyle = '#13202f'; x.fillText(n, q[0], q[1]); } }); };
@@ -4939,6 +4944,7 @@ async function drawPrem() {
   const tb = $('#pmTbl'); if (tb) { if (st.m === 'ase' || st.m === 'nwsnow' || st.m === 'emsnow') { const any = M.towns.some(t => (t[3].sn || []).some(v => v > 0.05)), now = M.towns.filter(t => t[3].sn[i] > 0.05).length;
     const rows = M.towns.map(([n, lo, la, T]) => { const fl = T.fl[i]; return `<tr><td><b>${n}</b></td><td>${fl == null ? '—' : fl + ' m'}</td><td>${fl == null ? '—' : Math.max(0, fl - 450) + '–' + Math.max(0, fl - 150) + ' m'}</td><td>${T.sn[i] > 0.05 ? '<b>' + fmt(T.sn[i], 1).replace('+', '') + ' cm</b>' : '—'}</td></tr>`; }).join('');
     tb.innerHTML = `<details ${now ? 'open' : ''} class="ptbl"><summary>${any ? (now ? `Neve prevista in ${now} città in questa fascia oraria` : 'Tabella per città · nessuna neve in questa fascia oraria') : 'Tabella per città · nessuna neve prevista nei prossimi giorni'}</summary><table class="tbl" style="font-size:12px;margin-top:6px"><tr><th>Città</th><th>Zero termico</th><th>Quota neve</th><th>Neve in 3 h</th></tr>${rows}</table><p class="note" style="margin:4px 0 0">Quota neve: neve asciutta sotto il primo valore, nevischio tra i due.</p></details>`; } else tb.innerHTML = ''; }
+  if (page === 'fenomeno' && typeof pnPA === 'function') pnPA();
 }
 // ---- zoom window shared by the premium maps and the beach map: S.vw = {z, fx, fy}, fx/fy = centre as a fraction of the full map
 function zoomCtl(S, draw) {
@@ -4951,7 +4957,7 @@ function zoomCtl(S, draw) {
       else if (pt.size === 2) { const [a, b2] = [...pt.values()], d = Math.hypot(a[0] - b2[0], a[1] - b2[1]); if (d0) { moved = 1; zoom(d / d0, ((a[0] + b2[0]) / 2 - r.left) / r.width, ((a[1] + b2[1]) / 2 - r.top) / r.height); } d0 = d; } });
     const up = e => { pt.delete(e.pointerId); d0 = 0; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('click', e => { if (moved) { e.stopImmediatePropagation(); moved = 0; } }, true);
-    cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.currentTarget.closest('.mapfull')) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.25 : 0.8, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
+    cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.currentTarget.closest('.mapfull,#pnMap')) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.25 : 0.8, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }, { passive: false });
   };
   const win = (x0, x1, y0, y1) => { const V = S.vw || (S.vw = { z: 1, fx: 0.5, fy: 0.5 }), w = (x1 - x0) / V.z, h = (y1 - y0) / V.z;   // view window inside [x0..x1] × [y0..y1]
     V.fx = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fx)); V.fy = Math.max(0.5 / V.z, Math.min(1 - 0.5 / V.z, V.fy)); const a = x0 + V.fx * (x1 - x0) - w / 2, b = y0 + V.fy * (y1 - y0) - h / 2; return [a, a + w, b, b + h]; };
@@ -7491,8 +7497,8 @@ function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'funct
 let PNP = null;
 function pnLoad(k) { if (typeof pnPage === 'function' && typeof f3Land === 'function') return pnPage(k); const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
   if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=25').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=34')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=7')).catch(e => { PNP = null; throw e; });
-  PNP.then(() => { if ({ S: 'stagionale', M: 'membro', R: 'rischi' }[k] === page && $('#pnWait')) $('#main').innerHTML = pnPage(k); }).catch(() => { const w = $('#pnWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=34')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=8')).catch(e => { PNP = null; throw e; });
+  PNP.then(() => { if ({ S: 'stagionale', M: 'membro', R: 'rischi', P: 'fenomeno' }[k] === page && $('#pnWait')) $('#main').innerHTML = pnPage(k); }).catch(() => { const w = $('#pnWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="pnWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
   setTimeout(fillAds, 0);
@@ -8603,6 +8609,7 @@ const PAGES = {
   radar() { return axLoad(); },
   stagionale() { return pnLoad('S'); },
   membro() { return pnLoad('M'); },
+  fenomeno() { return pnLoad('P'); },
   rischi() { return pnLoad('R'); },
   giorni3() { if (typeof F3 === 'object') F3.m = 3; return f3Load(); },
   storico() { if (typeof F3 === 'object') F3.m = 'S'; return f3Load(); },
@@ -9393,7 +9400,7 @@ function mfDock(box, on) {
 // buttons + − ⟲ under the ✕ on the right, a compact legend at the bottom left. ✕, the back gesture and Esc close it and the page is where it was.
 const MFN = { rkCv: 1, pmCv: 1, globeCv: 1, mvoCv: 1 };   // maps that draw themselves for the full screen
 function mfMedia(box) { return box.querySelector(':scope > canvas, :scope > img') || box.querySelector('canvas, img'); }
-function mfFree(box) { if (box.id === 'smBox') return [box.clientWidth, box.clientHeight - (SM.dockH || 0)]; if (box.classList.contains('radbig')) return [box.clientWidth, box.clientHeight - (RAD.dockH || 0)]; const d = box.querySelector(':scope > .mfdock'); return [window.innerWidth, Math.max(120, window.innerHeight - (d ? d.offsetHeight : 0))]; }
+function mfFree(box) { if (box.id === 'pnMap') return [box.clientWidth, box.clientHeight]; if (box.id === 'smBox') return [box.clientWidth, box.clientHeight - (SM.dockH || 0)]; if (box.classList.contains('radbig')) return [box.clientWidth, box.clientHeight - (RAD.dockH || 0)]; const d = box.querySelector(':scope > .mfdock'); return [window.innerWidth, Math.max(120, window.innerHeight - (d ? d.offsetHeight : 0))]; }
 function mfView(box) {
   const m = mfMedia(box); if (!m || MFN[m.id]) return null; const V = { z: 1, k: 1, x: 0, y: 0, w: 0, h: 0 }, pts = new Map(); let pinch = null, taken = false, last = null;
   const sw0 = m.style.width, sh0 = m.style.height; m.classList.add('mfv'); if (box.mfReset) box.mfReset();   // the element's own width and height, to give back at the end (a canvas with 'width:100%' kept the full-screen size in the card)
@@ -9770,7 +9777,7 @@ async function sharePic(I) {
   return blob;
 }
 // the link that opens the same map (the hour is not in it: the app has no address for it yet)
-function shareLink() { if (page !== 'mappe') return SH_SITE + '#' + page; if (store.get('mapMode', 'deep') === 'mare') return SH_SITE + '#mare'; const m = store.get('mapMode', 'deep'), k = m === 'prem' && PM.st ? PM.st.m : m === 'rischi' && RK.st ? RK.st.k : m === 'now' ? ADS.k : ''; return SH_SITE + '?mappa=' + m + (k ? '.' + encodeURIComponent(k) : ''); }
+function shareLink() { if (page === 'fenomeno' && PM.st) return SH_SITE + '?mappa=prem.' + PM.st.m; if (page !== 'mappe') return SH_SITE + '#' + page; if (store.get('mapMode', 'deep') === 'mare') return SH_SITE + '#mare'; const m = store.get('mapMode', 'deep'), k = m === 'prem' && PM.st ? PM.st.m : m === 'rischi' && RK.st ? RK.st.k : m === 'now' ? ADS.k : ''; return SH_SITE + '?mappa=' + m + (k ? '.' + encodeURIComponent(k) : ''); }
 // 'shared' | 'saved' (no share sheet: the picture is downloaded and the link copied) | 'again' (the system wants a fresh tap: iPhone)
 async function shareSend(P) {
   const name = `foreclime-${new Date().toISOString().slice(0, 10)}.${P.blob.type === 'image/png' ? 'png' : 'jpg'}`, file = new File([P.blob], name, { type: P.blob.type }), text = [P.title, P.when].filter(Boolean).join(' · ') + '\n' + P.url;
@@ -10042,7 +10049,7 @@ const NAV = [['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 
   ['citta', 'Città', 'M12 22s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12zm0-9a3 3 0 1 1 0-6 3 3 0 0 1 0 6z'],
   ['mappe', 'Mappe', 'M9 4l6 2 5-2v16l-5 2-6-2-5 2V6zM9 4v16M15 6v16'],
   ['mv', 'Tendenze', 'M3 17c3 0 4-6 7-6s4 4 7 4 4-6 4-6M3 21h18']];
-const TOP_OF = { stagionale: 'mappe', rischi: 'mappe', membro: 'mv', carte: 'mappe', oltre: 'mappe', deep: 'mappe', viaggio: 'viaggi', percorsi: 'viaggi', indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', bici: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', surf: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', giorni3: 'mappe', giorni10: 'mappe', storico: 'mappe', radar: 'mappe', radarv: 'mappe' };
+const TOP_OF = { stagionale: 'mappe', fenomeno: 'mappe', rischi: 'mappe', membro: 'mv', carte: 'mappe', oltre: 'mappe', deep: 'mappe', viaggio: 'viaggi', percorsi: 'viaggi', indici: 'mv', verifica: 'mv', incert: 'mv', cambiato: 'mv', bollettino: 'mv', montagna: 'outdoor', percorso: 'outdoor', bici: 'outdoor', agricoltura: 'outdoor', sport: 'outdoor', surf: 'outdoor', sci: 'outdoor', fiumi: 'outdoor', adesso: 'mappe', giorni3: 'mappe', giorni10: 'mappe', storico: 'mappe', radar: 'mappe', radarv: 'mappe' };
 // ---- three worlds: Meteo, Viaggi, Outdoor. Tabs at the top of their three pages on the phone (a sideways swipe does the same), entries of the side menu on the computer.
 // The app opens on the one chosen once ("Per cosa la usi di più?"), to be changed in the settings
 const WORLDS = [['home', 'Meteo', '🌤️', 'Oggi, i prossimi giorni e le mappe'], ['viaggi', 'Viaggi', '🧭', 'Il tempo lungo la strada, in auto, moto, bici o a piedi'], ['outdoor', 'Outdoor', '🏔️', 'Montagna, mare, sport, fiumi e campi']], WLD = { last: 'home', back: () => ['bici', 'percorso'].includes(page) ? 'outdoor' : 'viaggi' }, isWorld = k => WORLDS.some(w => w[0] === k);
@@ -10070,6 +10077,7 @@ function navHtml() {
   $('#nav').innerHTML = NAV.map(([k, n, d]) => `<button class="${k === top ? 'on' : k === 'home' && ['viaggi', 'outdoor'].includes(top) ? 'onp' : ''}${k === 'mv' ? ' mv' : ''}${k === 'viaggi' || k === 'outdoor' ? ' wrl' : ''}" data-go="${k}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>${n}</button>`).join('');
 }
 function render() {
+  if (page === 'mappe' && store.get('mapMode', 'deep') === 'prem' && pmBig(premState().m)) { page = 'fenomeno'; render.keepMap = false; history.replaceState(null, '', location.pathname + '#fenomeno'); } if (page !== 'fenomeno') PM.from = page;
   gid = 0; document.body.dataset.page = page;
   if (page !== 'citta') HR.focus = 0;
   if (page !== 'indici' && CARTE.on === 'indici') CARTE.on = '';
@@ -10110,7 +10118,7 @@ function render() {
   if (page === 'bolletta') { fillBill(); fillCool(); }
   if (page === 'indici') fillNam();
   if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'rischi') && RK.timer) { clearInterval(RK.timer); RK.timer = null; }
-  if ((page !== 'mappe' || store.get('mapMode', 'deep') !== 'prem') && PM.timer) { clearInterval(PM.timer); PM.timer = null; }
+  if (page !== 'fenomeno' && (page !== 'mappe' || store.get('mapMode', 'deep') !== 'prem') && PM.timer) { clearInterval(PM.timer); PM.timer = null; }
   if (page === 'mv' && MVD && MVD.pts) { const pls = mvPlaces(), pl0 = pls[Math.min(store.get('mvPl', 0), pls.length - 1)]; fillSpag(pl0); mvSure(pl0).catch(() => {}); wiFill(pl0); fillMvRel(); mvxCheck(); if (MVT.jump) { const j = MVT.jump; MVT.jump = null; setTimeout(() => { const el = $('#mvs_' + j); if (el) el.scrollIntoView({ block: 'start' }); }, 120); } }
   if (page === 'preferiti') { favMap(); const f = favs(), c = store.get('cmp', [0, 1]); if (f.length >= 2 && f[c[0]] && f[c[1]]) compareHist(f[c[0]], f[c[1]]).then(h => { const el = $('#cmpBox'); if (el) el.innerHTML = h; }); }
 }
