@@ -24,6 +24,7 @@ jobs:
         env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', P: '${{ matrix.p }}' }
         run: |
           pip install -q numpy scipy pillow cdsapi eccodes
+          if [ "$P" = "y$(( $(date -u +%Y) + 1 ))" ] || [ "$P" = "y$(date -u +%Y)" -a "$(date -u +%m)" = 01 ]; then python -c "import numpy as n; n.savez('st_$P.npz', n=0)"; exit 0; fi      # no month of that year is out yet
           Y=${P:1}; if [ "${P:0:1}" = c ]; then Y="$Y $((Y+1)) $((Y+2)) $((Y+3)) $((Y+4))"; fi
           python -u tools/storico.py months st_$P.npz $Y
       - uses: actions/upload-artifact@v4
