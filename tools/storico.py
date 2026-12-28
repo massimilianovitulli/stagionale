@@ -1,4 +1,4 @@
-"""Archive of what fell, for the map "Storico" of the app (branch 'storico'): precipitation and fresh snow of every month and year from 2020, and their mean of 1991-2020, on all lands at 0.1 degrees (9 km).
+"""Archive of what fell, for the map "Storico" of the app (branch 'storico'): precipitation and fresh snow of every month and year from 2015, and their mean of 1991-2020, on all lands at 0.1 degrees (9 km).
 Source: ERA5-Land monthly means (Copernicus Climate Change Service, C3S; CC BY 4.0): total_precipitation and snowfall, metres a day. Snow: 1 mm of water = 1 cm of fresh snow.
   python tools/storico.py months FILE.npz 2023          the 12 months of one year (or of more years: their sum and count)
   python tools/storico.py build DIR OUT                  joins them and draws
