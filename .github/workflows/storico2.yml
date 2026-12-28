@@ -1,0 +1,39 @@
+name: Storico, seconda parte (temperatura, gelo, notti tropicali, giorni di pioggia, siccità)
+on:
+  schedule: [{ cron: '40 9 11 * *' }]
+  workflow_dispatch:
+    inputs: { cosa: { description: 'prova = solo il confronto con le stazioni', default: tutto } }
+permissions: { contents: write, actions: read }
+concurrency: { group: 'storico2-${{ github.event.inputs.cosa }}', cancel-in-progress: false }
+jobs:
+  minime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy: { fail-fast: false, max-parallel: 3, matrix: { p: [1981, 1986, 1991, 1996, 2001, 2006] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: k
+        with: { path: 'm${{ matrix.p }}.npz', key: 'storico2-m1-${{ matrix.p }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.k.outputs.cache-hit != 'true'
+        run: |
+          pip install -q numpy scipy pillow eccodes netCDF4 cftime; Y=${{ matrix.p }}
+          python -u tools/storico2.py minime m$Y.npz $Y $((Y+1)) $((Y+2)) $((Y+3)) $((Y+4))
+      - uses: actions/upload-artifact@v4
+        with: { name: 'm${{ matrix.p }}', path: 'm${{ matrix.p }}.npz', retention-days: 5 }
+  prova:
+    needs: minime
+    if: github.event.inputs.cosa == 'prova'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/m, merge-multiple: true, pattern: 'm*' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy scipy pillow eccodes netCDF4 cftime rasterio
+          python -u tools/storico2.py prova 2022 /tmp/m
