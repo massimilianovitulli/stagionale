@@ -505,11 +505,21 @@ const fmt0 = v => Math.round(v).toLocaleString('it-IT');
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 // the last position read from the GPS, by any part of the app: kept on this device only, rounded to about a kilometre. The maps open on the country it is in
-if (navigator.geolocation) { try { const G = navigator.geolocation, keep = p => { try { store.set('gpsAt', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), t: Date.now() }); } catch (e) {} };
+if (navigator.geolocation) { try { const G = navigator.geolocation, keep = p => { try { store.set('gpsAt', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), t: Date.now() }); gpsMoved(); } catch (e) {} };
   ['getCurrentPosition', 'watchPosition'].forEach(k => { const f = G[k].bind(G); G[k] = (ok, ko, o) => f(p => { keep(p); if (ok) ok(p); }, ko, o); });
   // where the permission is already given, one quiet reading at the start (never a question)
   if (navigator.permissions && navigator.permissions.query) setTimeout(() => navigator.permissions.query({ name: 'geolocation' }).then(s => { const g = store.get('gpsAt', null); if (s.state === 'granted' && !(g && Date.now() - g.t < 36e5)) G.getCurrentPosition(() => {}, () => {}, { maximumAge: 36e5, timeout: 15000 }); }).catch(() => {}), 4000); } catch (e) {} }
 const homeSpot = () => { const g = store.get('gpsAt', null); return g && isFinite(g.lat) && isFinite(g.lon) ? { lat: g.lat, lon: g.lon, gps: 1 } : getPlace(); };
+// The app starts from where the phone is: at every opening the chosen town is the one of the last position read from the GPS, and the country of the maps is its country.
+// A town chosen by hand holds until the app is closed. The name of the town is worked out once for each position and kept ('gpsTown')
+const kmOf = (a, b) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180)) * 111, ses = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: k => { try { sessionStorage.setItem(k, '1'); } catch (e) {} } };
+async function gpsTown(g) { const q = store.get('gpsTown', null); if (q && kmOf(q.at, g) < 3) return q; let cc = null, p = null; try { cc = await ccAt(g.lon, g.lat); } catch (e) {}
+  if (!cc || ['IT', 'SM', 'VA'].includes(cc)) { await ensureComuni(); p = nearestComune(g.lat, g.lon, 15); } if (!p) { let b = 30; for (const c of await ensureWorld()) { if (cc && c[1] !== cc) continue; const d = Math.abs(c[2] - g.lat) > .4 ? 99 : kmOf({ lat: c[2], lon: c[3] }, g); if (d < b) { b = d; p = { name: LANG === 'it' ? c[0] : c[7] || c[0], cc: c[1], lat: c[2], lon: c[3], elev: c[4] }; } } }
+  if (!p) p = { name: 'La mia posizione', lat: g.lat, lon: g.lon, elev: null, ...(cc && cc !== 'IT' ? { cc } : {}) }; const o = { at: { lat: g.lat, lon: g.lon }, p, cc }; store.set('gpsTown', o); return o; }
+function gpsUse(o) { const a = store.get('place', null), ch = !a || kmOf(a, o.p) > 1 || a.name !== o.p.name; if (ch) { store.set('place', o.p); store.set('mvPl', 0); store.set('mvSpot', null); placeElev(); } if (o.cc && o.cc !== store.get('myCc', null) && GEO.some(q => q[3].includes(o.cc))) { setCountry(o.cc, ''); return true; } return ch; }
+function gpsStart() { const g = store.get('gpsAt', null); if (ses.get('gpsUp') || !g || !isFinite(g.lat)) return; ses.set('gpsUp'); const q = store.get('gpsTown', null); if (q && kmOf(q.at, g) < 3) { gpsUse(q); return; } gpsTown(g).then(o => { if (!ses.get('gpsMan') && gpsUse(o) && D && ['home', 'citta'].includes(page)) render(); }).catch(() => {}); }
+// a new reading: the name is made ready for the next opening; and if nobody has chosen another town meanwhile, the pages of the town change at once
+function gpsMoved() { const g = store.get('gpsAt', null), q = store.get('gpsTown', null); if (!g || (q && kmOf(q.at, g) < 3)) return; setTimeout(() => gpsTown(g).then(o => { if (ses.get('gpsMan')) return; ses.set('gpsUp'); const f = document.activeElement; if (gpsUse(o) && D && ['home', 'citta'].includes(page) && !(f && f.matches('input,select,textarea'))) render(); }).catch(() => {}), 50); }
 let F3BX = null, F3WL = null;
 async function ccAt(lo, la) { const c = store.get('gpsCc', null); if (c && Math.abs(c[1] - lo) < .02 && Math.abs(c[2] - la) < .02) return c[0]; const W = F3WL || (F3WL = await fetch('data/geo/paesi.json').then(r => r.json()).catch(() => null)); if (!W) return null; let best = null, bd = .6;
   for (const [cc, R] of W) for (const P of R) { let k = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { const a = P[i], b = P[i + 1], x = P[j], y = P[j + 1]; if (b > la !== y > la && lo < (x - a) * (la - b) / (y - b) + a) k = !k; const d = Math.hypot((a - lo) * Math.cos(la * .01745), b - la); if (d < bd) { bd = d; best = cc; } } if (k) { store.set('gpsCc', [cc, lo, la]); return cc; } }
@@ -8901,7 +8911,7 @@ function placeClimate(S, elev, L, from = 0) {
   return out;
 }
 function getPlace() { const d = REG_PLACE[myReg()]; return store.get('place', d ? { name: d[0], prov: d[1], cc: d[1], lat: d[2], lon: d[3], elev: d[4] } : { name: 'Roma', prov: 'RM', lat: 41.8928, lon: 12.4837, elev: 21 }); }
-function setPlace(p) { store.set('place', p); placeElev(); }
+function setPlace(p) { ses.set('gpsMan'); store.set('place', p); placeElev(); }
 // December 2026: the heights (and some positions) of the towns were corrected on a 90 m terrain model; places saved before that take the new values, once
 async function fixPlaces() { if (store.get('elv2', 0)) return; const P = store.get('place', null), F = favs(); if (!P && !F.length) { store.set('elv2', 1); return; }
   const get = f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); }); let C, Q; try { [C, Q] = await Promise.all([ensureComuni(), get('data/quote.json')]); } catch (e) { return; } if (!C.length) return;
@@ -10421,7 +10431,7 @@ function locate(go) {
   if (!navigator.geolocation) return alert('Posizione non disponibile su questo dispositivo.');
   navigator.geolocation.getCurrentPosition(async p => {
     const { latitude: la, longitude: lo } = p.coords; await ensureComuni();
-    setPlace(nearestComune(la, lo, 15) || { name: 'La mia posizione', lat: +la.toFixed(3), lon: +lo.toFixed(3), elev: null }); if (go && page !== 'citta') location.hash = 'citta'; else render();
+    store.set('gpsTown', null); const o = await gpsTown({ lat: la, lon: lo }); gpsUse(o); if (go && page !== 'citta') location.hash = 'citta'; else render();
   }, () => alert('Non è stato possibile leggere la posizione. Cerca il comune per nome.'), { timeout: 10000 });
 }
 
@@ -10477,6 +10487,7 @@ Promise.all([
   if (GM && GM.enc && GM.scales) { GM.enc.m = GM.enc.t; GM.scales.f = { lev: [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8], col: ['#eef0f3', '#dde2e7', '#c9d0d8', '#b4bdc8', '#9ba7b5', '#8291a1', '#6b7b8d', '#556476', '#3a4757'], label: 'Nebbia: ore al giorno in media nel periodo (nebbia o forte inversione termica)', land: true };
     GM.scales.m = Object.assign({}, GM.scales.t, { label: 'Temperatura a 2 m: scostamento della media giornaliera (tra massima e minima) dalla media 1991–2020 (°C) · bianco = entro ±0,25 °C' }); }   // virtual layer: mean of max and min
   $('#upd').textContent = 'Aggiornato il ' + new Date(D.updated).toLocaleDateString(LOC, { day: 'numeric', month: 'short' }) + ' · prossimo ' + new Date(D.next).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
+  try { gpsStart(); } catch (e) {}
   render(); document.documentElement.lang = LANG; trNode(document.body);
   // the site opens when everything is ready, or after 5 seconds on a slow line (the rest goes on loading behind)
   Promise.race([warmUp().catch(() => {}), new Promise(r => setTimeout(r, 5000))]).then(() => { hideSplash(); afterSplash(startSheets); setTimeout(lateLoad, 4000); });
