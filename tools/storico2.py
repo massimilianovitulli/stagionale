@@ -97,6 +97,9 @@ def rilievo(out):
                     a = np.where(ok, a - o, np.nan)
                 np.savez_compressed(f'{out}/{v}{m:02d}_{k}.npz', a=np.where(np.isfinite(a), np.round(a * 100), -32768).astype(np.int16))
         log('rilievo', k, round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6), 'MB')
+def blocks(f):
+    """a CHELSA field of the world (0.05 degrees) averaged on the squares of CPC (0.5 degrees), the empty ones filled with the closest"""
+    k = np.isfinite(f).reshape(290, 10, 720, 10).sum((1, 3)); v = np.where(np.isfinite(f), f, 0).reshape(290, 10, 720, 10).sum((1, 3)) / np.maximum(k, 1); o = np.full((360, 720), np.nan, np.float32); o[10:300] = np.where(k > 0, v, np.nan); return Fill(np.isfinite(o))(o)
 def climate(d):
     s = n = 0
     for f in sorted(os.listdir(d)):
@@ -140,18 +143,18 @@ def prova(y, d):
     k = {'t': Fill(np.isfinite(a[:200]).mean(0) > .5), 'p': Fill(np.isfinite(r[:200]).mean(0) > .5)}; a = np.where(np.isfinite(a), a, k['t'](a)); r = np.where(np.isfinite(r), r, k['p'](r))
     ids = [v for v in ST.values() if v[3] or v[4]]; la = np.array([v[0] for v in ids]); lo = np.array([v[1] for v in ids]); P = pts(la, lo); RT = {m: raster('tasmin', m, 0) for m in range(1, 13)}; i = np.clip(((85 - la) / .05).astype(int), 0, 2899); j = np.clip(((lo + 180) / .05).astype(int), 0, 7199); row = []
     for m in range(1, 13):
-        nd = calendar.monthrange(y, m)[1]; D = a[mo == m]; R = r[mr == m]; o = RT[m][i, j] - at(C[m - 1], P); T = np.array([at(x, P) for x in D]); W = np.array([at(x, P) for x in R]); W1 = at(np.nanmean(R >= 1, 0) * nd, P)
+        nd = calendar.monthrange(y, m)[1]; D = a[mo == m]; R = r[mr == m]; CB = blocks(RT[m]); o = RT[m][i, j] - at(C[m - 1], P); od = RT[m][i, j] - at(CB, P); T = np.array([at(x, P) for x in D]); W = np.array([at(x, P) for x in R]); W1 = at(np.nanmean(R >= 1, 0) * nd, P)
         for s, v in enumerate(ids):
             q = v[3].get(m); z = v[4].get(m)
-            if q and len(q) >= nd - 2: q = np.array(q); e = nd / len(q); row.append((0, s, m, (q < 0).sum() * e, (T[:, s] < 0).mean() * nd, (T[:, s] + o[s] < 0).mean() * nd)); row.append((1, s, m, (q >= 20).sum() * e, (T[:, s] >= 20).mean() * nd, (T[:, s] + o[s] >= 20).mean() * nd))
-            if z and len(z) >= nd - 2: z = np.array(z); row.append((2, s, m, (z >= 1).sum() * nd / len(z), W1[s], (W[:, s] >= 1).mean() * nd))
+            if q and len(q) >= nd - 2: q = np.array(q); e = nd / len(q); V = [T[:, s] + z for z in (0, o[s], od[s], od[s] + .5 * (o[s] - od[s]), .5 * od[s], .7 * od[s] + .3 * o[s] * .5)]; row.append((0, s, m, (q < 0).sum() * e, *[(z < 0).mean() * nd for z in V])); row.append((1, s, m, (q >= 20).sum() * e, *[(z >= 20).mean() * nd for z in V]))
+            if z and len(z) >= nd - 2: z = np.array(z); row.append((2, s, m, (z >= 1).sum() * nd / len(z), W1[s], (W[:, s] >= 1).mean() * nd, 0, 0, 0, 0))
     row = np.array(row); row = row[np.isfinite(row).all(1)]
     for nm, b in BX.items():
         s = row[:, 1].astype(int); q = row[(lo[s] > b[0]) & (lo[s] < b[2]) & (la[s] > b[1]) & (la[s] < b[3])]
         for v, t in enumerate(('gelo', 'notti tropicali', 'giorni di pioggia')):
             x = q[q[:, 0] == v]
-            if v < 2: x = x[(x[:, 3] > 0) | (x[:, 4] > 0) | (x[:, 5] > 0)]
-            if len(x) > 30: log(y, nm, t, 'n', len(x), '| media stazioni', round(x[:, 3].mean(), 1), 'griglia', round(x[:, 4].mean(), 1), 'fine', round(x[:, 5].mean(), 1), '| errore medio al mese', round(np.abs(x[:, 4] - x[:, 3]).mean(), 2), '->', round(np.abs(x[:, 5] - x[:, 3]).mean(), 2))
+            if v < 2: x = x[(x[:, 3:] > 0).any(1)]
+            if len(x) > 30: log(y, nm, t, 'n', len(x), '| stazioni', round(x[:, 3].mean(), 1), '| medie [grezza, clima, dettaglio, dettaglio + meta scarto, meta dettaglio, misto]', x[:, 4:].mean(0).round(1).tolist(), '| errori', np.abs(x[:, 4:] - x[:, 3:4]).mean(0).round(2).tolist())
 if __name__ == '__main__':
     c, a = sys.argv[1], sys.argv[2:]
     if c == 'temp': temp(a[0], [int(y) for y in a[1:]])
