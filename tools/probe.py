@@ -1,15 +1,11 @@
-import urllib.request, json
-H = {'User-Agent': 'Mozilla/5.0 Foreclime probe'}
-def g(u, t=60):
-    try: return urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=t).read().decode('utf8', 'replace')
-    except Exception as e: return 'ERR ' + str(e)
-A = 'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min'
-m = g(A + '/metadata'); print('meta', m[:300])
+import json, urllib.request
+g = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=120).read()
+E = 'ALB AND AUT BEL BGR BIH BLR CHE CYP CZE DEU DNK ESP EST FIN FRA GBR GRC HRV HUN IRL ISL ITA LIE LTU LUX LVA MCO MDA MKD MLT MNE NLD NOR POL PRT ROU SMR SRB SVK SVN SWE TUR UKR XKX'.split()
 try:
-    d = json.loads(m); print('keys', list(d.keys()))
-    print('params', [(p.get('name'), p.get('unit'), p.get('long_name')) for p in d.get('parameters', []) if p.get('name') in ('TL', 'FF', 'FFX', 'FFAM', 'FFX', 'DD', 'RR', 'P', 'RF', 'TLMIN')][:20])
-    print('nparams', len(d.get('parameters', [])), [p.get('name') for p in d.get('parameters', [])][:60])
-    st = d.get('stations', []); print('stations', len(st), st[:2])
-    ids = [str(s['id']) for s in st if s.get('is_active', True)][:5]; print('active', sum(1 for s in st if s.get('is_active', True)))
-    print(g(A + '?parameters=TL,FF,FFX&station_ids=' + ','.join(ids))[:1500])
-except Exception as e: print('ERR', e)
+    J = json.loads(g('https://www.geoboundaries.org/api/current/gbOpen/ALL/ALL/')); print(len(J), J[0])
+    for c in E:
+        print(c, [(j['boundaryType'], j['admUnitCount'], j['boundaryYearRepresented'], (j['boundaryLicense'] or '')[:38], j['boundaryCanonical'][:24], (j['boundarySource'] or '')[:40]) for j in J if j['boundaryISO'] == c and j['boundaryType'] in ('ADM2', 'ADM3', 'ADM4', 'ADM5')])
+except Exception as e: print('geoB', e)
+for u in ('https://gisco-services.ec.europa.eu/distribution/v2/lau/datasets.json', 'https://gisco-services.ec.europa.eu/distribution/v2/lau/lau-2024-files.json', 'https://gisco-services.ec.europa.eu/distribution/v2/lau/lau-2023-files.json'):
+    try: print(u, g(u)[:3000].decode())
+    except Exception as e: print(u, e)
