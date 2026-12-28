@@ -79,7 +79,8 @@ def build(d, out):
         r = (90 - (b[3] - (np.arange(round((b[3] - b[1]) / st)) + .5) * st)) * 10; c = ((b[0] + (np.arange(round((b[2] - b[0]) / st)) + .5) * st) + 180) * 10; GR.append((np.floor(r).astype(int), (r % 1).astype(np.float32)[:, None], np.floor(c).astype(int), (c % 1).astype(np.float32)[None]))
     def up(A, k): r, fr, c, fc = GR[k]; r1 = np.minimum(r + 1, 1800); c0, c1 = c % 3600, (c + 1) % 3600; t = A[r][:, c0] * (1 - fc) + A[r][:, c1] * fc; u = A[r1][:, c0] * (1 - fc) + A[r1][:, c1] * fc; return t * (1 - fr) + u * fr
     fill = lambda v: np.where(land, np.nan_to_num(v)[IX[0], IX[1]], 0).astype(np.float32); lw = land.astype(np.float32); LW = [up(lw, k) > .3 for k in (0, 1)]
-    def fine(p, s, m, k): P, S = up(p, k), up(s, k); q = P * CH[k]['pr', m]; return q, q / (1 + np.exp(-(lgt(S / np.maximum(P, .1)) - .5 * CH[k]['tas', m].astype(np.float32)))) * (S > .02)
+    LU = [np.maximum(up(lw, k), .05) for k in (0, 1)]      # near the edge of the data the mean of the four squares counts only the full ones (it was mixed with zeros: a pale edge along the coasts)
+    def fine(p, s, m, k): P, S = up(p, k) / LU[k], up(s, k) / LU[k]; q = P * CH[k]['pr', m]; return q, q / (1 + np.exp(-(lgt(S / np.maximum(P, .1)) - .5 * CH[k]['tas', m].astype(np.float32)))) * (S > .02)
     even = lambda v, l: np.where(v > 0, np.maximum(1, np.round(fcw.lg(v, TOP[l]) / 2) * 2), 1)      # codes two by two: steps of 2-3 %, files a third smaller
     def out_(l, n, F):
         w5 = np.zeros((3602, 7200), np.float32); k5 = np.zeros((3602, 7200), np.float32); w5[100:3000] = np.where(LW[0], F[0], 0); k5[100:3000] = LW[0]      # rows from 90 N, 0.05 degrees
@@ -103,7 +104,7 @@ def build(d, out):
         log('anno', name, 'fatto')
     year(clim, range(1, 13), '0000', mon[cur]); [year(Y[y], mon[y], y) for y in sorted(Y)]
     t = 40.7, 16.6; i, j = int(round((90 - t[0]) * 10)), int(round((t[1] + 180) * 10)); log('Matera, mm l\'anno', {y: round(float(sum(Y[y][f'p{m:02d}'][i, j] for m in mon[y]))) for y in sorted(Y)}, 'media', round(float(sum(clim[f'p{m:02d}'][i, j] for m in range(1, 13)))))
-    json.dump({'v': 2, 'made': int(time.time() * 1000), 'years': {y: mon[y] for y in sorted(Y)}, 'base': '1991-2020', 'src': 'ERA5-Land', 'fine': 'CHELSA', 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': H5, 'has': has, 'hh': {n: ''.join(L) for n, L in has.items()}}, open(f'{out}/index.json', 'w'), separators=(',', ':')); log('MB', round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6))
+    json.dump({'v': 3, 'made': int(time.time() * 1000), 'years': {y: mon[y] for y in sorted(Y)}, 'base': '1991-2020', 'src': 'ERA5-Land', 'fine': 'CHELSA', 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': H5, 'has': has, 'hh': {n: ''.join(L) for n, L in has.items()}}, open(f'{out}/index.json', 'w'), separators=(',', ':')); log('MB', round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6))
 if __name__ == '__main__':
     if sys.argv[1] == 'months': months(sys.argv[2], [int(y) for y in sys.argv[3:]])
     else: build(sys.argv[2], sys.argv[3])

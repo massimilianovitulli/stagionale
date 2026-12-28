@@ -6842,7 +6842,7 @@ document.addEventListener('input', e => { if (e.target.id !== 'tvT' || !TV.alts)
 async function tvWxLayer() { tvrBar(); tvNowDraw(true); tvDetDraw(); tvWx2(); }
 // weather over the street map and over the satellite, also before a route is chosen: rain and snow, visibility, wind. With a route the rain comes from the frames of the trip (tvrShow) and these follow the same moment
 const TV_WX = [['r', '🌧', 'Pioggia e neve'], ['f', '🌫', 'Visibilità'], ['v', '💨', 'Vento']], tvWxOn = () => store.get('tvWxL', 'rfv');
-const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=37')).catch(e => { F3P = null; throw e; }); };
+const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=38')).catch(e => { F3P = null; throw e; }); };
 function tvWx2() { const el = $('#tvMap'), m = TV.map; if (!el || !m || TV.mapOk !== m) return; const on = !!store.get('tvWx', true), A = TV.alts && TV.alts[TV.sel] && TV.plan && TV.plan.pts, L = tvWxOn(); let d = el.querySelector('.tvwxs'); if (!on) { if (d) d.remove(); if (typeof f3Guest === 'function') f3Guest(m, ''); return; }
   if (!d) { d = document.createElement('div'); d.className = 'tvwxs'; el.appendChild(d); } const h = TV_WX.map(([k, i, n]) => `<button data-tvwxl="${k}" class="${L.includes(k) ? 'on' : ''}" aria-pressed="${L.includes(k)}">${i} ${trText(n)}</button>`).join('') + (L.includes('f') ? `<small><i style="background:rgba(184,176,208,.85)"></i>${trText('foschia')} <i style="background:rgb(86,70,132)"></i>${trText('nebbia')}</small>` : ''); if (d._h !== h) { d._h = h; d.innerHTML = h; }
   clearTimeout(tvWx2.t); tvWx2.t = setTimeout(() => f3Lib().then(() => { if (TV.map === m && page === 'viaggio') f3Guest(m, A ? L.replace('r', '') : L, A && TVR.t ? TVR.t : TV.now ? Date.now() : tvT0(), store.get('tvLayer', 'map') === 'sat'); }).catch(() => {}), 150); }
@@ -7528,14 +7528,14 @@ let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
   if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=37')).catch(e => { F3P = null; throw e; });
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=38')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (/^(giorni|storico)/.test(page) && $('#f3Wait')) { F3.m = page === 'storico' ? 'S' : page === 'giorni10' ? 10 : 3; F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
 // Season Forecast and the map of the MV member on the whole window (piena.js), with the helpers of the other two files
 let PNP = null;
 function pnLoad(k) { if (typeof pnPage === 'function' && typeof f3Land === 'function') return pnPage(k); const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
   if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=37')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=11')).catch(e => { PNP = null; throw e; });
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=38')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=11')).catch(e => { PNP = null; throw e; });
   PNP.then(() => { if ({ S: 'stagionale', M: 'membro', R: 'rischi', P: 'fenomeno' }[k] === page && $('#pnWait')) $('#main').innerHTML = pnPage(k); }).catch(() => { const w = $('#pnWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="pnWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
@@ -8505,7 +8505,7 @@ async function pushToggle(on) {
 }
 // Deep Dive: a map of its own (deep.js), with the drawing of adesso.js and fc3.js
 let DDP = null, DD_K = ''; const DD_FROM = () => { const f = render.prev && render.prev !== 'deep' ? 1 : 0; if (typeof DD === 'object') { DD.from = f; DD.want = DD_K; } else DD_FROM.f = f; };
-function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || sc('adesso.js?v=26', () => typeof axStyle === 'function').then(() => sc('fc3.js?v=37', () => typeof f3Page === 'function')).then(() => sc('deep.js?v=3', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
+function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || sc('adesso.js?v=26', () => typeof axStyle === 'function').then(() => sc('fc3.js?v=38', () => typeof f3Page === 'function')).then(() => sc('deep.js?v=3', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
 const PAGES = {
   home() {
     const pl = getPlace(), H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;

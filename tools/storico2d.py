@@ -57,11 +57,14 @@ def disegna(d, out, y):
     la1, lo1 = np.meshgrid(90 - np.arange(1801) * .1, -180 + np.arange(3600) * .1, indexing='ij'); P5 = pts(la1.ravel(), lo1.ravel())
     if G:
         S6 = {l: [0., 0.] for l in 'gn'}; Sd = 0.; md = [m for m in range(1, 13) if all(f'g{m:02d}_0' in g.files for g in G)]
+        if y != '0000' and md:      # the days of rain of CPC, corrected where they have nothing to do with the rain that fell (storico2.sana)
+            import storico2; ma, D_, Dc, R_, Rc = storico2.anno(d, int(y)); D_, _, w_ = storico2.sana(D_, Dc, R_, Rc); DS = dict(zip(ma, D_)); log(y, 'giorni di pioggia corretti su', f'{(w_[land] > .5).mean():.1%}', 'delle terre')
+        else: DS = {}
         for m in md:
             for l in 'gn':
                 F = [sum(g[f'{l}{m:02d}_{k}'].astype(np.float32) for g in G) / 2 / nn for k in (0, 1)]; hi(l, f'{y}{m:02d}', F, fm, m)
                 for k in (0, 1): S6[l][k] = S6[l][k] + F[k]
-            D = at(sum(g[f'd{m:02d}'] for g in G) / nn, P5).reshape(1801, 3600).astype(np.float32); Sd = Sd + D; lo('d', f'{y}{m:02d}', D, fm, m); log(y, 'giorni', m)
+            D = DS[m].astype(np.float32) if m in DS else at(sum(g[f'd{m:02d}'] for g in G) / nn, P5).reshape(1801, 3600).astype(np.float32); Sd = Sd + D; lo('d', f'{y}{m:02d}', D, fm, m); log(y, 'giorni', m)
         if md: [hi(l, y + '00', S6[l], fy) for l in 'gn']; lo('d', y + '00', Sd, fy)
     # drought
     if y != '0000':
@@ -78,11 +81,11 @@ def disegna(d, out, y):
             try: return np.array(Image.open(io.BytesIO(urllib.request.urlopen(RAW + n + '.webp', timeout=120).read())).convert('L')).astype(np.float32)
             except Exception as e: err = e; time.sleep(5 * (k + 1))
         raise err
-    for k in range(150):      # the maps of the rain made before the correction of 28 Dec 2026 (v 1) are not good: wait for the new ones
+    for k in range(150):      # the maps of the rain made before the corrections of 28 Dec 2026 (v 1 and 2) are not good: wait for the new ones
         J = json.load(urllib.request.urlopen(RAW + 'index.json?t=%d' % time.time(), timeout=60))
-        if J['v'] > 1: break
+        if J['v'] > 2: break
         log('aspetto lo storico nuovo'); time.sleep(120)
-    assert J['v'] > 1; dec = lambda c, top: np.where(c > 0, np.expm1((c - 1) / 253 * np.log1p(top)), np.nan)
+    assert J['v'] > 2; dec = lambda c, top: np.where(c > 0, np.expm1((c - 1) / 253 * np.log1p(top)), np.nan)
     for m in range(1, 13):
         for l, top in (('p', 10000), ('s', 3000)):
             if l in J['has'].get(f'{y}{m:02d}', []): e = dec(img(f'h{l}{y}{m:02d}_10'), top); cube(l, m, dec(img(f'w{l}{y}{m:02d}'), top), e4(np.nan_to_num(e), np.isfinite(e)))
