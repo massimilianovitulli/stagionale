@@ -137,6 +137,9 @@ def sana(D, Dc, R, Rc, lo=1.3, hi=1.6, ex=.5):
     (Paris 38 days in a year, Cagliari 144) its days have nothing to do with the rain that fell. Where the total of the year is far from what the rain says (more than 1.3 times, fully from 1.6) the days become the mean ones,
     more or fewer with the root of the rain of that month"""
     E = [np.clip(dc * np.clip(np.where(rc > 1, r / np.maximum(rc, 1), 1), .05, 4) ** ex, 0, 31) for dc, r, rc in zip(Dc, R, Rc)]; q = abs(np.log((sum(D) + 2) / (sum(E) + 2))); w = np.clip((q - np.log(lo)) / np.log(hi / lo), 0, 1); w = np.where(np.isfinite(w), w, 0).astype(np.float32)
+    if min(w.shape) > 50:       # the correction reaches a degree and a half around, fading: on the edge the days of CPC were already off by up to 1.3 times, and drew a ring
+        from scipy.ndimage import maximum_filter, gaussian_filter
+        w = np.maximum(w, gaussian_filter(maximum_filter(np.where(w > .5, w, 0), 25, mode=('nearest', 'wrap')), 6, mode=('nearest', 'wrap')))
     return [np.where(np.isfinite(e), d * (1 - w) + np.nan_to_num(e) * w, d) for d, e in zip(D, E)], E, w
 def anno(d, y):
     """months, D, Dc, R, Rc of a year on the 0.1 degree grid"""

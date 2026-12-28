@@ -1,27 +1,40 @@
 name: Storico, pressione a 850 hPa (ERA5)
 on:
-  schedule: [{ cron: '50 5 10 * *' }]
+  schedule: [{ cron: '50 5 * * *' }]
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: storico3, cancel-in-progress: false }
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      # first the NOAA reanalysis, which comes at once; then ERA5 takes its place when the queue of Copernicus answers in time
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/z850, key: 'z850-${{ github.run_id }}', restore-keys: 'z850-' }
+      # every morning until the month before is on the branch: the queue of Copernicus can last longer than a job, and the pieces already downloaded are kept
+      - id: k
+        run: |
+          python - <<'P' >> $GITHUB_OUTPUT
+          import json, urllib.request, datetime as dt
+          n = dt.date.today(); l = n.month - 1 if n.day > 8 else n.month - 2; y = n.year if l > 0 else n.year - 1; l = l if l > 0 else l + 12
+          try: J = json.load(urllib.request.urlopen('https://raw.githubusercontent.com/massimilianovitulli/stagionale/storico3/index.json')); ok = l in J['years'].get(str(y), [])
+          except Exception: ok = False
+          print('fatto=' + ('si' if ok else 'no'))
+          P
+      - if: steps.k.outputs.fatto == 'no' || github.event_name == 'workflow_dispatch'
+        env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}' }
+        timeout-minutes: 335
+        run: |
+          pip install -q numpy scipy pillow cdsapi eccodes contourpy opencv-python-headless rasterio
+          python -u tools/storico3.py /tmp/out
+      - if: always()
+        uses: actions/cache/save@v4
+        with: { path: /tmp/z850, key: 'z850-${{ github.run_id }}' }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          pip install -q numpy scipy pillow netCDF4 cdsapi eccodes contourpy opencv-python-headless rasterio
-          python -u tools/storico3.py /tmp/out1 ncep
-          cd /tmp/out1; test -f index.json; git init -q -b storico3; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
-          git add -A && git commit -qm "Storico, 850 hPa $(date -u +%Y-%m-%d)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" storico3
-      - env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', GH_TOKEN: '${{ github.token }}' }
-        continue-on-error: true
-        run: |
-          timeout 280m python -u tools/storico3.py /tmp/out era5
-          cd /tmp/out; test -f index.json; git init -q -b storico3; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          test -f /tmp/out/index.json || exit 0
+          cd /tmp/out; git init -q -b storico3; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A && git commit -qm "Storico, 850 hPa $(date -u +%Y-%m-%d)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" storico3
