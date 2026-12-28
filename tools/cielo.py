@@ -8,16 +8,19 @@ def get(u, n=4):
         try: return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime study'}), timeout=120).read().decode()
         except Exception as e: err = e; time.sleep(8 * (k + 1))
     raise err
-V = 'weather_code cloud_cover cloud_cover_low cloud_cover_mid cloud_cover_high relative_humidity_2m wind_speed_10m precipitation visibility'.split(); LD = (1, 3, 5); D1 = dt.date.today() - dt.timedelta(1); D0 = D1 - dt.timedelta(55); R = {n: [] for n in LD}
+V = 'weather_code cloud_cover cloud_cover_low cloud_cover_mid cloud_cover_high relative_humidity_2m wind_speed_10m precipitation visibility'.split(); LD = (1, 3, 5); D1 = dt.date.today() - dt.timedelta(1); D0 = D1 - dt.timedelta(45); R = {n: [] for n in LD}
 # today's forecast for Tromso, as the page of the city reads it
 j = json.loads(get('https://api.open-meteo.com/v1/forecast?latitude=69.65&longitude=18.96&elevation=6&hourly=' + ','.join(V) + '&forecast_days=10&timezone=auto'))['hourly']
 for i in range(0, len(j['time']), 3): print(j['time'][i], *[j[v][i] for v in V])
 def sky(m): return {'CLR': 0, 'SKC': 0, 'NSC': 0, 'NCD': 0, 'CAVOK': 0, 'FEW': 20, 'SCT': 45, 'BKN': 75, 'OVC': 100, 'VV': 100}.get(m)
-for id_, la, lo in S:
+USE = 'ENTC ENGM EFHK EGLL EHAM EDDF EDDM LFPG LEMD LOWW LHBP LIML LIPE LIRF LIBD LYBE'.split()
+from concurrent.futures import ThreadPoolExecutor
+def one(s):
+    id_, la, lo = s
     try:
         q = json.loads(get(f'https://previous-runs-api.open-meteo.com/v1/forecast?latitude={la}&longitude={lo}&hourly=' + ','.join(f'{v}_previous_day{n}' for n in LD for v in V) + f'&start_date={D0}&end_date={D1}&timezone=GMT'))['hourly']
         t = get(f'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station={id_}&data=vsby&data=skyc1&data=skyc2&data=skyc3&data=skyc4&data=wxcodes&year1={D0.year}&month1={D0.month}&day1={D0.day}&year2={D1.year}&month2={D1.month}&day2={D1.day}&tz=Etc/UTC&format=onlycomma&latlon=no&missing=M&trace=T&report_type=3&report_type=4')
-    except Exception as e: print(id_, 'manca', str(e)[:80]); continue
+    except Exception as e: print(id_, 'manca', str(e)[:80]); return
     O = {}
     for r in csv.DictReader(io.StringIO(t)):
         d = dt.datetime.strptime(r['valid'], '%Y-%m-%d %H:%M'); h = d + dt.timedelta(minutes=30); h = h.replace(minute=0); g = abs((d - h).total_seconds())
@@ -30,7 +33,8 @@ for id_, la, lo in S:
         if vis is None: continue
         wet = any(z in wx for z in ('RA', 'SN', 'DZ', 'SG', 'PL', 'GR', 'GS', 'TS')); nn += 1
         for n in LD: R[n].append([S.index((id_, la, lo)), vis, max(c) if c else 0, wet] + [np.nan if (z := q.get(f'{v}_previous_day{n}', [None] * len(q['time']))[i]) is None else z for v in V])
-    print(id_, nn, flush=True); time.sleep(1.5)
+    print(id_, nn, flush=True)
+with ThreadPoolExecutor(4) as ex: list(ex.map(one, [s for s in S if s[0] in USE]))
 for n in LD:
     a = np.array(R[n], float); st, vis, sk, wet, wc, cc, cl, cm, ch, rh, ws, pr, fv = a.T; ok = np.isfinite(wc) & np.isfinite(cc); fog = vis < 1; mist = (vis >= 1) & (vis <= 5) & (wet == 0)
     print(f'\n== giorno {n}: {ok.sum()} ore; nebbia vera {fog[ok].mean() * 100:.1f} %, foschia {mist[ok].mean() * 100:.1f} %; visibilita nel modello {np.isfinite(fv).mean() * 100:.0f} %')
