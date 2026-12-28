@@ -2,7 +2,7 @@ name: Storico, seconda parte (temperatura, gelo, notti tropicali, giorni di piog
 on:
   schedule: [{ cron: '40 9 11 * *' }]
   workflow_dispatch:
-    inputs: { cosa: { description: 'prova = solo il confronto con le stazioni; pioggia = prova dei giorni di pioggia sull'ultima corsa', default: tutto } }
+    inputs: { cosa: { description: 'prova = solo il confronto con le stazioni; pioggia = prova dei giorni di pioggia con i dati della ultima corsa', default: tutto } }
 permissions: { contents: write, actions: read }
 concurrency: { group: 'storico2-${{ github.event.inputs.cosa }}', cancel-in-progress: false }
 jobs:
