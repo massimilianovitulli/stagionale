@@ -2516,7 +2516,14 @@
   "Ricostruzione": "Rekonstruktion",
   "Esempio reale, ricostruito con le previsioni di allora.": "Echtes Beispiel, aus den damaligen Vorhersagen rekonstruiert.",
   "Le mappe di questo fenomeno non sono arrivate: riprova più tardi.": "Die Karten dieses Phänomens sind nicht angekommen: Versuche es später erneut.",
-  "Mappa": "Karte"
+  "Mappa": "Karte",
+  "Precipitazioni in 6 ore": "Niederschlag in 6 Stunden",
+  "Precipitazioni in 3 ore": "Niederschlag in 3 Stunden",
+  "Mista": "Gemischt",
+  "Zero termico non disponibile a questo passo": "Nullgradgrenze für diesen Zeitschritt nicht verfügbar",
+  "Colori: che cosa cade e quanto nelle 6 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Farben: was und wie viel in den angegebenen 6 Stunden fällt, laut offiziellem MV-Mitglied. Bei Schnee entspricht 1 mm etwa 1 cm. Gefrierender Regen: Boden unter null, Luft in der Höhe über null.",
+  "Colori: che cosa cade e quanto nelle 3 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Farben: was und wie viel in den angegebenen 3 Stunden fällt, laut offiziellem MV-Mitglied. Bei Schnee entspricht 1 mm etwa 1 cm. Gefrierender Regen: Boden unter null, Luft in der Höhe über null.",
+  "Colori e linee: quota dello zero termico sul mare, in metri. In bianco: terreno che sta sopra quella quota, quindi sotto zero, con le montagne a 2,5 km.": "Farben und Linien: Höhe der Nullgradgrenze über dem Meer, in Metern. Weiß: Gelände oberhalb dieser Höhe, also unter null, mit den Bergen in 2,5 km Auflösung."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -5035,7 +5042,14 @@
   "Ricostruzione": "Reconstrução",
   "Esempio reale, ricostruito con le previsioni di allora.": "Exemplo real, reconstruído com as previsões da altura.",
   "Le mappe di questo fenomeno non sono arrivate: riprova più tardi.": "Os mapas deste fenómeno não chegaram: tenta mais tarde.",
-  "Mappa": "Mapa"
+  "Mappa": "Mapa",
+  "Precipitazioni in 6 ore": "Precipitação em 6 horas",
+  "Precipitazioni in 3 ore": "Precipitação em 3 horas",
+  "Mista": "Mista",
+  "Zero termico non disponibile a questo passo": "Isotérmica zero não disponível neste passo",
+  "Colori: che cosa cade e quanto nelle 6 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Cores: o que cai e quanto nas 6 horas indicadas, segundo o membro oficial MV. Para a neve, 1 mm vale cerca de 1 cm. Chuva gelada: solo abaixo de zero com ar acima de zero em altitude.",
+  "Colori: che cosa cade e quanto nelle 3 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Cores: o que cai e quanto nas 3 horas indicadas, segundo o membro oficial MV. Para a neve, 1 mm vale cerca de 1 cm. Chuva gelada: solo abaixo de zero com ar acima de zero em altitude.",
+  "Colori e linee: quota dello zero termico sul mare, in metri. In bianco: terreno che sta sopra quella quota, quindi sotto zero, con le montagne a 2,5 km.": "Cores e linhas: altitude da isotérmica zero acima do mar, em metros. A branco: terreno acima dessa altitude, portanto abaixo de zero, com as montanhas a 2,5 km."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -7384,7 +7398,14 @@
   "Ricostruzione": "Reconstitution",
   "Esempio reale, ricostruito con le previsioni di allora.": "Exemple réel, reconstitué avec les prévisions de l'époque.",
   "Le mappe di questo fenomeno non sono arrivate: riprova più tardi.": "Les cartes de ce phénomène ne sont pas arrivées : réessaie plus tard.",
-  "Mappa": "Carte"
+  "Mappa": "Carte",
+  "Precipitazioni in 6 ore": "Précipitations en 6 heures",
+  "Precipitazioni in 3 ore": "Précipitations en 3 heures",
+  "Mista": "Mixte",
+  "Zero termico non disponibile a questo passo": "Isotherme zéro non disponible à cette échéance",
+  "Colori: che cosa cade e quanto nelle 6 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Couleurs : ce qui tombe et en quelle quantité pendant les 6 heures indiquées, selon le membre officiel MV. Pour la neige, 1 mm vaut environ 1 cm. Pluie verglaçante : sol sous zéro et air positif en altitude.",
+  "Colori: che cosa cade e quanto nelle 3 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Couleurs : ce qui tombe et en quelle quantité pendant les 3 heures indiquées, selon le membre officiel MV. Pour la neige, 1 mm vaut environ 1 cm. Pluie verglaçante : sol sous zéro et air positif en altitude.",
+  "Colori e linee: quota dello zero termico sul mare, in metri. In bianco: terreno che sta sopra quella quota, quindi sotto zero, con le montagne a 2,5 km.": "Couleurs et lignes : altitude de l'isotherme zéro au-dessus de la mer, en mètres. En blanc : terrain au-dessus de cette altitude, donc sous zéro, avec les montagnes à 2,5 km."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9730,7 +9751,14 @@
   "Ricostruzione": "Reconstrucción",
   "Esempio reale, ricostruito con le previsioni di allora.": "Ejemplo real, reconstruido con las previsiones de entonces.",
   "Le mappe di questo fenomeno non sono arrivate: riprova più tardi.": "Los mapas de este fenómeno no han llegado: inténtalo más tarde.",
-  "Mappa": "Mapa"
+  "Mappa": "Mapa",
+  "Precipitazioni in 6 ore": "Precipitación en 6 horas",
+  "Precipitazioni in 3 ore": "Precipitación en 3 horas",
+  "Mista": "Mixta",
+  "Zero termico non disponibile a questo passo": "Isocero no disponible en este paso",
+  "Colori: che cosa cade e quanto nelle 6 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Colores: qué cae y cuánto en las 6 horas indicadas, según el miembro oficial MV. Para la nieve 1 mm equivale a 1 cm aproximadamente. Lluvia helada: suelo bajo cero con aire sobre cero en altura.",
+  "Colori: che cosa cade e quanto nelle 3 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Colores: qué cae y cuánto en las 3 horas indicadas, según el miembro oficial MV. Para la nieve 1 mm equivale a 1 cm aproximadamente. Lluvia helada: suelo bajo cero con aire sobre cero en altura.",
+  "Colori e linee: quota dello zero termico sul mare, in metri. In bianco: terreno che sta sopra quella quota, quindi sotto zero, con le montagne a 2,5 km.": "Colores y líneas: altura de la isocero sobre el mar, en metros. En blanco: terreno por encima de esa altura, es decir, bajo cero, con las montañas a 2,5 km."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -11657,7 +11685,14 @@
   "Ricostruzione": "Reconstructie",
   "Esempio reale, ricostruito con le previsioni di allora.": "Echt voorbeeld, opgebouwd uit de verwachtingen van toen.",
   "Le mappe di questo fenomeno non sono arrivate: riprova più tardi.": "De kaarten van dit verschijnsel zijn niet aangekomen: probeer het later opnieuw.",
-  "Mappa": "Kaart"
+  "Mappa": "Kaart",
+  "Precipitazioni in 6 ore": "Neerslag in 6 uur",
+  "Precipitazioni in 3 ore": "Neerslag in 3 uur",
+  "Mista": "Gemengd",
+  "Zero termico non disponibile a questo passo": "Vorstgrens niet beschikbaar voor deze stap",
+  "Colori: che cosa cade e quanto nelle 6 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Kleuren: wat er valt en hoeveel in de aangegeven 6 uur, volgens het officiële MV-lid. Voor sneeuw is 1 mm ongeveer 1 cm. IJzel: bodem onder nul met lucht boven nul in de hoogte.",
+  "Colori: che cosa cade e quanto nelle 3 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Kleuren: wat er valt en hoeveel in de aangegeven 3 uur, volgens het officiële MV-lid. Voor sneeuw is 1 mm ongeveer 1 cm. IJzel: bodem onder nul met lucht boven nul in de hoogte.",
+  "Colori e linee: quota dello zero termico sul mare, in metri. In bianco: terreno che sta sopra quella quota, quindi sotto zero, con le montagne a 2,5 km.": "Kleuren en lijnen: hoogte van de vorstgrens boven zee, in meters. Wit: terrein boven die hoogte, dus onder nul, met de bergen op 2,5 km."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -13584,6 +13619,13 @@
   "Ricostruzione": "Rekonstrukcja",
   "Esempio reale, ricostruito con le previsioni di allora.": "Rzeczywisty przykład, odtworzony z ówczesnych prognoz.",
   "Le mappe di questo fenomeno non sono arrivate: riprova più tardi.": "Mapy tego zjawiska nie dotarły: spróbuj później.",
-  "Mappa": "Mapa"
+  "Mappa": "Mapa",
+  "Precipitazioni in 6 ore": "Opady w 6 godzin",
+  "Precipitazioni in 3 ore": "Opady w 3 godziny",
+  "Mista": "Mieszane",
+  "Zero termico non disponibile a questo passo": "Izoterma zero niedostępna dla tego kroku",
+  "Colori: che cosa cade e quanto nelle 6 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Kolory: co i ile spada w podanych 6 godzinach według oficjalnego członka MV. Dla śniegu 1 mm to około 1 cm. Marznący deszcz: grunt poniżej zera, a w górze powietrze powyżej zera.",
+  "Colori: che cosa cade e quanto nelle 3 ore indicate, secondo il membro ufficiale MV. Per la neve 1 mm vale circa 1 cm. Gelicidio: suolo sotto zero con aria sopra zero in quota.": "Kolory: co i ile spada w podanych 3 godzinach według oficjalnego członka MV. Dla śniegu 1 mm to około 1 cm. Marznący deszcz: grunt poniżej zera, a w górze powietrze powyżej zera.",
+  "Colori e linee: quota dello zero termico sul mare, in metri. In bianco: terreno che sta sopra quella quota, quindi sotto zero, con le montagne a 2,5 km.": "Kolory i linie: wysokość izotermy zero nad poziomem morza, w metrach. Na biało: teren powyżej tej wysokości, czyli poniżej zera, z górami w rozdzielczości 2,5 km."
  }
 }
