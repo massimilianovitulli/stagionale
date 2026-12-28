@@ -131,12 +131,14 @@ def step(a):
     try:
         S, P, W = index(run, h), index(run, h, 'pl'), index(run, h, 'sfc', 'wave'); need = [('2t',), ('2d',), ('10u',), ('10v',), ('10fg',), ('msl',), ('sd',), ('rsn',), ('tp',), ('sf',), ('ptype',), ('tcc',), ] + ([('lcc',), ('mcc',), ('hcc',)])
         jobs = {**{k: (S, 'sfc', 'oper') for k in need}, **{(k, l): (P, 'pl', 'oper') for k, l in [('t', 925), ('t', 850), ('t', 700), ('t', 500), ('gh', 925), ('gh', 850), ('gh', 700), ('gh', 500), ('r', 925), ('r', 850), ('r', 700), ('u', 250), ('v', 250)]}, ('swh',): (W, 'sfc', 'wave'), ('mwd',): (W, 'sfc', 'wave')}
+        only = set(sums) == {'Z'}      # a moment between two of the 6-hourly ones: just the freezing level and the snow level
+        if only: jobs = {k: v for k, v in jobs.items() if k in (('2t',), ('2d',)) or k[0] in ('t', 'gh', 'r')}
         with cf.ThreadPoolExecutor(4) as ex: F = dict(zip(jobs, ex.map(lambda q: field(run, h, jobs[q][0], q[0], q[1] if len(q) > 1 else None, *jobs[q][1:]), jobs)))
         g = lambda k, l=None: F.get((k, l) if l else (k,)); t = g('2t')
         if t is None: log('manca', n); return n, [], ''
         t = t - 273.15; q = 96
         def do(l, A, enc, **kw):
-            if any(x is None for x in A): return
+            if any(x is None for x in A) or (only and l not in 'zs'): return
             if (l in 'lmkhi' and not three) or h > 240: kw['hi'] = False
             put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
         do('t', [t], lambda v: np.floor((v + 60) * 2)); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
@@ -206,24 +208,26 @@ def main():
     for t in T3: todo.setdefault(t, set()).update('r')
     for t in T10:
         if hh(t) <= last: todo.setdefault(t, set()).update('R'); t.hour % 12 == 0 and todo[t].add('S')
+    for t in (a + dt.timedelta(hours=3 * k) for k in range(60)):
+        if t.hour % 6 and t not in todo and hh(t) <= 144: todo[t] = {'Z'}
     if last == 90: todo = {t: s for t, s in todo.items() if t in T3}
-    todo = {t: s for t, s in todo.items() if 0 <= hh(t) <= last}; N = os.environ.get('SOLO'); todo = dict(list(sorted(todo.items()))[:int(N)]) if N else todo; TM = {nm(t): hh(t) for t in todo}; log('ECMWF', run, len(todo), 'momenti, fino a +', max(TM.values())); A = anomaly(run, TM); fr = None
+    todo = {t: s for t, s in todo.items() if 0 <= hh(t) <= last}; N = os.environ.get('SOLO'); todo = dict(list(sorted(todo.items()))[:int(N)]) if N else todo; TM = {nm(t): hh(t) for t in todo}; log('ECMWF', run, len(todo), 'momenti, fino a +', max(TM.values())); A = anomaly(run, {nm(t): hh(t) for t, s in todo.items() if s != {'Z'}}); fr = None
     for bk in range(4, 30):
         r = (now - dt.timedelta(hours=bk)).replace(minute=0, second=0, microsecond=0)
         if r.hour % 12 == 0 and mo(r, 120, 'fog_fraction_at_screen_level') is not None: fr = r; break
-    J = [(run, hh(t), nm(t), s, t in T3, (fr, int((t - fr).total_seconds() // 3600)) if fr and int((t - fr).total_seconds() // 3600) >= 0 else None, OUT, A.get(nm(t))) for t, s in sorted(todo.items())]; has, HH = {}, {}
+    J = [(run, hh(t), nm(t), s, t in T3, (fr, int((t - fr).total_seconds() // 3600)) if fr and s != {'Z'} and int((t - fr).total_seconds() // 3600) >= 0 else None, OUT, A.get(nm(t))) for t, s in sorted(todo.items())]; has, HH = {}, {}
     with mp.get_context('spawn').Pool(4, maxtasksperchild=6) as p:
         for n, L, h_ in p.imap_unordered(step, J):
-            if 't' in L: has[n] = L; HH[n] = h_
+            if 't' in L or 'z' in L: has[n] = L; HH[n] = h_
     lim = nm(a); H = {n: L for n, L in (old.get('has') or {}).items() if n >= lim}; 
     for n, L in has.items(): H[n] = sorted(set(L) | {x for x in H.get(n, []) if os.path.exists(f'{OUT}/w{x}{n}.webp')})
-    keep3, keep10 = {nm(t) for t in T3}, {nm(t) for t in T10}; H = {n: L for n, L in H.items() if n in keep3 or n in keep10}
+    keep3, keep10, keepz = {nm(t) for t in T3}, {nm(t) for t in T10}, {nm(t) for t, s in todo.items() if s == {'Z'}}; H = {n: L for n, L in H.items() if n in keep3 or n in keep10 or n in keepz}
     ok = lambda f: (m := re.match(r'(?:w(.)|h(.)|([ce]))(\d{10})(?:_\d)?\.', f)) and m[4] in H and (m[1] or m[2] or m[3]) in H[m[4]]
     for f in os.listdir(OUT):
         if f not in ('index.json', 'strat.json') and not ok(f): os.remove(f'{OUT}/{f}')
     HH = {n: HH.get(n, (old.get('hh') or {}).get(n, '')) for n in H}
     if len(has) < len(J) * .7: log('troppo poco', len(has), len(J)); return False
-    json.dump({'v': 1, 'fz': 3, 'made': int(time.time() * 1000), 'run': f'{run:%Y%m%d%H}', 'src': 'ECMWF IFS', 't3': sorted(n for n in H if n in keep3), 't10': sorted(n for n in H if n in keep10 and ('R' in H[n])), 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': tiles(), 'hh': HH, 'has': H}, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
+    json.dump({'v': 1, 'fz': 3, 'made': int(time.time() * 1000), 'run': f'{run:%Y%m%d%H}', 'src': 'ECMWF IFS', 't3': sorted(n for n in H if n in keep3), 't10': sorted(n for n in H if n in keep10 and ('R' in H[n])), 'tz': sorted(n for n in H if 'z' in H[n] and (n in keepz or n in keep10 or n in keep3)), 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': tiles(), 'hh': HH, 'has': H}, open(f'{OUT}/index.json', 'w'), separators=(',', ':'))
     by = {}
     for f in os.listdir(OUT): k = f[:2] if f[0] != 'c' else 'c'; s = os.path.getsize(f'{OUT}/{f}'); by[k] = by.get(k, 0) + s
     log('MB per strato', {k: round(v / 1e6, 1) for k, v in sorted(by.items(), key=lambda q: -q[1])}); log('fatto', len(H), 'momenti', round(sum(by.values()) / 1e6), 'MB', len(os.listdir(OUT)), 'file', round(time.time() - T0), 's'); return True

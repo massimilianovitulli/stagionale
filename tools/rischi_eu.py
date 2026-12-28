@@ -33,7 +33,7 @@ def pub(l, n):
     a = a[..., 0]; yy = np.clip(np.round((90 - N0 + np.arange(NY) * .1) / .3).astype(int), 0, 600); xx = np.round((W0 + 180 + np.arange(NX) * .1) / .3).astype(int) % 1200
     if l == 'v': return a[:601][yy][:, xx].astype(np.float32), a[601:][yy][:, xx].astype(np.float32)
     return a[yy][:, xx].astype(np.float32)
-now = dt.datetime.now(dt.timezone.utc); d0 = now.replace(hour=0, minute=0, second=0, microsecond=0); T = {n: dt.datetime.strptime(n, '%Y%m%d%H').replace(tzinfo=dt.timezone.utc) for n in I['has']}; last = 360 if max(T.values()) - run > dt.timedelta(hours=250) else 240
+now = dt.datetime.now(dt.timezone.utc); d0 = now.replace(hour=0, minute=0, second=0, microsecond=0); T = {n: dt.datetime.strptime(n, '%Y%m%d%H').replace(tzinfo=dt.timezone.utc) for n, L in I['has'].items() if 'h' in L}; last = 360 if max(T.values()) - run > dt.timedelta(hours=250) else 240
 def ext(h):
     X = fcw.index(run, h); have = {x['param'] for x in X}; o = []
     for a in ('mx2t', 'mn2t'):
@@ -59,7 +59,7 @@ for q in range(16):
         if h is not None: hm = np.maximum(hm, h / 2 - 80)
         if v is not None: wm = np.maximum(wm, np.hypot(v[0] - 128, v[1] - 128) / 2 * 3.6)
         if f is not None: fg += (f > 203) * st; kf += st
-    calm = np.where((wm < 12) & (pr < 1), calm + 1, 0); sm = np.select([calm >= 5, calm >= 3, calm >= 2], [3, 2, 1], 0); fo = np.full((NY, NX), 255.) if kf < 12 else np.clip(fg * (24 / kf if q else 1) * 10, 0, 240); q2 = lambda v: np.where(v < 10, np.round(v), np.where(v < 50, np.round(v / 2) * 2, np.round(v / 5) * 5))
+    calm = np.where((wm < 12) & (pr < 1), calm + 1, 0); sm = np.select([calm >= 5, calm >= 3, calm >= 2], [3, 2, 1], 0); fo = np.full((NY, NX), 255.) if kf < 12 else np.clip(fg * (24 / kf if q else 1) * 10 * (pr < 5), 0, 240); q2 = lambda v: np.where(v < 10, np.round(v), np.where(v < 50, np.round(v / 2) * 2, np.round(v / 5) * 5))
     enc = lambda v: np.clip(np.round(v), 0, 255).astype(np.uint8); d = f'{a:%Y%m%d}'; Image.fromarray(np.concatenate([enc((hm + 60) * 2), enc((tn + 60) * 2)])).save(f'{OUT}/r{d}a.webp', quality=95, method=5); Image.fromarray(np.concatenate([enc(q2(np.minimum(pr, 127)) * 2), enc(np.round(np.minimum(sn, 63) * 2) * 2), enc(np.round(fo / 10) * 10 if kf >= 12 else fo), enc(sm)])).save(f'{OUT}/r{d}b.webp', lossless=True, method=5)
     days.append(d); m = lambda la, lo: (int(round((N0 - la) * 10)), int(round((lo - W0) * 10))); log(d, len(H), 'momenti', {k: (round(float(tx[m(*c)]), 1), round(float(tn[m(*c)]), 1), round(float(pr[m(*c)]), 1), round(float(sn[m(*c)]), 1), float(fo[m(*c)]), int(sm[m(*c)])) for k, c in dict(Milano=(45.46, 9.19), Matera=(40.67, 16.6), Parigi=(48.85, 2.35), Monaco=(48.14, 11.58), Tromso=(69.65, 18.96)).items()})
 if len(days) < 8: log('troppo poco', len(days)); sys.exit(1)
