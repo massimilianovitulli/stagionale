@@ -1,11 +1,9 @@
-import json, urllib.request
-g = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=120).read()
-E = 'ALB AND AUT BEL BGR BIH BLR CHE CYP CZE DEU DNK ESP EST FIN FRA GBR GRC HRV HUN IRL ISL ITA LIE LTU LUX LVA MCO MDA MKD MLT MNE NLD NOR POL PRT ROU SMR SRB SVK SVN SWE TUR UKR XKX'.split()
-try:
-    J = json.loads(g('https://www.geoboundaries.org/api/current/gbOpen/ALL/ALL/')); print(len(J), J[0])
-    for c in E:
-        print(c, [(j['boundaryType'], j['admUnitCount'], j['boundaryYearRepresented'], (j['boundaryLicense'] or '')[:38], j['boundaryCanonical'][:24], (j['boundarySource'] or '')[:40]) for j in J if j['boundaryISO'] == c and j['boundaryType'] in ('ADM2', 'ADM3', 'ADM4', 'ADM5')])
-except Exception as e: print('geoB', e)
-for u in ('https://gisco-services.ec.europa.eu/distribution/v2/lau/datasets.json', 'https://gisco-services.ec.europa.eu/distribution/v2/lau/lau-2024-files.json', 'https://gisco-services.ec.europa.eu/distribution/v2/lau/lau-2023-files.json'):
-    try: print(u, g(u)[:3000].decode())
-    except Exception as e: print(u, e)
+import urllib.request, re
+def head(u):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime', 'Range': 'bytes=0-99'}), timeout=60); print('ok', u, r.headers.get('Content-Range'), r.headers.get('Last-Modified'))
+    except Exception as e: print('NO', u, repr(e)[:120])
+for y in (1991, 2010, 2025, 2026):
+    for v in ('cpc_global_temp/tmin', 'cpc_global_temp/tmax', 'cpc_global_precip/precip'): head(f'https://downloads.psl.noaa.gov/Datasets/{v}.{y}.nc')
+for v in ('tasmin', 'tasmax'): head(f'https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{v}/CHELSA_{v}_01_1981-2010_V.2.1.tif')
+head('https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/2022.csv.gz'); head('https://noaa-ghcn-pds.s3.amazonaws.com/csv.gz/2022.csv.gz')
