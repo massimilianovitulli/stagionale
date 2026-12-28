@@ -1192,6 +1192,14 @@ def mem_index(S):
     return {'v': 1, 'run': S['cyc'].strftime('%Y-%m-%dT%HZ'), 'box': [float(lo[0]), float(la[-1]), float(lo[-1]), float(la[0])], 'step': float(LON[1] - LON[0]), 'nx': len(lo), 'ny': len(la),
             'ids': ids, 'w': w, 'thr': MEM_THR, 'frames': S['frames'], 'miss': S['miss'], 'bytes': S['bytes'],
             'oro': None, 'note': 'f = end of the 6-hour interval. Members at 0.25° do not see the real height of a mountain pass: the model height is not downloaded (oro null); a hazard at a pass can be missed where the valley cells are above freezing'}
+def spag_points(cyc, steps):
+    """850 hPa temperature of the 50 ENS members at the points of the spaghetti, every 6 h: /tmp/ens850.npz, read by tools/mv_due.py (second update of the day). An extra"""
+    P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'mv.json')))['spag']['pts']; sl = sl_of(DOM['eu']); la, lo = LAT[sl[0]], LON[sl[1]]
+    iy = [int(np.argmin(abs(la - p[1]))) for p in P]; ix = [int(np.argmin(abs(lo - p[0]))) for p in P]; ids = [f'ENS {k}' for k in range(1, 51)]; A = np.full((len(steps), 50, len(P)), np.nan, np.float32)
+    for q, f in enumerate(steps):
+        z = np.load(os.path.join(SCEN, f'f{f:03d}.npz')); pos = {str(v): k for k, v in enumerate(z['ids'])}; k = [i for i, v in enumerate(ids) if v in pos]
+        X = z['t850'][[pos[ids[i]] for i in k]][:, iy, ix].astype(np.float32); A[q, k] = np.where(X == 0, np.nan, X)      # 0 = value missing in the file of the members
+    np.savez_compressed('/tmp/ens850.npz', run=cyc.strftime('%Y-%m-%dT%HZ'), steps=np.array(steps), pts=np.array(P, float), t=A); log('membri ENS per gli spaghetti:', A.shape, 'mancanti', int(np.isnan(A).sum()))
 def times():
     """where the time of the run went, and how the downloads behaved"""
     log('tempi (minuti):', ' · '.join(f'{k} {v / 60:.1f}' for k, v in T.items()), '· totale', round(sum(T.values()) / 60, 1))
@@ -1329,6 +1337,8 @@ def main():
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
     T['regimi'] += time.time() - t0
     I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
+    try: spag_points(cyc, [fr[0] for fr in frames])
+    except Exception as e: log('membri ENS per gli spaghetti non salvati', repr(e)[:200])
     lw = lows_index()
     if lw: I['lows'] = lw
     if START_X: I['start'] = dict(START_X)

@@ -43,3 +43,15 @@ jobs:
           git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
           git add -A && git commit -qm "Carta sinottica MV $(date -u +%Y-%m-%d_%H)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" synopmv
+      # around midday (00 UTC run) the spaghetti of the morning start again from the new members, without any new download
+      - name: Secondo aggiornamento degli spaghetti
+        continue-on-error: true
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f /tmp/ens850.npz || exit 0
+          test -z "${{ github.event.inputs.steps }}" || exit 0
+          rm -rf /tmp/main && git clone -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/main && cd /tmp/main
+          python -u tools/mv_due.py /tmp/ens850.npz
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add grid data && git commit -qm "Spaghetti MV: aggiornamento di mezzogiorno" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 10; done

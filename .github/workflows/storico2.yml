@@ -2,11 +2,12 @@ name: Storico, seconda parte (temperatura, gelo, notti tropicali, giorni di piog
 on:
   schedule: [{ cron: '40 9 11 * *' }]
   workflow_dispatch:
-    inputs: { cosa: { description: 'prova = solo il confronto con le stazioni', default: tutto } }
+    inputs: { cosa: { description: 'prova = solo il confronto con le stazioni; pioggia = prova dei giorni di pioggia sull'ultima corsa', default: tutto } }
 permissions: { contents: write, actions: read }
 concurrency: { group: 'storico2-${{ github.event.inputs.cosa }}', cancel-in-progress: false }
 jobs:
   minime:
+    if: github.event.inputs.cosa != 'pioggia'
     runs-on: ubuntu-latest
     timeout-minutes: 200
     strategy: { fail-fast: false, max-parallel: 3, matrix: { p: [1981, 1986, 1991, 1996, 2001, 2006] } }
@@ -37,8 +38,21 @@ jobs:
       - run: |
           pip install -q numpy scipy pillow eccodes netCDF4 cftime rasterio
           python -u tools/storico2.py prova 2022 /tmp/m
+  provap:
+    if: github.event.inputs.cosa == 'pioggia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          pip install -q numpy scipy pillow; mkdir -p /tmp/in /tmp/q; R=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/storico2.yml/runs?per_page=30&status=success" -q '[.workflow_runs[]|select(.run_started_at<"'$(date -u +%FT%TZ)'")][0].id'); echo "corsa $R"
+          for n in g2022 g2025 g2026 y2022 y2025 y2026 gc1991 gc1996 gc2001 gc2006 gc2011 gc2016 c1991 c1996 c2001 c2006 c2011 c2016; do gh run download $R -R $GITHUB_REPOSITORY -n $n -D /tmp/q/$n; mv /tmp/q/$n/*.npz /tmp/in/$n.npz; done; ls /tmp/in | wc -l
+          python -u tools/storico2.py provap /tmp/in 2022 2025 2026
   rilievo:
-    if: github.event.inputs.cosa != 'prova'
+    if: github.event.inputs.cosa != 'prova' && github.event.inputs.cosa != 'pioggia'
     runs-on: ubuntu-latest
     timeout-minutes: 200
     steps:
@@ -55,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: 'rel', path: '/tmp/rel', retention-days: 3, compression-level: 0 }
   mesi:
-    if: github.event.inputs.cosa != 'prova'
+    if: github.event.inputs.cosa != 'prova' && github.event.inputs.cosa != 'pioggia'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy: { fail-fast: false, max-parallel: 4, matrix: { p: [t2015, t2016, t2017, t2018, t2019, t2020, t2021, t2022, t2023, t2024, t2025, t2026, t2027, tc1991, tc1996, tc2001, tc2006, tc2011, tc2016] } }
@@ -76,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.p }}', path: '${{ matrix.p }}.npz', retention-days: 3, compression-level: 0 }
   piogge:
-    if: github.event.inputs.cosa != 'prova'
+    if: github.event.inputs.cosa != 'prova' && github.event.inputs.cosa != 'pioggia'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy: { fail-fast: false, max-parallel: 4, matrix: { p: [y2014, y2015, y2016, y2017, y2018, y2019, y2020, y2021, y2022, y2023, y2024, y2025, y2026, y2027, c1991, c1996, c2001, c2006, c2011, c2016] } }
@@ -99,7 +113,7 @@ jobs:
         with: { name: '${{ matrix.p }}', path: 'u/${{ matrix.p }}.npz', retention-days: 3, compression-level: 0 }
   giorni:
     needs: [minime, rilievo]
-    if: github.event.inputs.cosa != 'prova'
+    if: github.event.inputs.cosa != 'prova' && github.event.inputs.cosa != 'pioggia'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy: { fail-fast: false, max-parallel: 5, matrix: { p: [g2015, g2016, g2017, g2018, g2019, g2020, g2021, g2022, g2023, g2024, g2025, g2026, g2027, gc1991, gc1996, gc2001, gc2006, gc2011, gc2016] } }

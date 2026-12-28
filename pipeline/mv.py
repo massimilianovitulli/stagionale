@@ -486,11 +486,11 @@ def halves(A, rain=False):
 def steps12(day):
     """daily values (n x days) seen at the middle of each half day, on a line between the days, with the mean of the day kept"""
     n = day.shape[1]; x = np.arange(n) + .5; y = (np.arange(2 * n) + .5) / 2; o = np.array([np.interp(y, x, r) for r in day]).reshape(-1, n, 2); return o + (day - o.mean(-1))[..., None]
-def launch(t8, A, lead, full=5, end=14):
+def launch(t8, A, lead, full=5, end=14, e=None):
     """the members leave from the same point: until day `full` each one is a real member of the ECMWF ensemble (which starts from today's analysis with tiny differences and opens day after day),
     then it passes little by little to the MV member, whole from day `end`. The spread is kept: the mix of two different curves alone would be too calm.
     t8: MV members x days at 850 hPa; A: six-hourly members of the ensemble. Returns the new t8"""
-    e = halves(A).mean(-1); e = np.array([np.where(np.arange(len(r)) < (f := int(np.argmax(np.isfinite(r)))), r[f], r) for r in e]); nd = min(t8.shape[1], e.shape[1]); o = t8.copy(); e = e[np.isfinite(e).sum(1) > 8]
+    e = halves(A).mean(-1) if e is None else e; e = np.array([np.where(np.arange(len(r)) < (f := int(np.argmax(np.isfinite(r)))), r[f], r) for r in e]); nd = min(t8.shape[1], e.shape[1]); o = t8.copy(); e = e[np.isfinite(e).sum(1) > 8]
     if len(e) < 20: return o
     e = e[np.arange(len(t8)) % len(e)]
     for d in range(nd):
@@ -560,7 +560,7 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             seqr[d_] = r_
         q['seqr'] = seqr; PS.append(q)
     OUTS = []                                                   # anomalies of every member at every point, to choose the official member
-    t8rows, prows, skip = [], [], []
+    t8rows, prows, skip = [], [], []; base = []       # base: 850 hPa of the members before launch(), for the second update of the day (tools/mv_due.py)
     ND2 = min(NDAY, (today - D0).days + HDAYS); t8h, prh = [], []
     for j, c in enumerate(CLUS):
         nv = norm_of(nm, c)
@@ -671,14 +671,15 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             x_ = centre + (x_ - centre) * (1 - q['dmp'] * damp)
             k_ = q['kk']; z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.maximum(np.abs(z_) - k_, 0))), z_)
             out[s_] = x_
-        E6 = six((h6 or {}).get('e'), j, 'temperature_850hPa', D0, ND2 + 2) if dz is not None else None
+        pre = None; E6 = six((h6 or {}).get('e'), j, 'temperature_850hPa', D0, ND2 + 2) if dz is not None else None
         if E6 is not None:
-            a_ = n[None, :] + out - dz[None, :]; b_ = launch(a_, E6, lead); out = out + (b_ - a_)
+            a_ = n[None, :] + out - dz[None, :]; b_ = launch(a_, E6, lead); out = out + (b_ - a_); pre = a_[:, :ND2 + 1]
             if j == 0: i0 = max(0, (today - D0).days); log('partenza comune, dispersione a 850 hPa ai giorni 0 3 6 10 14: prima', [round(float(a_[:, i0 + q].std()), 2) for q in (0, 3, 6, 10, 14)], 'ora', [round(float(b_[:, i0 + q].std()), 2) for q in (0, 3, 6, 10, 14)])
         OUTS.append(out / sd[None, :]); rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
         # 850 hPa temperature (°C): 2 m value of each member minus the 2 m - 850 hPa difference; 0 = no data
         t8 = (n[None, :] + out - dz[None, :]) if dz is not None else np.full((NSYN, NDAY), np.nan)
         t8rows.append(np.where(np.isfinite(t8), np.clip(np.round((t8 + 45) * 3), 1, 255), 0).astype(np.uint8))
+        q_ = np.full((NSYN, ND2 + 1), np.nan) if pre is None else pre; base.append(np.where(np.isfinite(q_), np.clip(np.round((q_ + 45) * 3), 1, 255), 0).astype(np.uint8))
         prows.append(np.where(np.isfinite(outp), np.clip(np.round(np.maximum(outp, 0) * 2), 0, 254), 255).astype(np.uint8))   # mm/2, 255 = no data
         # --- the two halves of each day, for the next 25 days: the day of the member stays as it is, its two halves come from real members: at 850 hPa the difference of each
         #     half from the line between the days (ECMWF ensemble for 15 days, then GEFS), for the rain the share that fell in each half in the same EC46 member
@@ -719,8 +720,9 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
     mainA = {'d0': D0.isoformat(), 'pts': used, 'a': [[round(float(v), 2) for v in O[jp, main]] for jp in range(len(used))]}
     Image.fromarray(np.vstack(rows), 'L').save(os.path.join(GRID, 'mv_spag.png'))
     Image.fromarray(np.vstack(t8rows), 'L').save(os.path.join(GRID, 'mv_spag_t8.png')); Image.fromarray(np.vstack(prows), 'L').save(os.path.join(GRID, 'mv_spag_p.png'))
+    Image.fromarray(np.vstack(base), 'L').save(os.path.join(GRID, 'mv_spag_base.png'))
     if h6: [Image.fromarray(np.vstack(a_), 'L').save(os.path.join(GRID, f_)) for a_, f_ in ((t8h, 'mv_spag_t8h.png'), (prh, 'mv_spag_ph.png'))]; log('spaghetti ogni 12 ore:', ND2, 'giorni, dati', sorted(h6))
     log('spaghetti 850 hPa:', sum(int((r_ > 0).any()) for r_ in t8rows), 'punti · pioggia:', sum(int((r_ < 255).any()) for r_ in prows), 'punti')
-    return {**({'h12': {'days': ND2, 't8': 'grid/mv_spag_t8h.png', 'pr': 'grid/mv_spag_ph.png'}} if h6 else {}), 'main': main, 'mainA': mainA, 'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 't8': {'file': 'grid/mv_spag_t8.png', 'scale': 1 / 3, 'off': -45}, 'pr': {'file': 'grid/mv_spag_p.png', 'scale': 0.5, 'nodata': 255}, 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)), 'ana': list(ANA_INFO) if ANA is not None else [],
+    return {'base': 'grid/mv_spag_base.png', **({'h12': {'days': ND2, 't8': 'grid/mv_spag_t8h.png', 'pr': 'grid/mv_spag_ph.png'}} if h6 else {}), 'main': main, 'mainA': mainA, 'pts': used, 'n': NSYN, 'days': NDAY, 'scale': 0.2, 'zero': 128, 'file': 'grid/mv_spag.png', 't8': {'file': 'grid/mv_spag_t8.png', 'scale': 1 / 3, 'off': -45}, 'pr': {'file': 'grid/mv_spag_p.png', 'scale': 0.5, 'nodata': 255}, 'pssw': round(p_ssw, 2), 'analogues': 0 if ANA is None else int(len(ANA)), 'ana': list(ANA_INFO) if ANA is not None else [],
             'sources': ['EC46 (51)'] + (['GEM (21)'] if gem is not None else []) + ['SEAS5 (51)'] + [f'{k} ({v[0].shape[1]})' for k, v in ((c3s or {}).get('members') or {}).items()],
             'params': [{'k': k_, 'range': list(r_) if isinstance(r_, tuple) else r_, 'd': d_} for k_, r_, d_ in PERT]}

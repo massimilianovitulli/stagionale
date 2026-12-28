@@ -1,8 +1,9 @@
 name: Aggiornamento quotidiano del MV Model
 on:
   schedule:
-    # ogni giorno alle 06:23 ora italiana invernale (05:23 UTC); il lunedì è l'aggiornamento completo
-    - cron: '23 5 * * *'
+    # ogni giorno alle 04:23 ora italiana invernale (03:23 UTC): il calcolo dura quasi 3 ore (limiti orari dei servizi gratuiti); il lunedì è l'aggiornamento completo.
+    # Gli spaghetti ripartono poi verso le 13:30 dalla corsa delle 00 UTC (synop_mv.yml, tools/mv_due.py)
+    - cron: '23 3 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

@@ -131,6 +131,36 @@ def giorni(out, d, years):
             log(y, m, 'giorni', len(D), 'gelo', round(float(g.mean()), 2), 'tropicali', round(float(t.mean()), 2))
     O = {k: (np.round(v, 2).astype(np.float32) if k[0] == 'd' else np.round(v * 2).astype(np.uint16)) for k, v in O.items()}      # frost and nights in half days
     np.savez_compressed(out, n=len(years), **O); log(out, round(os.path.getsize(out) / 1e6), 'MB')
+# ---- days of rain: the hole of the source
+def sana(D, Dc, R, Rc, lo=1.3, hi=1.6, ex=.5):
+    """D: days of rain of the months of a year from CPC (list, 1801 x 3600), Dc: their mean 1991-2020, R and Rc: precipitation of the same months and its mean (ERA5-Land). In 2025-26 CPC lost many stations: in places
+    (Paris 38 days in a year, Cagliari 144) its days have nothing to do with the rain that fell. Where the total of the year is far from what the rain says (more than 1.3 times, fully from 1.6) the days become the mean ones,
+    more or fewer with the root of the rain of that month"""
+    E = [np.clip(dc * np.clip(np.where(rc > 1, r / np.maximum(rc, 1), 1), .05, 4) ** ex, 0, 31) for dc, r, rc in zip(Dc, R, Rc)]; q = abs(np.log((sum(D) + 2) / (sum(E) + 2))); w = np.clip((q - np.log(lo)) / np.log(hi / lo), 0, 1); w = np.where(np.isfinite(w), w, 0).astype(np.float32)
+    return [np.where(np.isfinite(e), d * (1 - w) + np.nan_to_num(e) * w, d) for d, e in zip(D, E)], E, w
+def anno(d, y):
+    """months, D, Dc, R, Rc of a year on the 0.1 degree grid"""
+    ld = lambda pre: [np.load(f'{d}/{f}') for f in sorted(os.listdir(d)) if (f == pre + '.npz' if pre[-1].isdigit() else f.startswith(pre) and f[len(pre)].isdigit())]
+    a, b = np.meshgrid(90 - np.arange(1801) * .1, -180 + np.arange(3600) * .1, indexing='ij'); P = pts(a.ravel(), b.ravel()); g = ld(f'g{y}')[0]; G = ld('gc'); C = ld('c'); p = ld(f'y{y}')[0]; nn = sum(int(z['n']) for z in G); up = lambda v: at(v, P).reshape(1801, 3600).astype(np.float32)
+    ms = [m for m in range(1, 13) if f'd{m:02d}' in g.files and f'p{m:02d}' in p.files]; return ms, [up(g[f'd{m:02d}']) for m in ms], [up(sum(z[f'd{m:02d}'] for z in G) / nn) for m in ms], [p[f'p{m:02d}'] for m in ms], [sum(z[f'p{m:02d}'] * int(z['n']) for z in C) / 30 for m in ms]
+def provap(d, years):
+    import urllib.request
+    U = 'https://www.ncei.noaa.gov/pub/data/ghcn/daily/'; L = {l[:11]: (float(l[12:20]), float(l[21:30])) for l in urllib.request.urlopen(U + 'ghcnd-stations.txt', timeout=300).read().decode('utf8', 'replace').splitlines()}
+    BX = {'Italia': (6.5, 36.5, 18.6, 47), 'Francia': (-5, 42, 8, 51), 'Europa': (-11, 36, 32, 70), 'Stati Uniti': (-125, 25, -67, 49), 'Mondo': (-180, -60, 180, 80), 'Africa': (-18, -35, 50, 36), 'Asia sud': (60, -10, 130, 35)}
+    for y in years:
+        ms, D, Dc, R, Rc = anno(d, y); get(f'{U}by_year/{y}.csv.gz', '/tmp/g.gz'); H = {}
+        with gzip.open('/tmp/g.gz', 'rt') as fh:
+            for l in fh:
+                q = l.split(',')
+                if q[2] == 'PRCP' and not q[5]: H.setdefault(q[0], {}).setdefault(int(q[1][4:6]), []).append(int(q[3]) >= 10)
+        ids = [k for k, v in H.items() if k in L and sum(len(v.get(m, [])) >= 26 for m in ms) >= len(ms) - 1]; la = np.array([L[k][0] for k in ids]); lo = np.array([L[k][1] for k in ids]); i = np.clip(np.round((90 - la) * 10).astype(int), 0, 1800); j = np.round((lo + 180) * 10).astype(int) % 3600
+        ob = np.array([sum(np.mean(H[k].get(m) or [np.nan]) * calendar.monthrange(y, m)[1] for m in ms if H[k].get(m)) for k in ids]); V = {'grezza': sum(D)}
+        for a, b, e in ((1.3, 1.6, .5), (1.2, 1.4, .5), (1.4, 1.9, .5), (1.3, 1.6, .7), (1.3, 1.6, .3)): x, E, w = sana(D, Dc, R, Rc, a, b, e); V[f'{a}-{b}-{e}'] = sum(x); V[f'solo stima {e}'] = sum(E)
+        W = sana(D, Dc, R, Rc)[2]
+        for n, b in BX.items():
+            s = (lo > b[0]) & (lo < b[2]) & (la > b[1]) & (la < b[3]) & np.all([np.isfinite(v[i, j]) for v in V.values()], 0)
+            if s.sum() > 15: log(y, n, 'stazioni', int(s.sum()), 'giorni', round(ob[s].mean(), 1), 'corretti', f'{(W[i, j][s] > .5).mean():.0%}', '| errore medio', {k: round(float(abs(v[i, j][s] - ob[s]).mean()), 1) for k, v in V.items()}, '| dove corregge', {k: round(float(abs(v[i, j][s] - ob[s])[W[i, j][s] > .5].mean()), 1) for k, v in V.items()} if (W[i, j][s] > .5).any() else '')
+        for n, a, o in (('Parigi', 48.86, 2.35), ('Cagliari', 39.23, 9.12), ('Matera', 40.67, 16.6), ('Milano', 45.47, 9.19), ('Londra', 51.5, -.12)): r, c = round((90 - a) * 10), round((o + 180) * 10); log(y, n, {k: round(float(v[r, c])) for k, v in V.items()})
 # ---- proof on the stations
 def prova(y, d):
     import urllib.request
@@ -164,6 +194,7 @@ if __name__ == '__main__':
     elif c == 'minime': minime(a[0], [int(y) for y in a[1:]])
     elif c == 'giorni': giorni(a[0], a[1], [int(y) for y in a[2:]])
     elif c == 'rilievo': rilievo(a[0])
+    elif c == 'provap': provap(a[0], [int(y) for y in a[1:]])
     elif c == 'prova': prova(int(a[0]), a[1])
     elif c == 'disegna': import storico2d; storico2d.disegna(a[0], a[1], a[2])
     elif c == 'unisci': import storico2d; storico2d.unisci(a[0], a[1])
