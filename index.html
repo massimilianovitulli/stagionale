@@ -584,6 +584,8 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   /* French / Spanish dictionary (data/i18n/<lang>.json), same Italian keys as EN */
 const TRD = () => LANG === 'en' ? EN : (TRX || {});
 const EN = {
+ "Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).": "Updated twice a day: around 8:00 and 13:30 (Italian time).", "Si aggiorna 2 volte al giorno: verso l'1:30 e verso le 13:30 (ora italiana).": "Updated twice a day: around 01:30 and 13:30 (Italian time).",
+ "Si aggiorna ogni mattina.": "Updated every morning.",
  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "The spaghetti are updated twice a day: in the morning and around 13:30 (Italian time). The second time the first 10–14 days of temperature change; rain and the long range stay those of the morning.",
  "rispetto alla media": "against the average",
  "Pressione a 850 hPa e anomalia": "850 hPa pressure and anomaly", "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Colours: difference from the 1991–2020 average in metres (red: higher pressure than normal, blue: lower)",
@@ -2765,6 +2767,9 @@ let SPAG = null;
 function mvOffF(I) { const O = I && I.off && (I.off.frames || []).length ? I.off.frames : null; return O || ((I && I.frames) || []).map(([f, v]) => [f, v, 'sc0', 6]); }
 function mvOffSrc(I, fr, st) { return `${SYN_SRC.mv}${fr[2]}_${st.a}_${String(fr[0]).padStart(3, '0')}${st.t === 'zt' ? '_zt' : st.t === 't' ? '_t' : ''}.png?v=${imgV(I)}`; }
 function mvOffWhen(fr) { const f = fr[0], d = Math.max(1, Math.ceil(f / 24)), t = store.get('mvOff', {}).t || '', hw = t === 'pp' ? 6 : /^[rsp][36]$/.test(t) ? +t[1] : 0; if (hw) { const b = new Date(fr[1]), a = new Date(b - hw * 36e5), o = q => String(q.getHours()).padStart(2, '0'); return `<b>${a.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' })}, ${o(a)}–${o(b)}</b> · <span>giorno</span> ${d}${f > 240 ? ' · <span class="mvoffw">una strada possibile, non la previsione del giorno</span>' : f > 168 ? ' · <span class="mvoffw">tendenza</span>' : ''}`; } return `<b>${new Date(fr[1]).toLocaleString(LOC, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · +${f} h · <span>giorno</span> ${d}${f > 240 ? ' · <span class="mvoffw">una strada possibile, non la previsione del giorno</span>' : f > 168 ? ' · <span class="mvoffw">tendenza</span>' : ''}`; }
+// how often the MV Model is updated, in plain sight: k 's' the spaghetti (morning and midday), 'm' the maps of the member (night and midday)
+const mvUp = k => { const t = k === 'm' ? (SYN.idx.mv || {}).made * 1e3 : MVD.spag && MVD.spag.due ? MVD.spag.due.at * 1e3 : MVD.at ? MVD.at * 1e3 : 0, o = { day: 'numeric', month: 'long' }, w = t ? new Date(t).toLocaleString(LOC, { ...o, hour: '2-digit', minute: '2-digit' }) : k === 'm' ? '' : new Date(MVD.updated + 'T12:00').toLocaleDateString(LOC, o);
+  return `<p class="note keep mvup" data-tf="1" style="margin:0 0 10px">🕒 <span>${k === 'm' ? 'Si aggiorna 2 volte al giorno: verso l\'1:30 e verso le 13:30 (ora italiana).' : 'Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).'}</span>${w ? ` <span>Ultimo aggiornamento</span>: <b class="notr">${w}</b>` : ''}</p>`; };
 function mvOffCard() {
   const I = SYN.idx.mv; if (I === undefined) { synIndex('mv').then(() => { if (page === 'mv') { const c = $('#mvOff'); if (c) c.outerHTML = mvOffCard(); } }); return '<div id="mvOff"></div>'; }
   const S0 = I && (I.scen || [])[0]; if (!S0 || !(I.frames || []).length || !/ufficiale/.test(S0.name)) return '<div id="mvOff"></div>';
@@ -2780,7 +2785,7 @@ function mvOffCard() {
   if (VAL) setTimeout(() => { const cv = $('#mvoCv'); if (cv) { if (!cv.closest('.mvprev')) mvoGestures(cv); mvoDraw(); } }, 0);
   const more = last > 240 ? `<p class="note" data-tf="1" style="margin:0"><span>Oltre il giorno 7-10 questa mappa non dice che tempo farà quel giorno: è un solo membro, cioè una delle strade che l'atmosfera può prendere. Serve a capire che tipo di tempo può arrivare (alta pressione, correnti fredde, perturbazioni atlantiche), non dove e quando pioverà.</span>${n > 60 ? ' <span>Nei primi 6 giorni c\'è una mappa ogni 3 ore, poi ogni 6 ore.</span>' : ' <span>Una mappa ogni 6 ore: questo modello non dà passi più fitti.</span>'}</p>` : '';
   // the map itself is on a page of its own, on the whole window (piena.js): here a small picture of the step last seen, that opens it
-  if (VAL) return `<div class="card mshare-no" id="mvOff"><h2>🗺 La mappa del membro ufficiale MV</h2><p class="sub" style="margin-bottom:8px">La linea rossa degli spaghetti, su una mappa</p>
+  if (VAL) return `<div class="card mshare-no" id="mvOff"><h2>🗺 La mappa del membro ufficiale MV</h2><p class="sub" style="margin-bottom:8px">La linea rossa degli spaghetti, su una mappa</p>${mvUp('m')}
     <button type="button" class="mvprev" data-go="membro" aria-label="${trText('Apri la mappa a tutto schermo')}"><span class="mvobox" style="display:block;position:relative"><canvas id="mvoCv" style="display:block;width:100%" aria-hidden="true"></canvas></span><span class="mvprevb"><b>⛶ ${trText('Apri la mappa a tutto schermo')}</b></span></button>
     <details class="techd mvoi" data-mvkeep="offi"${MVT.open.offi ? ' open' : ''} style="margin:8px 0 0"><summary>ℹ Come si legge</summary>${who}${more}</details></div>`;
   return `<div class="card" id="mvOff"><h2>🗺 La mappa del membro ufficiale MV</h2><p class="sub" style="margin-bottom:2px">La linea rossa degli spaghetti, su una mappa</p>
@@ -3211,7 +3216,7 @@ function mvPage() {
   const head = `<div class="card mvhead"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">MV Model</h2><span class="crown">♛ Premium · beta gratuita</span></div>
     <details class="techd" data-mvkeep="headi"${MVT.open.headi ? ' open' : ''}><summary>ℹ Cos'è il MV Model</summary><p class="note" data-tf="1" style="margin:4px 0 0">${descr}</p><p class="note" data-tf="1" style="margin:4px 0 0">${placeLabel(pl)} · scegli la città dalla pagina Città o salva i preferiti con ☆</p></details></div>`;
   const V = D.verif || {}, VH = V.history || [], hasVer = VH.length + (V.pending || []).length > 0, A = MVD.spag && MVD.spag.ana;
-  return `<div class="card mvhead"><h2><span>Spaghetti MV a</span> <span class="notr">${pl.name}</span></h2><p class="sub">50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni</p><div class="mvfs"><div id="mvFind">${searchBox('mvq')}</div><div class="chips mvchips">${chips}</div></div><div id="mvSpag"><div class="skel"></div></div></div>`
+  return `<div class="card mvhead"><h2><span>Spaghetti MV a</span> <span class="notr">${pl.name}</span></h2><p class="sub">50 membri del MV Model: temperatura a 850 hPa e pioggia nei prossimi 25 giorni</p>${mvUp('s')}<div class="mvfs"><div id="mvFind">${searchBox('mvq')}</div><div class="chips mvchips">${chips}</div></div><div id="mvSpag"><div class="skel"></div></div></div>`
     + mvOffCard() + mvWeeks(pl) + head + `<h3 class="mvsech">Per approfondire</h3>`
     + (MVD.pred && MVD.pred.some(p => p.beta !== 0) ? mvRow('wi', 'Cosa succede se…') : '') + mvRow('ana', 'Inverni simili del passato', A && A.length ? `<span class="notr">${A[0].winter}, ${Math.round(100 / (1 + A[0].dist))}%</span>` : '')
     + mvRow('map', 'Mappa del MV Model') + mvRow('cmp', 'MV contro gli altri modelli')
@@ -7535,7 +7540,7 @@ function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'funct
 let PNP = null;
 function pnLoad(k) { if (typeof pnPage === 'function' && typeof f3Land === 'function') return pnPage(k); const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
   if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=38')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=11')).catch(e => { PNP = null; throw e; });
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=38')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=12')).catch(e => { PNP = null; throw e; });
   PNP.then(() => { if ({ S: 'stagionale', M: 'membro', R: 'rischi', P: 'fenomeno' }[k] === page && $('#pnWait')) $('#main').innerHTML = pnPage(k); }).catch(() => { const w = $('#pnWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="pnWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {

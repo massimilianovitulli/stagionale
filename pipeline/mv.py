@@ -9,7 +9,7 @@ For every period of the app (6 weeks + 3 fortnights) and every point of a Europe
 Spaghetti: the real EC46 and SEAS5 members at the cluster points are re-centred on the MV Model and perturbed with
 parameters drawn inside their ranges (bias scaling, spread inflation, predictor coefficients), creating new members.
 """
-import os, json, math, datetime as dt, numpy as np
+import os, json, math, time, datetime as dt, numpy as np
 from PIL import Image
 import fetch as F
 import core as C
@@ -381,7 +381,7 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None, h
         except Exception: spag = None
         log('spaghetti non calcolati:', 'restano quelli della corsa precedente' if spag else 'nessuna corsa precedente della stessa settimana')
     r2 = lambda a: [None if not np.isfinite(x) else round(float(x), 2) for x in a]
-    out = {'updated': today.isoformat(), 'version': VERSION, 'periods': labels, 'kinds': kinds, 'd0': D0.isoformat(),
+    out = {'updated': today.isoformat(), 'at': int(time.time()), 'version': VERSION, 'periods': labels, 'kinds': kinds, 'd0': D0.isoformat(),
            'pts': [[p[0], p[1]] for p in pts], 't': [r2(MV['t'][j]) for j in range(len(pts))], 'p': [[None if not np.isfinite(x) else round(float(x), 1) for x in MV['p'][j]] for j in range(len(pts))],
            'models': {m: {v: [r2(mods[m][v][j]) for j in range(len(pts))] for v in ('t', 'p')} for m in mods},
            'italy': {v: r2(np.nanmean(MV[v][it], 0)) for v in ('t', 'p')},

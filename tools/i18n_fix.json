@@ -2531,7 +2531,12 @@
   "Pressione a 850 hPa e anomalia": "850-hPa-Druck und Anomalie",
   "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Farben: Abweichung vom Mittel 1991–2020 in Metern (rot: höherer Druck als normal, blau: tieferer)",
   "rispetto alla media": "gegenüber dem Mittel",
-  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Die Spaghetti werden zweimal täglich aktualisiert: morgens und gegen 13:30 Uhr (italienische Zeit). Beim zweiten Mal ändern sich die ersten 10–14 Tage der Temperatur; Regen und Langfrist bleiben die vom Morgen."
+  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Die Spaghetti werden zweimal täglich aktualisiert: morgens und gegen 13:30 Uhr (italienische Zeit). Beim zweiten Mal ändern sich die ersten 10–14 Tage der Temperatur; Regen und Langfrist bleiben die vom Morgen.",
+  "Si aggiorna 2 volte al giorno: la mattina e verso le 13:30 (ora italiana).": "Wird 2-mal täglich aktualisiert: morgens und gegen 13:30 Uhr (italienische Zeit).",
+  "Si aggiorna 2 volte al giorno: verso l'1:15 e verso le 13:15 (ora italiana).": "Wird 2-mal täglich aktualisiert: gegen 1:15 und 13:15 Uhr (italienische Zeit).",
+  "Si aggiorna ogni mattina.": "Wird jeden Morgen aktualisiert.",
+  "Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).": "Wird 2-mal täglich aktualisiert: gegen 8 und 13:30 Uhr (italienische Zeit).",
+  "Si aggiorna 2 volte al giorno: verso l'1:30 e verso le 13:30 (ora italiana).": "Wird 2-mal täglich aktualisiert: gegen 1:30 und 13:30 Uhr (italienische Zeit)."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -5065,7 +5070,12 @@
   "Pressione a 850 hPa e anomalia": "Pressão a 850 hPa e anomalia",
   "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Cores: diferença da média 1991–2020 em metros (vermelho: pressão mais alta do que o normal, azul: mais baixa)",
   "rispetto alla media": "em relação à média",
-  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Os esparguetes são atualizados duas vezes por dia: de manhã e por volta das 13:30 (hora italiana). Na segunda vez mudam os primeiros 10–14 dias de temperatura; a chuva e o longo prazo continuam a ser os da manhã."
+  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Os esparguetes são atualizados duas vezes por dia: de manhã e por volta das 13:30 (hora italiana). Na segunda vez mudam os primeiros 10–14 dias de temperatura; a chuva e o longo prazo continuam a ser os da manhã.",
+  "Si aggiorna 2 volte al giorno: la mattina e verso le 13:30 (ora italiana).": "Atualiza-se 2 vezes por dia: de manhã e por volta das 13:30 (hora italiana).",
+  "Si aggiorna 2 volte al giorno: verso l'1:15 e verso le 13:15 (ora italiana).": "Atualiza-se 2 vezes por dia: por volta da 1:15 e das 13:15 (hora italiana).",
+  "Si aggiorna ogni mattina.": "Atualiza-se todas as manhãs.",
+  "Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).": "Atualiza-se 2 vezes por dia: por volta das 8 e das 13:30 (hora italiana).",
+  "Si aggiorna 2 volte al giorno: verso l'1:30 e verso le 13:30 (ora italiana).": "Atualiza-se 2 vezes por dia: por volta da 1:30 e das 13:30 (hora italiana)."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -7429,7 +7439,12 @@
   "Pressione a 850 hPa e anomalia": "Pression à 850 hPa et anomalie",
   "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Couleurs : écart à la moyenne 1991–2020 en mètres (rouge : pression plus haute que la normale, bleu : plus basse)",
   "rispetto alla media": "par rapport à la moyenne",
-  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Les spaghettis sont mis à jour deux fois par jour : le matin et vers 13h30 (heure italienne). La seconde fois, les 10 à 14 premiers jours de température changent ; la pluie et le long terme restent ceux du matin."
+  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Les spaghettis sont mis à jour deux fois par jour : le matin et vers 13h30 (heure italienne). La seconde fois, les 10 à 14 premiers jours de température changent ; la pluie et le long terme restent ceux du matin.",
+  "Si aggiorna 2 volte al giorno: la mattina e verso le 13:30 (ora italiana).": "Mis à jour 2 fois par jour : le matin et vers 13h30 (heure italienne).",
+  "Si aggiorna 2 volte al giorno: verso l'1:15 e verso le 13:15 (ora italiana).": "Mis à jour 2 fois par jour : vers 1h15 et 13h15 (heure italienne).",
+  "Si aggiorna ogni mattina.": "Mis à jour chaque matin.",
+  "Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).": "Mis à jour 2 fois par jour : vers 8h et 13h30 (heure italienne).",
+  "Si aggiorna 2 volte al giorno: verso l'1:30 e verso le 13:30 (ora italiana).": "Mis à jour 2 fois par jour : vers 1h30 et 13h30 (heure italienne)."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9790,7 +9805,12 @@
   "Pressione a 850 hPa e anomalia": "Presión a 850 hPa y anomalía",
   "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Colores: diferencia respecto a la media 1991–2020 en metros (rojo: presión más alta de lo normal, azul: más baja)",
   "rispetto alla media": "respecto a la media",
-  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Los espaguetis se actualizan dos veces al día: por la mañana y hacia las 13:30 (hora italiana). La segunda vez cambian los primeros 10–14 días de temperatura; la lluvia y el largo plazo siguen siendo los de la mañana."
+  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Los espaguetis se actualizan dos veces al día: por la mañana y hacia las 13:30 (hora italiana). La segunda vez cambian los primeros 10–14 días de temperatura; la lluvia y el largo plazo siguen siendo los de la mañana.",
+  "Si aggiorna 2 volte al giorno: la mattina e verso le 13:30 (ora italiana).": "Se actualiza 2 veces al día: por la mañana y hacia las 13:30 (hora italiana).",
+  "Si aggiorna 2 volte al giorno: verso l'1:15 e verso le 13:15 (ora italiana).": "Se actualiza 2 veces al día: hacia la 1:15 y las 13:15 (hora italiana).",
+  "Si aggiorna ogni mattina.": "Se actualiza cada mañana.",
+  "Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).": "Se actualiza 2 veces al día: hacia las 8 y las 13:30 (hora italiana).",
+  "Si aggiorna 2 volte al giorno: verso l'1:30 e verso le 13:30 (ora italiana).": "Se actualiza 2 veces al día: hacia la 1:30 y las 13:30 (hora italiana)."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -11732,7 +11752,12 @@
   "Pressione a 850 hPa e anomalia": "850 hPa-druk en afwijking",
   "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Kleuren: afwijking van het gemiddelde 1991–2020 in meters (rood: hogere druk dan normaal, blauw: lagere)",
   "rispetto alla media": "t.o.v. het gemiddelde",
-  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "De spaghetti wordt twee keer per dag bijgewerkt: 's ochtends en rond 13:30 (Italiaanse tijd). De tweede keer veranderen de eerste 10–14 dagen temperatuur; regen en lange termijn blijven die van de ochtend."
+  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "De spaghetti wordt twee keer per dag bijgewerkt: 's ochtends en rond 13:30 (Italiaanse tijd). De tweede keer veranderen de eerste 10–14 dagen temperatuur; regen en lange termijn blijven die van de ochtend.",
+  "Si aggiorna 2 volte al giorno: la mattina e verso le 13:30 (ora italiana).": "Wordt 2 keer per dag bijgewerkt: 's ochtends en rond 13:30 (Italiaanse tijd).",
+  "Si aggiorna 2 volte al giorno: verso l'1:15 e verso le 13:15 (ora italiana).": "Wordt 2 keer per dag bijgewerkt: rond 1:15 en 13:15 (Italiaanse tijd).",
+  "Si aggiorna ogni mattina.": "Wordt elke ochtend bijgewerkt.",
+  "Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).": "Wordt 2 keer per dag bijgewerkt: rond 8:00 en 13:30 (Italiaanse tijd).",
+  "Si aggiorna 2 volte al giorno: verso l'1:30 e verso le 13:30 (ora italiana).": "Wordt 2 keer per dag bijgewerkt: rond 1:30 en 13:30 (Italiaanse tijd)."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -13674,6 +13699,11 @@
   "Pressione a 850 hPa e anomalia": "Ciśnienie na 850 hPa i anomalia",
   "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Kolory: odchylenie od średniej 1991–2020 w metrach (czerwony: ciśnienie wyższe niż zwykle, niebieski: niższe)",
   "rispetto alla media": "względem średniej",
-  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Spaghetti są aktualizowane dwa razy dziennie: rano i około 13:30 (czasu włoskiego). Za drugim razem zmienia się pierwsze 10–14 dni temperatury; deszcz i długi termin pozostają z rana."
+  "Gli spaghetti si aggiornano due volte al giorno: la mattina e verso le 13:30 (ora italiana). La seconda volta cambiano i primi 10–14 giorni di temperatura; pioggia e lungo termine restano quelli della mattina.": "Spaghetti są aktualizowane dwa razy dziennie: rano i około 13:30 (czasu włoskiego). Za drugim razem zmienia się pierwsze 10–14 dni temperatury; deszcz i długi termin pozostają z rana.",
+  "Si aggiorna 2 volte al giorno: la mattina e verso le 13:30 (ora italiana).": "Aktualizacja 2 razy dziennie: rano i około 13:30 (czasu włoskiego).",
+  "Si aggiorna 2 volte al giorno: verso l'1:15 e verso le 13:15 (ora italiana).": "Aktualizacja 2 razy dziennie: około 1:15 i 13:15 (czasu włoskiego).",
+  "Si aggiorna ogni mattina.": "Aktualizacja każdego ranka.",
+  "Si aggiorna 2 volte al giorno: verso le 8 e verso le 13:30 (ora italiana).": "Aktualizacja 2 razy dziennie: około 8:00 i 13:30 (czasu włoskiego).",
+  "Si aggiorna 2 volte al giorno: verso l'1:30 e verso le 13:30 (ora italiana).": "Aktualizacja 2 razy dziennie: około 1:30 i 13:30 (czasu włoskiego)."
  }
 }
