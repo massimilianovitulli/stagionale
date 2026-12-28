@@ -78,7 +78,7 @@ def raster(v, m, k):
     for q in range(6):
         try:
             with rasterio.open(f'/vsicurl/https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{v}/CHELSA_{v}_{m:02d}_1981-2010_V.2.1.tif') as D:
-                a = D.read(1, window=rasterio.windows.from_bounds(*b, D.transform), boundless=False, out_shape=(H, W), resampling=rasterio.enums.Resampling.average, masked=True).astype(np.float32) * (D.scales[0] or 1) + (D.offsets[0] or 0); a = a.filled(np.nan); return a - 273.15 if np.nanmean(a) > 150 else a
+                a = S.window(D, b, st, H, W); return a - 273.15 if np.nanmean(a) > 150 else a
         except Exception as e: log('CHELSA', v, m, repr(e)[:120]); time.sleep(20 * (q + 1))
     raise SystemExit('CHELSA')
 def rilievo(out):

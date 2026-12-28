@@ -78,7 +78,11 @@ def disegna(d, out, y):
             try: return np.array(Image.open(io.BytesIO(urllib.request.urlopen(RAW + n + '.webp', timeout=120).read())).convert('L')).astype(np.float32)
             except Exception as e: err = e; time.sleep(5 * (k + 1))
         raise err
-    J = json.load(urllib.request.urlopen(RAW + 'index.json', timeout=60)); dec = lambda c, top: np.where(c > 0, np.expm1((c - 1) / 253 * np.log1p(top)), np.nan)
+    for k in range(150):      # the maps of the rain made before the correction of 28 Dec 2026 (v 1) are not good: wait for the new ones
+        J = json.load(urllib.request.urlopen(RAW + 'index.json?t=%d' % time.time(), timeout=60))
+        if J['v'] > 1: break
+        log('aspetto lo storico nuovo'); time.sleep(120)
+    assert J['v'] > 1; dec = lambda c, top: np.where(c > 0, np.expm1((c - 1) / 253 * np.log1p(top)), np.nan)
     for m in range(1, 13):
         for l, top in (('p', 10000), ('s', 3000)):
             if l in J['has'].get(f'{y}{m:02d}', []): e = dec(img(f'h{l}{y}{m:02d}_10'), top); cube(l, m, dec(img(f'w{l}{y}{m:02d}'), top), e4(np.nan_to_num(e), np.isfinite(e)))

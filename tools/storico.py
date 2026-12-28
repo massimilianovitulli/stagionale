@@ -40,6 +40,11 @@ def months(out, years):
 # ---- finer than the reanalysis: its rain comes from a model of about 31 km. The climate of CHELSA (1 km, 1981-2010, CC0) says how it is spread inside, and the share of snow follows the height.
 # Checked in Dec 2026 on the stations of GHCN-Daily, 2020 and 2022: rain, error -2 to -17 %; snow in the western United States -29 and -20 %, in the Appalachians -7 % (tools/storico_hd.py)
 FG = [((-180., -60., 180., 85.), .05), ((-12., 34., 45., 72.), .025)]
+def window(D, b, st, H, W):
+    """a box of a CHELSA file on H x W squares. The files end at 84 N: a window that goes past the edge would be cut and stretched over the whole picture, moving the mountains by tens of km (it happened until 28 Dec 2026), so the rows above stay empty"""
+    import rasterio, rasterio.windows
+    i = max(0, int(np.ceil((b[3] - D.bounds.top) / st - .01))); a = np.full((H, W), np.nan, np.float32); assert b[1] >= D.bounds.bottom - .01 and D.bounds.left < b[0] + .01 and D.bounds.right > b[2] - .01
+    a[i:] = (D.read(1, window=rasterio.windows.from_bounds(b[0], b[1], b[2], b[3] - i * st, D.transform), boundless=False, out_shape=(H - i, W), resampling=rasterio.enums.Resampling.average, masked=True).astype(np.float32) * (D.scales[0] or 1) + (D.offsets[0] or 0)).filled(np.nan); return a
 def chelsa(k):
     """(ratio of the rain, difference of temperature) of the 12 months on the fine grid k: value inside / value smoothed over 40 km"""
     import rasterio, rasterio.windows; from scipy.ndimage import gaussian_filter
@@ -49,7 +54,7 @@ def chelsa(k):
             for q in range(5):
                 try:
                     with rasterio.open(f'/vsicurl/https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{v}/CHELSA_{v}_{m:02d}_1981-2010_V.2.1.tif') as D:
-                        a = D.read(1, window=rasterio.windows.from_bounds(*b, D.transform), boundless=False, out_shape=(H, W), resampling=rasterio.enums.Resampling.average, masked=True).astype(np.float32) * (D.scales[0] or 1) + (D.offsets[0] or 0); a = a.filled(np.nan); break
+                        a = window(D, b, st, H, W); break
                 except Exception as e: log('CHELSA', v, m, repr(e)[:120]); time.sleep(20 * (q + 1)); a = None
             assert a is not None; ok = np.isfinite(a); s = 40 / 111.2 / st / 2.355; lat = b[3] - (np.arange(H) + .5) * st; n, z = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
             for i in range(0, H, 200):      # the kilometres of a degree of longitude change with the latitude: strips
@@ -98,7 +103,7 @@ def build(d, out):
         log('anno', name, 'fatto')
     year(clim, range(1, 13), '0000', mon[cur]); [year(Y[y], mon[y], y) for y in sorted(Y)]
     t = 40.7, 16.6; i, j = int(round((90 - t[0]) * 10)), int(round((t[1] + 180) * 10)); log('Matera, mm l\'anno', {y: round(float(sum(Y[y][f'p{m:02d}'][i, j] for m in mon[y]))) for y in sorted(Y)}, 'media', round(float(sum(clim[f'p{m:02d}'][i, j] for m in range(1, 13)))))
-    json.dump({'v': 1, 'made': int(time.time() * 1000), 'years': {y: mon[y] for y in sorted(Y)}, 'base': '1991-2020', 'src': 'ERA5-Land', 'fine': 'CHELSA', 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': H5, 'has': has, 'hh': {n: ''.join(L) for n, L in has.items()}}, open(f'{out}/index.json', 'w'), separators=(',', ':')); log('MB', round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6))
+    json.dump({'v': 2, 'made': int(time.time() * 1000), 'years': {y: mon[y] for y in sorted(Y)}, 'base': '1991-2020', 'src': 'ERA5-Land', 'fine': 'CHELSA', 'w': {'g': [-180.15, 360, 90.15, 180.3], 'w': 1200, 'h': 601}, 'h': H5, 'has': has, 'hh': {n: ''.join(L) for n, L in has.items()}}, open(f'{out}/index.json', 'w'), separators=(',', ':')); log('MB', round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6))
 if __name__ == '__main__':
     if sys.argv[1] == 'months': months(sys.argv[2], [int(y) for y in sys.argv[3:]])
     else: build(sys.argv[2], sys.argv[3])
