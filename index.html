@@ -504,6 +504,19 @@ const fmt = (v, d = 1) => { const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0
 const fmt0 = v => Math.round(v).toLocaleString('it-IT');
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+// the last position read from the GPS, by any part of the app: kept on this device only, rounded to about a kilometre. The maps open on the country it is in
+if (navigator.geolocation) { try { const G = navigator.geolocation, keep = p => { try { store.set('gpsAt', { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), t: Date.now() }); } catch (e) {} };
+  ['getCurrentPosition', 'watchPosition'].forEach(k => { const f = G[k].bind(G); G[k] = (ok, ko, o) => f(p => { keep(p); if (ok) ok(p); }, ko, o); });
+  // where the permission is already given, one quiet reading at the start (never a question)
+  if (navigator.permissions && navigator.permissions.query) setTimeout(() => navigator.permissions.query({ name: 'geolocation' }).then(s => { const g = store.get('gpsAt', null); if (s.state === 'granted' && !(g && Date.now() - g.t < 36e5)) G.getCurrentPosition(() => {}, () => {}, { maximumAge: 36e5, timeout: 15000 }); }).catch(() => {}), 4000); } catch (e) {} }
+const homeSpot = () => { const g = store.get('gpsAt', null); return g && isFinite(g.lat) && isFinite(g.lon) ? { lat: g.lat, lon: g.lon, gps: 1 } : getPlace(); };
+let F3BX = null, F3WL = null;
+async function ccAt(lo, la) { const c = store.get('gpsCc', null); if (c && Math.abs(c[1] - lo) < .02 && Math.abs(c[2] - la) < .02) return c[0]; const W = F3WL || (F3WL = await fetch('data/geo/paesi.json').then(r => r.json()).catch(() => null)); if (!W) return null; let best = null, bd = .6;
+  for (const [cc, R] of W) for (const P of R) { let k = false; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) { const a = P[i], b = P[i + 1], x = P[j], y = P[j + 1]; if (b > la !== y > la && lo < (x - a) * (la - b) / (y - b) + a) k = !k; const d = Math.hypot((a - lo) * Math.cos(la * .01745), b - la); if (d < bd) { bd = d; best = cc; } } if (k) { store.set('gpsCc', [cc, lo, la]); return cc; } }
+  if (best) store.set('gpsCc', [best, lo, la]); return best; }
+// the box of the country of that point: the smallest box that holds it with its borders (data/geo/paesi.json decides between neighbours)
+async function homeBox() { const p = homeSpot(), B = F3BX || await fetch('data/geo/paesi_box.json').then(r => r.json()).catch(() => null); if (B) F3BX = B; let cc = p.gps ? null : offCc(p); if (p.gps) { try { cc = await ccAt(p.lon, p.lat); } catch (e) {} } const d = b => Math.max(b[0] - p.lon, 0, p.lon - b[2]) + Math.max(b[1] - p.lat, 0, p.lat - b[3]), L = cc && (B || {})[cc] || [], b = L.slice().sort((x, y) => d(x) - d(y))[0];
+  return b && d(b) < 2 ? [Math.min(b[0], p.lon), Math.min(b[1], p.lat), Math.max(b[2], p.lon), Math.max(b[3], p.lat)] : [p.lon - 6, p.lat - 4, p.lon + 6, p.lat + 4]; }
 // ---- one way to ask the network, for the whole app: fetch() itself is this function from here on, so that no page can wait for ever.
 // 1. Every request has a time limit that covers the body too: 12 s for Open-Meteo, 15 s for the other services, 45 s for the files of the app itself (big lists on a slow line); a caller may give its own (ms) or its own signal.
 // 2. Open-Meteo has a breaker: after one 429 ("too many requests") nobody in the app asks it again for as long as the service itself says (limit of the minute: 70 s; of the hour: until the next hour; of the day: an hour, then one more try): the request fails at once
@@ -5664,18 +5677,18 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=25').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // cursor, saved and ready-made routes, alerts, GPS (rotta.js)
 let ROP = null;
 let GUP = null; const guLoad = () => GUP || (GUP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'guida.js?v=3'; s.onload = ok; s.onerror = () => { s.remove(); GUP = null; ko(); }; document.head.appendChild(s); }));   // the car navigator
 const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=7'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
 // the styles of the map "Adesso", used as a reserve when the street map does not answer
-const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=24'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
+const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=25'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcStart(m, edit, draw) { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=25').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
   PCP.then(() => pcOpen(m, edit ? routeLoad() : null, draw)).catch(() => { const e = $('#rtTrails'); if (e) e.innerHTML = '<p class="note">La mappa non si è caricata: controlla la connessione.</p>'; }); }
 // ---- diary: at the end of a trip, a walk or a ride the road really done can be kept, only on this device and only if asked. No speed is kept for each point, just the mean
 const DY = { T: null, del: null };
@@ -6756,7 +6769,7 @@ document.addEventListener('input', e => { if (e.target.id !== 'tvT' || !TV.alts)
 async function tvWxLayer() { tvrBar(); tvNowDraw(true); tvDetDraw(); tvWx2(); }
 // weather over the street map and over the satellite, also before a route is chosen: rain and snow, visibility, wind. With a route the rain comes from the frames of the trip (tvrShow) and these follow the same moment
 const TV_WX = [['r', '🌧', 'Pioggia e neve'], ['f', '🌫', 'Visibilità'], ['v', '💨', 'Vento']], tvWxOn = () => store.get('tvWxL', 'rfv');
-const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=31')).catch(e => { F3P = null; throw e; }); };
+const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=25').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=32')).catch(e => { F3P = null; throw e; }); };
 function tvWx2() { const el = $('#tvMap'), m = TV.map; if (!el || !m || TV.mapOk !== m) return; const on = !!store.get('tvWx', true), A = TV.alts && TV.alts[TV.sel] && TV.plan && TV.plan.pts, L = tvWxOn(); let d = el.querySelector('.tvwxs'); if (!on) { if (d) d.remove(); if (typeof f3Guest === 'function') f3Guest(m, ''); return; }
   if (!d) { d = document.createElement('div'); d.className = 'tvwxs'; el.appendChild(d); } const h = TV_WX.map(([k, i, n]) => `<button data-tvwxl="${k}" class="${L.includes(k) ? 'on' : ''}" aria-pressed="${L.includes(k)}">${i} ${trText(n)}</button>`).join('') + (L.includes('f') ? `<small><i style="background:rgba(184,176,208,.85)"></i>${trText('foschia')} <i style="background:rgb(86,70,132)"></i>${trText('nebbia')}</small>` : ''); if (d._h !== h) { d._h = h; d.innerHTML = h; }
   clearTimeout(tvWx2.t); tvWx2.t = setTimeout(() => f3Lib().then(() => { if (TV.map === m && page === 'viaggio') f3Guest(m, A ? L.replace('r', '') : L, A && TVR.t ? TVR.t : TV.now ? Date.now() : tvT0(), store.get('tvLayer', 'map') === 'sat'); }).catch(() => {}), 150); }
@@ -6865,7 +6878,7 @@ function cartePage() { setTimeout(carteFill, 0); const d = n => new Date(Date.no
   return `<div class="cth"><h1>${trText('Mappe')}</h1><span class="note">${trText('Scegli da dove guardare il cielo')}</span></div><div class="ctg">${L.map(([k, n, t, a], i) => `<button class="ctt" data-carte="${k}" style="--a:${a};--i:${i}"><img src="img/carte/${k}.webp?v=1" alt="" decoding="async" onerror="this.remove()"><svg viewBox="0 0 200 128" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${CT_ART[k].replace('>B<', ['it', 'es', 'pt'].includes(LANG) ? '>B<' : LANG === 'fr' ? '>D<' : LANG === 'de' ? '>T<' : LANG === 'pl' ? '>N<' : '>L<')}</svg><em class="notr" id="ct_${k}">${C[k] || ''}</em><b class="notr">${n}</b><small>${trText(t)}</small></button>`).join('')}</div>
     <div class="ctm">${[offCc(getPlace()) === 'IT' && ['rischi', '⚠️', 'Rischi per comune', 'Neve, piogge, frane, caldo, gelo, nebbia', '#c2543a'], ['mare', '🌊', 'Mare', 'Onde, venti, mareggiate e spiagge', '#1c8f9c'], ['rean', '🗓️', 'Storico', 'Pioggia e neve cadute, dal 2020 a oggi', '#4b7bc8']].filter(Boolean).map(([k, i, n, t, a]) => `<button class="ctn" data-carte="${k}" style="--a:${a}"><i aria-hidden="true">${i}</i><span><b>${trText(n)}</b><small>${trText(t)}</small></span></button>`).join('')}</div>`; }
 async function carteFill() { const e = $('#ct_fen'); if (!e) return; const L = await hotList(getPlace(), 400).catch(() => []); if (e.isConnected && L.length) e.textContent = '⚡ ' + L.length; }
-function carteGo(k) { CARTE.on = k; if (k === 'now') goHash('adesso'); else if (k === 'deep') goHash('giorni3'); else if (k === 'sin') goHash('giorni10'); else if (k === 'rean') goHash('storico'); else if (k === 'fen') goFen(); else if (k === 'indici') { goHash('indici'); window.scrollTo(0, 0); } else if (k === 'mare') location.hash = 'mare'; else { MG.open = false; store.set('mapMode', k); render.keepMap = true; goHash('mappe'); window.scrollTo(0, 0); } }
+function carteGo(k) { CARTE.on = k; if (k === 'now') { if (typeof AX === 'object') AX.view = null; goHash('adesso'); } else if (k === 'deep') goHash('giorni3'); else if (k === 'sin') goHash('giorni10'); else if (k === 'rean') goHash('storico'); else if (k === 'fen') goFen(); else if (k === 'indici') { goHash('indici'); window.scrollTo(0, 0); } else if (k === 'mare') location.hash = 'mare'; else { MG.open = false; store.set('mapMode', k); render.keepMap = true; goHash('mappe'); window.scrollTo(0, 0); } }
 function carteBack() { const on = CARTE.on; CARTE.on = ''; if (on && history.length > 1 && history.state === null) { const h = location.hash; history.back(); setTimeout(() => { if (location.hash === h || page !== 'carte') goHash('carte'); }, 350); } else goHash('carte'); window.scrollTo(0, 0); }
 document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('[data-carte]'); if (c) carteGo(c.dataset.carte); else if (e.target.closest && e.target.closest('#nav [data-go]')) CARTE.on = ''; }, true);
 const mvMode = () => { const m = store.get('mvMode', 'auto'); return ['auto', 'bici', 'piedi'].includes(m) ? m : 'auto'; }, // one kind of road or more together (a mixed route): the keys joined with '+', in the order of the list
@@ -6963,7 +6976,7 @@ async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!e
   try { const T = await osmTrails(lat, lon); store.set('rtSearch', { lat, lon, label, T, t: Date.now() }); rtTrailList(); }
   catch (e) { if (el.isConnected) el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
 let MMP = null;
-const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=2')); })().catch(e => { MMP = null; throw e; }));
+const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=25').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=2')); })().catch(e => { MMP = null; throw e; }));
 function mntPage() { setTimeout(() => { avaCard(); mmLoad().then(() => { const b = $('#mmBox'); if (b && !b.firstChild) { b.innerHTML = mmHtml(); mmMap(); } }).catch(() => { const b = $('#mmBox'); if (b) b.hidden = true; }); }, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div id="mmBox" class="mmwrap"></div><p class="note" id="mmNote" style="margin:0 4px 10px"></p><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>⛰ Montagna</h2><span class="row" style="gap:6px;flex-wrap:wrap"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici di Italia, Europa e Nord America, rifugi e bivacchi delle Alpi, dei Pirenei e della Scozia: previsione alla loro quota, neve, zero termico, pericolo valanghe e tendenza delle prossime settimane</p>
@@ -7434,22 +7447,22 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=24'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=25'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 // the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
 let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=31')).catch(e => { F3P = null; throw e; });
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=25').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=32')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (/^(giorni|storico)/.test(page) && $('#f3Wait')) { F3.m = page === 'storico' ? 'S' : page === 'giorni10' ? 10 : 3; F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
 // Season Forecast and the map of the MV member on the whole window (piena.js), with the helpers of the other two files
 let PNP = null;
 function pnLoad(k) { if (typeof pnPage === 'function' && typeof f3Land === 'function') return pnPage(k); const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=24').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=31')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=1')).catch(e => { PNP = null; throw e; });
+  if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=25').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=32')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=2')).catch(e => { PNP = null; throw e; });
   PNP.then(() => { if ({ S: 'stagionale', M: 'membro' }[k] === page && $('#pnWait')) $('#main').innerHTML = pnPage(k); }).catch(() => { const w = $('#pnWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="pnWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
@@ -8419,7 +8432,7 @@ async function pushToggle(on) {
 }
 // Deep Dive: a map of its own (deep.js), with the drawing of adesso.js and fc3.js
 let DDP = null, DD_K = ''; const DD_FROM = () => { const f = render.prev && render.prev !== 'deep' ? 1 : 0; if (typeof DD === 'object') { DD.from = f; DD.want = DD_K; } else DD_FROM.f = f; };
-function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || sc('adesso.js?v=24', () => typeof axStyle === 'function').then(() => sc('fc3.js?v=31', () => typeof f3Page === 'function')).then(() => sc('deep.js?v=3', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
+function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || sc('adesso.js?v=25', () => typeof axStyle === 'function').then(() => sc('fc3.js?v=32', () => typeof f3Page === 'function')).then(() => sc('deep.js?v=3', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
 const PAGES = {
   home() {
     const pl = getPlace(), H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
