@@ -106,7 +106,7 @@ def climate(d):
         if f.startswith('m'): z = np.load(f'{d}/{f}'); s = s + z['s'].astype(np.float64); n = n + z['n']
     ok = (n > 200).all(0); c = np.where(n > 200, s / np.maximum(n, 1), np.nan).astype(np.float32); F = Fill(ok); return F(c), ok
 def giorni(out, d, years):
-    C, ok = climate(d); log('clima minime, terre', round(float(ok.mean()), 3)); O = {}; T0 = {}; PP = {}      # PP: the points are the same in every month
+    C, ok = climate(d); log('clima minime, terre', round(float(ok.mean()), 3)); O = {}; T0 = {}; PP = {}; CB = {}      # PP: the points are the same in every month
     for y in years:
         a, mo = cpc('tmin', y); r, mr = cpc('precip', y)
         for v, x in (('t', a), ('p', r)):
@@ -120,7 +120,10 @@ def giorni(out, d, years):
                 if (m, k) not in T0:
                     f = raster('tasmin', m, k)
                     if k not in PP: la, lo = grid(k); i, j = np.nonzero(np.isfinite(f)); PP[k] = (pts(la[i], lo[j]), i, j, f.shape)
-                    P, i, j, sh = PP[k]; T0[m, k] = (f[i, j] - at(C[m - 1], P)).astype(np.float32)
+                    P, i, j, sh = PP[k]
+                    if m not in CB: CB[m] = blocks(f if k == 0 else raster('tasmin', m, 0))
+                    det, bias = f[i, j] - at(CB[m], P), at(CB[m], P) - at(C[m - 1], P)      # what the relief adds inside the square of CPC, and how far the climate of the square is from the one of CHELSA
+                    T0[m, k] = (det + .5 * bias if k else .85 * det + .15 * bias).astype(np.float32)      # the best mix on the stations of 2022 (prova): Europe and the world
                 o = T0[m, k]; P, i, j, sh = PP[k]; g = np.zeros(len(o), np.uint8); t = g.copy()
                 for x in D: v = at(x, P) + o; g += v < 0; t += v >= 20
                 for l, q in (('g', g), ('n', t)):
