@@ -2527,7 +2527,10 @@
   "Mostra anche gli spaghetti del giorno prima": "Auch die Spaghetti des Vortags zeigen",
   "membro ufficiale di quel giorno": "offizielles Mitglied jenes Tages",
   "il giorno prima": "am Vortag",
-  "Gli spaghetti del giorno prima non sono disponibili.": "Die Spaghetti des Vortags sind nicht verfügbar."
+  "Gli spaghetti del giorno prima non sono disponibili.": "Die Spaghetti des Vortags sind nicht verfügbar.",
+  "Pressione a 850 hPa e anomalia": "850-hPa-Druck und Anomalie",
+  "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Farben: Abweichung vom Mittel 1991–2020 in Metern (rot: höherer Druck als normal, blau: tieferer)",
+  "rispetto alla media": "gegenüber dem Mittel"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -5057,7 +5060,10 @@
   "Mostra anche gli spaghetti del giorno prima": "Mostrar também os esparguetes do dia anterior",
   "membro ufficiale di quel giorno": "membro oficial desse dia",
   "il giorno prima": "no dia anterior",
-  "Gli spaghetti del giorno prima non sono disponibili.": "Os esparguetes do dia anterior não estão disponíveis."
+  "Gli spaghetti del giorno prima non sono disponibili.": "Os esparguetes do dia anterior não estão disponíveis.",
+  "Pressione a 850 hPa e anomalia": "Pressão a 850 hPa e anomalia",
+  "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Cores: diferença da média 1991–2020 em metros (vermelho: pressão mais alta do que o normal, azul: mais baixa)",
+  "rispetto alla media": "em relação à média"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -7417,7 +7423,10 @@
   "Mostra anche gli spaghetti del giorno prima": "Afficher aussi les spaghettis de la veille",
   "membro ufficiale di quel giorno": "membre officiel de ce jour-là",
   "il giorno prima": "la veille",
-  "Gli spaghetti del giorno prima non sono disponibili.": "Les spaghettis de la veille ne sont pas disponibles."
+  "Gli spaghetti del giorno prima non sono disponibili.": "Les spaghettis de la veille ne sont pas disponibles.",
+  "Pressione a 850 hPa e anomalia": "Pression à 850 hPa et anomalie",
+  "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Couleurs : écart à la moyenne 1991–2020 en mètres (rouge : pression plus haute que la normale, bleu : plus basse)",
+  "rispetto alla media": "par rapport à la moyenne"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9774,7 +9783,10 @@
   "Mostra anche gli spaghetti del giorno prima": "Mostrar también los espaguetis del día anterior",
   "membro ufficiale di quel giorno": "miembro oficial de ese día",
   "il giorno prima": "el día anterior",
-  "Gli spaghetti del giorno prima non sono disponibili.": "Los espaguetis del día anterior no están disponibles."
+  "Gli spaghetti del giorno prima non sono disponibili.": "Los espaguetis del día anterior no están disponibles.",
+  "Pressione a 850 hPa e anomalia": "Presión a 850 hPa y anomalía",
+  "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Colores: diferencia respecto a la media 1991–2020 en metros (rojo: presión más alta de lo normal, azul: más baja)",
+  "rispetto alla media": "respecto a la media"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -11712,7 +11724,10 @@
   "Mostra anche gli spaghetti del giorno prima": "Toon ook de spaghetti van de dag ervoor",
   "membro ufficiale di quel giorno": "officieel lid van die dag",
   "il giorno prima": "de dag ervoor",
-  "Gli spaghetti del giorno prima non sono disponibili.": "De spaghetti van de dag ervoor zijn niet beschikbaar."
+  "Gli spaghetti del giorno prima non sono disponibili.": "De spaghetti van de dag ervoor zijn niet beschikbaar.",
+  "Pressione a 850 hPa e anomalia": "850 hPa-druk en afwijking",
+  "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Kleuren: afwijking van het gemiddelde 1991–2020 in meters (rood: hogere druk dan normaal, blauw: lagere)",
+  "rispetto alla media": "t.o.v. het gemiddelde"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -13650,6 +13665,9 @@
   "Mostra anche gli spaghetti del giorno prima": "Pokaż też spaghetti z poprzedniego dnia",
   "membro ufficiale di quel giorno": "oficjalny członek z tamtego dnia",
   "il giorno prima": "poprzedniego dnia",
-  "Gli spaghetti del giorno prima non sono disponibili.": "Spaghetti z poprzedniego dnia są niedostępne."
+  "Gli spaghetti del giorno prima non sono disponibili.": "Spaghetti z poprzedniego dnia są niedostępne.",
+  "Pressione a 850 hPa e anomalia": "Ciśnienie na 850 hPa i anomalia",
+  "Colori: scarto dalla media 1991–2020 in metri (rosso: pressione più alta del normale, blu: più bassa)": "Kolory: odchylenie od średniej 1991–2020 w metrach (czerwony: ciśnienie wyższe niż zwykle, niebieski: niższe)",
+  "rispetto alla media": "względem średniej"
  }
 }
