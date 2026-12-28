@@ -81,7 +81,8 @@ float one(vec2 u){ vec4 x = soft(A, u); return x.r + x.g * fine; }
 vec4 col(float c, float row){ return texture2D(pal, vec2((c * 255. + .5) / 256., (row + .5) / 4.)); }
 // snow on the relief: how much more (or less) of it falls as snow at the true height of the place, compared with the smooth ground of the model. Around the snow level it passes from rain to snow within some 200 m either way
 float high(vec2 q){ return texture2D(D, q).r * 255. * nd.z; }
-float snowy(float z, float l){ return smoothstep(-1., 1., (z - l) / 220.); }
+// the level (wet bulb of 1 degree) is where snow still arrives: rain is some 250 m lower. A level of zero means snow down to the sea, so there the shore must be all snow
+float snowy(float z, float l){ l -= 120. + 100. * (1. - smoothstep(0., 250., l)); return smoothstep(-1., 1., (z - l) / 220.); }
 float relief(float lo, float la){ vec2 q = vec2((lo - gd.x) / gd.y, (gd.z - la) / gd.w), e = smoothstep(vec2(0.), vec2(.03), q) * smoothstep(vec2(0.), vec2(.03), 1. - q); float k = e.x * e.y; if (k <= 0.) return 0.;
   vec2 w = vec2((lo - gs.x) / gs.y, (gs.z - la) / gs.w); vec4 a = softN(S0, w, ns), b = softN(S1, w, ns); float l0 = (a.r * 255. + a.g) * 24., l1 = (b.r * 255. + b.g) * 24., z = softN(D, q, nd.xy).r * 255. * nd.z, m = 0.; vec2 d = vec2(rsm / gd.y, rsm / gd.w);
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 o = q + vec2(float(i), float(j)) * d; float h = high(o); m += h; } m /= 9.;
