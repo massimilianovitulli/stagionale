@@ -46,7 +46,7 @@ def height(g, x, y, env):
 def feats():
     ds = ogr.Open('/tmp/lau.gpkg'); L = ds.GetLayer(0); names = [L.GetLayerDefn().GetFieldDefn(i).GetName() for i in range(L.GetLayerDefn().GetFieldCount())]; log('campi', names, L.GetFeatureCount()); seen = {}
     for f in L:
-        c = f.GetField('CNTR_CODE'); seen[c] = seen.get(c, 0) + 1; yield c, f.GetField('LAU_NAME') or '', str(f.GetField('LAU_ID') or ''), f.GetGeometryRef()
+        c = f.GetField('CNTR_CODE'); seen[c] = seen.get(c, 0) + 1; yield c, f.GetField('LAU_NAME') or '', (f.GetField('GISCO_ID') or '_').split('_', 1)[1], f.GetGeometryRef()
     log('paesi LAU', seen)
     I2 = dict(ALB='AL', BIH='BA', BLR='BY', GBR='UK', UKR='UA', XKX='XK', MKD='MK', SRB='RS', TUR='TR', MCO='MC', CHE='CH', NOR='NO', ISL='IS', IRL='IE', PRT='PT', GRC='EL', MNE='ME', MDA='MD', LTU='LT', LVA='LV', EST='EE', SVN='SI', HRV='HR')
     for iso, cc in I2.items():
