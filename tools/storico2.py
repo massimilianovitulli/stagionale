@@ -71,6 +71,8 @@ class Fill:
     def __init__(s, ok): from scipy import ndimage; s.d, (s.r, s.c) = ndimage.distance_transform_edt(~ok, return_indices=True)
     def __call__(s, v): return v[..., s.r, s.c]
 def raster(v, m, k):
+    f = os.path.join(os.environ.get('REL', '/tmp/rel'), f'{v}{m:02d}_{k}.npz')
+    if os.path.exists(f): z = np.load(f)['a']; return np.where(z == -32768, np.nan, z / 100).astype(np.float32)
     import rasterio, rasterio.windows
     b, st = FG[k]; W, H = round((b[2] - b[0]) / st), round((b[3] - b[1]) / st)
     for q in range(6):
@@ -79,6 +81,22 @@ def raster(v, m, k):
                 a = D.read(1, window=rasterio.windows.from_bounds(*b, D.transform), boundless=False, out_shape=(H, W), resampling=rasterio.enums.Resampling.average, masked=True).astype(np.float32) * (D.scales[0] or 1) + (D.offsets[0] or 0); a = a.filled(np.nan); return a - 273.15 if np.nanmean(a) > 150 else a
         except Exception as e: log('CHELSA', v, m, repr(e)[:120]); time.sleep(20 * (q + 1))
     raise SystemExit('CHELSA')
+def rilievo(out):
+    """the two sets of CHELSA on the fine grids, once for all: tasmin, and dt = temperature minus the mean of 12 km around (what the 9 km of ERA5-Land do not see)"""
+    from scipy.ndimage import gaussian_filter
+    os.makedirs(out, exist_ok=True)
+    for k in (0, 1):
+        st = FG[k][1]; la, _ = grid(k)
+        for m in range(1, 13):
+            for v in ('tasmin', 'dt'):
+                a = raster('tasmin' if v == 'tasmin' else 'tas', m, k)
+                if v == 'dt':
+                    ok = np.isfinite(a); s = 12 / 111.2 / st / 2.355; o = np.zeros_like(a)
+                    for i in range(0, len(la), 100):
+                        i0, i1 = max(0, i - 12), min(len(la), i + 112); e = min(len(la), i + 100); sg = (s, s / max(.15, np.cos(np.radians(la[min(len(la) - 1, i + 50)])))); f = gaussian_filter(np.where(ok[i0:i1], a[i0:i1], 0), sg, truncate=3); w = gaussian_filter(ok[i0:i1].astype(np.float32), sg, truncate=3); o[i:e] = (f / np.maximum(w, 1e-3))[i - i0:e - i0]
+                    a = np.where(ok, a - o, np.nan)
+                np.savez_compressed(f'{out}/{v}{m:02d}_{k}.npz', a=np.where(np.isfinite(a), np.round(a * 100), -32768).astype(np.int16))
+        log('rilievo', k, round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6), 'MB')
 def climate(d):
     s = n = 0
     for f in sorted(os.listdir(d)):
@@ -139,6 +157,7 @@ if __name__ == '__main__':
     if c == 'temp': temp(a[0], [int(y) for y in a[1:]])
     elif c == 'minime': minime(a[0], [int(y) for y in a[1:]])
     elif c == 'giorni': giorni(a[0], a[1], [int(y) for y in a[2:]])
+    elif c == 'rilievo': rilievo(a[0])
     elif c == 'prova': prova(int(a[0]), a[1])
     elif c == 'disegna': import storico2d; storico2d.disegna(a[0], a[1], a[2])
     elif c == 'unisci': import storico2d; storico2d.unisci(a[0], a[1])

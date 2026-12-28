@@ -409,6 +409,7 @@ PERT = [
     ('islanda', (0.0, 0.03), 'approfondimento progressivo della depressione d\'Islanda sottostimato dai modelli (NAO+ per giorno)'),
     ('cutoff', (0.5, 1.0), 'durata dei minimi chiusi (cut-off) sul Mediterraneo centrale, spesso prolungata dai modelli'),
     ('scambio', (0.6, 1.0), 'scambio meridiano polo-equatore: riduce irruzioni fredde da est fino a Spagna e Nordafrica'),
+    ('partenza', '0–14 giorni', 'nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell\'ensemble ECMWF, poi passa gradualmente al calcolo MV'),
     ('smorzamento', (0.1, 0.4), 'ridimensionamento di riscaldamenti e raffreddamenti sovrastimati a medio-lungo termine'),
 ]
 REG_P = {  # temperature imprint (°C) of the four European regimes as a function of the point
@@ -485,6 +486,19 @@ def halves(A, rain=False):
 def steps12(day):
     """daily values (n x days) seen at the middle of each half day, on a line between the days, with the mean of the day kept"""
     n = day.shape[1]; x = np.arange(n) + .5; y = (np.arange(2 * n) + .5) / 2; o = np.array([np.interp(y, x, r) for r in day]).reshape(-1, n, 2); return o + (day - o.mean(-1))[..., None]
+def launch(t8, A, lead, full=5, end=14):
+    """the members leave from the same point: until day `full` each one is a real member of the ECMWF ensemble (which starts from today's analysis with tiny differences and opens day after day),
+    then it passes little by little to the MV member, whole from day `end`. The spread is kept: the mix of two different curves alone would be too calm.
+    t8: MV members x days at 850 hPa; A: six-hourly members of the ensemble. Returns the new t8"""
+    e = halves(A).mean(-1); e = np.array([np.where(np.arange(len(r)) < (f := int(np.argmax(np.isfinite(r)))), r[f], r) for r in e]); nd = min(t8.shape[1], e.shape[1]); o = t8.copy(); e = e[np.isfinite(e).sum(1) > 8]
+    if len(e) < 20: return o
+    e = e[np.arange(len(t8)) % len(e)]
+    for d in range(nd):
+        if not np.isfinite(e[:, d]).all() or not np.isfinite(t8[:, d]).all(): break
+        w = .5 + .5 * math.cos(math.pi * min(1, max(0, (lead[d] - full) / (end - full))))
+        if w <= 0: break
+        x = w * e[:, d] + (1 - w) * t8[:, d]; s = w * e[:, d].std() + (1 - w) * t8[:, d].std(); o[:, d] = x.mean() + (x - x.mean()) * s / max(x.std(), .01)
+    return o
 def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, mods=None, W=None, gem=None, c3s=None, prof=None, h6=None):
     rng = np.random.default_rng(int(today.strftime('%Y%m%d')))
     days = [D0 + dt.timedelta(days=i) for i in range(NDAY)]
@@ -657,6 +671,10 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             x_ = centre + (x_ - centre) * (1 - q['dmp'] * damp)
             k_ = q['kk']; z_ = (x_ - centre) / sd; x_ = centre + sd * np.where(np.abs(z_) > k_, np.sign(z_) * (k_ + np.log1p(np.maximum(np.abs(z_) - k_, 0))), z_)
             out[s_] = x_
+        E6 = six((h6 or {}).get('e'), j, 'temperature_850hPa', D0, ND2 + 2) if dz is not None else None
+        if E6 is not None:
+            a_ = n[None, :] + out - dz[None, :]; b_ = launch(a_, E6, lead); out = out + (b_ - a_)
+            if j == 0: i0 = max(0, (today - D0).days); log('partenza comune, dispersione a 850 hPa ai giorni 0 3 6 10 14: prima', [round(float(a_[:, i0 + q].std()), 2) for q in (0, 3, 6, 10, 14)], 'ora', [round(float(b_[:, i0 + q].std()), 2) for q in (0, 3, 6, 10, 14)])
         OUTS.append(out / sd[None, :]); rows.append(np.clip(np.round(out * 5) + 128, 0, 255).astype(np.uint8)); used.append([round(c[0], 2), round(c[1], 2)])
         # 850 hPa temperature (°C): 2 m value of each member minus the 2 m - 850 hPa difference; 0 = no data
         t8 = (n[None, :] + out - dz[None, :]) if dz is not None else np.full((NSYN, NDAY), np.nan)
@@ -669,7 +687,7 @@ def spaghetti(today, D0, NDAY, iv, CLUS, m46, ms5, nm, pts, MV, MV0, beta, pv, m
             A = six((h6 or {}).get(k_), j, 'temperature_850hPa', D0, ND2 + 2)
             if A is None: continue
             h_ = halves(A); dm = h_.mean(-1); dm = np.array([np.where(np.arange(len(r)) < f_, r[f_], r) for r in dm for f_ in [int(np.argmax(np.isfinite(r)))]]); w_ = (h_ - steps12(dm))[:, :H8.shape[1]]
-            for s_ in range(NSYN): x_ = w_[SM[s_] % len(w_)]; g_ok = np.isfinite(x_).all(-1); H8[s_][g_ok] = steps12(a8[s_:s_ + 1])[0][g_ok] + x_[g_ok]
+            for s_ in range(NSYN): x_ = w_[(s_ if k_ == 'e' else SM[s_]) % len(w_)]; g_ok = np.isfinite(x_).all(-1); H8[s_][g_ok] = steps12(a8[s_:s_ + 1])[0][g_ok] + x_[g_ok]
         t8h.append(np.where(np.isfinite(H8), np.clip(np.round((H8 + 45) * 3), 1, 255), 0).astype(np.uint8)[:, :ND2].reshape(NSYN, -1))
         HP = np.repeat(outp[:, :ND2, None] / 2, 2, -1); A = six((h6 or {}).get('p'), j, 'precipitation', D0, ND2 + 1)
         if A is not None:

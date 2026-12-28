@@ -2476,7 +2476,14 @@
   "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Erste Tage: Vorhersage Tag für Tag. Danach das Niveau des Wochentrends. Außerhalb Italiens berücksichtigt das Risiko für Erdrutsche und Hochwasser nur den Regen.",
   "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Gegenüber dem Mittel der 50 ECMWF-Szenarien ist der Vorteil klein: etwa 3 % nach 7 Tagen, keiner nach 10. Für morgen ist ECMWF allein genauso gut.",
   "Pressione": "Luftdruck",
-  "Italia": "Italien"
+  "Italia": "Italien",
+  "Quanto è sicura la tendenza a": "Wie sicher ist der Trend für",
+  "Quanti dei 50 membri vanno nella stessa direzione, rispetto alla media del periodo": "Wie viele der 50 Mitglieder in dieselbe Richtung gehen, gegenüber dem Mittel des Zeitraums",
+  "Vicino al 50% la previsione è incerta: metà dei membri dice una cosa, metà l'altra. Dice quanto i membri sono d'accordo, non è una garanzia: oltre le due settimane va presa come indicazione.": "Nahe 50 % ist die Vorhersage unsicher: Die eine Hälfte der Mitglieder sagt dies, die andere das. Der Wert zeigt, wie einig sich die Mitglieder sind, er ist keine Garantie: Nach zwei Wochen ist er nur ein Hinweis.",
+  "incerto": "unsicher",
+  "più secco": "trockener",
+  "nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell'ensemble ECMWF, poi passa gradualmente al calcolo MV": "in den ersten 5 Tagen startet jedes Mitglied bei der heutigen Lage und folgt einem Mitglied des ECMWF-Ensembles, dann geht es allmählich in die MV-Berechnung über",
+  "0–14 giorni": "0–14 Tage"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4954,7 +4961,14 @@
   "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Primeiros dias: previsão dia a dia. Depois, o nível da tendência semanal. Fora de Itália o risco hidrogeológico só tem em conta a chuva.",
   "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Face à média dos 50 cenários do ECMWF a vantagem é pequena: cerca de 3% a 7 dias, nenhuma a 10. Para amanhã o ECMWF sozinho é igualmente bom.",
   "Pressione": "Pressão",
-  "Italia": "Itália"
+  "Italia": "Itália",
+  "Quanto è sicura la tendenza a": "Quão segura é a tendência em",
+  "Quanti dei 50 membri vanno nella stessa direzione, rispetto alla media del periodo": "Quantos dos 50 membros vão na mesma direção, em relação à média do período",
+  "Vicino al 50% la previsione è incerta: metà dei membri dice una cosa, metà l'altra. Dice quanto i membri sono d'accordo, non è una garanzia: oltre le due settimane va presa come indicazione.": "Perto de 50% a previsão é incerta: metade dos membros diz uma coisa, metade a outra. Mostra quanto os membros concordam, não é uma garantia: além de duas semanas é apenas uma indicação.",
+  "incerto": "incerto",
+  "più secco": "mais seco",
+  "nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell'ensemble ECMWF, poi passa gradualmente al calcolo MV": "nos primeiros 5 dias cada membro parte da situação de hoje e segue um membro do conjunto ECMWF, depois passa gradualmente ao cálculo MV",
+  "0–14 giorni": "0–14 dias"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -7262,7 +7276,14 @@
   "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Premiers jours : prévision jour par jour. Ensuite le niveau de la tendance hebdomadaire. Hors d’Italie, le risque hydrogéologique ne tient compte que de la pluie.",
   "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Face à la moyenne des 50 scénarios d’ECMWF, le gain est faible : environ 3 % à 7 jours, aucun à 10. Pour demain, ECMWF seul fait aussi bien.",
   "Pressione": "Pression",
-  "Italia": "Italie"
+  "Italia": "Italie",
+  "Quanto è sicura la tendenza a": "Quel est le degré de certitude de la tendance à",
+  "Quanti dei 50 membri vanno nella stessa direzione, rispetto alla media del periodo": "Combien des 50 membres vont dans la même direction, par rapport à la moyenne de la période",
+  "Vicino al 50% la previsione è incerta: metà dei membri dice una cosa, metà l'altra. Dice quanto i membri sono d'accordo, non è una garanzia: oltre le due settimane va presa come indicazione.": "Près de 50 %, la prévision est incertaine : la moitié des membres dit une chose, l'autre moitié le contraire. Cela indique l'accord entre les membres, ce n'est pas une garantie : au-delà de deux semaines, c'est une indication.",
+  "incerto": "incertain",
+  "più secco": "plus sec",
+  "nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell'ensemble ECMWF, poi passa gradualmente al calcolo MV": "les 5 premiers jours, chaque membre part de la situation d'aujourd'hui et suit un membre de l'ensemble ECMWF, puis passe peu à peu au calcul MV",
+  "0–14 giorni": "0–14 jours"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9567,7 +9588,14 @@
   "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Primeros días: previsión día a día. Después, el nivel de la tendencia semanal. Fuera de Italia el riesgo hidrogeológico solo tiene en cuenta la lluvia.",
   "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Frente a la media de los 50 escenarios de ECMWF la ventaja es pequeña: cerca del 3% a 7 días, ninguna a 10. Para mañana ECMWF solo funciona igual de bien.",
   "Pressione": "Presión",
-  "Italia": "Italia"
+  "Italia": "Italia",
+  "Quanto è sicura la tendenza a": "¿Qué seguridad tiene la tendencia en",
+  "Quanti dei 50 membri vanno nella stessa direzione, rispetto alla media del periodo": "Cuántos de los 50 miembros van en la misma dirección, respecto a la media del periodo",
+  "Vicino al 50% la previsione è incerta: metà dei membri dice una cosa, metà l'altra. Dice quanto i membri sono d'accordo, non è una garanzia: oltre le due settimane va presa come indicazione.": "Cerca del 50 % la previsión es incierta: la mitad de los miembros dice una cosa y la otra mitad la contraria. Indica cuánto coinciden los miembros, no es una garantía: más allá de dos semanas es solo una indicación.",
+  "incerto": "incierto",
+  "più secco": "más seco",
+  "nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell'ensemble ECMWF, poi passa gradualmente al calcolo MV": "en los primeros 5 días cada miembro parte de la situación de hoy y sigue a un miembro del conjunto ECMWF, después pasa poco a poco al cálculo MV",
+  "0–14 giorni": "0–14 días"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -9806,7 +9834,7 @@
   "Tocca la mappa per mettere partenza, arrivo e tappe, uno alla volta (puoi trascinare i segnaposto) · tocca un percorso grigio per sceglierlo, quello colorato per vedere il meteo in quel punto": "Tik op de kaart voor vertrek, bestemming en stops, één voor één (je kunt de spelden verslepen) · tik op een grijze route om die te kiezen, op de gekleurde voor het weer op dat punt",
   "📍 Modifica sulla mappa": "📍 Wijzig op de kaart",
   "Per cambiare i punti dalla mappa premi «Modifica sulla mappa» (puoi trascinare i segnaposto) · tocca un percorso grigio per sceglierlo, quello colorato per vedere il meteo in quel punto": "Tik op “Wijzig op de kaart” om punten te wijzigen (je kunt de spelden slepen) · tik op een grijze route om die te kiezen, op de gekleurde voor het weer op dat punt",
-  "Partenza": "Vertrek",
+  "Partenza": "Start",
   "Arrivo": "Aankomst",
   "Tappa": "Tussenstop",
   "Cancella la partenza": "Vertrek wissen",
@@ -11453,7 +11481,14 @@
   "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Tegenover het gemiddelde van de 50 ECMWF-scenario’s is de winst klein: ongeveer 3% op 7 dagen, geen op 10. Voor morgen doet ECMWF alleen het even goed.",
   "Pressione": "Luchtdruk",
   "Europa": "Europa",
-  "Italia": "Italië"
+  "Italia": "Italië",
+  "Quanto è sicura la tendenza a": "Hoe zeker is de trend voor",
+  "Quanti dei 50 membri vanno nella stessa direzione, rispetto alla media del periodo": "Hoeveel van de 50 leden dezelfde kant op gaan, ten opzichte van het gemiddelde van de periode",
+  "Vicino al 50% la previsione è incerta: metà dei membri dice una cosa, metà l'altra. Dice quanto i membri sono d'accordo, non è una garanzia: oltre le due settimane va presa come indicazione.": "Rond 50% is de verwachting onzeker: de helft van de leden zegt het ene, de helft het andere. Het toont hoe eens de leden het zijn, het is geen garantie: na twee weken is het slechts een indicatie.",
+  "incerto": "onzeker",
+  "più secco": "droger",
+  "nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell'ensemble ECMWF, poi passa gradualmente al calcolo MV": "in de eerste 5 dagen vertrekt elk lid van de situatie van vandaag en volgt een lid van het ECMWF-ensemble, daarna gaat het geleidelijk over op de MV-berekening",
+  "0–14 giorni": "0–14 dagen"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -13176,10 +13211,10 @@
   "pioggia vicina al solito": "opady bliskie zwykłym",
   "più pioggia del solito": "więcej deszczu niż zwykle",
   "meno pioggia del solito": "mniej deszczu niż zwykle",
-  "più freddo": "zimniej",
+  "più freddo": "chłodniej",
   "più caldo": "cieplej",
   "più asciutto": "bardziej sucho",
-  "più piovoso": "bardziej deszczowo",
+  "più piovoso": "bardziej mokro",
   "più asciutto del solito": "suszej niż zwykle",
   "più piovoso del solito": "bardziej deszczowo niż zwykle",
   "nella norma": "w normie",
@@ -13339,6 +13374,13 @@
   "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Wobec średniej z 50 scenariuszy ECMWF przewaga jest mała: około 3% na 7 dni, żadna na 10. Na jutro sam ECMWF jest równie dobry.",
   "Pressione": "Ciśnienie",
   "Europa": "Europa",
-  "Italia": "Włochy"
+  "Italia": "Włochy",
+  "Quanto è sicura la tendenza a": "Jak pewny jest trend dla",
+  "Quanti dei 50 membri vanno nella stessa direzione, rispetto alla media del periodo": "Ile z 50 członków idzie w tym samym kierunku względem średniej okresu",
+  "Vicino al 50% la previsione è incerta: metà dei membri dice una cosa, metà l'altra. Dice quanto i membri sono d'accordo, non è una garanzia: oltre le due settimane va presa come indicazione.": "Blisko 50% prognoza jest niepewna: połowa członków mówi jedno, połowa drugie. Pokazuje, jak bardzo członkowie są zgodni, nie jest gwarancją: powyżej dwóch tygodni to tylko wskazówka.",
+  "incerto": "niepewne",
+  "più secco": "bardziej sucho",
+  "nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell'ensemble ECMWF, poi passa gradualmente al calcolo MV": "przez pierwsze 5 dni każdy członek startuje z dzisiejszej sytuacji i podąża za członkiem wiązki ECMWF, potem stopniowo przechodzi do obliczeń MV",
+  "0–14 giorni": "0–14 dni"
  }
 }
