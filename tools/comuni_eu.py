@@ -7,7 +7,7 @@ from osgeo import ogr, gdal
 from PIL import Image
 ogr.UseExceptions(); OUT = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..'); BOX = (-25, 33.5, 45, 72)
 def log(*a): print('[comuni]', *a, flush=True)
-def dl(u, f): urllib.request.urlretrieve(urllib.request.Request(u, headers={'User-Agent': 'Foreclime'}).full_url, f); log(f, os.path.getsize(f) // 1000, 'kB'); return f
+def dl(u, f): open(f, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (foreclime.com)'}), timeout=600).read()); log(f, os.path.getsize(f) // 1000, 'kB'); return f
 dl('https://gisco-services.ec.europa.eu/distribution/v2/lau/gpkg/LAU_RG_01M_2024_4326.gpkg', '/tmp/lau.gpkg')
 G = json.loads(urllib.request.urlopen(urllib.request.Request('https://www.geoboundaries.org/api/current/gbOpen/ALL/ALL/', headers={'User-Agent': 'Mozilla/5.0'}), timeout=120).read())
 q = json.load(open(f'{D}/grid/quote_eu.json')) if os.path.exists(f'{D}/grid/quote_eu.json') else None
@@ -48,16 +48,20 @@ def feats():
     for f in L:
         c = f.GetField('CNTR_CODE'); seen[c] = seen.get(c, 0) + 1; yield c, f.GetField('LAU_NAME') or '', (f.GetField('GISCO_ID') or '_').split('_', 1)[1], f.GetGeometryRef()
     log('paesi LAU', seen)
+    try:      # the United Kingdom is in the older editions only
+        dl('https://gisco-services.ec.europa.eu/distribution/v2/lau/gpkg/LAU_RG_01M_2020_4326.gpkg', '/tmp/lau20.gpkg'); d3 = ogr.Open('/tmp/lau20.gpkg'); l3 = d3.GetLayer(0); l3.SetAttributeFilter("CNTR_CODE = 'UK'"); log('Regno Unito 2020', l3.GetFeatureCount())
+        for f in l3: seen['UK'] = 1; yield 'UK', f.GetField('LAU_NAME') or '', '', f.GetGeometryRef()
+    except Exception as e: log('LAU 2020', e)
     I2 = dict(ALB='AL', BIH='BA', BLR='BY', GBR='UK', UKR='UA', XKX='XK', MKD='MK', SRB='RS', TUR='TR', MCO='MC', CHE='CH', NOR='NO', ISL='IS', IRL='IE', PRT='PT', GRC='EL', MNE='ME', MDA='MD', LTU='LT', LVA='LV', EST='EE', SVN='SI', HRV='HR')
     for iso, cc in I2.items():
         if seen.get(cc): continue
-        C = [j for j in G if j['boundaryISO'] == iso and j['boundaryType'] in ('ADM2', 'ADM3', 'ADM4') and int(j['admUnitCount'] or 0) < 15000]
+        C = [j for j in G if j['boundaryISO'] == iso and j['boundaryType'] in (('ADM1', 'ADM2', 'ADM3', 'ADM4') if iso in ('MNE', 'MDA', 'MCO') else ('ADM2', 'ADM3', 'ADM4')) and int(j['admUnitCount'] or 0) < 15000]
         if not C: log('manca', iso); continue
         j = max(C, key=lambda j: int(j['admUnitCount'])); log(iso, j['boundaryType'], j['admUnitCount'], j['boundaryLicense'])
         try: u = j.get('simplifiedGeometryGeoJSON') or j['gjDownloadURL']; dl(u, f'/tmp/{iso}.geojson'); d2 = ogr.Open(f'/tmp/{iso}.geojson'); l2 = d2.GetLayer(0)
         except Exception as e: log(iso, 'errore', e); continue
         for f in l2: g = f.GetGeometryRef(); g and (yield cc, f.GetField('shapeName') or '', '', g)
-n = 0; per = {}; M = []
+n = 1; per = {}; M = []
 with open('/tmp/all.geojsonl', 'w') as o:
     for c, nm, r, g in feats():
         if g is None: continue
@@ -71,7 +75,8 @@ with open('/tmp/all.geojsonl', 'w') as o:
         o.write(json.dumps({'type': 'Feature', 'id': n, 'properties': {'i': n, 'n': nm, 'c': c, 'x': round(x, 2), 'y': round(y, 2), 'z': int(z), **({'r': r, 'p': w[0][1]} if c == 'IT' and w else {'r': r} if c == 'IT' else {})}, 'geometry': json.loads(g.ExportToJson())}, ensure_ascii=False, separators=(',', ':')) + '\n'); per[c] = per.get(c, 0) + 1; n += 1
         if n % 10000 == 0: log(n)
 log(n, 'comuni', per); os.makedirs(OUT, exist_ok=True)
-subprocess.run(['tippecanoe', '-q', '--force', '-e', f'{OUT}/t', '-l', 'c', '-Z4', '-z8', '-P', '--detect-shared-borders', '--simplification=6', '--no-tiny-polygon-reduction', '--no-feature-limit', '--no-tile-size-limit', '--no-tile-compression', '--use-attribute-for-id=i', '-b', '1', '/tmp/all.geojsonl'], check=True)
+C = ['-l', 'c', '-P', '--detect-shared-borders', '--no-tiny-polygon-reduction', '--no-feature-limit', '--no-tile-size-limit', '--use-attribute-for-id=i', '-b', '1', '/tmp/all.geojsonl']      # the tiles are gzip: the app opens them by itself (GitHub sends them as they are)
+subprocess.run(['tippecanoe', '-q', '--force', '-e', f'{OUT}/t', '-Z5', '-z8', '--simplification=6'] + C, check=True); subprocess.run(['tippecanoe', '-q', '--force', '-e', '/tmp/t4', '-Z4', '-z4', '--simplification=16', '-x', 'n'] + C, check=True); subprocess.run(['cp', '-r', '/tmp/t4/4', f'{OUT}/t/'], check=True)      # the far view without the names
 S = {}; big = []
 for a, _, F in os.walk(f'{OUT}/t'):
     for f in F:
