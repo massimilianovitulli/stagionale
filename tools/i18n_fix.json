@@ -2473,7 +2473,10 @@
   "pericolosità frane e alluvioni": "Erdrutsch- und Hochwassergefahr",
   "terreno sopra la quota neve": "Gelände über der Schneefallgrenze",
   "terreno sopra lo zero termico (sotto 0 °C)": "Gelände über der Nullgradgrenze (unter 0 °C)",
-  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Erste Tage: Vorhersage Tag für Tag. Danach das Niveau des Wochentrends. Außerhalb Italiens berücksichtigt das Risiko für Erdrutsche und Hochwasser nur den Regen."
+  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Erste Tage: Vorhersage Tag für Tag. Danach das Niveau des Wochentrends. Außerhalb Italiens berücksichtigt das Risiko für Erdrutsche und Hochwasser nur den Regen.",
+  "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Gegenüber dem Mittel der 50 ECMWF-Szenarien ist der Vorteil klein: etwa 3 % nach 7 Tagen, keiner nach 10. Für morgen ist ECMWF allein genauso gut.",
+  "Pressione": "Luftdruck",
+  "Italia": "Italien"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -4948,7 +4951,10 @@
   "pericolosità frane e alluvioni": "perigo de deslizamentos e cheias",
   "terreno sopra la quota neve": "terreno acima da cota de neve",
   "terreno sopra lo zero termico (sotto 0 °C)": "terreno acima da isotérmica zero (abaixo de 0 °C)",
-  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Primeiros dias: previsão dia a dia. Depois, o nível da tendência semanal. Fora de Itália o risco hidrogeológico só tem em conta a chuva."
+  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Primeiros dias: previsão dia a dia. Depois, o nível da tendência semanal. Fora de Itália o risco hidrogeológico só tem em conta a chuva.",
+  "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Face à média dos 50 cenários do ECMWF a vantagem é pequena: cerca de 3% a 7 dias, nenhuma a 10. Para amanhã o ECMWF sozinho é igualmente bom.",
+  "Pressione": "Pressão",
+  "Italia": "Itália"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -7253,7 +7259,10 @@
   "pericolosità frane e alluvioni": "aléa glissements et inondations",
   "terreno sopra la quota neve": "terrain au-dessus de la limite pluie-neige",
   "terreno sopra lo zero termico (sotto 0 °C)": "terrain au-dessus de l’isotherme 0 °C (sous 0 °C)",
-  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Premiers jours : prévision jour par jour. Ensuite le niveau de la tendance hebdomadaire. Hors d’Italie, le risque hydrogéologique ne tient compte que de la pluie."
+  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Premiers jours : prévision jour par jour. Ensuite le niveau de la tendance hebdomadaire. Hors d’Italie, le risque hydrogéologique ne tient compte que de la pluie.",
+  "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Face à la moyenne des 50 scénarios d’ECMWF, le gain est faible : environ 3 % à 7 jours, aucun à 10. Pour demain, ECMWF seul fait aussi bien.",
+  "Pressione": "Pression",
+  "Italia": "Italie"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -9555,7 +9564,10 @@
   "pericolosità frane e alluvioni": "peligrosidad de deslizamientos e inundaciones",
   "terreno sopra la quota neve": "terreno por encima de la cota de nieve",
   "terreno sopra lo zero termico (sotto 0 °C)": "terreno por encima de la isoterma cero (bajo 0 °C)",
-  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Primeros días: previsión día a día. Después, el nivel de la tendencia semanal. Fuera de Italia el riesgo hidrogeológico solo tiene en cuenta la lluvia."
+  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Primeros días: previsión día a día. Después, el nivel de la tendencia semanal. Fuera de Italia el riesgo hidrogeológico solo tiene en cuenta la lluvia.",
+  "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Frente a la media de los 50 escenarios de ECMWF la ventaja es pequeña: cerca del 3% a 7 días, ninguna a 10. Para mañana ECMWF solo funciona igual de bien.",
+  "Pressione": "Presión",
+  "Italia": "Italia"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -11437,7 +11449,11 @@
   "pericolosità frane e alluvioni": "gevaar voor aardverschuivingen en overstromingen",
   "terreno sopra la quota neve": "grond boven de sneeuwgrens",
   "terreno sopra lo zero termico (sotto 0 °C)": "grond boven de nulgradengrens (onder 0 °C)",
-  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Eerste dagen: verwachting dag voor dag. Daarna het niveau van de weektrend. Buiten Italië houdt het risico op aardverschuivingen en overstromingen alleen rekening met de regen."
+  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Eerste dagen: verwachting dag voor dag. Daarna het niveau van de weektrend. Buiten Italië houdt het risico op aardverschuivingen en overstromingen alleen rekening met de regen.",
+  "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Tegenover het gemiddelde van de 50 ECMWF-scenario’s is de winst klein: ongeveer 3% op 7 dagen, geen op 10. Voor morgen doet ECMWF alleen het even goed.",
+  "Pressione": "Luchtdruk",
+  "Europa": "Europa",
+  "Italia": "Italië"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -13319,6 +13335,10 @@
   "pericolosità frane e alluvioni": "zagrożenie osuwiskami i powodziami",
   "terreno sopra la quota neve": "teren powyżej granicy śniegu",
   "terreno sopra lo zero termico (sotto 0 °C)": "teren powyżej izotermy zero (poniżej 0 °C)",
-  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Pierwsze dni: prognoza dzień po dniu. Potem poziom trendu tygodniowego. Poza Włochami ryzyko osuwisk i powodzi uwzględnia tylko deszcz."
+  "Primi giorni: previsione giorno per giorno. Poi il livello della tendenza settimanale. Fuori dall'Italia il rischio idrogeologico tiene conto solo della pioggia.": "Pierwsze dni: prognoza dzień po dniu. Potem poziom trendu tygodniowego. Poza Włochami ryzyko osuwisk i powodzi uwzględnia tylko deszcz.",
+  "Rispetto alla media dei 50 scenari di ECMWF il vantaggio è piccolo: circa 3% a 7 giorni, nessuno a 10. Per domani ECMWF da solo va altrettanto bene.": "Wobec średniej z 50 scenariuszy ECMWF przewaga jest mała: około 3% na 7 dni, żadna na 10. Na jutro sam ECMWF jest równie dobry.",
+  "Pressione": "Ciśnienie",
+  "Europa": "Europa",
+  "Italia": "Włochy"
  }
 }
