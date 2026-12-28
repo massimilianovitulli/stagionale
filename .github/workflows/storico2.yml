@@ -37,3 +37,130 @@ jobs:
       - run: |
           pip install -q numpy scipy pillow eccodes netCDF4 cftime rasterio
           python -u tools/storico2.py prova 2022 /tmp/m
+  rilievo:
+    if: github.event.inputs.cosa != 'prova'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: k
+        with: { path: /tmp/rel, key: 'storico2-rel-1' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.k.outputs.cache-hit != 'true'
+        run: |
+          pip install -q numpy scipy pillow eccodes rasterio
+          REL=/tmp/none python -u tools/storico2.py rilievo /tmp/rel
+      - uses: actions/upload-artifact@v4
+        with: { name: 'rel', path: '/tmp/rel', retention-days: 3, compression-level: 0 }
+  mesi:
+    if: github.event.inputs.cosa != 'prova'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 4, matrix: { p: [t2015, t2016, t2017, t2018, t2019, t2020, t2021, t2022, t2023, t2024, t2025, t2026, t2027, tc1991, tc1996, tc2001, tc2006, tc2011, tc2016] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: k
+        with: { path: '${{ matrix.p }}.npz', key: 'storico2-1-${{ matrix.p }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.k.outputs.cache-hit != 'true' || matrix.p == 't2026' || matrix.p == 't2027'
+        env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', P: '${{ matrix.p }}' }
+        run: |
+          pip install -q numpy scipy pillow cdsapi eccodes; F=$P.npz; Y=${P#t}; B=${Y#c}
+          if [ "$Y" != "$B" ]; then python -u tools/storico2.py temp $F $B $((B+1)) $((B+2)) $((B+3)) $((B+4)); exit; fi
+          if [ $Y -gt $(date -u +%Y) ] || [ $Y = $(date -u +%Y) -a $(date -u +%m) = 01 ]; then python -c "import numpy as n; n.savez('$F', n=0)"; exit 0; fi
+          python -u tools/storico2.py temp $F $Y
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.p }}', path: '${{ matrix.p }}.npz', retention-days: 3, compression-level: 0 }
+  piogge:
+    if: github.event.inputs.cosa != 'prova'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 4, matrix: { p: [y2014, y2015, y2016, y2017, y2018, y2019, y2020, y2021, y2022, y2023, y2024, y2025, y2026, y2027, c1991, c1996, c2001, c2006, c2011, c2016] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: k
+        with: { path: 'st_${{ matrix.p }}.npz', key: 'storico-1-${{ matrix.p }}' }      # the same copies of storico.yml
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.k.outputs.cache-hit != 'true' || matrix.p == 'y2026' || matrix.p == 'y2027'
+        env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', P: '${{ matrix.p }}' }
+        run: |
+          pip install -q numpy scipy pillow cdsapi eccodes; F=st_$P.npz; Y=${P:1}
+          if [ "${P:0:1}" = c ]; then python -u tools/storico.py months $F $Y $((Y+1)) $((Y+2)) $((Y+3)) $((Y+4)); exit; fi
+          if [ $Y -gt $(date -u +%Y) ] || [ $Y = $(date -u +%Y) -a $(date -u +%m) = 01 ]; then python -c "import numpy as n; n.savez('$F', n=0)"; exit 0; fi
+          python -u tools/storico.py months $F $Y
+      - run: mkdir -p u; cp st_${{ matrix.p }}.npz u/${{ matrix.p }}.npz
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.p }}', path: 'u/${{ matrix.p }}.npz', retention-days: 3, compression-level: 0 }
+  giorni:
+    needs: [minime, rilievo]
+    if: github.event.inputs.cosa != 'prova'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 5, matrix: { p: [g2015, g2016, g2017, g2018, g2019, g2020, g2021, g2022, g2023, g2024, g2025, g2026, g2027, gc1991, gc1996, gc2001, gc2006, gc2011, gc2016] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: k
+        with: { path: '${{ matrix.p }}.npz', key: 'storico2-g1-${{ matrix.p }}' }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/m, merge-multiple: true, pattern: 'm*' }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/rel, merge-multiple: true, pattern: 'rel' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.k.outputs.cache-hit != 'true' || matrix.p == 'g2026' || matrix.p == 'g2027'
+        env: { P: '${{ matrix.p }}' }
+        run: |
+          pip install -q numpy scipy pillow eccodes netCDF4 cftime rasterio; F=$P.npz; Y=${P#g}; B=${Y#c}
+          if [ "$Y" != "$B" ]; then python -u tools/storico2.py giorni $F /tmp/m $B $((B+1)) $((B+2)) $((B+3)) $((B+4)); exit; fi
+          if [ $Y -gt $(date -u +%Y) ] || [ $Y = $(date -u +%Y) -a $(date -u +%m) = 01 ]; then python -c "import numpy as n; n.savez('$F', n=0)"; exit 0; fi
+          python -u tools/storico2.py giorni $F /tmp/m $Y
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.p }}', path: '${{ matrix.p }}.npz', retention-days: 3, compression-level: 0 }
+  disegna:
+    needs: [rilievo, mesi, piogge, giorni]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 5, matrix: { y: ['0000', 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/rel, merge-multiple: true, pattern: 'rel' }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/in, merge-multiple: true, pattern: 't*' }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/in, merge-multiple: true, pattern: 'y*' }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/in, merge-multiple: true, pattern: 'c*' }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/in, merge-multiple: true, pattern: 'g*' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy scipy pillow eccodes rasterio; ls /tmp/in | tr '\n' ' '
+          python -u tools/storico2.py disegna /tmp/in /tmp/out ${{ matrix.y }}; test -d /tmp/out || mkdir /tmp/out; touch /tmp/out/ok_${{ matrix.y }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'z_${{ matrix.y }}', path: '/tmp/out', retention-days: 3, compression-level: 0 }
+  pubblica:
+    needs: disegna
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/out, merge-multiple: true, pattern: 'z_*' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q numpy scipy pillow eccodes; mkdir /tmp/cu; mv /tmp/out/cubo_* /tmp/out/has_* /tmp/cu/; rm -f /tmp/out/ok_*
+          python -u tools/storico2.py unisci /tmp/cu /tmp/out; du -sm /tmp/out; ls /tmp/out | wc -l
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd /tmp/out; test -f index.json; git init -q -b storico2; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git config http.postBuffer 1000000000
+          git add -A && git commit -qm "Storico, seconda parte $(date -u +%Y-%m-%d)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" storico2

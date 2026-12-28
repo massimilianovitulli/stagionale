@@ -103,7 +103,7 @@ def climate(d):
         if f.startswith('m'): z = np.load(f'{d}/{f}'); s = s + z['s'].astype(np.float64); n = n + z['n']
     ok = (n > 200).all(0); c = np.where(n > 200, s / np.maximum(n, 1), np.nan).astype(np.float32); F = Fill(ok); return F(c), ok
 def giorni(out, d, years):
-    C, ok = climate(d); log('clima minime, terre', round(float(ok.mean()), 3)); O = {}; T0 = {}
+    C, ok = climate(d); log('clima minime, terre', round(float(ok.mean()), 3)); O = {}; T0 = {}; PP = {}      # PP: the points are the same in every month
     for y in years:
         a, mo = cpc('tmin', y); r, mr = cpc('precip', y)
         for v, x in (('t', a), ('p', r)):
@@ -111,18 +111,18 @@ def giorni(out, d, years):
         for m in range(1, 13):
             D = a[mo == m]; D = D[np.isfinite(D[:, ok]).mean(1) > .8] if len(D) else D; nd = calendar.monthrange(y, m)[1]
             R = r[mr == m]; R = R[np.isfinite(R[:, ok]).mean(1) > .8] if len(R) else R
-            if len(D) < 20 or len(R) < 20: log(y, m, 'giorni', len(D), len(R), 'saltato'); continue
+            if min(len(D), len(R)) < (nd - 3 if y == dt.date.today().year else 20): log(y, m, 'giorni', len(D), len(R), 'saltato'); continue
             w = np.nanmean(np.where(np.isfinite(R), R >= 1, np.nan), 0) * nd; O[f'd{m:02d}'] = O.get(f'd{m:02d}', 0) + w.astype(np.float32)
             for k in (0, 1):
                 if (m, k) not in T0:
-                    f = raster('tasmin', m, k); la, lo = grid(k); i, j = np.nonzero(np.isfinite(f)); P = pts(la[i], lo[j]); T0[m, k] = (f[i, j] - at(C[m - 1], P), P, i, j, f.shape)
-                o, P, i, j, sh = T0[m, k]; g = np.zeros(len(o), np.uint8); t = g.copy()
+                    f = raster('tasmin', m, k)
+                    if k not in PP: la, lo = grid(k); i, j = np.nonzero(np.isfinite(f)); PP[k] = (pts(la[i], lo[j]), i, j, f.shape)
+                    P, i, j, sh = PP[k]; T0[m, k] = (f[i, j] - at(C[m - 1], P)).astype(np.float32)
+                o = T0[m, k]; P, i, j, sh = PP[k]; g = np.zeros(len(o), np.uint8); t = g.copy()
                 for x in D: v = at(x, P) + o; g += v < 0; t += v >= 20
                 for l, q in (('g', g), ('n', t)):
                     q = q.astype(np.float32) * nd / len(D); z = np.zeros(sh, np.float32); z[i, j] = q; n = f'{l}{m:02d}_{k}'; O[n] = O.get(n, 0) + z
-            if len(years) > 1: pass
             log(y, m, 'giorni', len(D), 'gelo', round(float(g.mean()), 2), 'tropicali', round(float(t.mean()), 2))
-            T0.pop((m, 0), None) if len(years) == 1 else None
     O = {k: (np.round(v, 2).astype(np.float32) if k[0] == 'd' else np.round(v * 2).astype(np.uint16)) for k, v in O.items()}      # frost and nights in half days
     np.savez_compressed(out, n=len(years), **O); log(out, round(os.path.getsize(out) / 1e6), 'MB')
 # ---- proof on the stations

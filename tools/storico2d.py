@@ -14,7 +14,7 @@ def lands(clim):
         if len(R) > 2: dr.polygon([((x + 180) * 10, (90 - y) * 10) for x, y in R], fill=1)
     l0 = np.isfinite(P0) & (np.array(im) > 0) & (np.nan_to_num(P0) > .3); D, IX = ndimage.distance_transform_edt(~l0, return_indices=True); return D <= 3, IX
 def disegna(d, out, y):
-    os.makedirs(out, exist_ok=True); fcw.OUT = out; ld = lambda pre: [np.load(f'{d}/{f}') for f in sorted(os.listdir(d)) if f.startswith(pre) and f[len(pre):len(pre) + 1].isdigit()]
+    os.makedirs(out, exist_ok=True); fcw.OUT = out; ld = lambda pre: [np.load(f'{d}/{f}') for f in sorted(os.listdir(d)) if (f == pre + '.npz' if pre[-1].isdigit() else f.startswith(pre) and f[len(pre)].isdigit())]
     C = ld('c'); N = sum(int(c['n']) for c in C); assert N == 30; clim = [sum(c[f'p{m:02d}'] * int(c['n']) for c in C) / N for m in range(1, 13)]; land, IX = lands(clim); fill = lambda v: v[IX[0], IX[1]].astype(np.float32)
     TC = ld('tc'); n = sum(int(c['n']) for c in TC); assert n == 30; tcl = [sum(c[f't{m:02d}'] * int(c['n']) for c in TC) / n for m in range(1, 13)]
     tl = fcw.tiles(); GR = []
@@ -43,6 +43,7 @@ def disegna(d, out, y):
     ft = lambda v: (v + 59.75) * 2; fa = lambda v: 128 + 12 * v; fm = lambda v: 1 + 8 * v; fy = lambda v: 1 + v * 253 / 366; fd = lambda v: 1 + v * 253 / 300
     # temperature
     T = tcl if y == '0000' else [ld('t' + y)[0][f't{m:02d}'] if f't{m:02d}' in ld('t' + y)[0].files else None for m in range(1, 13)]; ms = [m for m in range(1, 13) if T[m - 1] is not None]; tot = [0., 0.]; an = 0.
+    if not ms: log(y, 'ancora nessun mese'); return
     for m in ms:
         F = []
         for k in (0, 1): dt = raster('dt', m, k); f = up(fill(T[m - 1]), k) + np.nan_to_num(dt); F.append(f); tot[k] = tot[k] + f
