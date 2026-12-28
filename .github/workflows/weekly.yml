@@ -33,6 +33,8 @@ jobs:
       - name: Scarica i dati e calcola
         run: python pipeline/build.py 2>&1 | tee pipeline/last_run.log; test ${PIPESTATUS[0]} -eq 0
         shell: bash
+      - name: Spaghetti del giorno prima, per il confronto
+        run: python tools/mv_prev.py || echo 'confronto non aggiornato'
       - name: Controllo prima della pubblicazione
         run: python tools/check.py
       - name: Pubblica
