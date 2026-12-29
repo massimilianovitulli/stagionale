@@ -28,7 +28,7 @@ function loadImg(src) { return new Promise((ok, ko) => { const im = new Image();
 async function grid(k, r, p) { const im = await loadImg(`grid/${k}_${r}_${p}.png`), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; }
 (async () => {
   const B = $('#body'); let html = '';
-  if (!isFinite(lat) || !isFinite(lon)) { B.innerHTML = '<div class="sec"><p class="note">Località non indicata.</p></div>'; return; }
+  if (!Q.get('lat') || !Q.get('lon') || !isFinite(lat) || !isFinite(lon)) { B.innerHTML = '<div class="sec"><p class="note">Località non indicata.</p></div>'; return; }
   if (on('days')) try {
     const d = (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+lat).toFixed(2)}&longitude=${(+lon).toFixed(2)}${elev ? '&elevation=' + elev : ''}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&timezone=auto&forecast_days=7`).then(r => r.json())).daily;
     html += `<div class="sec"><h4>Prossimi 7 giorni</h4><div class="days">${d.time.map((t, i) => `<div class="d">${day(t, i)}<span style="font-size:20px;display:block">${ICON(d.weather_code[i])}</span><b class="mx">${Math.round(d.temperature_2m_max[i])}°</b><span class="mn">${Math.round(d.temperature_2m_min[i])}°</span>${d.snowfall_sum[i] >= 0.5 ? `<div>❄ ${Math.round(d.snowfall_sum[i])}cm</div>` : d.precipitation_sum[i] >= 1 ? `<div>${Math.round(d.precipitation_sum[i])}mm</div>` : '<div>&nbsp;</div>'}</div>`).join('')}</div></div>`;
@@ -44,6 +44,7 @@ async function grid(k, r, p) { const im = await loadImg(`grid/${k}_${r}_${p}.png
       T.push((wA * (dec('t', t[c]) + dec('n', nn[c])) + wB * (dec('t', t[c + 1]) + dec('n', nn[c + 1]))) / 2 / tw);
       P.push((wA * dec('p', p[c]) + wB * dec('p', p[c + 1])) / tw);
     }
+    if (T.some(v => !isFinite(v))) throw 0;      // outside the grid of the trend: only the days
     const mx = Math.max(2, ...T.map(Math.abs)), W = 300, H = 104, bw = W / n, Z = 54, Y = v => Z - v / mx * 34;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><line x1="0" x2="${W}" y1="${Z}" y2="${Z}" stroke="currentColor" stroke-opacity=".25"/>`;
     T.forEach((v, k) => { const x = k * bw + bw * 0.18, w = bw * 0.64; svg += `<rect x="${x}" y="${Math.min(Z, Y(v))}" width="${w}" height="${Math.max(1, Math.abs(Y(v) - Z))}" rx="3" fill="${v >= 0 ? '#e98b6e' : '#75b2d4'}"/><text x="${x + w / 2}" y="${v >= 0 ? Y(v) - 3 : Y(v) + 11}" font-size="10" text-anchor="middle" fill="currentColor">${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}°</text><text x="${x + w / 2}" y="${H - 2}" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".6">${esc(D.periods[k].split('–')[0])}</text><text x="${x + w / 2}" y="${v >= 0 ? Z + 14 : Z - 6}" font-size="10" text-anchor="middle">${P[k] > 15 ? '💧' : P[k] < -15 ? '☀' : ''}</text>`; });
