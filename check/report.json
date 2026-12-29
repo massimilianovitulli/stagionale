@@ -1,0 +1,484 @@
+{
+ "url": "https://foreclime.com/",
+ "when": "2026-12-25T13:27Z",
+ "first_content_s": 2.6,
+ "stats_setting": "false",
+ "pages": [
+  {
+   "txt": 1264,
+   "skel": 0,
+   "ov": 0,
+   "screens": 2,
+   "page": "home",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 2199,
+   "skel": 0,
+   "ov": 0,
+   "screens": 2.8,
+   "page": "citta",
+   "wait": 0.5,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 200,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.1,
+   "page": "mappe",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 815,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.3,
+   "page": "outdoor",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 1354,
+   "skel": 0,
+   "ov": 0,
+   "screens": 2.6,
+   "page": "mv",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 5029,
+   "skel": 0,
+   "ov": 0,
+   "screens": 5.6,
+   "page": "indici",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 834,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.2,
+   "page": "altro",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 122,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "preferiti",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 718,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.6,
+   "page": "cambiato",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 249,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "condividi",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 3395,
+   "skel": 0,
+   "ov": 0,
+   "screens": 3.8,
+   "page": "impostazioni",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 358,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "fiumi",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 1968,
+   "skel": 0,
+   "ov": 0,
+   "screens": 2.1,
+   "page": "montagna",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 377,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "percorso",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 0,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "viaggio",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 3411,
+   "skel": 0,
+   "ov": 0,
+   "screens": 3.4,
+   "page": "agricoltura",
+   "wait": 2.0,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 749,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.3,
+   "page": "sport",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 4595,
+   "skel": 0,
+   "ov": 0,
+   "screens": 4,
+   "page": "surf",
+   "wait": 0.5,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 578,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.3,
+   "page": "adesso",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 496,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "radar",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 496,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "chiedi",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 639,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.7,
+   "page": "widget",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 267,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "bollettino",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 2500,
+   "skel": 0,
+   "ov": 0,
+   "screens": 2.7,
+   "page": "sci",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 200,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "segnala",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 212,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "mare",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 273,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.2,
+   "page": "rischi",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 2177,
+   "skel": 0,
+   "ov": 0,
+   "screens": 2.4,
+   "page": "bolletta",
+   "wait": 0.5,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 570,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "fonti",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 253,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1,
+   "page": "incert",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 950,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.1,
+   "page": "info",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 200,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.2,
+   "page": "mappe:now",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 200,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.2,
+   "page": "mappe:deep",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 191,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.1,
+   "page": "mappe:sin",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 262,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.1,
+   "page": "mappe:meteo",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 99,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.1,
+   "page": "mappe:rean",
+   "wait": 1.0,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 981,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.5,
+   "page": "mappe:prem",
+   "wait": 0.7,
+   "stuck": false,
+   "errors": []
+  },
+  {
+   "txt": 273,
+   "skel": 0,
+   "ov": 0,
+   "screens": 1.2,
+   "page": "mappe:rischi",
+   "wait": 0.3,
+   "stuck": false,
+   "errors": []
+  }
+ ],
+ "hosts": {
+  "air-quality-api.open-meteo.com": {
+   "requests": 2,
+   "failed": 0,
+   "pages": [
+    "citta",
+    "sport"
+   ]
+  },
+  "api.open-meteo.com": {
+   "requests": 14,
+   "failed": 0,
+   "pages": [
+    "agricoltura",
+    "bolletta",
+    "citta",
+    "home",
+    "sport",
+    "start",
+    "surf",
+    "widget"
+   ]
+  },
+  "archive-api.open-meteo.com": {
+   "requests": 1,
+   "failed": 0,
+   "pages": [
+    "bolletta"
+   ]
+  },
+  "commons.wikimedia.org": {
+   "requests": 1,
+   "failed": 0,
+   "pages": [
+    "start"
+   ]
+  },
+  "foreclime.com": {
+   "requests": 158,
+   "failed": 0,
+   "pages": [
+    "adesso",
+    "bollettino",
+    "citta",
+    "condividi",
+    "home",
+    "mappe",
+    "mappe:meteo",
+    "mappe:prem"
+   ]
+  },
+  "jhyifdpjiqzgbaztidhw.supabase.co": {
+   "requests": 1,
+   "failed": 0,
+   "pages": [
+    "start"
+   ]
+  },
+  "marine-api.open-meteo.com": {
+   "requests": 1,
+   "failed": 0,
+   "pages": [
+    "surf"
+   ]
+  },
+  "raw.githubusercontent.com": {
+   "requests": 96,
+   "failed": 0,
+   "pages": [
+    "adesso",
+    "citta",
+    "home",
+    "mappe:deep",
+    "mappe:now",
+    "mappe:prem",
+    "mappe:rean",
+    "mappe:sin"
+   ]
+  },
+  "thumb.wikimedia.org": {
+   "requests": 1,
+   "failed": 0,
+   "pages": [
+    "start"
+   ]
+  },
+  "tiles.openfreemap.org": {
+   "requests": 64,
+   "failed": 0,
+   "pages": [
+    "agricoltura",
+    "viaggio"
+   ]
+  }
+ },
+ "failed": []
+}

@@ -1,0 +1,89 @@
+{
+ "url": "https://foreclime.com/",
+ "place": "Bologna",
+ "trip": [
+  "Milano",
+  "Bologna"
+ ],
+ "taken": "2026-12-29T09:04Z",
+ "shots": [
+  {
+   "name": "1-home",
+   "title": "Il meteo della tua città",
+   "wait": 0.3,
+   "stuck": false,
+   "file": "1-home.jpg",
+   "kB": 300,
+   "page_errors": []
+  },
+  {
+   "name": "2-viaggio",
+   "title": "Il tempo lungo la strada",
+   "wait": 0.3,
+   "stuck": false,
+   "route": true,
+   "fit": [
+    400,
+    504,
+    6.565681926119478
+   ],
+   "file": "2-viaggio.jpg",
+   "kB": 276,
+   "page_errors": []
+  },
+  {
+   "name": "3-storico",
+   "title": "Com'è andata, dal 2015",
+   "wait": 0.9,
+   "stuck": false,
+   "file": "3-storico.jpg",
+   "kB": 263,
+   "page_errors": []
+  },
+  {
+   "name": "4-rischi",
+   "title": "I rischi, comune per comune",
+   "wait": 0.3,
+   "stuck": false,
+   "file": "4-rischi.jpg",
+   "kB": 258,
+   "page_errors": []
+  },
+  {
+   "name": "5-adesso",
+   "title": "Il radar in diretta",
+   "wait": 0.3,
+   "stuck": false,
+   "file": "5-adesso.jpg",
+   "kB": 241,
+   "page_errors": []
+  },
+  {
+   "name": "6-dieci-giorni",
+   "title": "I prossimi 10 giorni",
+   "wait": 0.8,
+   "stuck": false,
+   "file": "6-dieci-giorni.jpg",
+   "kB": 437,
+   "page_errors": []
+  },
+  {
+   "name": "7-chat",
+   "title": "Chiedi, risponde il meteo",
+   "wait": 0.3,
+   "stuck": false,
+   "file": "7-chat.jpg",
+   "kB": 222,
+   "page_errors": []
+  },
+  {
+   "name": "8-citta",
+   "title": "Ora per ora, giorno per giorno",
+   "wait": 2.0,
+   "stuck": false,
+   "file": "8-citta.jpg",
+   "kB": 268,
+   "page_errors": []
+  }
+ ]
+}
