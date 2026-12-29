@@ -22,7 +22,7 @@ def way(t): n, la, lo = t.split(','); return {'name': n, 'lat': float(la), 'lon'
 TRIP = {'a': way(A.a), 'b': way(A.b), 'via': []}
 # a returning, quiet visitor: language and first-run screens already done, statistics off, the chosen town, the trip to resume
 INIT = """(() => { try { const S = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-  S('lang', 'it'); S('onb', 1); S('tutorialDone', 1); localStorage.setItem('installDismissed', String(Date.now() + 1e10)); S('stats', false);
+  S('lang', 'it'); S('onb', 1); S('tutorialDone', 1); localStorage.setItem('installDismissed', String(Date.now() + 1e10)); S('stats', false); S('mapTip', 9);
   if (!localStorage.getItem('place')) S('place', %s); if (!localStorage.getItem('tvTrip')) S('tvTrip', %s); } catch (e) {} })()""" % (json.dumps(PLACE), json.dumps(TRIP))
 async def browser(p, w, h, scale):
     if A.harness:
@@ -50,7 +50,7 @@ SHOTS = [
  ('3-neve-adriatica', "Neve adriatica, ora per ora", "goPrem('ase')", 'full'),
  ('4-rischi', 'I rischi, comune per comune', "store.set('mapMode', 'rischi'); location.hash = 'mappe'; render()", 'map'),
  ('5-adesso', 'Il tempo adesso, dalle stazioni', "store.set('mapMode', 'now'); location.hash = 'mappe'; render()", 'map'),
- ('6-dieci-giorni', 'I prossimi 10 giorni', "store.set('mapMode', 'sin'); location.hash = 'mappe'; render()", 'map'),
+ ('6-dieci-giorni', 'I prossimi 10 giorni', "location.hash = 'membro'", None),
  ('7-chat', 'Chiedi, risponde il meteo', "location.hash = 'home'", 'chat'),
  ('8-citta', 'Ora per ora, giorno per giorno', "location.hash = 'citta'", None)]
 COMPOSE = """<!doctype html><html><head><meta charset="utf-8"><style>
