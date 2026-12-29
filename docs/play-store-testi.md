@@ -1,6 +1,6 @@
 # Foreclime sul Play Store: testi pronti da copiare
 
-Bozza del 24 dicembre 2026. Da controllare insieme prima di incollarla nella Play Console.
+Aggiornati il 29 dicembre 2026, con le schermate nuove in `icons/screens`.
 
 ## Nome (massimo 30 caratteri)
 
@@ -28,11 +28,12 @@ METEO IN VIAGGIO
 • L'ora migliore per partire, poi via con Google Maps o Waze
 
 MAPPE
-• Adesso: temperatura, pioggia e raffiche dalle stazioni
+• Adesso: radar, temperatura, pioggia e raffiche dalle stazioni
 • Prossimi 3 giorni ad alta risoluzione dove i dati lo permettono
-• Prossimi 10 giorni per Europa e resto del mondo
+• Fino a 15 giorni per Europa e resto del mondo
 • Rischi previsti comune per comune in Italia
 • Fenomeni locali: neve adriatica, bora e altri
+• Storico dal 2015: temperatura, pioggia, neve e siccità, mese per mese
 
 MONTAGNA, MARE E ARIA APERTA
 • Montagna, onde e spiagge, terreni e agricoltura
@@ -43,7 +44,7 @@ TENDENZE
 • Una pagina racconta quanto ci abbiamo preso
 
 TRASPARENZA
-Ogni mappa dice da quale modello arriva e a che ora è stata calcolata. Quando un dato manca, l'app lo scrive. Oltre i 10 giorni parliamo di tendenze, non di previsioni.
+Ogni mappa dice da quale modello arriva e a che ora è stata calcolata. Quando un dato manca, l'app lo scrive. Oltre i 15 giorni parliamo di tendenze, non di previsioni.
 
 LINGUE
 Italiano, inglese, francese, spagnolo, tedesco, portoghese, olandese e polacco.

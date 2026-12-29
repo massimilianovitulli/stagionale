@@ -66,11 +66,11 @@
    "label": "Meteo in viaggio: il tempo lungo la strada"
   },
   {
-   "src": "icons/screens/3-neve-adriatica.jpg",
+   "src": "icons/screens/3-storico.jpg",
    "sizes": "1080x1920",
    "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "Neve adriatica, ora per ora"
+   "label": "Com'è andata, dal 2015"
   },
   {
    "src": "icons/screens/4-rischi.jpg",
@@ -84,7 +84,7 @@
    "sizes": "1080x1920",
    "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "Il tempo adesso, dalle stazioni"
+   "label": "Il radar in diretta"
   },
   {
    "src": "icons/screens/6-dieci-giorni.jpg",
