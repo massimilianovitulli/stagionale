@@ -36,7 +36,7 @@ async function grid(k, r, p) { const im = await loadImg(`grid/${k}_${r}_${p}.png
   if (on('trend')) try {
     const [D, GM] = await Promise.all(['data/data.json', 'grid/meta.json'].map(u => fetch(u).then(r => r.json())));
     const b = GM.regions.it, inIt = lon >= b.lon0 && lon <= b.lon0 + b.nx * b.dlon && lat <= b.lat0 && lat >= b.lat0 - b.ny * b.dlat, r = inIt ? 'it' : 'eu', R = GM.regions[r];
-    const i = Math.floor((R.lat0 - lat) / R.dlat), j = Math.floor((lon - R.lon0) / R.dlon), c = (i * R.nx + j) * 4, dec = (k, v) => { const [lo, hi] = GM.enc[k]; return lo + v / 254 * (hi - lo); };
+    const i = Math.floor((R.lat0 - lat) / R.dlat), j = Math.floor((lon - R.lon0) / R.dlon), c = i < 0 || j < 0 || i >= R.ny || j >= R.nx ? NaN : (i * R.nx + j) * 4, dec = (k, v) => { const [lo, hi] = GM.enc[k]; return lo + v / 254 * (hi - lo); };
     const n = Math.min(6, D.periods.length), T = [], P = [];
     for (let k = 0; k < n; k++) {
       const mid = Math.round((D.edges[k] + D.edges[k + 1] - 1) / 2), wA = D.pDaily.A[mid], wB = D.pDaily.B[mid], tw = wA + wB || 1;
@@ -44,7 +44,7 @@ async function grid(k, r, p) { const im = await loadImg(`grid/${k}_${r}_${p}.png
       T.push((wA * (dec('t', t[c]) + dec('n', nn[c])) + wB * (dec('t', t[c + 1]) + dec('n', nn[c + 1]))) / 2 / tw);
       P.push((wA * dec('p', p[c]) + wB * dec('p', p[c + 1])) / tw);
     }
-    if (T.some(v => !isFinite(v))) throw 0;      // outside the grid of the trend: only the days
+    if (!isFinite(c) || T.some(v => !isFinite(v))) throw 0;      // outside the grid of the trend: only the days
     const mx = Math.max(2, ...T.map(Math.abs)), W = 300, H = 104, bw = W / n, Z = 54, Y = v => Z - v / mx * 34;
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><line x1="0" x2="${W}" y1="${Z}" y2="${Z}" stroke="currentColor" stroke-opacity=".25"/>`;
     T.forEach((v, k) => { const x = k * bw + bw * 0.18, w = bw * 0.64; svg += `<rect x="${x}" y="${Math.min(Z, Y(v))}" width="${w}" height="${Math.max(1, Math.abs(Y(v) - Z))}" rx="3" fill="${v >= 0 ? '#e98b6e' : '#75b2d4'}"/><text x="${x + w / 2}" y="${v >= 0 ? Y(v) - 3 : Y(v) + 11}" font-size="10" text-anchor="middle" fill="currentColor">${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}°</text><text x="${x + w / 2}" y="${H - 2}" font-size="9" text-anchor="middle" fill="currentColor" fill-opacity=".6">${esc(D.periods[k].split('–')[0])}</text><text x="${x + w / 2}" y="${v >= 0 ? Z + 14 : Z - 6}" font-size="10" text-anchor="middle">${P[k] > 15 ? '💧' : P[k] < -15 ? '☀' : ''}</text>`; });
