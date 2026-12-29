@@ -48,8 +48,9 @@ Il file va in `https://foreclime.com/.well-known/assetlinks.json`, cioè nella c
 `.well-known/` di questo repository. Servono **due** impronte SHA-256:
 
 1. quella della chiave di caricamento (è già nel file di PWABuilder);
-2. quella della chiave di firma di Google: Play Console → app → *Integrità dell'app → Firma dell'app*,
-   dove c'è anche il riquadro "Digital Asset Links JSON" già pronto.
+2. quelle delle chiavi di firma di Google: Play Console → app → *Protetto con Play → Protezione del Play Store →
+   Gestisci la firma dell'app*, pulsante «Copia tutte le fingerprint del certificato» (classica, post-quantistica e
+   precedente: servono tutte e tre). Pubblicate il 29 dicembre 2026.
 
 Le impronte non sono segrete: si possono incollare in chat per farle pubblicare.
 Le password della chiave, invece, **non vanno mai condivise**.
