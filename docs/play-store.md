@@ -33,10 +33,11 @@ Dati fissi da usare sempre uguali:
 
 ## 3. Creare il pacchetto Android con PWABuilder (dal browser, niente da installare)
 
-1. Apri https://www.pwabuilder.com e inserisci `https://foreclime.com`.
+1. Apri https://www.pwabuilder.com e inserisci `https://foreclime.com/app.html`: è una pagina leggera con lo stesso manifest
+   (la pagina principale pesa oltre 2 MB e PWABuilder non trovava il manifest).
 2. *Package for stores → Android → Generate package*, con le opzioni:
    Package ID `com.foreclime.app`, App name e Launcher name `Foreclime`, Host `foreclime.com`,
-   Start URL `/`, Signing key "Create new".
+   Start URL `/`, Notification delegation e Location delegation attive, Signing key "Create new".
 3. Scarica lo zip: contiene `.aab` (da caricare sullo Store), `.apk` (per provarlo),
    `assetlinks.json` e la chiave di firma (`signing.keystore` + `signing-key-info.txt`).
 4. **Conserva la chiave e le password in due posti sicuri**: servono per ogni aggiornamento.

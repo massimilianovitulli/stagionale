@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<!-- A light page with the manifest and the service worker of the app: the tools that make the store packages (PWABuilder) read this one, since index.html is over 2 MB -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b3a">
+<meta name="robots" content="noindex">
+<meta name="description" content="Foreclime: meteo per città, montagna, mare e viaggi.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>Foreclime</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#0b1b3a;color:#fff;font:18px/1.5 system-ui,sans-serif}img{width:112px;height:112px;border-radius:24px}h1{margin:0;font-size:32px}a{background:#fff;color:#0b1b3a;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:700}</style>
+</head>
+<body>
+<img src="/icons/icon-192.png" alt=""><h1>Foreclime</h1><a href="/">Apri l'app</a>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' });</script>
+</body>
+</html>
