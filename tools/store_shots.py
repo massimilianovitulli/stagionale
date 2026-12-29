@@ -47,7 +47,7 @@ BAND = 240; VW, VH, SC = 400, 622, 2.7      # 400 x 622 at 2.7x = 1080 x 1680, p
 SHOTS = [
  ('1-home', 'Il meteo della tua città', "location.hash = 'home'", None),
  ('2-viaggio', 'Il tempo lungo la strada', "location.hash = 'viaggio'", 'trip'),
- ('3-neve-adriatica', "Neve adriatica, ora per ora", "goPrem('ase')", 'full'),
+ ('3-storico', "Com'è andata, dal 2015", "store.set('f3KS', 'St'); location.hash = 'storico'", None),
  ('4-rischi', 'I rischi, comune per comune', "location.hash = 'rischi'", 'rischi'),
  ('5-adesso', 'Il radar in diretta', "location.hash = 'adesso'", None),
  ('6-dieci-giorni', 'I prossimi 10 giorni', "location.hash = 'membro'", None),
@@ -80,8 +80,8 @@ async def shots():
                         await pg.wait_for_timeout(500)
                         if await pg.evaluate("typeof TV !== 'undefined' && !!(TV.alts && TV.alts.length && TV.adv)"): break
                     await pg.wait_for_timeout(6000); r['route'] = await pg.evaluate("typeof TV !== 'undefined' && !!(TV.alts && TV.alts.length)")
-                    await pg.evaluate("(() => { tvSheetTo(0); const s = document.querySelector('#tvT'); if (s) { s.value = Math.round(+s.max * 0.45); s.dispatchEvent(new Event('input', {bubbles: true})); s.dispatchEvent(new Event('change', {bubbles: true})); } })()"); await pg.wait_for_timeout(4000); await pg.evaluate("(() => { try { TV.fitK = TV.fitR = null; TV.moved = false; tvMapDraw() } catch (e) {} })()"); await pg.wait_for_timeout(5000)      # the road in view, the vehicle halfway
-                if kind == 'rischi': await pg.evaluate("(() => { const b = document.querySelector('#pnBox [data-pnl=nebbia]'); if (b) b.click(); })()"); await pg.wait_for_timeout(5000)
+                    await pg.evaluate("(() => { tvSheetTo(0); const s = document.querySelector('#tvT'); if (s) { s.value = Math.round(+s.max * 0.45); s.dispatchEvent(new Event('input', {bubbles: true})); s.dispatchEvent(new Event('change', {bubbles: true})); } })()"); await pg.wait_for_timeout(4000); await pg.evaluate("(() => { try { const c = TV.adv.r.C, x = c.map(p => p[0]), y = c.map(p => p[1]); TV.map.stop && TV.map.stop(); TV.map.jumpTo(TV.map.cameraForBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: { top: 150, bottom: 150, left: 40, right: 50 } })) } catch (e) {} })()"); await pg.wait_for_timeout(5000)      # the road in view, the vehicle halfway
+                if kind == 'rischi': await pg.evaluate("(() => { const o = document.querySelector('#pnBox [data-pn=menu], #pnBox .f3pick, #pnBox [aria-expanded]'); if (o) o.click(); setTimeout(() => { const b = document.querySelector('#pnBox [data-pnl=nebbia]'); if (b) b.click(); }, 800); })()"); await pg.wait_for_timeout(5000)
                 if kind == 'map': await pg.evaluate("(() => { const m = document.querySelector('#main .mlbar') || document.querySelector('#main .mlmap'); if (m) { m.scrollIntoView({block: 'start'}); scrollBy(0, -64); } })()"); await pg.wait_for_timeout(2500)
                 if kind == 'full': await pg.wait_for_timeout(3000); await pg.evaluate("(() => { const f = document.querySelector('#main .mfull'); if (f) mapFull(f.parentElement, true); })()"); await pg.wait_for_timeout(3500)
                 if kind == 'chat':      # a question typed in the chat: it is answered on the device, nothing is sent as a form
