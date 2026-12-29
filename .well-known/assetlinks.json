@@ -7,7 +7,8 @@
    "namespace": "android_app",
    "package_name": "com.foreclime.app",
    "sha256_cert_fingerprints": [
-    "C3:5F:99:EF:99:F1:5A:B3:FF:7D:0E:CD:1B:23:7D:CE:93:5C:3B:77:46:BA:C2:81:E8:D4:95:A4:49:01:60:B2"
+    "C3:5F:99:EF:99:F1:5A:B3:FF:7D:0E:CD:1B:23:7D:CE:93:5C:3B:77:46:BA:C2:81:E8:D4:95:A4:49:01:60:B2",
+    "64:87:D5:04:28:51:D9:EF:70:75:66:25:BC:D3:6A:C2:74:32:FC:E0:5A:8B:36:1D:BD:3F:E6:BB:A8:A8:0D:D9"
    ]
   }
  }
