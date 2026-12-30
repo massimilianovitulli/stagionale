@@ -1,9 +1,11 @@
 // Service worker: app shell cached on install, data refreshed network-first (weekly updates), maps cached as viewed.
-const VERSION = 'v202612300750';
+const VERSION = 'v202612301744';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon.svg', './icons/wordmark-white.svg'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL).then(() => langFiles(c))).then(() => self.skipWaiting()));
 });
+// the language in use (dictionary and rules) goes along into the new version, so that the app stays translated without network too
+const langFiles = c => caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.open(k).then(o => o.keys())))).then(A => Promise.all([...new Set(A.flat().map(q => q.url).filter(u => /\/data\/i18n\/[a-z]{2}\.json$|\/lingua\.js\?/.test(u)))].map(u => c.add(u).catch(() => {})))).catch(() => {});
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![VERSION, 'sw-meta', 'geo', 'maps'].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

@@ -38,11 +38,10 @@ const MSG = {
   nl: { title: 'Foreclime · je reis', eveOk: '🌙 Morgen {a} → {b}: niets belangrijks onderweg.', eveHz: '🌙 Morgen {a} → {b}: {haz} bij {town} rond {t}. Kijk in Foreclime voor je vertrekt.', preOk: '🚗 Over ongeveer een uur vertrek je naar {b}: niets belangrijks onderweg.', preHz: '🚗 Over ongeveer een uur vertrek je naar {b}: {haz} bij {town} rond {t}.', better: ' Als je rond {t2} vertrekt, vermijd je het.', now: '⚠ Over ongeveer {min} min: {haz} bij {town}. Rijd langzamer of stop ervoor op een veilige plek.', nodata: 'Foreclime kan het weer van je reis niet bijwerken. Controleer de omstandigheden voor je vertrekt.' },
   pl: { title: 'Foreclime · twoja podróż', eveOk: '🌙 Jutro {a} → {b}: nic ważnego na trasie.', eveHz: '🌙 Jutro {a} → {b}: {haz} w okolicy {town} około {t}. Zajrzyj do Foreclime przed wyjazdem.', preOk: '🚗 Za około godzinę wyjeżdżasz do {b}: nic ważnego na trasie.', preHz: '🚗 Za około godzinę wyjeżdżasz do {b}: {haz} w okolicy {town} około {t}.', better: ' Wyjeżdżając około {t2}, unikniesz tego.', now: '⚠ Za około {min} min: {haz} w okolicy {town}. Zwolnij albo zatrzymaj się wcześniej w bezpiecznym miejscu.', nodata: 'Foreclime nie może zaktualizować pogody dla twojej podróży. Sprawdź warunki przed wyjazdem.' } };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : '');
-export function makeWords(html, dictDir) {   // translate(lang, italian text): from data/i18n/<lang>.json, and for English from the dictionary inside index.html
-  const D = {}; for (const l of LANGS) { if (l === 'it' || l === 'en') continue; try { D[l] = JSON.parse(fs.readFileSync(path.join(dictDir, l + '.json'), 'utf8')); } catch (e) { D[l] = {}; } }
-  const en = s => { const i = html.indexOf(JSON.stringify(s) + ': "'); if (i < 0) return null; const j = i + JSON.stringify(s).length + 2; try { return JSON.parse(html.slice(j, html.indexOf('"', j + 1) + 1)); } catch (e) { return null; } };
+export function makeWords(html, dictDir) {   // translate(lang, italian text): from data/i18n/<lang>.json
+  const D = {}; for (const l of LANGS) { if (l === 'it') continue; try { D[l] = JSON.parse(fs.readFileSync(path.join(dictDir, l + '.json'), 'utf8')); } catch (e) { D[l] = {}; } }
   const deep = (o, s) => { if (!o || typeof o !== 'object') return null; if (typeof o[s] === 'string') return o[s]; for (const k in o) { const r = typeof o[k] === 'object' ? deep(o[k], s) : null; if (r) return r; } return null; };
-  return (lang, s) => lang === 'it' ? s : (lang === 'en' ? en(s) : deep(D[lang], s)) || s;
+  return (lang, s) => lang === 'it' ? s : deep(D[lang], s) || s;
 }
 // ---- time in the zone of the trip
 const zone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; } catch (e) { return 'Europe/Rome'; } };
