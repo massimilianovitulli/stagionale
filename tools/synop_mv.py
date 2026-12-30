@@ -264,11 +264,22 @@ def gefs_one(o, m, f, prev):
         return dict(sys='gefs', id='GEFS ' + m.replace('_p', '').replace('_g', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5, t2=t2, nr=nr)
 
 # ---------------- ECMWF ENS open data
-def ens_ptype(t8, t2):
-    snow = ((t8 <= -3) & (t2 <= 2.5)) | ((t8 <= -1) & (t2 <= 1))
+SN_MIX, SN_ALL = 0.13, 0.71      # share of snow in the water that falls: under the first it is rain (wet flakes among the drops already count as mixed), over the second snow, in between rain and snow mixed. The same limits as the colours of the 15-Day map (fc3.js)
+def ens_ptype(t8, t2, share=None):
+    """type of the precipitation of an ECMWF member: 1 rain, 2 snow, 3 mixed, 4 freezing rain. The share of snow is the one the model itself computes (sf / tp over the same hours): its physics already
+    melts the flakes with the air temperature AND the dew point, so nothing is added here, or the moisture would count twice.
+    Without the share (a message lost, or no precipitation) the temperatures decide. Their limits come from one million wet points of the ECMWF run of 30 Dec 2026 over Europe: half rain at +0.25 °C, mixed no more than 5% above +1.75 °C;
+    the limits used before (+2.5 and +3 °C) turned much rain into snow."""
+    snow = (t8 <= -1) & (t2 <= 0.25)
     fzr = (t8 > 1) & (t2 < -0.5)
-    rain = (t2 >= 3) | (t8 >= 1.5)
-    return np.select([fzr, snow, rain], [4, 2, 1], 3).astype(np.int8)
+    rain = (t2 >= 1.75) | (t8 >= 1.5)
+    q = np.select([fzr, snow, rain], [4, 2, 1], 3)
+    if share is not None: q = np.where(np.isfinite(share), np.select([share >= SN_ALL, fzr, share <= SN_MIX], [2, 4, 1], 3), q)
+    return q.astype(np.int8)
+def snow_share(ds, dp):
+    """share of snow of an interval: ds snow (water), dp all the precipitation, both mm/h; unknown (nan) where almost nothing falls or one of the two is missing"""
+    if ds is None or dp is None: return None
+    return np.where(np.nan_to_num(dp) >= 0.01, np.clip(np.nan_to_num(ds) / np.maximum(np.nan_to_num(dp), 1e-6), 0, 1), np.nan).astype(np.float32)
 ENS_BASES = ['https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://data.ecmwf.int/forecasts', 'https://storage.googleapis.com/ecmwf-open-data', 'https://ai4edataeuwest.blob.core.windows.net/ecmwf']
 ENS_BASE = [None]
 def ens_url(base, cyc, f, ext, kind='ifs'):
@@ -297,7 +308,7 @@ def ens_pick(cyc):
     if B: ENS_BASE[0] = B[0]
     else: MIRRORS.pop('ifs', None)
     return bool(B)
-WANT = {('sfc', 'msl', ''), ('sfc', '2t', ''), ('sfc', 'tp', ''), ('pl', 't', '850'), ('pl', 'gh', '500'), ('pl', 'z', '500')}
+WANT = {('sfc', 'msl', ''), ('sfc', '2t', ''), ('sfc', 'tp', ''), ('sfc', 'sf', ''), ('pl', 't', '850'), ('pl', 'gh', '500'), ('pl', 'z', '500')}
 AIFS_BASE = []; ECMWF_OWN = 'https://data.ecmwf.int/forecasts'
 def ens_bases(kind, cyc, f):
     """where to ask for a step: the servers that carry the run, the least busy first (free room in its limiter, not paused)"""
@@ -365,12 +376,16 @@ def ens_step(cyc, f, prev, kind='ifs'):
         for g in (0, 1, 2):
             o = {k: v[g] for k, v in oo.items()}; pk = (kind, n, g)
             pr = rain6(prev, pk, o['tp'] * (1000 if kind == 'ifs' else 1), f) if 'tp' in o else None      # ENS: metres; AIFS: already mm (kg m-2), both from the start of the run
+            sh = snow_share(rain6(prev, pk + ('sf',), o['sf'] * (1000 if kind == 'ifs' else 1), f), pr) if 'sf' in o else None
             nr = pr is None; pr = no_rain(o['msl']) if nr else pr
             t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15 if '2t' in o else np.full_like(o['msl'], np.nan)
-            pt = ens_ptype(t8, t2) if '2t' in o else np.where(t8 < -1, 2, 1).astype(np.int8)
+            pt = ens_ptype(t8, t2 if '2t' in o else t8 + 7, sh)
             z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)   # geopotential height in dam (AIFS gives geopotential)
             both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=pt, z500=z5, t2=t2, nr=nr))
+        if 'sf' in oo: STEP[tag + ' con la neve del modello'] += 1
         both[0]['P'] = both[1]; both[0]['G'] = both[2]; out.append(both[0])
+    if out:      # one line of check: what falls, over the wet points of all the members
+        w = np.concatenate([m['pt'][np.nan_to_num(m['pr']) > 0.05] for m in out if has_rain(m)] or [np.zeros(1, np.int8)]); log(' ', tag, '+%d h: pioggia, neve, mista, gelicidio %%' % f, [round(100 * float((w == k).mean()), 1) for k in (1, 2, 3, 4)])
     return out
 
 # ---------------- consensus
@@ -850,10 +865,10 @@ def member_fields(cyc, f, mid, prev):
         tmp = f"/tmp/ensm_{f}_{num}_{x['param']}.grb"; open(tmp, 'wb').write(g)
         o[x['param']] = next(grib_fields(tmp))[1][0]; os.remove(tmp)
     if not all(k in o for k in ('msl', '2t', 't')): return None
-    pr = rain6(prev, 'tp', o['tp'] * (1000 if kind == 'ifs' else 1), f) if 'tp' in o else None; nr = pr is None; pr = no_rain(o['msl']) if nr else pr
+    pr = rain6(prev, 'tp', o['tp'] * (1000 if kind == 'ifs' else 1), f) if 'tp' in o else None; sh = snow_share(rain6(prev, 'sf', o['sf'] * (1000 if kind == 'ifs' else 1), f), pr) if 'sf' in o else None; nr = pr is None; pr = no_rain(o['msl']) if nr else pr
     t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
     z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)
-    return dict(msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2), z500=z5, nr=nr)
+    return dict(msl=o['msl'] / 100, t850=t8, pr=pr, pt=ens_ptype(t8, t2, sh), z500=z5, nr=nr)
 def draw_scenarios_world(cyc, steps, SCW):
     """second pass: the chosen members are downloaded again step by step and drawn for every area of their group"""
     want = sorted({S['id'] for SC in SCW.values() for S in SC}); prev = {m: {} for m in want}
@@ -953,14 +968,17 @@ def off_fetch(cyc, mid, f, tpc, get):
         kind = 'ifs' if sys_ == 'ENS' else 'aifs'; o = off_ens(cyc, kind, num, f, WANT | WIND_E | {('pl', 't', '500')}, get)
         if not all(k in o for k in ('msl', '2t', 'tp', 't')): return None
         h = 3 if f <= OFF_3H[sys_] else 6; sc = 1000 if kind == 'ifs' else 1; tpc[f] = o['tp'] * sc          # ENS: metres; AIFS: mm
+        if 'sf' in o: tpc['sf', f] = o['sf'] * sc
         if f - h not in tpc and f - h > 0:
-            p = off_ens(cyc, kind, num, f - h, {('sfc', 'tp', '')}, get)
+            p = off_ens(cyc, kind, num, f - h, {('sfc', 'tp', ''), ('sfc', 'sf', '')}, get)
             if 'tp' not in p: return None
             tpc[f - h] = p['tp'] * sc
-        pr = np.maximum(tpc[f] - tpc.get(f - h, 0), 0) / h; acc = h
+            if 'sf' in p: tpc['sf', f - h] = p['sf'] * sc
+        pr = np.maximum(tpc[f] - tpc.get(f - h, 0), 0) / h; acc = h; s0 = tpc.get(('sf', f - h)) if f > h else 0
+        sh = snow_share(np.maximum(tpc['sf', f] - s0, 0) / h, pr) if 'sf' in o and s0 is not None else None
         t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15
         z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)
-        M = dict(msl=o['msl'] / 100, t850=t8, pt=ens_ptype(t8, t2), z500=z5); gu = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None)
+        M = dict(msl=o['msl'] / 100, t850=t8, pt=ens_ptype(t8, t2, sh), z500=z5); gu = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None)
         X = dict({'t2': t2}, **({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': gu} if gu is not None else {}), **({'t500': o['t500'] - 273.15} if 't500' in o else {}))
     pt = M['pt'][sl]
     return dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=M['msl'][sl].astype(np.float32), t850=M['t850'][sl].astype(np.float32), z500=M['z500'][sl].astype(np.float32), prate=pr[sl].astype(np.float32),
