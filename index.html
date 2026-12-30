@@ -467,9 +467,10 @@ h1 .hmark{width:32px;height:30px;vertical-align:-6px;margin-right:9px;flex:none}
 </div>
 <script>window.SPL0 = Date.now();
 // the dictionary is asked for at once, while the rest of the page is still arriving
-try { const l = JSON.parse(localStorage.getItem('lang')); if (/^(en|fr|es|de|pt|nl|pl)$/.test(l)) { window.I18J = fetch('data/i18n/' + l + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }); window.I18J.catch(() => {}); } } catch (e) {}
+try { const l = JSON.parse(localStorage.getItem('lang')); if (l !== 'it' && /^[a-z]{2}$/.test(l)) { window.I18J = fetch('data/i18n/' + l + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }); window.I18J.catch(() => {}); } } catch (e) {}
 // opening screen: the bar follows what is really being loaded (base data, then what the main pages need), so moving around the site afterwards does not wait
-const SPL_T = { it: ['Carico le previsioni…', 'Preparo le mappe…', 'Pronto'], en: ['Loading forecasts…', 'Preparing the maps…', 'Ready'], fr: ['Chargement des prévisions…', 'Préparation des cartes…', 'Prêt'], es: ['Cargando los pronósticos…', 'Preparando los mapas…', 'Listo'], de: ['Vorhersagen werden geladen…', 'Karten werden vorbereitet…', 'Fertig'], pt: ['A carregar as previsões…', 'A preparar os mapas…', 'Pronto'], nl: ['Verwachtingen laden…', 'Kaarten voorbereiden…', 'Klaar'], pl: ['Wczytywanie prognoz…', 'Przygotowywanie map…', 'Gotowe'] };
+const SPL_T = { it: ['Carico le previsioni…', 'Preparo le mappe…', 'Pronto'], en: ['Loading forecasts…', 'Preparing the maps…', 'Ready'], fr: ['Chargement des prévisions…', 'Préparation des cartes…', 'Prêt'], es: ['Cargando los pronósticos…', 'Preparando los mapas…', 'Listo'], de: ['Vorhersagen werden geladen…', 'Karten werden vorbereitet…', 'Fertig'], pt: ['A carregar as previsões…', 'A preparar os mapas…', 'Pronto'], nl: ['Verwachtingen laden…', 'Kaarten voorbereiden…', 'Klaar'], pl: ['Wczytywanie prognoz…', 'Przygotowywanie map…', 'Gotowe'],
+  sv: ['Prognoserna laddas…', 'Kartorna förbereds…', 'Klart'], no: ['Varslene lastes…', 'Kartene klargjøres…', 'Klar'], da: ['Prognoserne indlæses…', 'Kortene klargøres…', 'Klar'] };
 let splV = 0.04, splG = 0.04, splT = 0, splEnd = 0;   // shown value, value reached by the real loading, caption; neither the bar nor its caption ever goes back
 function splDraw() { const e = document.getElementById('splBar'); if (!e) return false; const n = splEnd ? 100 : Math.min(99, Math.round(splV * 100)); e.style.transform = `scaleX(${splEnd ? 1 : splV})`; document.getElementById('splPc').textContent = n + '%'; document.getElementById('splPb').setAttribute('aria-valuenow', n); return true; }
 function splash01(v, t) { if (!document.getElementById('splBar')) return; splG = Math.max(splG, Math.min(1, v)); splT = Math.max(splT, t);
@@ -582,10 +583,10 @@ async function metNow(p, C) { if (!C || C.temperature_2m == null) return; const 
 let D = null;
 // ================= language (IT / EN) =================
 let LANG = store.get('lang', null) || 'it';
-const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL' }; let LOC = LOCS[LANG] || 'it-IT';
+const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK' }; let LOC = LOCS[LANG] || 'it-IT';
 let TRX = null;   // dictionary of the language in use (data/i18n/<lang>.json, keys = the Italian texts); null in Italian and until it has arrived
 const TRD = () => TRX || {};
-const I18V = 1;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
+const I18V = 2;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
 const langLoad = () => LANG === 'it' ? null : Promise.all([(window.I18J || Promise.reject()).catch(() => fetch(`data/i18n/${LANG}.json`).then(r => r.json())),
   new Promise((ok, ko) => { const go = n => { const c = document.createElement('script'); c.src = 'lingua.js?v=' + I18V; c.onload = ok; c.onerror = () => { c.remove(); n ? setTimeout(go, 600, n - 1) : ko(); }; document.head.appendChild(c); }; go(2); })]).then(([j]) => { TRX = j; }).catch(() => {});
 function trText(t) { return LANG === 'it' || !TRX || !t || !/[a-zàèéìòù]/i.test(t) || typeof trLang !== 'function' ? t : trLang(t); }
@@ -600,8 +601,10 @@ function trNode(root) {
 }
 new MutationObserver(ms => { if (LANG !== 'it') ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? trNode(x) : x.nodeType === 3 && (x.nodeValue = trText(x.nodeValue)))); }).observe(document.body, { childList: true, subtree: true });
 function setLang(l) { LANG = l; LOC = LOCS[l] || 'it-IT'; store.set('lang', l); document.documentElement.lang = l; location.reload(); }
+// the languages of the app: code, flag, name. A new one also needs data/i18n/<code>.json, its words in lingua.js (RX7W, RXGW, CHXW), LOCS and SPL_T here, NW_T in notizie.js
+const LANGS = [['it', '🇮🇹', 'Italiano'], ['en', '🇬🇧', 'English'], ['fr', '🇫🇷', 'Français'], ['es', '🇪🇸', 'Español'], ['de', '🇩🇪', 'Deutsch'], ['pt', '🇵🇹', 'Português'], ['nl', '🇳🇱', 'Nederlands'], ['pl', '🇵🇱', 'Polski'], ['sv', '🇸🇪', 'Svenska'], ['no', '🇳🇴', 'Norsk'], ['da', '🇩🇰', 'Dansk']];
 function langSheet(first) {
-  openSheet(`<h3>Lingua · Language · Langue · Idioma · Sprache · Taal · Język</h3><div class="list"><button data-lang="it"><span>🇮🇹 Italiano</span><span>${LANG === 'it' && !first ? '✓' : ''}</span></button><button data-lang="en"><span>🇬🇧 English</span><span>${LANG === 'en' && !first ? '✓' : ''}</span></button><button data-lang="fr"><span>🇫🇷 Français</span><span>${LANG === 'fr' && !first ? '✓' : ''}</span></button><button data-lang="es"><span>🇪🇸 Español</span><span>${LANG === 'es' && !first ? '✓' : ''}</span></button><button data-lang="de"><span>🇩🇪 Deutsch</span><span>${LANG === 'de' && !first ? '✓' : ''}</span></button><button data-lang="pt"><span>🇵🇹 Português</span><span>${LANG === 'pt' && !first ? '✓' : ''}</span></button><button data-lang="nl"><span>🇳🇱 Nederlands</span><span>${LANG === 'nl' && !first ? '✓' : ''}</span></button><button data-lang="pl"><span>🇵🇱 Polski</span><span>${LANG === 'pl' && !first ? '✓' : ''}</span></button></div>`);
+  openSheet(`<h3>Lingua · Language · Langue · Sprache</h3><div class="list">${LANGS.map(([k, f, n]) => `<button data-lang="${k}"><span class="notr">${f} ${n}</span><span>${LANG === k && !first ? '✓' : ''}</span></button>`).join('')}</div>`);
 }
 // ================= first-run tutorial =================
 const TUT = [   // the guided tour: each step opens its page behind the card; 'b' = basics, skipped for those who know the weather well
@@ -2156,7 +2159,9 @@ const PROVN = { IM: 'Imperia', SV: 'Savona', GE: 'Genova', SP: 'La Spezia', MS: 
   UD: 'Udine', GO: 'Gorizia', TS: 'Trieste', ME: 'Messina', PA: 'Palermo', TP: 'Trapani', AG: 'Agrigento', CL: 'Caltanissetta', RG: 'Ragusa', SR: 'Siracusa', CT: 'Catania', SS: 'Sassari', NU: 'Nuoro', OR: 'Oristano', SU: 'Sud Sardegna', CA: 'Cagliari', OT: 'Gallura', OG: 'Ogliastra', VS: 'Medio Campidano', CI: 'Carbonia-Iglesias' };
 const BEACH = { d: null, st: null };
 async function beachData() { if (!BEACH.d) BEACH.d = await fetch('data/coast.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return BEACH.d; }
-const DIRN = d => { const r = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16]; return LANG === 'en' ? r.replace(/O/g, 'W') : r; };
+const DIRN = d => { const r = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16]; return dirL(r); };
+// the letters of the wind directions in each language (Italian: O = ovest; in German O is east)
+const DIR_L = { en: 'NESW', de: 'NOSW', nl: 'NOZW', pl: 'NESW', sv: 'NOSV', no: 'NØSV', da: 'NØSV' }, dirL = r => { const D = DIR_L[LANG]; return D ? r.replace(/[NESO]/g, c => D['NESO'.indexOf(c)]) : r; };
 const MARE = h => h == null ? '—' : h < 0.1 ? 'calmo' : h < 0.5 ? 'quasi calmo' : h < 1.25 ? 'poco mosso' : h < 2.5 ? 'mosso' : h < 4 ? 'molto mosso' : h < 6 ? 'agitato' : 'molto agitato';
 function frameLab(t, short) { const d = new Date(t.length === 10 ? t + 'T12:00:00' : t), h = t.length > 10 ? +t.slice(11, 13) : null;
   return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', ...(short ? {} : { month: 'short' }) }) + (h == null ? '' : ` · ${String(h).padStart(2, '0')}–${String(h + 6).padStart(2, '0')}`); }
@@ -2315,7 +2320,7 @@ const CARO = [['giorni3', 'MV Deep', 'Il tempo dei prossimi 3 giorni, nei dettag
 const caroPc = () => innerWidth >= 1100 && !tvPhone();
 const caroOwn = n => /^(Percorsi|Mare|Montagna|Fiumi)/.test(n), caroNm = n => caroOwn(n) ? trText(n) : n;
 // the news of the weather take the place of the sections (notizie.js); where they cannot be read, the sections come back
-function newsGo() { const b = $('#nws'); if (!b) return; const old = () => { if (b.isConnected) { b.outerHTML = caroSec(); caroGo(); } }; NWP = NWP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'notizie.js?v=2'; s.onload = ok; s.onerror = () => { s.remove(); NWP = null; ko(); }; document.head.appendChild(s); }); NWP.then(() => nwGo(b)).catch(e => { console.warn('notizie', e); old(); }); }
+function newsGo() { const b = $('#nws'); if (!b) return; const old = () => { if (b.isConnected) { b.outerHTML = caroSec(); caroGo(); } }; NWP = NWP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'notizie.js?v=3'; s.onload = ok; s.onerror = () => { s.remove(); NWP = null; ko(); }; document.head.appendChild(s); }); NWP.then(() => nwGo(b)).catch(e => { console.warn('notizie', e); old(); }); }
 let NWP = null;
 function caroHtml() { return caroPc() ? '<section class="nwsk" id="nws" style="height:clamp(380px,50vh,580px);border-radius:24px;background:#0d1b30"></section>' : ''; }
 function caroSec() { if (!caroPc()) return ''; return `<section class="hcar" aria-label="${trText('Le sezioni')}"><div class="hctr" id="hCaro">${CARO.map(([k, n, t], i) => `<button class="hcs${i ? '' : ' on'}" data-caro="${k}" ${i ? 'tabindex="-1" aria-hidden="true"' : ''} aria-label="${caroNm(n)}. ${trText(t)}"><i class="hci" data-src="img/caro/${k}.webp?v=2"></i><canvas aria-hidden="true"></canvas><span class="hct"><b class="${caroOwn(n) ? '' : 'notr'}">${caroNm(n)}</b><small>${trText(t)}</small></span><span class="hcf" aria-hidden="true"></span></button>`).join('')}</div><div class="hcn">${CARO.map(([k, n], i) => `<button data-cn="${i}" class="${i ? '' : 'on'}${caroOwn(n) ? '' : ' notr'}"><span>${caroNm(n)}</span><u></u></button>`).join('')}</div><button class="hcp" data-carop aria-label="${trText('Pausa')}">${caroGo.stop ? '▶' : '❚❚'}</button></section>`; }
@@ -5773,7 +5778,7 @@ async function fillAgri() {
       ${a0 != null ? `<p class="note" style="margin:8px 0 4px">Acqua disponibile per le radici nei primi 27 cm: <b>${a0}%</b> adesso, <b>${a7 ?? '–'}%</b> tra 7 giorni (100% = capacità di campo).</p>` : ''}
       ${work ? `<div class="agv"><b style="background:${work[0]}">${work[1]}</b><span>${work[2]}.</span></div>` : ''}
       ${t6 != null ? `<p class="note" style="margin:10px 0 4px">Temperatura media a 6 cm nei prossimi 7 giorni: <b>${fmt(t6, 1).replace('+', '')} °C</b> · semina possibile per:</p><div class="agl">${sow.map(([nm, th]) => `<span style="background:${t6 >= th ? '#dff0d8' : 'rgba(127,140,160,.14)'};color:${t6 >= th ? '#1c3a1c' : 'var(--mute)'}">${t6 >= th ? '✓' : '✗'} ${nm} <small>≥${th} °C</small></span>`).join('')}</div>` : ''}
-      <p class="note">Terreno ${stN.toLowerCase()}: appassimento sotto il ${Math.round(wp * 100)}%, capacità di campo ${Math.round(fc * 100)}%, saturo verso il ${Math.round(sat * 100)}%. Scegli il tuo tipo di terreno: cambiano colori, acqua disponibile e giudizio sulle lavorazioni. L'umidità viene da un modello con un suolo medio della zona, quindi è indicativa. Le soglie di semina sono minime indicative.</p></div>`;
+      <p class="note"><span>Terreno ${stN.toLowerCase()}: appassimento sotto il ${Math.round(wp * 100)}%, capacità di campo ${Math.round(fc * 100)}%, saturo verso il ${Math.round(sat * 100)}%. L'umidità viene da un modello con un suolo medio della zona, quindi è indicativa. Le soglie di semina sono minime indicative.</span> <span>Scegli il tuo tipo di terreno: cambiano colori, acqua disponibile e giudizio sulle lavorazioni.</span></p></div>`;
   }
   // frost
   const fr = d.temperature_2m_min.map((v, i) => [i, v]).filter(([, v]) => v <= 1);
@@ -6339,7 +6344,7 @@ const ASKX = {
   async vento(p, d, card, el) {
     const j = await omJ(p, 'daily=wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant&forecast_days=10&wind_speed_unit=kmh'); if (!el.isConnected || !j || !j.daily) return null;
     const D_ = j.daily, G = D_.wind_gusts_10m_max, im = G.reduce((a, v, i) => (v || 0) > (G[a] || 0) ? i : a, 0), lv = g => g >= 80 ? 3 : g >= 60 ? 2 : g >= 40 ? 1 : 0;
-    const dir = a => (LANG === 'en' ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'])[Math.round(((a || 0) % 360) / 45) % 8];
+    const dir = a => dirL(['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(((a || 0) % 360) / 45) % 8]);
     const big = lv(G[im]) >= 2 ? `<p class="big">Sì: raffiche forti <b>${dayName(D_.time[im], true)}</b>, fino a <b>${Math.round(G[im])} km/h</b></p>` : lv(G[im]) === 1 ? `<p class="big">Vento moderato <b>${dayName(D_.time[im], true)}</b>: raffiche fino a <b>${Math.round(G[im])} km/h</b></p>` : '<p class="big">No: nei prossimi 10 giorni niente vento forte.</p>';
     const strip = `<div class="snd">${D_.time.map((t, i) => dCell(t, `<i style="display:inline-block;font-style:normal;transform:rotate(${(D_.wind_direction_10m_dominant[i] || 0) + 180}deg)">↑</i>`, Math.round(G[i] || 0), dir(D_.wind_direction_10m_dominant[i]), ['', '#fbe7a0', '#f7bf80', '#ef8f86'][lv(G[i] || 0)] || null)).join('')}</div>`;
     return card(`Vento a ${p.name}`, big + strip + '<p class="note" style="margin:4px 0 0">Raffica massima del giorno (km/h) · la freccia indica verso dove soffia, sotto la provenienza · giallo oltre 40, arancione oltre 60, rosso oltre 80 km/h.</p>');
@@ -6418,7 +6423,8 @@ function qMatch(txt) {
 }
 // ---- chat: what kind of message is it? In this order: a person in danger (never a joke, never the weather), a danger from the weather, a greeting, a question about the weather or the app, anything else.
 // Everything is decided here, on the device, by word lists: no text leaves the app.
-const chN = t => ' ' + String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const chN = t => ' ' + String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const chQ = t => window.chX ? chX(chN(t)) : chN(t);   // the words of the message; in the newer languages turned into the ones these lists know (CHXW in lingua.js)
 const CH_CRISIS = [
   // hurting oneself
   / suicid| uccidermi | ammazzarmi | farla finita | la faccio finita | facciamola finita | togliermi la vita | non voglio piu vivere | (voglio|vorrei) morire | farmi (del )?male | autolesion| kill myself | end my life | (want|wanna) (to )?die | hurt(ing)? myself | self harm| me tuer | me suicider | en finir | (envie de|veux) mourir | me faire du mal | matarme | quitarme la vida | quiero morir | hacerme dano | umbringen | selbstmord| suizid| nicht mehr leben | will sterben | sterben will | mir (et)?was antun | matar me | quero morrer | tirar a minha vida | zelfmoord| mezelf doden | wil dood | niet meer leven | mezelf pijn | samoboj| zabic sie | chce umrzec | nie chce (juz )?zyc | zrobic sobie krzywde /,
@@ -6509,7 +6515,7 @@ function chLight(W) { if (W.length > 7) return null; const R = W.filter(w => !(C
 /* "sei inutile come me", "sono uno stupido": the bad word is about the writer, never a joke */
 const CH_SELF = new Set('io me mi sono sto anche i im am my me too je suis moi me mon ich bin mir mich yo soy mi eu sou mim ik ben mij ja jestem mnie'.split(' '));
 // kind: 'safety' | 'danger' | 'social' | 'ask' | 'off'. For 'ask': k the question, M the matches, day the day said (or null)
-function chatClass(txt) { const n = chN(txt); if (!n.trim()) return { kind: 'unknown', harmless: false, day: null };
+function chatClass(txt) { const n = chQ(txt); if (!n.trim()) return { kind: 'unknown', harmless: false, day: null };
   if (CH_CRISIS.some(r => r.test(n))) return { kind: 'safety' };
   if (CH_WXDANGER.test(n) || (CH_NOW.test(n) && !CH_FUTQ.test(n))) return { kind: 'danger' };
   const day = chDay(n), wx = chHasWx(n), W = n.trim().split(' ');
@@ -6600,7 +6606,7 @@ const chSwap = (a, b) => { if (a.length !== b.length) return false; let i = 0; w
 const chKnown = w => CH_TIME.has(w) || CH_FILL.has(w) || QSTOP.has(w) || CH_AUX.has(w) || CHP_COMMON.has(w) || chDay(' ' + w + ' ') != null || CHP_WHAT.some(x => x[1].test(' ' + w + ' ')) || CHP_PART.some(x => x[1].test(' ' + w + ' '));
 const chFix = n => ' ' + n.trim().replace(/([a-z]{4,})(domani|dopodomani|stasera|stanotte|oggi)( |$)/g, (m, a, b, c) => a === 'dopo' ? m : a + ' ' + b + c).split(' ').map(w => { if (CHP_SHORT[w]) return CHP_SHORT[w]; if (w.length < 5 || chKnown(w)) return w;
   const f = CHP_FIX.find(x => x[0] === w[0] && Math.abs(x.length - w.length) <= 1 && (chLev(w, x, x.length >= 9 ? 2 : 1) || chSwap(w, x))); return f || w; }).join(' ') + ' ';
-async function chParse(txt, ctx) { const n = chFix(chN(txt)), W = n.trim().split(' ').filter(Boolean), I = await chTowns(), P = { what: null, off: null, wk: false, part: null, h: null, where: [], veh: null, mode: null, trip: null, unk: null, follow: false, n: W.length };
+async function chParse(txt, ctx) { const n = chFix(chQ(txt)), W = n.trim().split(' ').filter(Boolean), I = await chTowns(), P = { what: null, off: null, wk: false, part: null, h: null, where: [], veh: null, mode: null, trip: null, unk: null, follow: false, n: W.length };
   // where
   const used = new Set(); for (let i = 0; i < W.length; i++) { if (used.has(i)) continue; for (let len = Math.min(4, W.length - i); len >= 1; len--) { const k = W.slice(i, i + len).join(' '), t = I.get(k); if (!t || k.length < 3) continue;
       const prep = i > 0 && CHP_PREP.has(W[i - 1]), strong = i > 0 && /^(a|ad|da|per|em|en|w|at|nach|naar)$/.test(W[i - 1]) && i === W.length - len, plain = len === 1 && (CHP_COMMON.has(k) || CH_TIME.has(k) || (!strong && (CH_FILL.has(k) || QSTOP.has(k) || CH_AUX.has(k))) || chHasWx(' ' + k + ' ') || (!strong && CHP_WHAT.some(x => x[1].test(' ' + k + ' '))));   // "a Como", "a Foggia" at the end of the sentence are places even if the word looks like another one
@@ -6740,9 +6746,9 @@ async function chatReply(txt) { const c = chatClass(txt), n112 = '<a href="tel:1
     if (P) { const old = c.kind === 'ask' && ['inverno', 'sci', 'campi', 'montagna'].includes(c.k) && !P.follow && !(c.k === 'inverno' && P.off != null && P.off <= 13),   /* "a Natale piove a Roma?" the day before is a daily forecast */ town = P.where.length && !P.where[0].home && P.n <= 9;
       if (!P.what && (c.kind === 'ask' || town) && (P.off != null || P.wk || P.part || P.where.length || P.unk || P.far || P.past) && !old) P.what = 'weather';
       // a sentence that the checks above left as "not understood" reaches the parser only when the parser can explain every word of it and it has no negation or farewell: the neutral answer with the 112 line is never replaced by a guess
-      const clear = c.kind === 'ask' || (P.rest === 0 && !CH_NEG.test(LANG === 'pt' ? chN(txt).replace(/ no /g, ' em ') : chN(txt)));   // Portuguese "no domingo" = "on Sunday"
+      const clear = c.kind === 'ask' || (P.rest === 0 && !CH_NEG.test(LANG === 'pt' ? chN(txt).replace(/ no /g, ' em ') : chQ(txt)));   // Portuguese "no domingo" = "on Sunday"
       if (!old && clear && (c.kind === 'ask' || P.follow || P.what === 'trip' || P.what)) { let r = null; try { r = await chAnswer(P); } catch (e) { r = null; }
-        if (r) { if (c.sos || (!/\?/.test(txt) && (P.rest > 0 || CH_NEG.test(chN(txt)))))   /* a statement with words the parser cannot explain ("la barca affonda a Rimini"): never the forecast alone */
+        if (r) { if (c.sos || (!/\?/.test(txt) && (P.rest > 0 || CH_NEG.test(chQ(txt)))))   /* a statement with words the parser cannot explain ("la barca affonda a Rimini"): never the forecast alone */
            r.html += `<p class="notr" style="margin:8px 0 0">${tvT('Se sei in difficoltà adesso, chiama il {n}.', { n: n112 })}</p>`; return r; } } } }
   if (c.kind === 'ask') return c;
   if (c.kind === 'unknown') chMiss('unknown');
@@ -6780,7 +6786,7 @@ async function chatAsk(k, txt, M, day, sos) {
   if (M && (!M.length || M[0][1] < 0.25)) pre = `<p style="margin:0 0 6px">Non ho una risposta precisa a questa domanda: intanto ecco il tempo dei prossimi giorni a <b>${getPlace().name}</b>.${M.length ? ` Forse cercavi: ${M.slice(0, 2).map(([x]) => `<button class="chip" data-chq="${x}">${qT(x)}</button>`).join(' ')}` : ''}</p>`;
   else if (M && M[0][1] < 0.6) pre = `<p class="note" style="margin:0 0 6px">Ho capito: <b>${qT(k)}</b>${M[1] && M[1][1] > M[0][1] * 0.7 ? ` · oppure <button class="chip" data-chq="${M[1][0]}">${qT(M[1][0])}</button>` : ''}</p>`;
   if (k === 'pioggia' && txt) {                                          // a day said in words: oggi, domani, dopodomani, a weekday
-    const dd = new Date(), off = day != null ? day : chDay(chN(txt));
+    const dd = new Date(), off = day != null ? day : chDay(chQ(txt));
     if (off != null) { dd.setDate(dd.getDate() + off); store.set('askDate', dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0')); txt = txt + ' ' + dd.getDate(); }
   }
   if (k === 'pioggia' && !txt?.match(/\d/)) { await new Promise(r => setTimeout(r, 400)); t.className = 'cb bot'; t.innerHTML = `Quale giorno? <input type="date" class="chDate" min="${new Date().toISOString().slice(0, 10)}">`; return; }
@@ -7042,7 +7048,7 @@ const PAGES = {
           <p class="note">Carica un'immagine dal telefono: resta solo su questo dispositivo.</p>` : ''}</div>
       <div class="card"><h2>${trText('L\'app si apre su')}</h2><div class="seg big">${WORLDS.map(([k, n, i]) => `<button class="${k === store.get('world', 'home') ? 'on' : ''}" data-wset="${k}">${i} ${trText(n)}</button>`).join('')}</div></div>
       <div class="card"><h2>Dimensione del testo</h2><div class="seg big">${[['s', 'Piccola'], ['m', 'Media'], ['l', 'Grande']].map(([k, n]) => `<button class="${k === store.get('fsize', 'm') ? 'on' : ''}" data-fsize="${k}">${n}</button>`).join('')}</div></div>
-      <div class="card"><h2>Lingua</h2><div class="seg" style="flex-wrap:wrap">${[['it', 'Italiano'], ['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['de', 'Deutsch'], ['pt', 'Português'], ['nl', 'Nederlands'], ['pl', 'Polski']].map(([k, n]) => `<button class="${k === LANG ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div></div>
+      <div class="card"><h2>Lingua</h2><div class="seg" style="flex-wrap:wrap">${LANGS.map(([k, , n]) => `<button class="${k === LANG ? 'on' : ''}" data-lang="${k}">${n}</button>`).join('')}</div></div>
       <div class="card"><h2>App e informazioni</h2>${PAGES.altro().replace('<div class="card list">', '<div class="list">')}</div>`;
   },
   outdoor() {
