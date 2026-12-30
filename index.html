@@ -1588,7 +1588,7 @@ Object.assign(EN, {
  "Hai già inviato una segnalazione da poco: potrai farne un'altra tra qualche minuto.": "You sent a report a short while ago: you can send another in a few minutes.",
  "Anonima: la posizione è arrotondata a circa 2 km e resta visibile 24 ore.": "Anonymous: the position is rounded to about 2 km and stays visible for 24 hours.",
  "📍 Cosa vedi adesso?": "📍 What do you see right now?",
- "Nota facoltativa (es. 10 cm in 1 ora)": "Optional note (e.g. 10 cm in 1 hour)",
+
  "Cerco la tua posizione…": "Finding your position…",
  "Grazie! Segnalazione inviata": "Thank you! Report sent",
  "Invio non riuscito: riprova tra poco.": "Sending failed: try again shortly.",
@@ -8455,13 +8455,12 @@ async function supa(path, opt = {}) { const S = SUPA(); if (!S) throw new Error(
 // ---- anonymous usage statistics: one count per page per session, no identifier, no cookie, no position. Off with a switch in Settings.
 function usage(pg) { try { if (store.get('stats', true) === false || !SUPA()) return; const seen = JSON.parse(sessionStorage.getItem('uSeen') || '[]'); if (seen.includes(pg)) return; seen.push(pg); sessionStorage.setItem('uSeen', JSON.stringify(seen));
   supa('rpc/hit', { method: 'POST', body: JSON.stringify({ pg: String(pg).slice(0, 30), prof: myProf().slice().sort().join('+') || '-', lv: store.get('lvl', 'poco'), lg: LANG, cc: myCc(), inst: matchMedia('(display-mode: standalone)').matches }) }).catch(() => {}); } catch (e) { } }
-async function reportsLoad() { const since = new Date(Date.now() - 6 * 36e5).toISOString(); return supa(`reports?select=kind,lat,lon,note,created_at&created_at=gte.${since}&order=created_at.desc&limit=500`); }
+async function reportsLoad() { const since = new Date(Date.now() - 6 * 36e5).toISOString(); return supa(`reports?select=kind,lat,lon,created_at&created_at=gte.${since}&order=created_at.desc&limit=500`); }
 function reportSheet() {
   if (!SUPA()) { openSheet('<h3>Segnalazioni</h3><p>Le segnalazioni dal territorio arrivano a breve.</p>'); return; }
   const last = store.get('repLast', 0); if (Date.now() - last < 10 * 6e4) { openSheet('<h3>Grazie!</h3><p>Hai già inviato una segnalazione da poco: potrai farne un\'altra tra qualche minuto.</p>'); return; }
   openSheet(`<h3>📍 Cosa vedi adesso?</h3><p class="note" style="margin:0 0 8px">Anonima: la posizione è arrotondata a circa 2 km e resta visibile 24 ore.</p>
     <div class="profs">${Object.entries(REPK).map(([k, [i, n]]) => `<button data-rep="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
-    <input id="repNote" maxlength="80" placeholder="Nota facoltativa (es. 10 cm in 1 ora)" style="width:100%;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);box-sizing:border-box">
     <p class="note" id="repMsg"></p><button class="chip" data-repmap style="margin-top:4px">🗺 Guarda le segnalazioni delle ultime 6 ore</button>`);
 }
 async function reportSend(kind, useCity) {
@@ -8471,7 +8470,7 @@ async function reportSend(kind, useCity) {
     if (!pos || pos[2] > 15000) { const c = getPlace();
       msg.innerHTML = `${pos ? 'La posizione del telefono è troppo imprecisa' : 'Non riesco a leggere la posizione del telefono'}: controlla che la localizzazione sia attiva e consentita per questa app nel browser.<br><button class="btn" style="margin-top:8px" data-repcity="${kind}">Invia comunque su ${c.name}</button>`; return; } }
   const p = pos || [getPlace().lat, getPlace().lon], r2 = v => Math.round(v * 50) / 50, nc = nearestComune(p[0], p[1], 30);
-  try { await supa('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ kind, lat: r2(p[0]), lon: r2(p[1]), note: ($('#repNote').value || '').slice(0, 80) || null }) });
+  try { await supa('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ kind, lat: r2(p[0]), lon: r2(p[1]) }) });
     store.set('repLast', Date.now()); msg.textContent = `Grazie! Segnalazione inviata${nc ? ' vicino a ' + nc.name : ''}.`; REP.d = null; setTimeout(() => { closeSheet(); if (page === 'home') fillReports(); }, 1800);
   } catch (e) { msg.textContent = 'Invio non riuscito: riprova tra poco.'; }
 }
@@ -8489,7 +8488,7 @@ async function reportsMap() {
   const R = REP.d || [], p = getPlace(), near = R.map(r => ({ r, km: kmTo(p.lat, p.lon, +r.lat, +r.lon) })).sort((a, b) => a.km - b.km);
   openSheet(`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Segnalazioni dal territorio</h3><button class="chip" data-repopen>📍 Segnala</button></div>
     <p class="sub">Ultime 6 ore · ${R.length} segnalazioni in Italia</p><div class="mapbox"><canvas id="repCv" style="display:block;width:100%"></canvas></div>
-    ${near.length ? near.slice(0, 8).map(({ r, km }) => `<p class="arow" style="margin:4px 0">${REPK[r.kind][0]} <b>${REPK[r.kind][1]}</b>${repWhere(r)} · ${km < 3 ? 'vicino a ' + p.name : Math.round(km) + ' km da ' + p.name} · ${repAgo(r.created_at)}${r.note ? ` · <i>${String(r.note).replace(/[<>&]/g, '')}</i>` : ''}</p>`).join('') : '<p class="note">Ancora nessuna segnalazione: sii il primo!</p>'}`);
+    ${near.length ? near.slice(0, 8).map(({ r, km }) => `<p class="arow" style="margin:4px 0">${REPK[r.kind][0]} <b>${REPK[r.kind][1]}</b>${repWhere(r)} · ${km < 3 ? 'vicino a ' + p.name : Math.round(km) + ' km da ' + p.name} · ${repAgo(r.created_at)}</p>`).join('') : '<p class="note">Ancora nessuna segnalazione: sii il primo!</p>'}`);
   const cv = $('#repCv'), [base] = await mapImgs('it'); if (!cv || !cv.isConnected) return; const b = GM.regions.it, cw = cv.clientWidth, s0 = cw / b.w, ch = b.h * s0, dpr = window.devicePixelRatio || 1;
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.drawImage(base, 0, 0, cw, ch);
   x.font = '15px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
