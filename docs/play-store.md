@@ -73,3 +73,13 @@ Le password della chiave, invece, **non vanno mai condivise**.
 - I contenuti si aggiornano da soli come oggi (push sul repo → sito → app).
 - Un nuovo `.aab` serve solo se cambiano nome, icona, colori o dominio, oppure quando Google
   chiede di alzare il livello API (circa una volta l'anno).
+
+## 7. Risposte date a Google (30 dicembre 2026) e quando cambiarle
+
+- **Classificazione contenuti → Condivisione di contenuti degli utenti: No.** Le segnalazioni del tempo hanno solo un
+  fenomeno da un elenco fisso, senza testo, foto o messaggi. **Se si aggiungono foto, commenti, note o chat tra utenti**:
+  prima servono il pulsante per segnalare un contenuto, il modo di nasconderlo e bloccarne l'autore, e delle regole d'uso;
+  poi si rifà il questionario, **prima** di pubblicare la novità, insieme a Sicurezza dei dati e informativa.
+- **Annunci: No** e **Dettagli di accesso: No**: da cambiare se arrivano pubblicità, account o abbonamenti.
+- **Salute**: solo «Attività fisica e fitness» (stima di passi e calorie nei percorsi).
+- **Pubblico di destinazione**: 18 o più, senza il blocco per i minorenni.
