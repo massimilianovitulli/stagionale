@@ -3235,6 +3235,9 @@ function phdAim(val, B) { let s = 0, sx = 0, sy = 0; const P = []; for (let j = 
 const C10 = {}; const coast10 = k => C10[k] || (C10[k] = fetch(`data/geo/coast10_${k}.json`).then(r => r.ok ? r.json() : null).catch(() => null));
 function coastPath(x, P, L, close, fill) { L.forEach(r => { if (!r.bb) { let a = 999, b = -999, c = 999, d = -999; r.forEach(([lo, la]) => { a = Math.min(a, lo); b = Math.max(b, lo); c = Math.min(c, la); d = Math.max(d, la); }); r.bb = [a, b, c, d]; } const [x0, y1] = P(r.bb[0], r.bb[2]), [x1, y0] = P(r.bb[1], r.bb[3]); if (x1 < -20 || y1 < -20 || x0 > x.canvas.clientWidth + 20 || y0 > x.canvas.clientHeight + 20) return; x.beginPath(); r.forEach(([lo, la], k) => { const [X, Y] = P(lo, la); k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); if (close) x.closePath(); if (fill) x.fill(); else x.stroke(); }); }
 const LOWL = { it: 'B', es: 'B', pt: 'B', fr: 'D', de: 'T', pl: 'N' }[LANG] || 'L';   // the letter of a pressure low: B (bassa) in Italian, as on the synoptic maps
+// the wind of the maps that have none of their own (tornado, dust, sand, medicane): branch 'premw', tools/premw.py, GFS
+const PMW = {}, PMW_K = ['tornado', 'tornado_n', 'dust', 'calima', 'sabbia', 'medicane', 'tornado_us'];
+const pmWindOf = k => !PMW_K.includes(k) ? Promise.resolve(null) : PMW[k] || (PMW[k] = fetch(`https://raw.githubusercontent.com/massimilianovitulli/stagionale/premw/${k}.json?t=${Math.floor(Date.now() / 36e5)}`).then(r => r.ok ? r.json() : null).then(W => { if (W) ['u', 'v'].forEach(q => { W[q] = W[q].map(L => L && L.map(v => v * W.k)); }); return W; }).catch(() => null));
 async function drawPrem() {
   const cv = $('#pmCv'), src = premSrc(); if (!cv || !src) return; const st = PM.st, M = src.map, geo = await riskGeo(); if (!cv.isConnected) return;
   // ASE, next 72 hours: rain and snow of this hour from the 2.2 km grid (fetched before anything is drawn, so two redraws never mix on the canvas)
@@ -3278,6 +3281,7 @@ async function drawPrem() {
   const [px0, px1, py0, py1] = PMZ.win(qx0, qx1, qy0, qy1); { const a = pxToLonlat(b, px0, py1), c = pxToLonlat(b, px1, py0); PM.see = [a[0], a[1], c[0], c[1]]; } PMZ.bind(cv);
   cv.style.height = ch + 'px'; cv.width = cw * dpr; cv.height = ch * dpr; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const sx = cw / (px1 - px0), sy = ch / (py1 - py0), P = (lo, la) => { const [px, py] = lonlatToPx(b, lo, la); return [(px - px0) * sx, (py - py0) * sy]; };
+  if (!M.u10 && !M.u85 && !src.ex) pmWindOf(PKEY(st.m)).then(W => { if (W && cv.isConnected && PM.st === st && st.i === i && premSrc() && premSrc().map === M && W.first === (src.times || [])[0] && W.u[i]) windArrows({ canvas: cv }, { box: W.box, u10: W.u, v10: W.v }, i, P, cw); });
   x.fillStyle = '#cfe3ee'; x.fillRect(0, 0, cw, ch);
   const land = () => { if (!geo) return; x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.fillStyle = '#efeadf'; geo.forEach(f => x.fill(f.path)); x.restore(); };
   const borders = () => { if (!geo) return; x.save(); x.setTransform(dpr * sx, 0, 0, dpr * sy, -px0 * sx * dpr, -py0 * sy * dpr); x.lineWidth = 0.5 / sx; x.strokeStyle = 'rgba(110,100,90,.28)'; geo.forEach(f => x.stroke(f.path)); x.lineWidth = 1.3 / sx; x.strokeStyle = '#6b7684'; if (RK.out) { x.lineJoin = 'round'; x.lineWidth = 1.1 / sx; x.stroke(RK.out.reg); x.strokeStyle = '#55606e'; x.stroke(RK.out.coast); } else (RK.reg || []).forEach(f => x.stroke(f.path)); x.restore(); };   // region and coast lines as fine as the comuni

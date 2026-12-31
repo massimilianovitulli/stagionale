@@ -1,0 +1,20 @@
+name: Vento delle mappe Deep Dive (tornado, polvere, medicane)
+on:
+  workflow_run: { workflows: ['Aggiornamento quotidiano del MV Model'], types: [completed] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: premw
+jobs:
+  w:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy eccodes
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          python -u tools/premw.py /tmp/w
+          cd /tmp/w; git init -q -b premw; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git add -A; git commit -qm "Vento $(date -u +%Y-%m-%d)"; git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" premw

@@ -14,6 +14,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy eccodes cdsapi
       - name: Climatologia sopra i 10 hPa (una volta sola)
+        continue-on-error: true
+        timeout-minutes: 12
         env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', GH_TOKEN: '${{ github.token }}' }
         run: |
           test -f pipeline/static/nam_clim_alto.json && exit 0; set -e
