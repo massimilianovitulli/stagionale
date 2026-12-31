@@ -3691,7 +3691,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Ab 2 Wochen zählt der Trend, nicht die einzelnen 3 Tage.",
   "Passa a MV Deep": "Zu MV Deep wechseln",
   "scie: vento a 10 m (km/h)": "Streifen: Wind in 10 m (km/h)",
-  "scie: vento a 1.500 m": "Streifen: Wind in 1.500 m"
+  "scie: vento a 1.500 m": "Streifen: Wind in 1.500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Farben: Lufttemperatur in 2 m. Linien: Luftdruck auf Meereshöhe alle 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatur für diesen Schritt nicht verfügbar"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -7387,7 +7389,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Para lá de 2 semanas olha para a tendência, não para cada 3 dias.",
   "Passa a MV Deep": "Mudar para MV Deep",
   "scie: vento a 10 m (km/h)": "rastos: vento a 10 m (km/h)",
-  "scie: vento a 1.500 m": "rastos: vento a 1.500 m"
+  "scie: vento a 1.500 m": "rastos: vento a 1.500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Cores: temperatura do ar a 2 m. Linhas: pressão ao nível do mar a cada 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatura não disponível neste passo"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -9803,7 +9807,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Au-delà de 2 semaines, regarde la tendance, pas chaque période de 3 jours.",
   "Passa a MV Deep": "Passer à MV Deep",
   "scie: vento a 10 m (km/h)": "traînées : vent à 10 m (km/h)",
-  "scie: vento a 1.500 m": "traînées : vent à 1 500 m"
+  "scie: vento a 1.500 m": "traînées : vent à 1 500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Couleurs : température de l'air à 2 m. Lignes : pression au niveau de la mer tous les 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Température non disponible à cette échéance"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -12216,7 +12222,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Más allá de 2 semanas mira la tendencia, no cada 3 días.",
   "Passa a MV Deep": "Cambiar a MV Deep",
   "scie: vento a 10 m (km/h)": "estelas: viento a 10 m (km/h)",
-  "scie: vento a 1.500 m": "estelas: viento a 1.500 m"
+  "scie: vento a 1.500 m": "estelas: viento a 1.500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Colores: temperatura del aire a 2 m. Líneas: presión al nivel del mar cada 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatura no disponible en este paso"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -15856,7 +15864,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Voorbij 2 weken telt de trend, niet elke 3 dagen.",
   "Passa a MV Deep": "Naar MV Deep",
   "scie: vento a 10 m (km/h)": "strepen: wind op 10 m (km/u)",
-  "scie: vento a 1.500 m": "strepen: wind op 1.500 m"
+  "scie: vento a 1.500 m": "strepen: wind op 1.500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Kleuren: luchttemperatuur op 2 m. Lijnen: luchtdruk op zeeniveau om de 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatuur niet beschikbaar voor deze stap"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -19491,7 +19501,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Powyżej 2 tygodni patrz na trend, nie na pojedyncze 3 dni.",
   "Passa a MV Deep": "Przejdź do MV Deep",
   "scie: vento a 10 m (km/h)": "smugi: wiatr na 10 m (km/h)",
-  "scie: vento a 1.500 m": "smugi: wiatr na 1500 m"
+  "scie: vento a 1.500 m": "smugi: wiatr na 1500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Kolory: temperatura powietrza na 2 m. Linie: ciśnienie na poziomie morza co 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatura niedostępna dla tego kroku"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -19547,7 +19559,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Beyond 2 weeks look at the trend, not at the single 3 days.",
   "Passa a MV Deep": "Switch to MV Deep",
   "scie: vento a 10 m (km/h)": "streaks: wind at 10 m (km/h)",
-  "scie: vento a 1.500 m": "streaks: wind at 1,500 m"
+  "scie: vento a 1.500 m": "streaks: wind at 1,500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Colours: air temperature at 2 m. Lines: sea-level pressure every 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperature not available at this step"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -19597,7 +19611,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 veckor gäller trenden, inte varje 3 dagar.",
   "Passa a MV Deep": "Byt till MV Deep",
   "scie: vento a 10 m (km/h)": "strimmor: vind på 10 m (km/h)",
-  "scie: vento a 1.500 m": "strimmor: vind på 1 500 m"
+  "scie: vento a 1.500 m": "strimmor: vind på 1 500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Färger: lufttemperatur på 2 m. Linjer: tryck vid havsnivå var 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatur saknas för detta steg"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -19647,7 +19663,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Etter 2 uker gjelder trenden, ikke hver 3 dager.",
   "Passa a MV Deep": "Bytt til MV Deep",
   "scie: vento a 10 m (km/h)": "striper: vind på 10 m (km/t)",
-  "scie: vento a 1.500 m": "striper: vind på 1500 m"
+  "scie: vento a 1.500 m": "striper: vind på 1500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Farger: lufttemperatur på 2 m. Linjer: trykk ved havnivå hver 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatur ikke tilgjengelig for dette trinnet"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -19697,7 +19715,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 uger gælder tendensen, ikke hver 3 dage.",
   "Passa a MV Deep": "Skift til MV Deep",
   "scie: vento a 10 m (km/h)": "striber: vind i 10 m (km/t)",
-  "scie: vento a 1.500 m": "striber: vind i 1.500 m"
+  "scie: vento a 1.500 m": "striber: vind i 1.500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Farver: lufttemperatur i 2 m. Linjer: tryk ved havniveau for hver 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatur ikke tilgængelig for dette trin"
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -19724,7 +19744,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "După 2 săptămâni uită-te la tendință, nu la fiecare 3 zile.",
   "Passa a MV Deep": "Treci la MV Deep",
   "scie: vento a 10 m (km/h)": "dâre: vânt la 10 m (km/h)",
-  "scie: vento a 1.500 m": "dâre: vânt la 1.500 m"
+  "scie: vento a 1.500 m": "dâre: vânt la 1.500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Culori: temperatura aerului la 2 m. Linii: presiunea la nivelul mării la fiecare 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatura nu este disponibilă la acest pas"
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -19751,7 +19773,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Πέρα από 2 εβδομάδες δες την τάση, όχι κάθε 3 ημέρες.",
   "Passa a MV Deep": "Μετάβαση στο MV Deep",
   "scie: vento a 10 m (km/h)": "ίχνη: άνεμος στα 10 m (km/h)",
-  "scie: vento a 1.500 m": "ίχνη: άνεμος στα 1.500 m"
+  "scie: vento a 1.500 m": "ίχνη: άνεμος στα 1.500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Χρώματα: θερμοκρασία αέρα στα 2 m. Γραμμές: πίεση στη στάθμη της θάλασσας ανά 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Η θερμοκρασία δεν είναι διαθέσιμη σε αυτό το βήμα"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -19778,7 +19802,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Za 2 týdny sleduj trend, ne jednotlivé 3 dny.",
   "Passa a MV Deep": "Přejít na MV Deep",
   "scie: vento a 10 m (km/h)": "stopy: vítr v 10 m (km/h)",
-  "scie: vento a 1.500 m": "stopy: vítr v 1 500 m"
+  "scie: vento a 1.500 m": "stopy: vítr v 1 500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Barvy: teplota vzduchu ve 2 m. Čáry: tlak na hladině moře po 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Teplota pro tento krok není k dispozici"
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -19805,7 +19831,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Nakon 2 tjedna gledaj trend, a ne pojedina 3 dana.",
   "Passa a MV Deep": "Prijeđi na MV Deep",
   "scie: vento a 10 m (km/h)": "tragovi: vjetar na 10 m (km/h)",
-  "scie: vento a 1.500 m": "tragovi: vjetar na 1500 m"
+  "scie: vento a 1.500 m": "tragovi: vjetar na 1500 m",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Boje: temperatura zraka na 2 m. Linije: tlak na razini mora svaka 4 hPa.",
+  "Temperatura non disponibile a questo passo": "Temperatura nije dostupna za ovaj korak"
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -19832,7 +19860,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 héten túl a tendenciát nézd, ne az egyes 3 napokat.",
   "Passa a MV Deep": "Váltás MV Deep-re",
   "scie: vento a 10 m (km/h)": "csíkok: szél 10 m-en (km/h)",
-  "scie: vento a 1.500 m": "csíkok: szél 1500 m-en"
+  "scie: vento a 1.500 m": "csíkok: szél 1500 m-en",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Színek: levegő hőmérséklete 2 m-en. Vonalak: tengerszinti légnyomás 4 hPa-onként.",
+  "Temperatura non disponibile a questo passo": "A hőmérséklet ennél a lépésnél nem elérhető"
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -19859,7 +19889,9 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 haftadan sonra tek tek 3 güne değil, eğilime bak.",
   "Passa a MV Deep": "MV Deep'e geç",
   "scie: vento a 10 m (km/h)": "izler: 10 m rüzgâr (km/sa)",
-  "scie: vento a 1.500 m": "izler: 1.500 m rüzgâr"
+  "scie: vento a 1.500 m": "izler: 1.500 m rüzgâr",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Renkler: 2 m hava sıcaklığı. Çizgiler: her 4 hPa'da deniz seviyesi basıncı.",
+  "Temperatura non disponibile a questo passo": "Bu adımda sıcaklık yok"
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -19886,6 +19918,8 @@
   "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Далі ніж на 2 тижні дивись на тенденцію, а не на окремі 3 дні.",
   "Passa a MV Deep": "Перейти до MV Deep",
   "scie: vento a 10 m (km/h)": "смуги: вітер на 10 м (км/год)",
-  "scie: vento a 1.500 m": "смуги: вітер на 1500 м"
+  "scie: vento a 1.500 m": "смуги: вітер на 1500 м",
+  "Colori: temperatura dell'aria a 2 m. Linee: pressione al livello del mare ogni 4 hPa.": "Кольори: температура повітря на 2 м. Лінії: тиск на рівні моря через кожні 4 гПа.",
+  "Temperatura non disponibile a questo passo": "Температура для цього кроку недоступна"
  }
 }
