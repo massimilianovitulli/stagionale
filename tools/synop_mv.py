@@ -261,7 +261,7 @@ def gefs_one(o, m, f, prev):
         pt = np.where((pt == 1) & (rain < 0.5) & (o['t850'] - 273.15 < -2), 2, pt)          # no flag at all: decide from 850 hPa
         z5 = o['z500'] / 10 if o.get('z500') is not None else np.full_like(o['msl'], np.nan)      # dam
         t2 = o['t2m'] - 273.15 if o.get('t2m') is not None else np.full_like(o['msl'], np.nan)
-        return dict(sys='gefs', id='GEFS ' + m.replace('_p', '').replace('_g', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, z500=z5, t2=t2, nr=nr)
+        return dict(sys='gefs', id='GEFS ' + m.replace('_p', '').replace('_g', ''), msl=o['msl'] / 100, t850=o['t850'] - 273.15, pr=pr, pt=pt, sn=snow_pct(pt, t2), z500=z5, t2=t2, nr=nr)
 
 # ---------------- ECMWF ENS open data
 SN_MIX, SN_ALL = 0.13, 0.71      # share of snow in the water that falls: under the first it is rain (wet flakes among the drops already count as mixed), over the second snow, in between rain and snow mixed. The same limits as the colours of the 15-Day map (fc3.js)
@@ -280,6 +280,11 @@ def snow_share(ds, dp):
     """share of snow of an interval: ds snow (water), dp all the precipitation, both mm/h; unknown (nan) where almost nothing falls or one of the two is missing"""
     if ds is None or dp is None: return None
     return np.where(np.nan_to_num(dp) >= 0.01, np.clip(np.nan_to_num(ds) / np.maximum(np.nan_to_num(dp), 1e-6), 0, 1), np.nan).astype(np.float32)
+def snow_pct(pt, t2, sh=None):
+    """the snow in what falls, in % of the water, everywhere (0-100): the share computed by the model (sh); else its type (GEFS: rain, snow, mixed); where nothing falls what the 2 m temperature says, only to have no holes"""
+    t = 100 / (1 + np.exp(np.clip((np.where(np.isfinite(t2), t2, 5.) - 1.1) / .55, -30, 30)))
+    if sh is not None: return np.where(np.isfinite(sh), sh * 100, t).astype(np.float32)
+    return np.select([pt == 1, pt == 2, pt == 3, pt == 4], [0., 100., 50., 0.], t).astype(np.float32)
 ENS_BASES = ['https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com', 'https://data.ecmwf.int/forecasts', 'https://storage.googleapis.com/ecmwf-open-data', 'https://ai4edataeuwest.blob.core.windows.net/ecmwf']
 ENS_BASE = [None]
 def ens_url(base, cyc, f, ext, kind='ifs'):
@@ -381,7 +386,7 @@ def ens_step(cyc, f, prev, kind='ifs'):
             t8 = o['t'] - 273.15; t2 = o['2t'] - 273.15 if '2t' in o else np.full_like(o['msl'], np.nan)
             pt = ens_ptype(t8, t2 if '2t' in o else t8 + 7, sh)
             z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)   # geopotential height in dam (AIFS gives geopotential)
-            both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=pt, z500=z5, t2=t2, nr=nr))
+            both.append(dict(sys='ens' if kind == 'ifs' else 'aifs', id=('ENS ' if kind == 'ifs' else 'AIFS ') + str(n), msl=o['msl'] / 100, t850=t8, pr=pr, pt=pt, sn=snow_pct(pt, t2, sh), z500=z5, t2=t2, nr=nr))
         if 'sf' in oo: STEP[tag + ' con la neve del modello'] += 1
         both[0]['P'] = both[1]; both[0]['G'] = both[2]; out.append(both[0])
     if out:      # one line of check: what falls, over the wet points of all the members
@@ -526,7 +531,7 @@ def render(M, f, cyc, frames):
             D = dict(lat=LAT[sl[0]], lon=lon_of(sl), **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
             sfx = '' if j == 0 else 'b'
             fam = f' · {F["name"]} ({round(F["w"] * 100)}%)' if len(fams) > 1 else ''
-            title = head(valid, cyc, f, f'MV Standard · consenso di {F["n"]} membri{fam}', acc=6)   # precipitation: mean intensity over the 6 hours before the valid time
+            title = head(valid, cyc, f, f'MVFS Standard · consenso di {F["n"]} membri{fam}', acc=6)   # precipitation: mean intensity over the 6 hours before the valid time
             if WORLD and AREAS[dom].get('polar'):   # South Pole: polar chart, pressure + precipitation and 850 hPa temperature
                 draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}.png'), credit=CREDIT, south=True)
                 draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'{dom}_{f:03d}{sfx}_t.png'), credit=CREDIT, mode='t850', south=True); continue
@@ -548,7 +553,7 @@ def render(M, f, cyc, frames):
         if len(MP) >= 20:
             fams, st = consensus(MP, (slice(None), slice(None)), f, LATP); F = fams[0]; st['fam'] = None; info['np'] = st
             D = dict(lat=LATP, lon=LONP, **{k: v for k, v in F.items() if isinstance(v, np.ndarray)})
-            title = head(valid, cyc, f, f'MV Standard · consenso di {F["n"]} membri', acc=6, place='Polo Nord')
+            title = head(valid, cyc, f, f'MVFS Standard · consenso di {F["n"]} membri', acc=6, place='Polo Nord')
             draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}.png'), credit=CREDIT); draw_polar(D, title, os.path.join(OUT, f'np_{f:03d}_t.png'), credit=CREDIT, mode='t850')
     except Exception as e: log('carta polare non fatta', f, repr(e)[:150])
     jobs_wait()
@@ -591,7 +596,7 @@ def save_members(M, f):
     z5 = np.stack([m.get('z500', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
     t2 = np.stack([m.get('t2', np.full_like(m['msl'], np.nan))[sl] for m in M]).astype(np.float16)
     G = lambda k: np.stack([m['G'][k] if 'G' in m else np.full((len(LATG), len(LONG)), np.nan, np.float32) for m in M]).astype(np.float16)   # globe at 2°, for the indices
-    np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), ids=np.array(ids), msl=st('msl', np.float16), t850=st('t850', np.float16), pr=st('pr', np.float16), pt=st('pt', np.int8), z500=z5, t2=t2,
+    np.savez(os.path.join(SCEN, f'f{f:03d}.npz'), ids=np.array(ids), msl=st('msl', np.float16), t850=st('t850', np.float16), pr=st('pr', np.float16), pt=st('pt', np.int8), z500=z5, t2=t2, sn=np.stack([m.get('sn', snow_pct(m['pt'], m.get('t2', np.full_like(m['msl'], np.nan))))[sl] for m in M]).round().astype(np.uint8),
              gmsl=G('msl'), gz5=G('z500'), gpr=G('pr'))
 def kmedoids(D, k, w, it=50, init=None):
     n = len(D); med = [int(x) for x in init] if init is not None else [int(np.argmin((D * w).sum(1)))]
@@ -698,7 +703,7 @@ def scenarios(cyc, steps):
     log('scenari: pesi del primo modo sugli indici', {n_: round(float(l_), 2) for n_, l_ in zip(names, load)}, '→', key, '· varianza', round(float(S_[0] ** 2 / (S_ ** 2).sum()), 2))
     b = mv_official(cyc, files, ids)
     if b is not None:
-        out = [dict(id=ids[b], idx=key, name='Membro ufficiale MV')] + [o for o in out[1:] if o['id'] != ids[b]]
+        out = [dict(id=ids[b], idx=key, name='Membro ufficiale MVFS')] + [o for o in out[1:] if o['id'] != ids[b]]
     log('scenari:', [o['id'] for o in out]); return out
 def mv_official(cyc, files, ids):
     """The physical member (GEFS, ECMWF ENS or AIFS) closest to the official MV member: its daily 850 hPa temperature at the MV reference
@@ -742,7 +747,7 @@ def draw_scenarios(cyc, steps, SC):
     used = set()
     for j, S in enumerate(SC):
         if S.get('name'): continue
-        if j == 0 or not late: S['name'] = 'Membro ufficiale MV' if j == 0 else f'Alternativa {j}'; continue
+        if j == 0 or not late: S['name'] = 'Membro ufficiale MVFS' if j == 0 else f'Alternativa {j}'; continue
         Mj = mean_msl(S['id']); nm = fam_name({'msl': Mj}, {'msl': M0}, sl, 'eu')
         if nm in used and j >= 2: nm = fam_name({'msl': Mj}, {'msl': mean_msl(SC[1]['id'])}, sl, 'eu')     # two alternatives that differ from the MV scenario in the same place: name it by what sets it apart from the first one
         used.add(nm); S['name'] = f'Alternativa {j} · {nm}'
@@ -766,7 +771,7 @@ def draw_scenarios(cyc, steps, SC):
         if not os.path.exists(fn): continue
         valid = cyc + dt.timedelta(hours=f)
         for j, S in enumerate(SC):
-            D = fields(fn, S['id']); title = head(valid, cyc, f, f'MV Standard · {S["name"]}', acc=6)
+            D = fields(fn, S['id']); title = head(valid, cyc, f, f'MVFS Standard · {S["name"]}', acc=6)
             cr = member_credit(S['id']) + rain_note(D)
             for a in ('eu', 'it', 'med', 'naf'):
                 draw(D, a, title, os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), smooth=1.0 if a == 'it' else 1.4, credit=cr)
@@ -840,13 +845,13 @@ def scenarios_world(cyc, steps):
         Dk, wk = Dt[np.ix_(ok, ok)], w[ok] / w[ok].sum()
         def medoid(sub): sub = np.array(sub); return int(ok[sub[np.argmin((Dk[np.ix_(sub, sub)] * wk[sub]).sum(1))]])
         H = hemi_indices(files, ids, cyc, nh=g == 'nh', sh=g == 'sh', trop=g == 'trop')
-        if H is None or len(ok) < 12: out[g] = [dict(id=ids[medoid(range(len(ok)))], name='Scenario MV')]; continue
+        if H is None or len(ok) < 12: out[g] = [dict(id=ids[medoid(range(len(ok)))], name='Scenario MVFS')]; continue
         names, V = H; Vk = V[ok]; mu = np.average(Vk, 0, wk); sd = np.sqrt(np.average((Vk - mu) ** 2, 0, wk)); Zs = (Vk - mu) / np.where(sd > 1e-9, sd, 1)
         U_, S_, Vt = np.linalg.svd(Zs * np.sqrt(wk)[:, None], full_matrices=False); load = Vt[0]; pc = Zs @ load; j = int(np.argmax(np.abs(load))); key = names[j]
         if load[j] < 0: pc = -pc
         order = np.argsort(pc); th = [order[:len(ok) // 3], order[len(ok) // 3: 2 * len(ok) // 3], order[2 * len(ok) // 3:]]
         lo_m, mid_m, hi_m = medoid(th[0]), medoid(th[1]), medoid(th[2]); pn, nn, _ = HNAME[key]
-        out[g] = [dict(id=ids[mid_m], name='Scenario MV', idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn}'), dict(id=ids[lo_m], name=f'Alternativa {nn}')]
+        out[g] = [dict(id=ids[mid_m], name='Scenario MVFS', idx=key), dict(id=ids[hi_m], name=f'Alternativa {pn}'), dict(id=ids[lo_m], name=f'Alternativa {nn}')]
         log('scenari', g, '→', key, {n_: round(float(l_), 2) for n_, l_ in zip(names, load)}, [o['id'] for o in out[g]])
     return out
 def member_fields(cyc, f, mid, prev):
@@ -889,7 +894,7 @@ def draw_scenarios_world(cyc, steps, SCW):
                     sl = sl_of(DOM[a]); pt = Mf['pt'][sl]
                     D = dict(lat=LAT[sl[0]], lon=lon_of(sl), msl=Mf['msl'][sl], t850=Mf['t850'][sl], prate=Mf['pr'][sl], z500=Mf['z500'][sl],
                              crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0)
-                    title = head(valid, cyc, f, f'MV Standard · {S["name"]}', acc=6); cr = member_credit(S['id']) + rain_note(D)
+                    title = head(valid, cyc, f, f'MVFS Standard · {S["name"]}', acc=6); cr = member_credit(S['id']) + rain_note(D)
                     if AREAS[a].get('polar'):
                         draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}.png'), credit=cr, south=True)
                         draw_polar(D, dict(title, place='Polo Sud'), os.path.join(OUT, f'sc{j}_{a}_{f:03d}_t.png'), credit=cr, mode='t850', south=True); continue
@@ -980,7 +985,7 @@ def off_fetch(cyc, mid, f, tpc, get):
         z5 = o['gh'] / 10 if o.get('gh') is not None else o['z'] / 98.0665 if o.get('z') is not None else np.full_like(o['msl'], np.nan)
         M = dict(msl=o['msl'] / 100, t850=t8, pt=ens_ptype(t8, t2, sh), z500=z5); gu = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None)
         X = dict({'t2': t2}, **({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': gu} if gu is not None else {}), **({'t500': o['t500'] - 273.15} if 't500' in o else {}))
-    pt = M['pt'][sl]
+    pt = M['pt'][sl]; X['sn'] = snow_pct(M['pt'], X['t2'] if X.get('t2') is not None else np.full_like(M['msl'], np.nan), None if sys_ == 'GEFS' else sh)
     return dict(lat=LAT[sl[0]], lon=LON[sl[1]], msl=M['msl'][sl].astype(np.float32), t850=M['t850'][sl].astype(np.float32), z500=M['z500'][sl].astype(np.float32), prate=pr[sl].astype(np.float32),
                 crain=(pt == 1) * 1.0, csnow=(pt == 2) * 1.0, cicep=(pt == 3) * 1.0, cfrzr=(pt == 4) * 1.0, acc=acc, **{k: np.asarray(v)[sl].astype(np.float32) for k, v in X.items() if v is not None})
 # ---------------- the VALUES of the official member, for the map drawn by the phone (OUT/offv/FFF_<field>.png and "val" in the key "off" of index.json)
@@ -989,13 +994,14 @@ def off_fetch(cyc, mid, f, tpc, get):
 # of Africa), north at the top, west on the left. A file holds one or two "planes" of numbers, one under the other:
 #   msl   pressure at sea level, hPa, steps of 0.1          2 bytes     z500  500 hPa height, dam, steps of 0.1      2 bytes
 #   t850  850 hPa temperature, °C, steps of 0.1             2 bytes     t2    2 m temperature, °C, steps of 0.5      1 byte
+#   sn    share of snow in it as the model computes it, %   1 byte (the dew point is already in it: the app only moves it with the true height)
 #   pr    precipitation of the interval, mm                 1 byte      w     10 m wind: u then v, m/s, steps of 0.5 1 byte each
 #   g     gust, m/s, steps of 0.5 (only if the member's model publishes it)       t5    500 hPa temperature, °C, steps of 0.5   1 byte
 # value = off + step * n ('lin'); precipitation: value = (n / step) ** 2 ('sqrt': fine steps where it rains little). "No value": n = 0 for the 2-byte
 # fields, 255 for the 1-byte ones. A 2-byte field is stored as the difference from what the three neighbours already written predict
 # (left + above - above left), which turns a smooth field into small numbers: n' = zigzag(n - prediction), the plane of the low bytes, then the plane of
 # the high bytes. val_unpack() is the way back, as the app does it.
-VAL_FILES = {'msl': [('msl', 'hPa', 2, 0.1, 850.0, 'lin')], 'z500': [('z500', 'dam', 2, 0.1, 400.0, 'lin')], 't850': [('t850', '°C', 2, 0.1, -80.0, 'lin')], 't2': [('t2', '°C', 1, 0.5, -70.0, 'lin')],
+VAL_FILES = {'msl': [('msl', 'hPa', 2, 0.1, 850.0, 'lin')], 'z500': [('z500', 'dam', 2, 0.1, 400.0, 'lin')], 't850': [('t850', '°C', 2, 0.1, -80.0, 'lin')], 't2': [('t2', '°C', 1, 0.5, -70.0, 'lin')], 'sn': [('sn', '%', 1, 1.0, 0.0, 'lin')],
              'pr': [('pr', 'mm', 1, 16.0, 0.0, 'sqrt')], 'w': [('u10', 'm/s', 1, 0.5, -63.5, 'lin'), ('v10', 'm/s', 1, 0.5, -63.5, 'lin')], 'g': [('gust', 'm/s', 1, 0.5, 0.0, 'lin')], 't5': [('t500', '°C', 2, 0.1, -80.0, 'lin')],
              'pp': [(f'pp{i}', '%', 1, 0.5, 0.0, 'lin') for i in range(5)]}
 # pp: how many members out of 100 have at least PP_THR mm in the 6 hours that end at the step (each system weighs the same): one plane per threshold, so that the app can move the threshold with the relief
@@ -1076,11 +1082,11 @@ def off_more(cyc, mid, f, get):
     o = off_ens(cyc, 'ifs' if sys_ == 'ENS' else 'aifs', num, f, MORE_E, get); g = next((o[k] for k in ('10fg', '10fg3', '10fg6') if k in o), None); z = o['gh'] / 10 if 'gh' in o else o['z'] / 98.0665 if 'z' in o else None
     return dict(({'u10': o['10u'], 'v10': o['10v']} if '10u' in o and '10v' in o else {}), **({'gust': g} if g is not None else {}), **({'t500': o['t500'] - 273.15} if 't500' in o else {}), **({'msl': o['msl'] / 100} if 'msl' in o else {}), **({'z500': z} if z is not None else {}))
 WIND_E = {('sfc', '10u', ''), ('sfc', '10v', ''), ('sfc', '10fg', ''), ('sfc', '10fg3', ''), ('sfc', '10fg6', '')}
-VAL_KEYS = ('t2', 'u10', 'v10', 'gust', 't500')      # what the value grids carry beyond the fields of the pictures
+VAL_KEYS = ('t2', 'sn', 'u10', 'v10', 'gust', 't500')      # what the value grids carry beyond the fields of the pictures
 OFF_AREAS = ('eu', 'it', 'med'); OFF_SFX = ('', '_zt', '_t')
 def off_draw(D, cyc, f, mid):
     """the nine maps of one step (three areas, three products); True when all are there"""
-    acc = D.pop('acc'); title = head(cyc + dt.timedelta(hours=f), cyc, f, 'MV Standard · Membro ufficiale MV', acc=acc); cr = member_credit(mid)
+    acc = D.pop('acc'); title = head(cyc + dt.timedelta(hours=f), cyc, f, 'MVFS Standard · Membro ufficiale MVFS', acc=acc); cr = member_credit(mid)
     if np.isfinite(D['z500']).mean() <= 0.8: return False
     for a in OFF_AREAS:
         k = dict(smooth=1.0 if a == 'it' else 1.4, credit=cr); fn = os.path.join(OUT, f'off_{a}_{f:03d}')
@@ -1101,7 +1107,7 @@ def official_long(cyc, frames, fetch=off_fetch, workers=None, wind=None):
     for f in old:
         try:
             z = np.load(os.path.join(SCEN, f'f{f:03d}.npz')); ids_ = z['ids'].tolist(); i = ids_.index(mid) if mid in ids_ or not TEST else 0; g = lambda k: z[k][i].astype(np.float32) if k in z.files else None      # (the test's made-up member is not among the members: the first one stands in)
-            kept[f] = dict(msl=g('msl'), z500=g('z500'), t850=g('t850'), t2=g('t2'), prate=g('pr'))
+            kept[f] = dict(msl=g('msl'), z500=g('z500'), t850=g('t850'), t2=g('t2'), prate=g('pr'), sn=g('sn'))
             try: kept[f].update(prob_planes(z))
             except Exception as e: log('  probabilità del passo', f, 'non calcolata:', repr(e)[:90])
             val_write(f, kept[f], 6, lo=('msl', 'z500'))
@@ -1344,7 +1350,7 @@ def main():
         try: scen = draw_scenarios_world(cyc, [fr[0] for fr in frames], scenarios_world(cyc, [fr[0] for fr in frames]))
         except Exception as e: log('scenari non fatti', repr(e)[:200])
         jobs_wait(); T['scenari'] += time.time() - t0
-        json.dump(index_notes({'made': int(time.time()), 'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True, 't2': True,
+        json.dump(index_notes({'made': int(time.time()), 'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MVFS · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scenw': scen, 'zt': True, 'fr': True, 'world': True, 't2': True,
                    'areas': {a: {'lab': AREAS[a]['lab'], 'g': AREAS[a]['g'], 'b': AREAS[a]['b'], 'polar': bool(AREAS[a].get('polar'))} for a in WAREAS}}), open(os.path.join(OUT, 'index.json'), 'w'))
         log('fatto (mondo)', len(frames), 'passi'); times(); return
     try: SC_ = scenarios(cyc, [fr[0] for fr in frames]); T['scenari: scelta'] += time.time() - t0; t0 = time.time(); scen = draw_scenarios(cyc, [fr[0] for fr in frames], SC_)
@@ -1354,7 +1360,7 @@ def main():
     try: reg = regimes(cyc, [fr[0] for fr in frames])
     except Exception as e: log('regimi non calcolati', repr(e)[:200])
     T['regimi'] += time.time() - t0
-    I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MV · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
+    I = {'run': cyc.strftime('%Y-%m-%dT%HZ'), 'model': 'MVFS · consenso GEFS + ECMWF ENS + AIFS', 'frames': frames, 'scen': scen, 'reg': reg, 'z5': True, 't2': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_2.png")) if frames else False, 'zt': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_zt.png")) if frames else False, 'fr': os.path.exists(os.path.join(OUT, f"it_{frames[0][0]:03d}_fr.png")) if frames else False, 'naf': os.path.exists(os.path.join(OUT, f"naf_{frames[0][0]:03d}.png")) if frames else False}
     try: spag_points(cyc, [fr[0] for fr in frames])
     except Exception as e: log('membri ENS per gli spaghetti non salvati', repr(e)[:200])
     lw = lows_index()
@@ -1369,7 +1375,7 @@ def main():
     except Exception as e: I.pop('mem', None); log('pericoli per membro: indice non scritto', repr(e)[:200])
     t0 = time.time()
     try:   # the official member to the end of its run: an extra, the index above is already complete without it
-        off = official_long(cyc, frames) if scen and scen[0].get('name') == 'Membro ufficiale MV' and time.time() - START < HARD * 60 - 120 else None   # never past the time limit of the run
+        off = official_long(cyc, frames) if scen and scen[0].get('name') == 'Membro ufficiale MVFS' and time.time() - START < HARD * 60 - 120 else None   # never past the time limit of the run
         if off: write_index(dict(I, off=off))
     except Exception as e: log('membro ufficiale: la parte lunga non è stata fatta', repr(e)[:200])
     T['membro ufficiale lungo'] += time.time() - t0; times()
