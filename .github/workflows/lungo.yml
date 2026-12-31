@@ -1,0 +1,22 @@
+name: Season Forecast, area larga e passi di 3 giorni
+on:
+  schedule: [{ cron: '12 7,13 * * *' }]   # after the daily run of the MV Model; at 13 with the new GEFS, if the morning had the one of the day before
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: lungo, cancel-in-progress: false }
+jobs:
+  l:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow eccodes omfiles
+      - run: git clone -q --depth 1 -b lungo "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/lu && rm -rf /tmp/lu/.git || mkdir -p /tmp/lu
+      - run: python -u tools/lungo.py test && cp -r /tmp/lu /tmp/lu0 && python -u tools/lungo.py /tmp/lu
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -s /tmp/lu/index.json || exit 0; diff -rq /tmp/lu0 /tmp/lu > /dev/null && exit 0
+          cd /tmp/lu; du -sh .; git init -q -b lungo; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Season Forecast $(date -u +%Y-%m-%d_%H)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lungo
