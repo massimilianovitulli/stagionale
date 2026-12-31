@@ -1,0 +1,20 @@
+name: Casi reali di Deep Dive (eventi passati, dagli archivi aperti)
+on:
+  workflow_dispatch: { inputs: { quali: { description: 'nomi separati da spazio; vuoto = tutti', default: '' } } }
+permissions: { contents: write }
+concurrency: casi
+jobs:
+  casi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow omfiles fsspec s3fs pyproj eccodes netCDF4 contourpy matplotlib opencv-python-headless
+      - env: { GH_TOKEN: '${{ github.token }}', Q: '${{ inputs.quali }}' }
+        run: |
+          git clone -q --depth 1 -b casi "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/casi && rm -rf /tmp/casi/.git || mkdir -p /tmp/casi
+          python -u tools/casi.py /tmp/casi $Q
+          cd /tmp/casi; git init -q -b casi; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Casi reali $(date -u +%Y-%m-%d_%H%M)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" casi

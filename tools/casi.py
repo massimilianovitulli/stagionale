@@ -1,66 +1,126 @@
-"""The register of the wrong forecasts: every low of the Mediterranean that a model missed or put far away, with where the error came from.
-  python tools/casi.py DIR data/casi.json        python tools/casi.py test
-For each low of what really happened (tools/cubo.py) and each model at 3, 5, 6 and 7 days: error of place (km to the east and to the north), of depth, and the way back of the error of the 500 hPa height:
-from the day of the low the nearest strong error is followed back day by day (within 2,200 km); its ORIGIN is the first day on which it is at least 1.6 times the usual error of that model at that distance.
-The cause is a likely one, not a proof: "onda in arrivo" = the origin is over the Atlantic or America (west of 12 W); "vicino alle Alpi" = born between 40-50 N and 2 W-18 E, where mountains and sea make the low; "da nord o da est"; "in quota giusto" = no strong error above, only the low at the ground is wrong."""
-import sys, os, json, time, datetime as dt
+"""Past events of Deep Dive ("Caso reale") as maps of MV Deep: every 3 hours, same letters and codes as tools/fchd.py, one folder per event on the branch "casi" (app: fc3.js, F3.caso).
+The fields come from the open archive of Open-Meteo on AWS (forecasts of the first hours of every run, one after the other; CC BY 4.0), read straight from the files: no limit of calls.
+python tools/casi.py OUT [id ...]"""
+import os, sys, json, time, math, datetime as dt, concurrent.futures as cf
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cubo, configurazioni as C
-from cubo import LEAD, MODELS, BAD, WLA, WLO, KEYS, LO, LA, K, km, log
-YX = C.YX; H1 = dt.timedelta(hours=1); Q = C.box(28, 72, -66, 44); FAR = 200
-def peak(E, S, near=None):
-    """the strongest error of a map in units of the usual one: (lat, lon, times, metres)"""
-    R = np.where(Q & np.isfinite(E), np.abs(E) / S, 0); E = np.nan_to_num(E)      # a run with a missing field gives no error, not a broken register
-    if near is not None: R = np.where(km(near, YX) <= 2200, R, 0)
-    i, j = np.unravel_index(np.nanargmax(R), R.shape); return float(WLA[i]), float(WLO[j]), float(R[i, j]), float(E[i, j])
-def cause(o):
-    if o is None: return 'in quota giusto'
-    la, lo = o[1], o[2]; return 'onda in arrivo' if lo < -12 else 'vicino alle Alpi' if 40 <= la <= 50 and -2 <= lo <= 18 else 'da nord o da est' if la > 50 or lo > 18 else 'dal Mediterraneo o dal Nord Africa'
-def trace(E, S, days, q):
-    """E, S {hours: map}; days = hours from the first to the last; q = place of the low"""
-    out = []; near = q
-    for h in days[::-1]:
-        la, lo, r, m = peak(E[h], S[h], near); out.append((h, la, lo, round(r, 1), round(m))); near = (la, lo)
-        if r < 1.6: break
-    s = [x for x in out if x[3] >= 1.6]; return out[::-1], (s[-1] if s else None)
-def main(d, out):
-    D = cubo.load(d); T = cubo.truths(D, 'media'); im = KEYS.index('msl'); W = {}
-    for t, z in D.items():
-        for m in MODELS:
-            if m + '_w' in z.files: a = z[m + '_w'][:, 0].astype(np.float32); a[a == BAD] = np.nan; W[t, m] = a
-    Z = {t: (W[t, 'ifs'][0] + W[t, 'gfs'][0]) / 2 for t in D if (t, 'ifs') in W and (t, 'gfs') in W}; L = {t: cubo.lows(a[im] / K['msl'] + 1000) for t, a in T.items()}; S = {}
-    for m in MODELS:
-        for i, h in enumerate(LEAD):
-            e = [W[t, m][i] - Z[t + h * H1] for t in D if (t, m) in W and t + h * H1 in Z] if h else []
-            if len(e) >= 20: S[m, h] = np.maximum(np.sqrt(np.nanmean(np.square(e), 0)), 3)
-    name = lambda q: next((n for n, b in C.LOWS.items() if b[0] <= q[0] <= b[1] and b[2] <= q[1] <= b[3]), None); O = []; G = {}
-    for v in sorted(L):
-        for q in L[v]:
-            n = name(q)
-            if not n: continue
-            for m in MODELS:
-                for h in (72, 120, 144, 168):
-                    t = v - h * H1
-                    if (t, m) not in W or (m, h) not in S: continue
-                    if (t, m, h) not in G: P = D[t][m][LEAD.index(h)][im]; G[t, m, h] = None if (P == BAD).any() else cubo.lows(P / K['msl'] + 1000.)
-                    g = G[t, m, h]
-                    if g is None: continue
-                    g = min(g, key=lambda w: km(q, w), default=None); d_ = float(km(q, g)) if g else None; seen = d_ is not None and d_ <= 500; r = dict(v=f'{v:%Y%m%d}', h=h, m=m, conf=n, km=round(d_) if seen else None)
-                    if seen: r['est'] = round((g[1] - q[1]) * 111.2 * float(np.cos(np.radians(q[0])))); r['nord'] = round((g[0] - q[0]) * 111.2); r['hPa'] = round(g[2] - q[2], 1)
-                    if not seen or d_ > FAR:
-                        days = [x for x in LEAD if 0 < x <= h and (m, x) in S and t + x * H1 in Z]; E = {x: W[t, m][LEAD.index(x)] - Z[t + x * H1] for x in days}; way, o = trace(E, {x: S[m, x] for x in days}, days, q[:2]); r['causa'] = cause(o); r['strada'] = way
-                        if o: r['nato'] = o
-                    O.append(r)
-    A = {}
-    for r in O:
-        a = A.setdefault(r['conf'], {}).setdefault(str(r['h']), {}).setdefault(r['m'], dict(casi=0, sbagliati=0, cause={})); a['casi'] += 1
-        if 'causa' in r: a['sbagliati'] += 1; a['cause'][r['causa']] = a['cause'].get(r['causa'], 0) + 1
-    json.dump(dict(made=int(time.time()), somma=A, casi=O), open(out, 'w'), separators=(',', ':'), ensure_ascii=False)
-    for n, H in A.items():
-        for h, M in H.items(): log('casi', n, f'+{int(h) // 24} g', {m: (a['casi'], a['sbagliati'], a['cause']) for m, a in M.items()})
-def test():
-    ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t)); y, x = YX; B = lambda la, lo, a: a * np.exp(-(km((la, lo), YX) / 700) ** 2); S = {h: 10. + h / 6 + 0 * y for h in (24, 48, 72, 96, 120)}; days = [24, 48, 72, 96, 120]
-    E = {24: B(50, -50, 5), 48: B(52, -40, 40), 72: B(52, -24, 60), 96: B(48, -8, 80), 120: B(44, 8, 110)}; way, o = trace(E, S, days, (44., 9.)); c(f'an error that comes from the Atlantic: born at {o}', o[0] == 48 and cause(o) == 'onda in arrivo' and len(way) == 5)
-    E = {24: B(50, -50, 5), 48: B(52, -40, 5), 72: B(52, -24, 5), 96: B(47, 6, 60), 120: B(44, 8, 90)}; c('an error born near the Alps', cause(trace(E, S, days, (44., 9.))[1]) == 'vicino alle Alpi'); c('right above, wrong at the ground', cause(trace({h: B(50, 0, 3) for h in days}, S, days, (44., 9.))[1]) == 'in quota giusto'); print(sum(ok), 'su', len(ok)); return all(ok)
-if __name__ == '__main__': sys.exit(0 if test() else 1) if sys.argv[1] == 'test' else main(sys.argv[1], sys.argv[2])
+from scipy import ndimage
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import fc3, fcw
+UTC = dt.timezone.utc; T0 = dt.datetime(1970, 1, 1); log = lambda *a: print('[casi]', *a, flush=True)
+# model: name, credit, km, hours in a file, box of the grid (lat0, lon0, step) for the plain grids; HRRR and HRDPS have projections of their own
+MOD = {'d2': ('dwd_icon_d2', 'ICON-D2 · DWD', 2, 121, (43.18, -3.94, .02)), 'eu': ('dwd_icon_eu', 'ICON-EU · DWD', 7, 193, (29.5, -23.5, .0625)), 'i2': ('italia_meteo_arpae_icon_2i', 'ICON-2I · ItaliaMeteo-ARPAE', 2, 96, (33.7, 3., .02 * 760 / 760)), 'gl': ('dwd_icon', 'ICON · DWD', 13, 253, (-90., -180., .125)),
+       'hr': ('ncep_hrrr_conus', 'HRRR · NOAA', 3, 145, None), 'hd': ('cmc_gem_hrdps', 'HRDPS · ECCC', 2.5, 84, None), 'jm': ('jma_msm', 'MSM · JMA', 5, 114, (22.4, 120., (.05, .0625)))}
+# event: model, first day, days, box W S E N, step of the picture
+CASI = {
+ 'chinook': ('hd', '2026-03-16', 3, (-119., 46.5, -107., 53.), .03), 'cierzo': ('eu', '2026-02-13', 3, (-4., 39., 5., 44.), .04), 'santaana': ('hr', '2026-10-15', 3, (-121.5, 32., -113.5, 37.5), .03), 'pampero': ('gl', '2026-09-20', 3, (-70., -42., -50., -28.), .08),
+ 'zonda': ('gl', '2025-06-14', 3, (-73., -36., -63., -28.), .06), 'meltemi': ('eu', '2026-07-29', 3, (21., 33.5, 31., 42.), .05), 'levante': ('eu', '2025-04-10', 3, (-9., 34., 0., 38.5), .04), 'scirocco': ('i2', '2025-03-13', 3, (7., 35.5, 20., 46.5), .04),
+ 'jpsnow': ('jm', '2026-01-26', 3, (128., 33., 146., 45.5), .07), 'foehn': ('d2', '2025-10-23', 2, (5., 43.2, 12., 48.), .025), 'bora': ('d2', '2025-12-23', 3, (11.5, 43.2, 17.5, 47.), .025), 'maestrale': ('eu', '2026-02-11', 3, (4., 37.5, 13., 44.5), .04),
+ 'mistral': ('eu', '2026-02-13', 3, (1.5, 40.5, 9., 46.), .035), 'garbino': ('i2', '2026-02-18', 3, (10.5, 39.5, 18.5, 45.), .03), 'nwsnow': ('d2', '2026-02-02', 3, (6.3, 43.2, 10.5, 46.8), .02), 'emsnow': ('d2', '2025-02-13', 2, (8.8, 43.2, 13., 46.), .02), 'ase': ('i2', '2026-01-05', 3, (11., 39.3, 19.5, 44.9), .03), 'les': ('hr', '2026-01-19', 3, (-91., 41., -73., 48.8), .05),
+ 'tornado_n': ('d2', '2023-07-21', 2, (6.2, 43.7, 14.6, 47.), .02, 1)}      # the last number: hours between two pictures (3 where it is missing)
+import fsspec
+from omfiles import OmFileReader
+FS = fsspec.filesystem('s3', anon=True); FH = {}
+def om(name, v, c):
+    k = f'openmeteo/data/{name}/{v}/chunk_{c}.om'
+    for q in range(4):
+        try:
+            if k not in FH: FH[k] = OmFileReader.from_fsspec(FS, k) if FS.exists(k) else None
+            return FH[k]
+        except Exception as e: err = e; time.sleep(2 + 3 * q)
+    raise err
+def sub(m, v, t0, nh, J, I):
+    """hours t0 .. t0+nh-1 of the variable v in the window J x I (slices) of the grid of m; None if the archive does not have it"""
+    name, _, _, L, _ = MOD[m]; h0 = int((t0 - T0).total_seconds() // 3600); out = None
+    for c in range(h0 // L, (h0 + nh - 1) // L + 1):
+        f = om(name, v, c)
+        if f is None: return None
+        a, b = max(h0, c * L), min(h0 + nh, (c + 1) * L); d = np.asarray(f[J[0]:J[1], I[0]:I[1], a - c * L:b - c * L], np.float32); out = d if out is None else np.concatenate([out, d], 2)
+    return out
+def place(m, LAT, LON):
+    """fractional row and column of every point of the picture in the grid of the model (south first)"""
+    LO, LA = np.meshgrid(LON, LAT); g = MOD[m][4]
+    if g: sy, sx = g[2] if isinstance(g[2], tuple) else (g[2], g[2]); return (LA - g[0]) / sy, (LO - g[1]) / sx
+    R = 6371229.; r = np.radians
+    if m == 'hr':
+        n = math.sin(r(38.5)); F = math.cos(r(38.5)) * math.tan(math.pi / 4 + r(38.5) / 2) ** n / n; rho = lambda la: R * F / np.tan(np.pi / 4 + r(la) / 2) ** n; p = lambda la, lo: (rho(la) * np.sin(n * r(lo + 97.5)), -rho(la) * np.cos(n * r(lo + 97.5))); x0, y0 = p(21.138, -122.72); x, y = p(LA, LO); return (y - y0) / 3000, (x - x0) / 3000
+    import pyproj
+    rl, ra = pyproj.Transformer.from_crs('+proj=longlat +R=6371229 +no_defs', '+proj=ob_tran +o_proj=longlat +o_lat_p=36.0885 +o_lon_p=0 +lon_0=245.305 +R=6371229 +no_defs', always_xy=True).transform(LO, LA); return (ra + 12.302501) / .0225, (rl + 14.82122) / .0225
+def cerca():
+    """the snowiest days of the archive at a few places, to choose the events"""
+    P = {'nwsnow Cuneo': ('eu', 44.4, 7.55), 'nwsnow Savonese': ('eu', 44.42, 8.2), 'emsnow Pavullo': ('eu', 44.33, 10.83), 'emsnow Parma': ('eu', 44.75, 10.3), 'ase Altamura': ('eu', 40.83, 16.55), 'ase Campobasso': ('eu', 41.56, 14.66), 'ase Ancona int': ('eu', 43.35, 13.), 'les Buffalo': ('hr', 42.75, -78.8), 'les Watertown': ('hr', 43.75, -75.9), 'les Keweenaw': ('hr', 47., -88.6)}
+    R = {'eu': range(2425, 2586), 'hr': range(3228, 3447)}
+    for n, (m, la, lo) in P.items():
+        y, x = [int(round(float(q[0, 0]))) for q in place(m, np.array([la]), np.array([lo]))]; L = MOD[m][3]
+        def one(c):
+            try: f = om(MOD[m][0], 'snowfall_water_equivalent', c); return np.asarray(f[y:y + 1, x:x + 1, :]).ravel()[:L]
+            except Exception: return np.full(L, np.nan)
+        with cf.ThreadPoolExecutor(20) as ex: s = np.concatenate(list(ex.map(one, R[m])))
+        h0 = R[m][0] * L; k = (-h0) % 24; s = s[k:]; D = np.nansum(s[:s.size // 24 * 24].reshape(-1, 24), 1); o = np.argsort(-D)[:7]; print('@@', n, [(str((T0 + dt.timedelta(hours=h0 + k + int(i) * 24)).date()), round(float(D[i]), 1)) for i in o], flush=True)
+def ridges(u, v, st, la0):
+    """lines where the winds near the ground meet: convergence of the wind smoothed over about 12 km, the longest bands as a few points each"""
+    ky = st * 111200; kx = ky * math.cos(math.radians(la0)); sg = 12000 / ky; f = lambda a: ndimage.gaussian_filter(np.nan_to_num(a), sg); C = -(np.gradient(f(u), axis=1) / kx + np.gradient(f(v), axis=0) / ky); b = int(3 * sg) + 1; C[:b] = C[-b:] = 0; C[:, :b] = C[:, -b:] = 0
+    L, n = ndimage.label(C > 9e-5); out = []
+    for k in range(1, n + 1):
+        y, x = np.nonzero(L == k)
+        if y.size < 25: continue
+        w = C[y, x]; X = np.c_[x * kx, y * ky]; m = (X * w[:, None]).sum(0) / w.sum(); Z = X - m; e, V = np.linalg.eigh((Z * w[:, None]).T @ Z / w.sum()); s_, p = Z @ V[:, 1], Z @ V[:, 0]; ln = np.ptp(s_)
+        if ln < 70000 or e[0] > .16 * e[1]: continue
+        q = np.linspace(s_.min(), s_.max(), int(min(14, max(4, ln / 18000)))); h = ln / len(q); c = np.array([(p * w * np.exp(-((s_ - i) / h) ** 2)).sum() / (w * np.exp(-((s_ - i) / h) ** 2)).sum() for i in q]); Q = m + np.outer(q, V[:, 1]) + np.outer(c, V[:, 0]); out.append((w.sum() * ky * kx, [[round(float(i / kx), 1), round(float(j / ky), 1)] for i, j in Q]))
+    return [q for _, q in sorted(out, key=lambda z: -z[0])[:7]]
+def spots(A, thr, sep, n):
+    """the strongest cells of A over thr, not nearer than sep cells to each other"""
+    M = ndimage.maximum_filter(A, 2 * sep + 1); y, x = np.nonzero((A >= thr) & (A == M)); o = np.argsort(-A[y, x])[:n]; return [(int(y[i]), int(x[i]), float(A[y[i], x[i]])) for i in o]
+def one(out, i):
+    m, day, days, B, st = CASI[i][:5]; dh = CASI[i][5] if len(CASI[i]) > 5 else 3; t0 = dt.datetime.fromisoformat(day); nh = days * 24 + 1; LAT, LON = np.arange(B[1], B[3] + st / 2, st), np.arange(B[0], B[2] + st / 2, st); y, x = place(m, LAT, LON)
+    J = (max(0, int(y.min()) - 2), int(y.max()) + 4); I = (max(0, int(x.min()) - 2), int(x.max()) + 4); K = np.stack([y - J[0], x - I[0]]); fc3.OUT = fcw.OUT = o = f'{out}/{i}'; os.makedirs(o, exist_ok=True)
+    def get(v):
+        a = sub(m, v, t0 - dt.timedelta(hours=1), nh + 1, J, I)
+        if a is None: log(i, 'manca', v); return None
+        if not np.isfinite(a).any(): log(i, 'vuoto', v); return None
+        sg = max(0, .45 * (st / {'d2': .02, 'eu': .0625, 'i2': .02, 'gl': .125, 'hr': .03, 'hd': .0225, 'jm': .055}[m]) - .3); return np.stack([ndimage.map_coordinates(ndimage.gaussian_filter(np.nan_to_num(a[..., k]), sg) if sg else np.nan_to_num(a[..., k]), K, order=1, mode='constant', cval=np.nan) for k in range(a.shape[2])])      # hour, south-north, west-east
+    N = ['temperature_2m', 'wind_gusts_10m', 'precipitation', 'snowfall_water_equivalent', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'freezing_level_height', 'cape', 'lightning_potential', 'updraft'] + (['wind_speed_10m', 'wind_direction_10m'] if m in ('i2', 'hd') else ['wind_u_component_10m', 'wind_v_component_10m'])
+    with cf.ThreadPoolExecutor(6) as ex: V = dict(zip(N, ex.map(get, N)))
+    if m in ('i2', 'hd'): d = np.radians(V['wind_direction_10m']); u, v = -V['wind_speed_10m'] * np.sin(d), -V['wind_speed_10m'] * np.cos(d)
+    else: u, v = V['wind_u_component_10m'], V['wind_v_component_10m']
+    T, G, R, S, Z, CP, LP = (V[k] for k in ('temperature_2m', 'wind_gusts_10m', 'precipitation', 'snowfall_water_equivalent', 'freezing_level_height', 'cape', 'lightning_potential')); has, ev = {}, {}
+    if S is None and R is not None: S = R * np.clip((2 - T) / 1.5, 0, 1)
+    ok = np.isfinite(T).any(0); e = max(2, int(.25 / st)); edge = np.minimum(np.minimum(np.arange(ok.shape[0])[:, None], np.arange(ok.shape[0])[::-1, None]), np.minimum(np.arange(ok.shape[1]), np.arange(ok.shape[1])[::-1])); fcw.pack('mask', (np.where(ndimage.binary_erosion(ok, iterations=2, border_value=1), np.clip((edge + 1) / e, 0, 1), 0) * 254)[::-1])
+    acc = lambda A, k, f: f(np.nan_to_num(A[max(1, k - dh + 1):k + 1]), 0)
+    for k in range(1 + dh, nh + 1, dh):      # index 1 = t0
+        t = t0 + dt.timedelta(hours=k - 1); n = f'{t:%Y%m%d%H}'; L, X = {'t': T[k]}, {}; r = sn = None
+        if R is not None:
+            r = acc(R, k, np.sum); sn = np.minimum(acc(S, k, np.sum), r); X['r'] = fcw.rgbr(150)(r, sn, np.zeros_like(r), (T[k] < .8).astype(np.float32)); L['n'] = fc3.fresh(sn, np.minimum(np.nan_to_num(T[k]), 0))
+        if G is not None: L['g'] = acc(G, k, np.max) * 3.6
+        for a, q in (('l', 'low'), ('m', 'mid'), ('k', 'high')):
+            if V['cloud_cover_' + q] is not None: X[a] = np.clip(V['cloud_cover_' + q][k], 0, 100) * 2.54
+        if all(a in X for a in 'lmk'): X['q'] = 254 * (1 - (1 - X['l'] / 254) * (1 - X['m'] / 254) * (1 - .8 * X['k'] / 254))
+        if Z is not None: X['z'] = np.clip(np.nan_to_num(Z[k]), 0, 6000) / 24
+        X['i'] = (fcw.chill(T[k], np.hypot(u[k], v[k])) + 80) * 2; X['v'] = np.concatenate([v[k] * 2 + 128, u[k] * 2 + 128]); has[n] = fc3.regional('', n, L, X)
+        E = {}; ln = ridges(u[k], v[k], st, (B[1] + B[3]) / 2)
+        if ln: E['c'] = [[[round(B[0] + a * st, 2), round(B[1] + b * st, 2)] for a, b in q] for q in ln]
+        P = []; sep = max(2, int(.16 / st))
+        if LP is not None: P += [(a, b, 2) for a, b, _ in spots(acc(LP, k, np.max), 2., sep, 60)]
+        if CP is not None and r is not None: P += [(a, b, 1) for a, b, _ in spots(np.where(r >= 1.2 * dh, acc(CP, k, np.max), 0), 250., sep, 60) if not any(abs(a - c) + abs(b - d) < 2 * sep for c, d, _ in P)]
+        if P: E['p'] = [[round(B[0] + b * st, 2), round(B[1] + a * st, 2), c] for a, b, c in P]
+        if G is not None: E['g'] = [[round(B[0] + b * st, 2), round(B[1] + a * st, 2), int(round(c))] for a, b, c in spots(ndimage.uniform_filter(L['g'], 3), 60., max(3, int(.045 * (B[2] - B[0]) / st)), 26)]
+        if E: ev[n] = E
+    json.dump({'v': 2, 'made': int(time.time() * 1000), 'msk': 'mask', 'run': day.replace('-', '') + '00', 'src': MOD[m][1], 'km': MOD[m][2], 'dh': dh, 'box': B, 'g': [round(B[0] - st / 2, 4), round(LON.size * st, 4), round(float(LAT[-1]) + st / 2, 4), round(LAT.size * st, 4)], 'w': LON.size, 'h': LAT.size, 'has': has, 'ev': ev}, open(o + '/index.json', 'w'), separators=(',', ':'))
+    log(i, len(has), 'momenti', next(iter(has.values())), round(sum(os.path.getsize(f'{o}/{f}') for f in os.listdir(o)) / 1e6, 1), 'MB')
+    # what happened, for the texts of the page: the strongest gusts and the series at a few towns
+    try: C = json.load(open(os.path.join(HERE, '..', 'data', 'premium.json')))['maps'].get(i, {}).get('towns') or []
+    except Exception: C = []
+    if G is not None: q = np.nanmax(G, 0); y_, x_ = np.unravel_index(np.nanargmax(q), q.shape); log(i, 'raffica massima', round(float(q[y_, x_] * 3.6)), 'km/h a', round(float(LAT[y_]), 2), round(float(LON[x_]), 2), t0 + dt.timedelta(hours=int(np.nanargmax(G[:, y_, x_])) - 1))
+    for c in C[:14]:
+        a, b = int(round((c[2] - B[1]) / st)), int(round((c[1] - B[0]) / st))
+        if not (0 <= a < LAT.size and 0 <= b < LON.size): continue
+        log(i, '  ', c[0], 'T', [round(float(q)) for q in T[1::6, a, b]], 'raffiche', [round(float(q) * 3.6) for q in G[1::6, a, b]] if G is not None else '', 'dir', [int(q) for q in (np.degrees(np.arctan2(-u[1::6, a, b], -v[1::6, a, b])) + 360) % 360], 'mm', round(float(np.nansum(R[1:, a, b])), 1) if R is not None else '', 'neve mm', round(float(np.nansum(S[1:, a, b])), 1) if S is not None else '')
+def main(out, ids):
+    if ids == ['cerca']: cerca(); return
+    bad = []
+    for i in ids:
+        try: one(out, i)
+        except Exception as e:
+            import traceback; traceback.print_exc(); bad.append(i)
+        FH.clear()
+    log('non riusciti', bad)
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2:] or list(CASI))
