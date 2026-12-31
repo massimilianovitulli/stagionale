@@ -20,11 +20,20 @@ CASI = {
 import fsspec
 from omfiles import OmFileReader
 FS = fsspec.filesystem('s3', anon=True); FH = {}
-def om(name, v, c):
-    k = f'openmeteo/data/{name}/{v}/chunk_{c}.om'
+def om(name, v, c, whole=False):
+    """a file of the archive; whole = brought here in one piece (many small readings over the network take minutes)"""
+    import urllib.request, urllib.error
+    k = f'data/{name}/{v}/chunk_{c}.om'
     for q in range(4):
         try:
-            if k not in FH: FH[k] = OmFileReader.from_fsspec(FS, k) if FS.exists(k) else None
+            if k not in FH:
+                if not whole: FH[k] = OmFileReader.from_fsspec(FS, 'openmeteo/' + k) if FS.exists('openmeteo/' + k) else None
+                else:
+                    p = '/tmp/om_' + k.replace('/', '_')
+                    try: urllib.request.urlretrieve('https://openmeteo.s3.amazonaws.com/' + k, p); FH[k] = OmFileReader(p)
+                    except urllib.error.HTTPError as e:
+                        if e.code not in (403, 404): raise
+                        FH[k] = None
             return FH[k]
         except Exception as e: err = e; time.sleep(2 + 3 * q)
     raise err
@@ -32,7 +41,7 @@ def sub(m, v, t0, nh, J, I):
     """hours t0 .. t0+nh-1 of the variable v in the window J x I (slices) of the grid of m; None if the archive does not have it"""
     name, _, _, L, _ = MOD[m]; h0 = int((t0 - T0).total_seconds() // 3600); out = None
     for c in range(h0 // L, (h0 + nh - 1) // L + 1):
-        f = om(name, v, c)
+        f = om(name, v, c, True)
         if f is None: return None
         a, b = max(h0, c * L), min(h0 + nh, (c + 1) * L); d = np.asarray(f[J[0]:J[1], I[0]:I[1], a - c * L:b - c * L], np.float32); out = d if out is None else np.concatenate([out, d], 2)
     return out
@@ -118,9 +127,10 @@ def main(out, ids):
     if ids == ['cerca']: cerca(); return
     bad = []
     for i in ids:
+        t = time.time()
         try: one(out, i)
         except Exception as e:
             import traceback; traceback.print_exc(); bad.append(i)
-        FH.clear()
+        FH.clear(); [os.remove('/tmp/' + f) for f in os.listdir('/tmp') if f.startswith('om_data')]; log(i, 'secondi', round(time.time() - t))
     log('non riusciti', bad)
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2:] or list(CASI))
