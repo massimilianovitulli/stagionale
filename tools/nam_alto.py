@@ -58,7 +58,7 @@ def run(out):
         for d, c in zip(miss, ex.map(lambda d: caps(d, 0), miss)):
             if c: K[f'{d:%Y-%m-%d}'] = {str(l): round(v, 1) for l, v in c.items()}
         F = list(ex.map(lambda h: caps(r, h), range(24, 385, 24)))
-    K = {d: K[d] for d in sorted(K)[-75:]}; json.dump(K, open(p, 'w'), separators=(',', ':')); C = [json.load(open(f'{ST}/{f}.json')) for f in ('nam_clim', 'nam_clim_alto') if os.path.exists(f'{ST}/{f}.json')]; LV = [l for l in LEV if any(str(l) in c['mean'] for c in C)];   # without the means above 10 hPa the chart stops there mids = [15 + 30.4 * m for m in range(12)]; X = [mids[-1] - 365] + mids + [mids[0] + 365]
+    K = {d: K[d] for d in sorted(K)[-75:]}; json.dump(K, open(p, 'w'), separators=(',', ':')); C = [json.load(open(f'{ST}/{f}.json')) for f in ('nam_clim', 'nam_clim_alto') if os.path.exists(f'{ST}/{f}.json')]; LV = [l for l in LEV if any(str(l) in c['mean'] for c in C)];    mids = [15 + 30.4 * m for m in range(12)]; X = [mids[-1] - 365] + mids + [mids[0] + 365]
     D = [(d, K.get(f'{d:%Y-%m-%d}')) for d in past] + [(r + dt.timedelta(days=i + 1), {str(l): v for l, v in c.items()} if c else None) for i, c in enumerate(F)]; nam = []
     for l in LV:
         c = next(q for q in C if str(l) in q['mean']); at = lambda k, n: np.interp(n, X, [c[k][str(l)][-1]] + c[k][str(l)] + [c[k][str(l)][0]])
