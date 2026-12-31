@@ -73,7 +73,8 @@ const F3_MORE = [['oltre', '🎲', 'Dopo il 15° giorno: che cosa è più probab
 const f3Accs = () => F3.m === 10 ? [3, 12] : [3, 6], f3Acc = () => { const a = f3Accs(), k = +store.get('f3A' + F3.m, a[0]); return a.includes(k) ? k : a[0]; }, f3H = n => F3.m === 10 && !f3Old() && f3Acc() === 3 && !((F3.W && F3.W.has[n]) || '').includes('r') ? 6 : f3Acc();      // the hours really added up at a time
 // MV Deep holds only maps in high resolution: these come at 30 km and stay in the 10 days
 const F3_TEN = ['t8', 't5', 'a', 'j'];
-const f3L = () => { const k = store.get('f3K', 'r'); if (f3Old()) { const z = store.get('f3KS', 'p'); return F3L[z] && F3L[z].m ? z : 'p'; } return F3L[k] && !F3L[k].m && !(F3L[k].hd && !f3HdOn()) && !(F3.m === 3 && F3_TEN.includes(k)) ? k : 'r'; };
+// no choice made in this visit: the first level of the list
+const f3L = () => { const k = store.get('f3K', '') || Object.keys(F3L).find(q => !F3L[q].m && !F3L[q].hd && !(F3.m === 3 && F3_TEN.includes(q))); if (f3Old()) { const z = store.get('f3KS', 'p'); return F3L[z] && F3L[z].m ? z : 'p'; } return F3L[k] && !F3L[k].m && !(F3L[k].hd && !f3HdOn()) && !(F3.m === 3 && F3_TEN.includes(k)) ? k : 'r'; };
 // the letter of the file, and if two files are added
 const f3Dr = () => { const k = store.get('f3Dr', '3'); return '36q'.includes(k) ? k : '3'; }, f3Nn = k => F3L[k].mode === 4 || F3L[k].nn;      // the months that the drought adds up; the layers that have no sense for the mean itself
 const f3File = (L, t) => { if (f3Old() || !L.acc) return [L.f === 'k' && L.m ? f3Dr() : L.f, 0]; const k = f3Acc(), n = L.f === 'n'; return F3.m === 10 ? k === 3 && (!t || f3H(t) === 3) ? [L.f, 0] : [n ? 'N' : 'R', k === 12 ? 1 : 0] : [L.f, k === 6 ? 1 : 0]; }, f3Top = L => f3Old() ? (L.f === 's' ? 3000 : 10000) : 150;
