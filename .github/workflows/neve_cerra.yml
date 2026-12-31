@@ -1,0 +1,28 @@
+name: Neve caduta in Europa dal 1991 (CERRA 5,5 km), per lo Storico
+on:
+  schedule: [{ cron: '10 2 6 2,5,8,11 *' }]      # CERRA grows a few months at a time
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: neve-cerra, cancel-in-progress: false }
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        y: [2017, 2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2016, 2015, 2014, 2013, 2012, 2011, 2010, 2009, 2008, 2007, 2006, 2005, 2004, 2003, 2002, 2001, 2000, 1999, 1998, 1997, 1996, 1995, 1994, 1993, 1992, 1991]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', GH_TOKEN: '${{ github.token }}', Y: '${{ matrix.y }}' }
+        run: |
+          # the years that are over stay in the release "neve-cerra"; the last two are done again
+          gh release view neve-cerra -R $GITHUB_REPOSITORY --json assets -q '.assets[].name' > /tmp/a.txt 2>/dev/null || true
+          if [ "$Y" -lt "$(( $(date -u +%Y) - 1 ))" ] && grep -q "^cerra_$Y.npz$" /tmp/a.txt; then echo 'già fatto'; exit 0; fi
+          pip install -q numpy cdsapi eccodes
+          python -u tools/neve_cerra.py $Y cerra_$Y.npz
+          gh release view neve-cerra -R $GITHUB_REPOSITORY >/dev/null 2>&1 || gh release create neve-cerra -R $GITHUB_REPOSITORY --latest=false -t 'Neve caduta in Europa, CERRA 5,5 km' -n 'Dati di lavoro per la mappa Storico. Fonte: Copernicus Climate Change Service, CERRA (CC BY 4.0).' || true
+          gh release upload neve-cerra cerra_$Y.npz --clobber -R $GITHUB_REPOSITORY
