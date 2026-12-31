@@ -3688,7 +3688,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · vorhergesagte Mitteltemperatur in 2 m (°C), Mittel über 3 Tage · Klima des Feldes, höhenkorrigiert + vorhergesagte Abweichung des MVFS-Konsenses",
   " · prossimi 3 giorni": " · nächste 3 Tage",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Der Regler geht Tag für Tag: Jede Karte ist das Mittel der 3 Tage ab diesem Tag. Tippe auf einen Punkt für den Wert · zwei Finger zum Zoomen, zweimal schnell tippen für Vollbild · ▶ spielt die Tage ab. A = mildes Szenario, B = kalt, Mittel = nach Wahrscheinlichkeit gewichtet.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Ab 2 Wochen zählt der Trend, nicht die einzelnen 3 Tage."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Ab 2 Wochen zählt der Trend, nicht die einzelnen 3 Tage.",
+  "Passa a MV Deep": "Zu MV Deep wechseln",
+  "scie: vento a 10 m (km/h)": "Streifen: Wind in 10 m (km/h)",
+  "scie: vento a 1.500 m": "Streifen: Wind in 1.500 m"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -7381,7 +7384,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · temperatura média a 2 m prevista (°C), média dos 3 dias · clima da célula corrigido pela altitude + desvio previsto pelo consenso MVFS",
   " · prossimi 3 giorni": " · próximos 3 dias",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "O cursor avança dia a dia: cada mapa é a média dos 3 dias a partir desse dia. Toca num ponto para ler o valor · dois dedos para ampliar, dois toques rápidos para ecrã inteiro · ▶ anima os dias. A = cenário ameno, B = frio, Média = ponderada pelas probabilidades.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Para lá de 2 semanas olha para a tendência, não para cada 3 dias."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Para lá de 2 semanas olha para a tendência, não para cada 3 dias.",
+  "Passa a MV Deep": "Mudar para MV Deep",
+  "scie: vento a 10 m (km/h)": "rastos: vento a 10 m (km/h)",
+  "scie: vento a 1.500 m": "rastos: vento a 1.500 m"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -9794,7 +9800,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · température moyenne à 2 m prévue (°C), moyenne sur 3 jours · climat de la maille corrigé de l’altitude + écart prévu par le consensus MVFS",
   " · prossimi 3 giorni": " · 3 prochains jours",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Le curseur avance jour par jour : chaque carte est la moyenne des 3 jours qui commencent ce jour-là. Touchez un point pour lire la valeur · deux doigts pour zoomer, deux appuis rapides pour l'ouvrir en plein écran · ▶ anime les jours. A = scénario doux, B = froid, Moyenne = pondérée par les probabilités.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Au-delà de 2 semaines, regarde la tendance, pas chaque période de 3 jours."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Au-delà de 2 semaines, regarde la tendance, pas chaque période de 3 jours.",
+  "Passa a MV Deep": "Passer à MV Deep",
+  "scie: vento a 10 m (km/h)": "traînées : vent à 10 m (km/h)",
+  "scie: vento a 1.500 m": "traînées : vent à 1 500 m"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -12204,7 +12213,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · temperatura media a 2 m prevista (°C), media de 3 días · clima de la celda corregido por la altitud + desviación prevista por el consenso MVFS",
   " · prossimi 3 giorni": " · próximos 3 días",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "El cursor avanza día a día: cada mapa es la media de los 3 días que empiezan ese día. Toca un punto para leer el valor · dos dedos para ampliar, dos toques rápidos para abrirlo a pantalla completa · ▶ anima los días. A = escenario suave, B = frío, Media = ponderada por las probabilidades.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Más allá de 2 semanas mira la tendencia, no cada 3 días."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Más allá de 2 semanas mira la tendencia, no cada 3 días.",
+  "Passa a MV Deep": "Cambiar a MV Deep",
+  "scie: vento a 10 m (km/h)": "estelas: viento a 10 m (km/h)",
+  "scie: vento a 1.500 m": "estelas: viento a 1.500 m"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -15841,7 +15853,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · verwachte gemiddelde temperatuur op 2 m (°C), gemiddelde van 3 dagen · klimaat van het vak gecorrigeerd voor de hoogte + verwachte afwijking volgens de MVFS-consensus",
   " · prossimi 3 giorni": " · komende 3 dagen",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "De schuif gaat dag na dag: elke kaart is het gemiddelde van de 3 dagen vanaf die dag. Tik op een punt voor de waarde · twee vingers om te zoomen, twee snelle tikken voor volledig scherm · ▶ speelt de dagen af. A = zacht scenario, B = koud, Gemiddelde = gewogen naar kans.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Voorbij 2 weken telt de trend, niet elke 3 dagen."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Voorbij 2 weken telt de trend, niet elke 3 dagen.",
+  "Passa a MV Deep": "Naar MV Deep",
+  "scie: vento a 10 m (km/h)": "strepen: wind op 10 m (km/u)",
+  "scie: vento a 1.500 m": "strepen: wind op 1.500 m"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -19473,7 +19488,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · prognozowana średnia temperatura na 2 m (°C), średnia z 3 dni · klimat pola skorygowany o wysokość + odchylenie według konsensusu MVFS",
   " · prossimi 3 giorni": " · najbliższe 3 dni",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Suwak przesuwa się dzień po dniu: każda mapa to średnia z 3 dni od wybranego dnia. Dotknij punktu, aby odczytać wartość · dwa palce, aby powiększyć, dwa szybkie dotknięcia na pełny ekran · ▶ animuje dni. A = scenariusz cieplejszy, B = zimny, Średnia = ważona prawdopodobieństwem.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Powyżej 2 tygodni patrz na trend, nie na pojedyncze 3 dni."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Powyżej 2 tygodni patrz na trend, nie na pojedyncze 3 dni.",
+  "Passa a MV Deep": "Przejdź do MV Deep",
+  "scie: vento a 10 m (km/h)": "smugi: wiatr na 10 m (km/h)",
+  "scie: vento a 1.500 m": "smugi: wiatr na 1500 m"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -19526,7 +19544,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · forecast 2 m mean temperature (°C), 3-day average · cell climate corrected for height + MVFS consensus anomaly",
   " · prossimi 3 giorni": " · next 3 days",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "The slider moves day by day: each map is the average of the 3 days starting on that day. Tap a point to read the value · two fingers to zoom, two quick taps to open it full screen · ▶ animates the days. A = mild scenario, B = cold, Average = weighted by probability.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Beyond 2 weeks look at the trend, not at the single 3 days."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Beyond 2 weeks look at the trend, not at the single 3 days.",
+  "Passa a MV Deep": "Switch to MV Deep",
+  "scie: vento a 10 m (km/h)": "streaks: wind at 10 m (km/h)",
+  "scie: vento a 1.500 m": "streaks: wind at 1,500 m"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -19573,7 +19594,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · väntad medeltemperatur på 2 m (°C), medel av 3 dagar · rutans klimat korrigerat för höjden + avvikelsen enligt MVFS:s samlade bedömning",
   " · prossimi 3 giorni": " · kommande 3 dagarna",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Reglaget går dag för dag: varje karta är medlet av de 3 dagarna från den dagen. Tryck på en punkt för att läsa värdet · två fingrar för att zooma, två snabba tryck för helskärm · ▶ spelar upp dagarna. A = milt scenario, B = kallt, Medel = viktat med sannolikheterna.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 veckor gäller trenden, inte varje 3 dagar."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 veckor gäller trenden, inte varje 3 dagar.",
+  "Passa a MV Deep": "Byt till MV Deep",
+  "scie: vento a 10 m (km/h)": "strimmor: vind på 10 m (km/h)",
+  "scie: vento a 1.500 m": "strimmor: vind på 1 500 m"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -19620,7 +19644,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · ventet middeltemperatur på 2 m (°C), gjennomsnitt av 3 dager · rutens klima korrigert for høyden + avviket ifølge MVs samlede vurdering",
   " · prossimi 3 giorni": " · de neste 3 dagene",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Glidebryteren går dag for dag: hvert kart er gjennomsnittet av de 3 dagene fra den dagen. Trykk på et punkt for å lese verdien · to fingre for å zoome, to raske trykk for fullskjerm · ▶ spiller av dagene. A = mildt scenario, B = kaldt, Gjennomsnitt = vektet med sannsynlighetene.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Etter 2 uker gjelder trenden, ikke hver 3 dager."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Etter 2 uker gjelder trenden, ikke hver 3 dager.",
+  "Passa a MV Deep": "Bytt til MV Deep",
+  "scie: vento a 10 m (km/h)": "striper: vind på 10 m (km/t)",
+  "scie: vento a 1.500 m": "striper: vind på 1500 m"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -19667,7 +19694,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · forventet middeltemperatur i 2 m (°C), gennemsnit af 3 dage · feltets klima korrigeret for højden + afvigelsen ifølge MV's samlede vurdering",
   " · prossimi 3 giorni": " · de næste 3 dage",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Skyderen går dag for dag: hvert kort er gennemsnittet af de 3 dage fra den dag. Tryk på et punkt for at læse værdien · to fingre for at zoome, to hurtige tryk for fuld skærm · ▶ afspiller dagene. A = mildt scenarie, B = koldt, Gennemsnit = vægtet med sandsynlighederne.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 uger gælder tendensen, ikke hver 3 dage."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 uger gælder tendensen, ikke hver 3 dage.",
+  "Passa a MV Deep": "Skift til MV Deep",
+  "scie: vento a 10 m (km/h)": "striber: vind i 10 m (km/t)",
+  "scie: vento a 1.500 m": "striber: vind i 1.500 m"
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -19691,7 +19721,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · temperatura medie la 2 m prognozată (°C), media a 3 zile · clima celulei corectată după altitudine + abaterea prognozată de consensul MVFS",
   " · prossimi 3 giorni": " · următoarele 3 zile",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Cursorul merge zi cu zi: fiecare hartă este media celor 3 zile care încep din acea zi. Atinge un punct pentru a citi valoarea · două degete pentru zoom, două atingeri rapide pentru ecran complet · ▶ animă zilele. A = scenariu blând, B = rece, Medie = ponderată cu probabilitățile.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "După 2 săptămâni uită-te la tendință, nu la fiecare 3 zile."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "După 2 săptămâni uită-te la tendință, nu la fiecare 3 zile.",
+  "Passa a MV Deep": "Treci la MV Deep",
+  "scie: vento a 10 m (km/h)": "dâre: vânt la 10 m (km/h)",
+  "scie: vento a 1.500 m": "dâre: vânt la 1.500 m"
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -19715,7 +19748,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · προβλεπόμενη μέση θερμοκρασία στα 2 m (°C), μέσος 3 ημερών · κλίμα του κελιού διορθωμένο για το υψόμετρο + απόκλιση κατά το MVFS",
   " · prossimi 3 giorni": " · επόμενες 3 ημέρες",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Ο δρομέας πάει ημέρα με την ημέρα: κάθε χάρτης είναι ο μέσος όρος των 3 ημερών από εκείνη την ημέρα. Πάτησε ένα σημείο για την τιμή · δύο δάχτυλα για ζουμ, δύο γρήγορα πατήματα για πλήρη οθόνη · ▶ κινεί τις ημέρες. A = ήπιο σενάριο, B = κρύο, Μέσος όρος = σταθμισμένος με τις πιθανότητες.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Πέρα από 2 εβδομάδες δες την τάση, όχι κάθε 3 ημέρες."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Πέρα από 2 εβδομάδες δες την τάση, όχι κάθε 3 ημέρες.",
+  "Passa a MV Deep": "Μετάβαση στο MV Deep",
+  "scie: vento a 10 m (km/h)": "ίχνη: άνεμος στα 10 m (km/h)",
+  "scie: vento a 1.500 m": "ίχνη: άνεμος στα 1.500 m"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -19739,7 +19775,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · předpokládaná průměrná teplota ve 2 m (°C), průměr 3 dnů · klima buňky opravené na výšku + odchylka podle shody MVFS",
   " · prossimi 3 giorni": " · příští 3 dny",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Posuvník jde den po dni: každá mapa je průměr 3 dnů od daného dne. Klepni na bod a přečti hodnotu · dva prsty pro přiblížení, dvě rychlá klepnutí na celou obrazovku · ▶ rozpohybuje dny. A = mírný scénář, B = chladný, Průměr = vážený pravděpodobnostmi.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Za 2 týdny sleduj trend, ne jednotlivé 3 dny."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Za 2 týdny sleduj trend, ne jednotlivé 3 dny.",
+  "Passa a MV Deep": "Přejít na MV Deep",
+  "scie: vento a 10 m (km/h)": "stopy: vítr v 10 m (km/h)",
+  "scie: vento a 1.500 m": "stopy: vítr v 1 500 m"
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -19763,7 +19802,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · prognozirana srednja temperatura na 2 m (°C), prosjek 3 dana · klima ćelije ispravljena za visinu + odstupanje prema suglasju MVFS",
   " · prossimi 3 giorni": " · sljedeća 3 dana",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Klizač ide dan po dan: svaka karta je prosjek 3 dana koji počinju tim danom. Dodirni točku za vrijednost · dva prsta za zumiranje, dva brza dodira za cijeli zaslon · ▶ pokreće dane. A = blag scenarij, B = hladan, Prosjek = ponderiran vjerojatnostima.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Nakon 2 tjedna gledaj trend, a ne pojedina 3 dana."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Nakon 2 tjedna gledaj trend, a ne pojedina 3 dana.",
+  "Passa a MV Deep": "Prijeđi na MV Deep",
+  "scie: vento a 10 m (km/h)": "tragovi: vjetar na 10 m (km/h)",
+  "scie: vento a 1.500 m": "tragovi: vjetar na 1500 m"
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -19787,7 +19829,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · várható átlaghőmérséklet 2 m-en (°C), 3 napos átlag · a cella magassággal javított éghajlata + az MVFS egyetértése szerint várt eltérés",
   " · prossimi 3 giorni": " · következő 3 nap",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "A csúszka naponként halad: minden térkép az adott naptól számított 3 nap átlaga. Koppints egy pontra az értékért · két ujj a nagyításhoz, két gyors koppintás a teljes képernyőhöz · ▶ lejátssza a napokat. A = enyhe forgatókönyv, B = hideg, Átlag = a valószínűségekkel súlyozva.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 héten túl a tendenciát nézd, ne az egyes 3 napokat."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 héten túl a tendenciát nézd, ne az egyes 3 napokat.",
+  "Passa a MV Deep": "Váltás MV Deep-re",
+  "scie: vento a 10 m (km/h)": "csíkok: szél 10 m-en (km/h)",
+  "scie: vento a 1.500 m": "csíkok: szél 1500 m-en"
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -19811,7 +19856,10 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · 2 m'de beklenen ortalama sıcaklık (°C), 3 günlük ortalama · hücrenin rakıma göre düzeltilmiş iklimi + MVFS uzlaşmasının beklediği sapma",
   " · prossimi 3 giorni": " · önümüzdeki 3 gün",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Kaydırıcı gün gün ilerler: her harita o günden başlayan 3 günün ortalamasıdır. Değeri okumak için bir noktaya dokun · yakınlaştırmak için iki parmak, tam ekran için iki hızlı dokunuş · ▶ günleri canlandırır. A = ılık senaryo, B = soğuk, Ortalama = olasılıklarla ağırlıklı.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 haftadan sonra tek tek 3 güne değil, eğilime bak."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 haftadan sonra tek tek 3 güne değil, eğilime bak.",
+  "Passa a MV Deep": "MV Deep'e geç",
+  "scie: vento a 10 m (km/h)": "izler: 10 m rüzgâr (km/sa)",
+  "scie: vento a 1.500 m": "izler: 1.500 m rüzgâr"
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -19835,6 +19883,9 @@
   "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · прогнозована середня температура на 2 м (°C), середнє за 3 дні · клімат комірки з поправкою на висоту + відхилення за узгодженим прогнозом MVFS",
   " · prossimi 3 giorni": " · найближчі 3 дні",
   "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Повзунок іде день за днем: кожна карта – середнє за 3 дні, починаючи з цього дня. Торкнись точки, щоб прочитати значення · двома пальцями збільшуй, два швидкі дотики відкривають на весь екран · ▶ анімує дні. A = теплий сценарій, B = холодний, Середнє = зважене за ймовірностями.",
-  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Далі ніж на 2 тижні дивись на тенденцію, а не на окремі 3 дні."
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Далі ніж на 2 тижні дивись на тенденцію, а не на окремі 3 дні.",
+  "Passa a MV Deep": "Перейти до MV Deep",
+  "scie: vento a 10 m (km/h)": "смуги: вітер на 10 м (км/год)",
+  "scie: vento a 1.500 m": "смуги: вітер на 1500 м"
  }
 }
