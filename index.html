@@ -597,7 +597,7 @@ let LANG = store.get('lang', null) || 'it';
 const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', ro: 'ro-RO', el: 'el-GR-u-hc-h23', cs: 'cs-CZ', hr: 'hr-HR', hu: 'hu-HU', tr: 'tr-TR', uk: 'uk-UA' }; let LOC = LOCS[LANG] || 'it-IT';
 let TRX = null;   // dictionary of the language in use (data/i18n/<lang>.json, keys = the Italian texts); null in Italian and until it has arrived
 const TRD = () => TRX || {};
-const I18V = 14;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
+const I18V = 15;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
 const langLoad = () => LANG === 'it' ? null : Promise.all([(window.I18J || Promise.reject()).catch(() => fetch(`data/i18n/${LANG}.json`).then(r => r.json())),
   new Promise((ok, ko) => { const go = n => { const c = document.createElement('script'); c.src = 'lingua.js?v=' + I18V; c.onload = ok; c.onerror = () => { c.remove(); n ? setTimeout(go, 600, n - 1) : ko(); }; document.head.appendChild(c); }; go(2); })]).then(([j]) => { TRX = j; }).catch(() => {});
 function trText(t) { return LANG === 'it' || !TRX || !t || !/[a-zàèéìòù]/i.test(t) || typeof trLang !== 'function' ? t : trLang(t); }
