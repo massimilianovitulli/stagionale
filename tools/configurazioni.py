@@ -4,7 +4,7 @@ and counts seen, missed and invented, how far, how strong, how long. Reads the f
 Rules (kept simple on purpose, the same for all the models):
   centres   a low (high) is a minimum (maximum) of the pressure at least D hPa under (over) the mean of the points 500-800 km away; for the Mediterranean the rule of cubo.lows
   block     Tibaldi and Molteni (1990) on the 500 hPa height: at a longitude the gradient 40-60 N turns round and 60-80 N is under -10 m per degree; blocked day = 14 degrees of longitude in a row between 30 W and 50 E. Omega = the ridge has a low at 500 hPa on both sides
-  cold from the east   in 48 hours T850 falls at least 6 degrees in the box and the wind at 850 hPa has a part from the east
+  cold from the east   in 48 hours T850 falls at least 3 degrees as a mean of the box and the wind at 850 hPa has a part from the east
   exchange  mean |v| at 500 hPa from the height, 36-64 N, 40 W-40 E; warm rise = T850 of 18 °C reaches 42 N between 10 W and 40 E; cut-off = closed low at 500 hPa between 28 and 46 N, west of 12 E
   flow      NAO as pressure of the Azores minus Iceland; latitude and strength of the jet at 250 hPa over the Atlantic (60 W-0)"""
 import sys, os, json, time, datetime as dt
@@ -52,7 +52,7 @@ def cutoff(Z):
 def warm(T): return bool((T[box(42, 48, -10, 40)] >= 18).any())
 def flow(F): a = F['msl'][box(36, 40, -30, -20)].mean() - F['msl'][box(63, 67, -26, -16)].mean(); u = F['u250'][:, (WLO >= -60) & (WLO <= 0)].mean(1); q = (WLA >= 26) & (WLA <= 72); return float(a), float(WLA[q][np.nanargmax(u[q])]), float(np.nanmax(u[q]))
 def cold(F1, F0, U, b):
-    q = box(*b); ok = np.isfinite(U).all(); return bool(ok and (F1['t850'] - F0['t850'])[q].mean() <= -6 and U.mean() < -1)
+    q = box(*b); ok = np.isfinite(U).all(); return bool(ok and (F1['t850'] - F0['t850'])[q].mean() <= -3 and U.mean() < 0)
 def u850(z, m, i, b): return dec(z[m][i][KEYS.index('u850')])[(LA >= b[0]) & (LA <= b[1])][:, (LO >= b[2]) & (LO <= b[3])] / K['u']
 def count(R, name, h, m, real, prev, near=None, val=2):
     """real, prev: lists of centres (or booleans)"""
