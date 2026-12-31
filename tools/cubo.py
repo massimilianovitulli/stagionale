@@ -27,11 +27,13 @@ def get(urls, rng=None, tries=6):
         if len(miss) == len(urls): return None
         time.sleep(.5 * 1.8 ** k)
     return None
+WLA, WLO, WK = np.arange(20, 85., 2), np.arange(-70, 61., 2), ('z500', 't850', 'msl', 't500', 'u250')      # the wide map, 2 degrees: Atlantic, Europe, European Russia, Mediterranean and North Africa, for the configurations (tools/configurazioni.py)
 def decode(raw):
-    """one GRIB message on the points of the cube"""
+    """one GRIB message on the points of the cube and on those of the wide map"""
     import eccodes as e
     g = e.codes_new_from_message(raw); q = lambda k: e.codes_get(g, k); e.codes_set(g, 'missingValue', 1e20); v = e.codes_get_values(g).reshape(q('Nj'), q('Ni')); d = q('iDirectionIncrementInDegrees'); la0, lo0 = q('latitudeOfFirstGridPointInDegrees'), q('longitudeOfFirstGridPointInDegrees'); s = 1 if q('jScansPositively') else -1; e.codes_release(g)
-    i = np.round((LA - la0) * s / d).astype(int); j = np.round(((LO - lo0) % 360) / d).astype(int) % v.shape[1]; o = v[i][:, j].astype(np.float32); o[o > 1e19] = np.nan; return o
+    def cut(la, lo): i = np.round((la - la0) * s / d).astype(int); j = np.round(((lo - lo0) % 360) / d).astype(int) % v.shape[1]; o = v[i][:, j].astype(np.float32); o[o > 1e19] = np.nan; return o
+    return cut(LA, LO), cut(WLA, WLO)
 def hum(t, r, p):
     """specific humidity g/kg from °C, % and hPa"""
     e = 6.112 * np.exp(17.67 * t / (t + 243.5)) * np.clip(r, 0, 105) / 100; return 622 * e / (p - .378 * e)
@@ -80,12 +82,15 @@ def collect(run, member=None):
         m, h = q
         try: F = ec(run, h, m) if m in ('ifs', 'aifs') else ncep(run, h) if m == 'gfs' else (ncep(run, h, member.split()[1]) if member.split()[0] == 'GEFS' else ec(run, h, member.split()[0], member.split()[1]))
         except Exception as e: log(run.date(), m, h, repr(e)[:120]); F = {}
-        return q, finish(F)
+        return q, [finish({k: v[i] for k, v in F.items()}) for i in (0, 1)]
     J = [(m, h) for m in MODELS if m != 'mvfs' or member for h in LEAD if not (m == 'mvfs' and h == 0)]; o = {}
     with cf.ThreadPoolExecutor(8) as ex:
         for (m, h), F in ex.map(one, J):
             A = o.setdefault(m, np.full((len(LEAD), len(KEYS), LA.size, LO.size), BAD, np.int16))
-            for k, v in F.items(): A[LEAD.index(h), KEYS.index(k)] = np.where(np.isfinite(v), np.clip(np.round(v * K[base(k)]), -32767, 32767), BAD)
+            B = o.setdefault(m + '_w', np.full((len(LEAD), len(WK), WLA.size, WLO.size), BAD, np.int16)); enc = lambda k, v: np.where(np.isfinite(v), np.clip(np.round(v * K[base(k)]), -32767, 32767), BAD)
+            for k, v in F[1].items():
+                if k in WK: B[LEAD.index(h), WK.index(k)] = enc(k, v)
+            for k, v in F[0].items(): A[LEAD.index(h), KEYS.index(k)] = enc(k, v)
     return o
 def official():
     """(run, member) of the last maps of the official member"""
@@ -99,9 +104,9 @@ def gather(d, days):
         run = dt.datetime.strptime(x, '%Y%m%d'); m = mem if orun == run else None; f = f'{d}/cubo_{x}.npz'
         if x in done and (not m or x in (os.environ.get('CUBO_MEMBRO') or '').split()): continue      # the official member is known only for the last run: that day is done again when it arrives
         if time.time() - t0 > lim: log('tempo finito prima di', x); break
-        o = collect(run, m); full = {k: round(float((v[:, :, 0, 0] != BAD).mean()), 2) for k, v in o.items()}; log(x, 'pieni', full, 'membro', m, round(time.time() - t0), 's')
+        o = collect(run, m); full = {k: round(float((v[:, :, 0, 0] != BAD).mean()), 2) for k, v in o.items() if not k.endswith('_w')}; log(x, 'pieni', full, 'membro', m, round(time.time() - t0), 's')
         if sum(v > .8 for k, v in full.items() if k != 'mvfs') < 2: continue
-        np.savez_compressed(f, member=str(m or ''), keys=np.array(KEYS), lead=np.array(LEAD), lat=LA, lon=LO, **o); n += 1
+        np.savez_compressed(f, member=str(m or ''), keys=np.array(KEYS), lead=np.array(LEAD), lat=LA, lon=LO, wlat=WLA, wlon=WLO, wkeys=np.array(WK), **o); n += 1
     log('giorni salvati', n); return n
 MEANS = ('mvfs', 'ens', 'aifs', 'gefs')
 def truths(D, truth):
