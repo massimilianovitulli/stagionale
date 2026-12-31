@@ -3679,7 +3679,15 @@
   "MVFS temperatura a 2 m": "MVFS-Temperatur in 2 m",
   "Pressione e pioggia": "Luftdruck und Regen",
   "Neve in 6 ore": "Schnee in 6 Stunden",
-  "· oggi": "· heute"
+  "· oggi": "· heute",
+  "▶ Parti adesso, senza percorso": "▶ Jetzt los, ohne Route",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, Schritte, Kalorien und Hinweise bei Wetterwechsel: Den Weg wählst du unterwegs.",
+  "smette di piovere": "der Regen hört auf",
+  "Il meteo non si aggiorna: manca la rete.": "Das Wetter wird nicht aktualisiert: kein Netz.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Kein Wetterwechsel in den nächsten 3 Stunden.",
+  "Modalità tasca": "Taschenmodus",
+  "Tieni premuto per sbloccare": "Zum Entsperren gedrückt halten",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Bei ausgeschaltetem Bildschirm stoppt das Handy GPS und Hinweise: Nutze den Taschenmodus, schwarz und vor Berührungen geschützt."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -7363,7 +7371,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatura a 2 m",
   "Pressione e pioggia": "Pressão e chuva",
   "Neve in 6 ore": "Neve em 6 horas",
-  "· oggi": "· hoje"
+  "· oggi": "· hoje",
+  "▶ Parti adesso, senza percorso": "▶ Partir agora, sem percurso",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, passos, calorias e avisos se o tempo mudar: o caminho escolhes à medida que vais.",
+  "smette di piovere": "para de chover",
+  "Il meteo non si aggiorna: manca la rete.": "A meteorologia não se atualiza: sem rede.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Sem mudança do tempo nas próximas 3 horas.",
+  "Modalità tasca": "Modo bolso",
+  "Tieni premuto per sbloccare": "Mantém premido para desbloquear",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Se desligares o ecrã, o telemóvel para o GPS e os avisos: usa o modo bolso, preto e protegido de toques."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -9764,7 +9780,15 @@
   "MVFS temperatura a 2 m": "Température MVFS à 2 m",
   "Pressione e pioggia": "Pression et pluie",
   "Neve in 6 ore": "Neige en 6 heures",
-  "· oggi": "· aujourd’hui"
+  "· oggi": "· aujourd’hui",
+  "▶ Parti adesso, senza percorso": "▶ Partir maintenant, sans itinéraire",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, pas, calories et alertes si le temps change : tu choisis le chemin en avançant.",
+  "smette di piovere": "la pluie s’arrête",
+  "Il meteo non si aggiorna: manca la rete.": "La météo ne se met pas à jour : pas de réseau.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Pas de changement de temps dans les 3 prochaines heures.",
+  "Modalità tasca": "Mode poche",
+  "Tieni premuto per sbloccare": "Appui long pour déverrouiller",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Si tu éteins l’écran, le téléphone arrête le GPS et les alertes : utilise le mode poche, noir et protégé des touches."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -12162,7 +12186,15 @@
   "MVFS temperatura a 2 m": "Temperatura MVFS a 2 m",
   "Pressione e pioggia": "Presión y lluvia",
   "Neve in 6 ore": "Nieve en 6 horas",
-  "· oggi": "· hoy"
+  "· oggi": "· hoy",
+  "▶ Parti adesso, senza percorso": "▶ Salir ahora, sin ruta",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, pasos, calorías y avisos si cambia el tiempo: el camino lo eliges sobre la marcha.",
+  "smette di piovere": "deja de llover",
+  "Il meteo non si aggiorna: manca la rete.": "El tiempo no se actualiza: no hay red.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Sin cambios de tiempo en las próximas 3 horas.",
+  "Modalità tasca": "Modo bolsillo",
+  "Tieni premuto per sbloccare": "Mantén pulsado para desbloquear",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Si apagas la pantalla, el teléfono detiene el GPS y los avisos: usa el modo bolsillo, negro y a salvo de toques."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -15790,7 +15822,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatuur op 2 m",
   "Pressione e pioggia": "Luchtdruk en regen",
   "Neve in 6 ore": "Sneeuw in 6 uur",
-  "· oggi": "· vandaag"
+  "· oggi": "· vandaag",
+  "▶ Parti adesso, senza percorso": "▶ Nu starten, zonder route",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, stappen, calorieën en een melding als het weer omslaat: de weg kies je onderweg.",
+  "smette di piovere": "het wordt droog",
+  "Il meteo non si aggiorna: manca la rete.": "Het weer wordt niet bijgewerkt: geen netwerk.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Geen weersverandering in de komende 3 uur.",
+  "Modalità tasca": "Zakmodus",
+  "Tieni premuto per sbloccare": "Houd ingedrukt om te ontgrendelen",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Als je het scherm uitzet, stopt de telefoon gps en meldingen: gebruik de zakmodus, zwart en beschermd tegen aanraking."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -19413,7 +19453,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatura na 2 m",
   "Pressione e pioggia": "Ciśnienie i deszcz",
   "Neve in 6 ore": "Śnieg w 6 godzin",
-  "· oggi": "· dzisiaj"
+  "· oggi": "· dzisiaj",
+  "▶ Parti adesso, senza percorso": "▶ Ruszaj teraz, bez trasy",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, kroki, kalorie i ostrzeżenia, gdy zmienia się pogoda: drogę wybierasz po drodze.",
+  "smette di piovere": "przestaje padać",
+  "Il meteo non si aggiorna: manca la rete.": "Pogoda się nie odświeża: brak sieci.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Bez zmiany pogody w ciągu najbliższych 3 godzin.",
+  "Modalità tasca": "Tryb kieszeni",
+  "Tieni premuto per sbloccare": "Przytrzymaj, aby odblokować",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Po wyłączeniu ekranu telefon zatrzymuje GPS i ostrzeżenia: użyj trybu kieszeni, czarnego i odpornego na dotyk."
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -19453,7 +19501,15 @@
   "MVFS temperatura a 2 m": "MVFS 2 m temperature",
   "Pressione e pioggia": "Pressure and rain",
   "Neve in 6 ore": "Snow in 6 hours",
-  "· oggi": "· today"
+  "· oggi": "· today",
+  "▶ Parti adesso, senza percorso": "▶ Start now, no route",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, steps, calories and alerts if the weather changes: you choose the way as you go.",
+  "smette di piovere": "the rain stops",
+  "Il meteo non si aggiorna: manca la rete.": "The weather is not updating: no network.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "No change in the weather in the next 3 hours.",
+  "Modalità tasca": "Pocket mode",
+  "Tieni premuto per sbloccare": "Press and hold to unlock",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "If you turn the screen off, the phone stops GPS and alerts: use pocket mode, black and safe from touches."
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -19487,7 +19543,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatur på 2 m",
   "Pressione e pioggia": "Lufttryck och regn",
   "Neve in 6 ore": "Snö på 6 timmar",
-  "· oggi": "· i dag"
+  "· oggi": "· i dag",
+  "▶ Parti adesso, senza percorso": "▶ Starta nu, utan rutt",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, steg, kalorier och varning om vädret ändras: vägen väljer du under tiden.",
+  "smette di piovere": "regnet slutar",
+  "Il meteo non si aggiorna: manca la rete.": "Vädret uppdateras inte: inget nät.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Ingen väderförändring de närmaste 3 timmarna.",
+  "Modalità tasca": "Fickläge",
+  "Tieni premuto per sbloccare": "Håll intryckt för att låsa upp",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Om du släcker skärmen stoppar telefonen GPS och varningar: använd fickläget, svart och skyddat mot tryck."
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -19521,7 +19585,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatur på 2 m",
   "Pressione e pioggia": "Lufttrykk og regn",
   "Neve in 6 ore": "Snø på 6 timer",
-  "· oggi": "· i dag"
+  "· oggi": "· i dag",
+  "▶ Parti adesso, senza percorso": "▶ Start nå, uten rute",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, skritt, kalorier og varsel hvis været endrer seg: veien velger du underveis.",
+  "smette di piovere": "regnet gir seg",
+  "Il meteo non si aggiorna: manca la rete.": "Været oppdateres ikke: ingen dekning.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Ingen væromslag de neste 3 timene.",
+  "Modalità tasca": "Lommemodus",
+  "Tieni premuto per sbloccare": "Hold inne for å låse opp",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Slår du av skjermen, stopper telefonen GPS og varsler: bruk lommemodus, svart og beskyttet mot trykk."
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -19555,7 +19627,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatur i 2 m",
   "Pressione e pioggia": "Lufttryk og regn",
   "Neve in 6 ore": "Sne på 6 timer",
-  "· oggi": "· i dag"
+  "· oggi": "· i dag",
+  "▶ Parti adesso, senza percorso": "▶ Start nu, uden rute",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, skridt, kalorier og besked, hvis vejret skifter: vejen vælger du undervejs.",
+  "smette di piovere": "regnen holder op",
+  "Il meteo non si aggiorna: manca la rete.": "Vejret opdateres ikke: intet net.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Intet vejrskifte de næste 3 timer.",
+  "Modalità tasca": "Lommetilstand",
+  "Tieni premuto per sbloccare": "Hold nede for at låse op",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Slukker du skærmen, stopper telefonen GPS og beskeder: brug lommetilstand, sort og beskyttet mod tryk."
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -19566,7 +19646,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatură la 2 m",
   "Pressione e pioggia": "Presiune și ploaie",
   "Neve in 6 ore": "Zăpadă în 6 ore",
-  "· oggi": "· azi"
+  "· oggi": "· azi",
+  "▶ Parti adesso, senza percorso": "▶ Pornește acum, fără traseu",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, pași, calorii și avertizări dacă se schimbă vremea: drumul îl alegi din mers.",
+  "smette di piovere": "se oprește ploaia",
+  "Il meteo non si aggiorna: manca la rete.": "Vremea nu se actualizează: nu există rețea.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Nicio schimbare a vremii în următoarele 3 ore.",
+  "Modalità tasca": "Mod buzunar",
+  "Tieni premuto per sbloccare": "Ține apăsat pentru deblocare",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Dacă stingi ecranul, telefonul oprește GPS-ul și avertizările: folosește modul buzunar, negru și protejat la atingeri."
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -19577,7 +19665,15 @@
   "MVFS temperatura a 2 m": "MVFS θερμοκρασία στα 2 m",
   "Pressione e pioggia": "Πίεση και βροχή",
   "Neve in 6 ore": "Χιόνι σε 6 ώρες",
-  "· oggi": "· σήμερα"
+  "· oggi": "· σήμερα",
+  "▶ Parti adesso, senza percorso": "▶ Ξεκίνα τώρα, χωρίς διαδρομή",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, βήματα, θερμίδες και ειδοποιήσεις αν αλλάξει ο καιρός: τον δρόμο τον διαλέγεις καθώς πας.",
+  "smette di piovere": "σταματά η βροχή",
+  "Il meteo non si aggiorna: manca la rete.": "Ο καιρός δεν ενημερώνεται: δεν υπάρχει δίκτυο.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Καμία αλλαγή του καιρού τις επόμενες 3 ώρες.",
+  "Modalità tasca": "Λειτουργία τσέπης",
+  "Tieni premuto per sbloccare": "Πάτησε παρατεταμένα για ξεκλείδωμα",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Αν σβήσεις την οθόνη, το κινητό σταματά GPS και ειδοποιήσεις: χρησιμοποίησε τη λειτουργία τσέπης, μαύρη και προστατευμένη από αγγίγματα."
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -19588,7 +19684,15 @@
   "MVFS temperatura a 2 m": "MVFS teplota ve 2 m",
   "Pressione e pioggia": "Tlak a déšť",
   "Neve in 6 ore": "Sníh za 6 hodin",
-  "· oggi": "· dnes"
+  "· oggi": "· dnes",
+  "▶ Parti adesso, senza percorso": "▶ Vyrazit hned, bez trasy",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, kroky, kalorie a upozornění na změnu počasí: cestu si vybíráš za pochodu.",
+  "smette di piovere": "přestane pršet",
+  "Il meteo non si aggiorna: manca la rete.": "Počasí se neaktualizuje: chybí síť.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Beze změny počasí v příštích 3 hodinách.",
+  "Modalità tasca": "Režim do kapsy",
+  "Tieni premuto per sbloccare": "Podržením odemkneš",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Když zhasneš displej, telefon zastaví GPS i upozornění: použij režim do kapsy, černý a chráněný před dotyky."
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -19599,7 +19703,15 @@
   "MVFS temperatura a 2 m": "MVFS temperatura na 2 m",
   "Pressione e pioggia": "Tlak i kiša",
   "Neve in 6 ore": "Snijeg u 6 sati",
-  "· oggi": "· danas"
+  "· oggi": "· danas",
+  "▶ Parti adesso, senza percorso": "▶ Kreni odmah, bez rute",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, koraci, kalorije i upozorenja ako se vrijeme mijenja: put biraš usput.",
+  "smette di piovere": "kiša prestaje",
+  "Il meteo non si aggiorna: manca la rete.": "Vrijeme se ne ažurira: nema mreže.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Bez promjene vremena u sljedeća 3 sata.",
+  "Modalità tasca": "Džepni način",
+  "Tieni premuto per sbloccare": "Drži pritisnuto za otključavanje",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ako ugasiš zaslon, telefon zaustavlja GPS i upozorenja: koristi džepni način, crn i zaštićen od dodira."
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -19610,7 +19722,15 @@
   "MVFS temperatura a 2 m": "MVFS hőmérséklet 2 m-en",
   "Pressione e pioggia": "Légnyomás és eső",
   "Neve in 6 ore": "Hó 6 óra alatt",
-  "· oggi": "· ma"
+  "· oggi": "· ma",
+  "▶ Parti adesso, senza percorso": "▶ Indulás most, útvonal nélkül",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, lépések, kalória és figyelmeztetés, ha változik az idő: az utat menet közben választod.",
+  "smette di piovere": "eláll az eső",
+  "Il meteo non si aggiorna: manca la rete.": "Az időjárás nem frissül: nincs hálózat.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Nincs időjárás-változás a következő 3 órában.",
+  "Modalità tasca": "Zseb mód",
+  "Tieni premuto per sbloccare": "Tartsd nyomva a feloldáshoz",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ha kikapcsolod a képernyőt, a telefon leállítja a GPS-t és a figyelmeztetéseket: használd a zseb módot, fekete és védett az érintéstől."
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -19621,7 +19741,15 @@
   "MVFS temperatura a 2 m": "MVFS 2 m'de sıcaklık",
   "Pressione e pioggia": "Basınç ve yağmur",
   "Neve in 6 ore": "6 saatte kar",
-  "· oggi": "· bugün"
+  "· oggi": "· bugün",
+  "▶ Parti adesso, senza percorso": "▶ Şimdi başla, rotasız",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, adım, kalori ve hava değişirse uyarı: yolu giderken seçersin.",
+  "smette di piovere": "yağmur diniyor",
+  "Il meteo non si aggiorna: manca la rete.": "Hava güncellenmiyor: ağ yok.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Önümüzdeki 3 saatte hava değişmiyor.",
+  "Modalità tasca": "Cep modu",
+  "Tieni premuto per sbloccare": "Kilidi açmak için basılı tut",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ekranı kapatırsan telefon GPS’i ve uyarıları durdurur: cep modunu kullan, siyah ve dokunmaya karşı korumalı."
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -19632,6 +19760,14 @@
   "MVFS temperatura a 2 m": "MVFS температура на 2 м",
   "Pressione e pioggia": "Тиск і дощ",
   "Neve in 6 ore": "Сніг за 6 годин",
-  "· oggi": "· сьогодні"
+  "· oggi": "· сьогодні",
+  "▶ Parti adesso, senza percorso": "▶ Рушай зараз, без маршруту",
+  "GPS, passi, calorie e avvisi se il tempo cambia: la strada la scegli mentre vai.": "GPS, кроки, калорії та сповіщення, якщо погода змінюється: дорогу вибираєш на ходу.",
+  "smette di piovere": "дощ припиняється",
+  "Il meteo non si aggiorna: manca la rete.": "Погода не оновлюється: немає мережі.",
+  "Nessun cambio del tempo nelle prossime 3 ore.": "Без зміни погоди в найближчі 3 години.",
+  "Modalità tasca": "Режим «у кишені»",
+  "Tieni premuto per sbloccare": "Утримуй, щоб розблокувати",
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Якщо вимкнути екран, телефон зупиняє GPS і сповіщення: користуйся режимом «у кишені», чорним і захищеним від дотиків."
  }
 }
