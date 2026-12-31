@@ -6,7 +6,7 @@ def need(p):
 for p in ['index.html', 'sw.js', 'manifest.webmanifest', 'data/data.json', 'data/config.json', 'data/comuni.json', 'grid/meta.json', 'icons/qr.png', 'lingua.js']: need(p)
 # the dictionaries: every language must have (nearly) all the texts, or the app would show pieces in Italian
 try:
-    I = {l: json.load(open(os.path.join(R, f'data/i18n/{l}.json'), encoding='utf-8')) for l in ('en', 'fr', 'es', 'de', 'pt', 'nl', 'pl', 'sv', 'no', 'da', 'ro', 'el', 'cs', 'hr', 'hu', 'tr')}
+    I = {l: json.load(open(os.path.join(R, f'data/i18n/{l}.json'), encoding='utf-8')) for l in ('en', 'fr', 'es', 'de', 'pt', 'nl', 'pl', 'sv', 'no', 'da', 'ro', 'el', 'cs', 'hr', 'hu', 'tr', 'uk')}
     for l, d in I.items():
         if len(d) < 3800: err.append(f'dizionario {l} troppo corto: {len(d)}')
 except Exception as e: err.append('dizionari illeggibili: %s' % e)

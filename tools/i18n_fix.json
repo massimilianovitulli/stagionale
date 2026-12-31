@@ -3670,7 +3670,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Outdoor",
-  "Ultime corse con pioggia entro 15 km": "Letzte Modellläufe mit Regen im Umkreis von 15 km"
+  "Ultime corse con pioggia entro 15 km": "Letzte Modellläufe mit Regen im Umkreis von 15 km",
+  "Neve Emilia e Appennino": "Schnee in der Emilia",
+  "Neve dal mare (Giappone e Corea)": "Schnee vom Japanischen Meer",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante und Poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornados in der Poebene",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Sandstürme der Sahara",
+  "MVFS temperatura a 2 m": "MVFS-Temperatur in 2 m",
+  "Pressione e pioggia": "Luftdruck und Regen",
+  "Neve in 6 ore": "Schnee in 6 Stunden",
+  "· oggi": "· heute"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -7345,7 +7354,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Outdoor",
-  "Ultime corse con pioggia entro 15 km": "Últimas corridas com chuva a menos de 15 km"
+  "Ultime corse con pioggia entro 15 km": "Últimas corridas com chuva a menos de 15 km",
+  "Neve Emilia e Appennino": "Neve na Emília",
+  "Neve dal mare (Giappone e Corea)": "Neve do mar do Japão",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante e poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornados do vale do Pó",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Tempestades de areia do Saara",
+  "MVFS temperatura a 2 m": "MVFS temperatura a 2 m",
+  "Pressione e pioggia": "Pressão e chuva",
+  "Neve in 6 ore": "Neve em 6 horas",
+  "· oggi": "· hoje"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -9737,7 +9755,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Plein air",
-  "Ultime corse con pioggia entro 15 km": "Derniers calculs avec pluie à moins de 15 km"
+  "Ultime corse con pioggia entro 15 km": "Derniers calculs avec pluie à moins de 15 km",
+  "Neve Emilia e Appennino": "Neige en Émilie",
+  "Neve dal mare (Giappone e Corea)": "Neige de la mer du Japon",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante et poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornades de la plaine du Pô",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Tempêtes de sable du Sahara",
+  "MVFS temperatura a 2 m": "Température MVFS à 2 m",
+  "Pressione e pioggia": "Pression et pluie",
+  "Neve in 6 ore": "Neige en 6 heures",
+  "· oggi": "· aujourd’hui"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -12126,7 +12153,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Aire libre",
-  "Ultime corse con pioggia entro 15 km": "Últimas pasadas con lluvia a menos de 15 km"
+  "Ultime corse con pioggia entro 15 km": "Últimas pasadas con lluvia a menos de 15 km",
+  "Neve Emilia e Appennino": "Nieve en Emilia",
+  "Neve dal mare (Giappone e Corea)": "Nieve del mar del Japón",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante y poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornados del valle del Po",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Tormentas de arena del Sáhara",
+  "MVFS temperatura a 2 m": "Temperatura MVFS a 2 m",
+  "Pressione e pioggia": "Presión y lluvia",
+  "Neve in 6 ore": "Nieve en 6 horas",
+  "· oggi": "· hoy"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -15745,7 +15781,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Outdoor",
-  "Ultime corse con pioggia entro 15 km": "Laatste modelruns met regen binnen 15 km"
+  "Ultime corse con pioggia entro 15 km": "Laatste modelruns met regen binnen 15 km",
+  "Neve Emilia e Appennino": "Sneeuw in Emilia",
+  "Neve dal mare (Giappone e Corea)": "Sneeuw van de Japanse Zee",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante en poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornado's in de Povlakte",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Zandstormen in de Sahara",
+  "MVFS temperatura a 2 m": "MVFS temperatuur op 2 m",
+  "Pressione e pioggia": "Luchtdruk en regen",
+  "Neve in 6 ore": "Sneeuw in 6 uur",
+  "· oggi": "· vandaag"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -19359,7 +19404,16 @@
   "Portogallo": "Portugalia",
   "🇵🇹 Portogallo": "🇵🇹 Portugalia",
   "‹ Outdoor": "‹ Outdoor",
-  "Ultime corse con pioggia entro 15 km": "Ostatnie obliczenia z deszczem w promieniu 15 km"
+  "Ultime corse con pioggia entro 15 km": "Ostatnie obliczenia z deszczem w promieniu 15 km",
+  "Neve Emilia e Appennino": "Śnieg w Emilii",
+  "Neve dal mare (Giappone e Corea)": "Śnieg znad Morza Japońskiego",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante i poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornada na Nizinie Padańskiej",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Burze piaskowe Sahary",
+  "MVFS temperatura a 2 m": "MVFS temperatura na 2 m",
+  "Pressione e pioggia": "Ciśnienie i deszcz",
+  "Neve in 6 ore": "Śnieg w 6 godzin",
+  "· oggi": "· dzisiaj"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -19390,7 +19444,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Outdoor",
-  "Ultime corse con pioggia entro 15 km": "Latest runs with rain within 15 km"
+  "Ultime corse con pioggia entro 15 km": "Latest runs with rain within 15 km",
+  "Neve Emilia e Appennino": "Snow in Emilia",
+  "Neve dal mare (Giappone e Corea)": "Sea-effect snow of Japan",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante and poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Po Valley tornadoes",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Saharan sandstorms",
+  "MVFS temperatura a 2 m": "MVFS 2 m temperature",
+  "Pressione e pioggia": "Pressure and rain",
+  "Neve in 6 ore": "Snow in 6 hours",
+  "· oggi": "· today"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -19415,7 +19478,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Utomhus",
-  "Ultime corse con pioggia entro 15 km": "Senaste körningar med regn inom 15 km"
+  "Ultime corse con pioggia entro 15 km": "Senaste körningar med regn inom 15 km",
+  "Neve Emilia e Appennino": "Snö i Emilia",
+  "Neve dal mare (Giappone e Corea)": "Japans havssnö",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante och poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornador på Poslätten",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Sandstormar i Sahara",
+  "MVFS temperatura a 2 m": "MVFS temperatur på 2 m",
+  "Pressione e pioggia": "Lufttryck och regn",
+  "Neve in 6 ore": "Snö på 6 timmar",
+  "· oggi": "· i dag"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -19440,7 +19512,16 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Utendørs",
-  "Ultime corse con pioggia entro 15 km": "Siste kjøringer med regn innenfor 15 km"
+  "Ultime corse con pioggia entro 15 km": "Siste kjøringer med regn innenfor 15 km",
+  "Neve Emilia e Appennino": "Snø i Emilia",
+  "Neve dal mare (Giappone e Corea)": "Havsnøen i Japan",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante og poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornadoer på Posletta",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Sandstormer i Sahara",
+  "MVFS temperatura a 2 m": "MVFS temperatur på 2 m",
+  "Pressione e pioggia": "Lufttrykk og regn",
+  "Neve in 6 ore": "Snø på 6 timer",
+  "· oggi": "· i dag"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -19465,6 +19546,92 @@
   "Portogallo": "Portugal",
   "🇵🇹 Portogallo": "🇵🇹 Portugal",
   "‹ Outdoor": "‹ Udendørs",
-  "Ultime corse con pioggia entro 15 km": "Seneste kørsler med regn inden for 15 km"
+  "Ultime corse con pioggia entro 15 km": "Seneste kørsler med regn inden for 15 km",
+  "Neve Emilia e Appennino": "Sne i Emilia",
+  "Neve dal mare (Giappone e Corea)": "Japans havsne",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante og poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornadoer på Posletten",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Sandstorme i Sahara",
+  "MVFS temperatura a 2 m": "MVFS temperatur i 2 m",
+  "Pressione e pioggia": "Lufttryk og regn",
+  "Neve in 6 ore": "Sne på 6 timer",
+  "· oggi": "· i dag"
+ },
+ "ro": {
+  "Neve Emilia e Appennino": "Zăpadă în Emilia",
+  "Neve dal mare (Giappone e Corea)": "Zăpada de mare a Japoniei",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante și poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornadele din Câmpia Padului",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Furtunile de nisip din Sahara",
+  "MVFS temperatura a 2 m": "MVFS temperatură la 2 m",
+  "Pressione e pioggia": "Presiune și ploaie",
+  "Neve in 6 ore": "Zăpadă în 6 ore",
+  "· oggi": "· azi"
+ },
+ "el": {
+  "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
+  "Neve dal mare (Giappone e Corea)": "Το θαλασσινό χιόνι της Ιαπωνίας",
+  "Levante e poniente (Stretto di Gibilterra)": "Λεβάντε και πονιέντε",
+  "Tornado Pianura Padana (alta risoluzione)": "Οι ανεμοστρόβιλοι της κοιλάδας του Πάδου",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Οι αμμοθύελλες της Σαχάρας",
+  "MVFS temperatura a 2 m": "MVFS θερμοκρασία στα 2 m",
+  "Pressione e pioggia": "Πίεση και βροχή",
+  "Neve in 6 ore": "Χιόνι σε 6 ώρες",
+  "· oggi": "· σήμερα"
+ },
+ "cs": {
+  "Neve Emilia e Appennino": "Sníh v Emilii",
+  "Neve dal mare (Giappone e Corea)": "Mořský sníh Japonska",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante a poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornáda Pádské nížiny",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Písečné bouře Sahary",
+  "MVFS temperatura a 2 m": "MVFS teplota ve 2 m",
+  "Pressione e pioggia": "Tlak a déšť",
+  "Neve in 6 ore": "Sníh za 6 hodin",
+  "· oggi": "· dnes"
+ },
+ "hr": {
+  "Neve Emilia e Appennino": "Snijeg u Emiliji",
+  "Neve dal mare (Giappone e Corea)": "Morski snijeg Japana",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante i poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornada Padske nizine",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Pješčane oluje Sahare",
+  "MVFS temperatura a 2 m": "MVFS temperatura na 2 m",
+  "Pressione e pioggia": "Tlak i kiša",
+  "Neve in 6 ore": "Snijeg u 6 sati",
+  "· oggi": "· danas"
+ },
+ "hu": {
+  "Neve Emilia e Appennino": "Hó Emiliában",
+  "Neve dal mare (Giappone e Corea)": "Japán tengeri hatású hava",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante és poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Tornádók a Pó-síkságon",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Szaharai homokviharok",
+  "MVFS temperatura a 2 m": "MVFS hőmérséklet 2 m-en",
+  "Pressione e pioggia": "Légnyomás és eső",
+  "Neve in 6 ore": "Hó 6 óra alatt",
+  "· oggi": "· ma"
+ },
+ "tr": {
+  "Neve Emilia e Appennino": "Emilia'da kar",
+  "Neve dal mare (Giappone e Corea)": "Japonya'nın deniz etkisi karı",
+  "Levante e poniente (Stretto di Gibilterra)": "Levante ve poniente",
+  "Tornado Pianura Padana (alta risoluzione)": "Po Ovası hortumları",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Sahra kum fırtınaları",
+  "MVFS temperatura a 2 m": "MVFS 2 m'de sıcaklık",
+  "Pressione e pioggia": "Basınç ve yağmur",
+  "Neve in 6 ore": "6 saatte kar",
+  "· oggi": "· bugün"
+ },
+ "uk": {
+  "Neve Emilia e Appennino": "Сніг в Емілії",
+  "Neve dal mare (Giappone e Corea)": "Морський сніг Японії",
+  "Levante e poniente (Stretto di Gibilterra)": "Леванте і поньєнте",
+  "Tornado Pianura Padana (alta risoluzione)": "Торнадо Паданської рівнини",
+  "Tempeste di sabbia (Sahara e Medio Oriente)": "Піщані бурі Сахари",
+  "MVFS temperatura a 2 m": "MVFS температура на 2 м",
+  "Pressione e pioggia": "Тиск і дощ",
+  "Neve in 6 ore": "Сніг за 6 годин",
+  "· oggi": "· сьогодні"
  }
 }
