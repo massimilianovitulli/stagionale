@@ -396,7 +396,7 @@ def run(today, D0, labels, iv, an, DENSE, CLUS, m46, ms5, D, kinds, prof=None, h
 # ---------------- perturbation parameters of the MV members (name, range, description) ----------------
 PERT = [
     ('membro', 'EC46/SEAS5', 'membro reale di partenza, scelto a caso'),
-    ('correzione', (0.5, 1.5), 'intensità della correzione verso il centro MV'),
+    ('correzione', (0.5, 1.5), 'intensità della correzione verso il centro MVFS'),
     ('dispersione', (0.85, 1.3), 'gonfiamento della dispersione del membro'),
     ('sfasamento', (-4, 4), 'giorni di anticipo/ritardo delle ondate di caldo e freddo'),
     ('ssw', (10, 30), 'riscaldamento stratosferico improvviso: probabilità dal vortice, ritardo di discesa (giorni) e impulso freddo'),
@@ -409,7 +409,7 @@ PERT = [
     ('islanda', (0.0, 0.03), 'approfondimento progressivo della depressione d\'Islanda sottostimato dai modelli (NAO+ per giorno)'),
     ('cutoff', (0.5, 1.0), 'durata dei minimi chiusi (cut-off) sul Mediterraneo centrale, spesso prolungata dai modelli'),
     ('scambio', (0.6, 1.0), 'scambio meridiano polo-equatore: riduce irruzioni fredde da est fino a Spagna e Nordafrica'),
-    ('partenza', '0–14 giorni', 'nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell\'ensemble ECMWF, poi passa gradualmente al calcolo MV'),
+    ('partenza', '0–14 giorni', 'nei primi 5 giorni ogni membro parte dalla situazione di oggi e segue un membro dell\'ensemble ECMWF, poi passa gradualmente al calcolo MVFS'),
     ('smorzamento', (0.1, 0.4), 'ridimensionamento di riscaldamenti e raffreddamenti sovrastimati a medio-lungo termine'),
 ]
 REG_P = {  # temperature imprint (°C) of the four European regimes as a function of the point
