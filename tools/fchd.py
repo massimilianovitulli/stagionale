@@ -5,6 +5,7 @@
 python tools/fchd.py <g> OUT"""
 import os, sys, re, bz2, json, time, datetime as dt, concurrent.futures as cf, threading
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -143,6 +144,12 @@ def main(g, out):
     try: old = json.load(open(f'{out}/index.json'))
     except Exception: pass
     if old.get('run') == f'{run:%Y%m%d%H}' and not os.environ.get('FORCE'): log('gia fatta', run); return True
+    # rain of the runs before, for the same hours: showers at 2 km look true but are often some kilometres away, so the app says how many of the last runs have rain nearby. p = rain of the run before (kept for the next time), y = 10 x runs compared + runs with at least 0.5 mm within 15 km
+    past = {}; red = lambda p: np.asarray(Image.open(p).convert('RGB'))[..., 0].copy()
+    for e in os.listdir(out):
+        if re.match(r'[rp]\d{10}\.webp$', e):
+            try: past.setdefault(e[1:11], {})[e[0]] = red(f'{out}/{e}')
+            except Exception as x: log('corsa prima', e, repr(x)[:80])
     m.run = run; T = [a + dt.timedelta(hours=3 * k) for k in range(25)]; hs = {t: int((t - run).total_seconds() // 3600) for t in T}; hs = {t: h for t, h in hs.items() if 3 <= h <= m.hours}; hm = max(hs.values()); m.h0 = min(hs.values()); H = sorted(set(hs.values()) | {h - 3 for h in hs.values()} | set(range(hm % 3, hm + 1, 3))); log(g, run, 'ore', m.h0, hm); m.prep(set(H)); has, TT = {}, {}
     with cf.ThreadPoolExecutor(4) as ex: TT = {h: v - 273.15 for h, v in ex.map(lambda h: (h, m.f('t', h)), H) if v is not None}
     z = m.f('hs', 0); C = fc3.Clim(m.LAT, m.LON, z); ok = ndimage.binary_erosion(m.ok, iterations=10, border_value=0); fcw.pack('mask', ndimage.gaussian_filter(ok.astype(np.float32), 5)[::-1] * 254)
@@ -177,8 +184,13 @@ def main(g, out):
             zt = np.nan_to_num(zt); X['z'] = np.clip(np.maximum(zt, 0), 0, 6000) / 24
             if sl is not None and g != 'b': w = np.nan_to_num(sl, nan=9999); X['s'] = np.clip(np.where(w > 9000, np.where(zt > gr + 700, zt - 300, gr), np.where(w < 0, gr, w)), 0, 6000) / 24
             elif sl is not None: X['s'] = np.clip(np.nan_to_num(sl) - 100, 0, 6000) / 24
-        X['v'] = np.concatenate([v * 2 + 128, u * 2 + 128])
-        return n, fc3.regional('', n, L, X)
+        X['v'] = np.concatenate([v * 2 + 128, u * 2 + 128]); has_ = fc3.regional('', n, L, X); q = past.get(n, {})
+        if r is not None and 'r' in q and os.path.exists(f'{out}/r{n}.webp'):
+            now_ = red(f'{out}/r{n}.webp')
+            if q['r'].shape == now_.shape:
+                w = max(3, 2 * round(15 / (m.st * 111)) + 1); lim = 1 + 253 * np.log1p(.5) / np.log1p(150); L_ = [now_, q['r']] + ([q['p']] if q.get('p') is not None and q['p'].shape == now_.shape else [])
+                fcw.pack('y' + n, 10 * len(L_) + sum((ndimage.maximum_filter(z, w) >= lim).astype(np.float32) for z in L_)); fcw.pack('p' + n, q['r'].astype(np.float32)); has_ = has_ + 'yp' if isinstance(has_, str) else list(has_) + ['y', 'p']
+        return n, has_
     with cf.ThreadPoolExecutor(2) as ex: has = {n: x for n, x in ex.map(one, sorted(hs.items())) if x}
     for e in os.listdir(out):
         k = re.match(r'(\w)(\d{10})\.webp', e)

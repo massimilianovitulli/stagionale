@@ -1,0 +1,25 @@
+name: Cubi di atmosfera (MVFS, ECMWF, AIFS, GFS a confronto)
+on:
+  schedule: [{ cron: '10 13 * * *' }, { cron: '40 15 * * *' }]      # after the maps of the official member of the run of 00 UTC (about 12:30); the second time only if the first found it late
+  workflow_dispatch: { inputs: { giorni: { description: 'AAAAMMGG separati da spazi (vuoto: gli ultimi quattro)', default: '' } } }
+permissions: { contents: write }
+concurrency: { group: cubo, cancel-in-progress: false }
+jobs:
+  cubo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy eccodes
+      - run: python tools/cubo.py test
+      - env: { GH_TOKEN: '${{ github.token }}', GIORNI: '${{ inputs.giorni }}', CUBO_MIN: '170' }
+        run: |
+          gh release view cubo >/dev/null 2>&1 || gh release create cubo -t "Cubi di atmosfera (dati, non è una versione dell'app)" -n "Previsioni e analisi sull'Europa a 1 grado, 5 quote e suolo, per misurare gli errori di MVFS, ECMWF IFS, AIFS e GFS. ECMWF open data (CC BY 4.0), NOAA (pubblico dominio)."
+          export CUBO_FATTI="$(gh release view cubo --json assets --jq '.assets[].name' | grep -o '[0-9]\{8\}' | tr '\n' ' ')"
+          O=$(date -u +%Y%m%d); case " $CUBO_FATTI " in *" $O "*) gh release download cubo -D /tmp/oggi -p "cubo_$O.npz" && export CUBO_MEMBRO=$(python -c "import numpy as np,sys; z=np.load(sys.argv[1]); print(sys.argv[2] if str(z['member']) else '')" /tmp/oggi/cubo_$O.npz $O);; esac
+          python -u tools/cubo.py raccogli /tmp/nuovi $GIORNI
+          ls /tmp/nuovi/*.npz >/dev/null 2>&1 && gh release upload cubo /tmp/nuovi/*.npz --clobber || true
+          mkdir -p /tmp/tutti; gh release download cubo -D /tmp/tutti -p 'cubo_*.npz' --clobber
+          python -u tools/cubo.py errori /tmp/tutti /tmp/cubo.json && gh release upload cubo /tmp/cubo.json --clobber
