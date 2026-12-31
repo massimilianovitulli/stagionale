@@ -11,7 +11,7 @@ from cubo import LEAD, MODELS, BAD, WLA, WLO, KEYS, LO, LA, K, km, log
 YX = C.YX; H1 = dt.timedelta(hours=1); Q = C.box(28, 72, -66, 44); FAR = 200
 def peak(E, S, near=None):
     """the strongest error of a map in units of the usual one: (lat, lon, times, metres)"""
-    R = np.where(Q, np.abs(E) / S, 0)
+    R = np.where(Q & np.isfinite(E), np.abs(E) / S, 0); E = np.nan_to_num(E)      # a run with a missing field gives no error, not a broken register
     if near is not None: R = np.where(km(near, YX) <= 2200, R, 0)
     i, j = np.unravel_index(np.nanargmax(R), R.shape); return float(WLA[i]), float(WLO[j]), float(R[i, j]), float(E[i, j])
 def cause(o):
