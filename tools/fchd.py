@@ -42,7 +42,7 @@ class Base:
         b = s.f(k, h - 3); return None if b is None else np.clip(a - b, 0, None)
 class Italy(Base):
     src, step, hours, st, box, lim = 'ICON-2I · ItaliaMeteo-ARPAE', 12, 72, .02, (3.02, 21.98, 33.72, 48.86), .0006
-    U = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 's2': 'SNOW_CON', 'gr': 'GRAU_GSP', 'hs': 'HSURF'}
+    U = 'https://meteohub.agenziaitaliameteo.it/nwp/ICON-2I_SURFACE_PRESSURE_LEVELS/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 's2': 'SNOW_CON', 'gr': 'GRAU_GSP', 'cp': 'CAPE_ML', 'hs': 'HSURF'}
     def run_ok(s, r): return bool(re.search(r'href="[^"]+\.grib2?"', (get(f'{s.U}{r:%Y%m%d%H}/TOT_PREC/', 40, 1) or b'').decode('utf8', 'replace'))) and bool(re.search(r'href="[^"]+\.grib2?"', (get(f'{s.U}{r:%Y%m%d%H}/VMAX_10M/', 40, 1) or b'').decode('utf8', 'replace')))
     def prep(s, H):
         def one(k):
@@ -61,7 +61,7 @@ class Italy(Base):
         v = s.C.get(('gm' if k == 'g' else k, h)); return None if v is None else s.on(v)
 class Dach(Base):
     src, step, hours, st, box, lim, ll = 'ICON-D2 · DWD', 3, 48, .02, (-3.4, 19.8, 43.4, 57.8), .0006, False
-    U = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 'gr': 'GRAU_GSP', 'hs': 'HSURF'}
+    U = 'https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/'; V = {'t': 'T_2M', 'td': 'TD_2M', 'u': 'U_10M', 'v': 'V_10M', 'g': 'VMAX_10M', 'd': 'H_SNOW', 'l': 'CLCL', 'm': 'CLCM', 'k': 'CLCH', 'q': 'CLCT', 'z': 'HZEROCL', 'sl': 'SNOWLMT', 'ww': 'WW', 'r': 'TOT_PREC', 's': 'SNOW_GSP', 'gr': 'GRAU_GSP', 'cp': 'CAPE_ML', 'hs': 'HSURF'}
     def url(s, r, k, h): return f'{s.U}{k}/r/{r:%Y-%m-%dT%H}%3A00/s/PT{h:03d}H00M.grib2'
     def run_ok(s, r): return get(s.url(r, 'TOT_PREC', 48), 40, 1) is not None and get(s.url(r, 'VMAX_10M', 48), 40, 1) is not None
     def prep(s, H): q = lambda k: s.msgs(get(s.url(s.run, k, 0), 120))[-1][1]; s.grid(q('CLAT'), q('CLON'), s.lim)
@@ -133,6 +133,11 @@ class Plata(Base):
     def acc3(s, k, h):
         G = [s.nc(q) for q in range(max(1, h - 2), h + 1)]
         return None if not all(G) else sum(np.nan_to_num(g['pp']) * (1 if k == 'r' else np.clip((2 - g['t']) / 1.5, 0, 1)) for g in G)
+def pellets(gr, r, cape, st):
+    """graupel that a person would call so. The one-moment microphysics of ICON calls graupel also the flakes that collect cloud droplets inside steady snow against the mountains (1 Jan 2027 on the Alps: CAPE 0 J/kg, 5-30 % of a snowfall of 10-20 mm).
+    Snow pellets fall from showers: we ask for some convective energy within about 12 km (none under 30 J/kg, full from 80: the cold showers of winter have little) and for graupel to be a real part of what falls (none under 15 %, full from 35 %)"""
+    c = ndimage.maximum_filter(np.nan_to_num(cape), max(3, 2 * round(12 / (st * 111)) + 1)); gr, r = np.nan_to_num(gr), np.nan_to_num(r)
+    return gr * np.clip((c - 30) / 50, 0, 1) * np.clip((gr / np.maximum(r, .1) - .15) / .2, 0, 1)
 M = {'i': Italy, 'c': Dach, 'b': Britain, 'h': Canada, 's': Plata}
 def main(g, out):
     os.makedirs(out, exist_ok=True); fc3.OUT = fcw.OUT = out; t0 = time.time(); now = dt.datetime.now(UTC); m = M[g](); a = now.replace(minute=0, second=0, microsecond=0); a = a.replace(hour=a.hour // 3 * 3) + dt.timedelta(hours=3); run = None
@@ -163,7 +168,8 @@ def main(g, out):
             sn = np.zeros_like(t2) if sn is None else np.clip(sn, 0, None); fz = m.acc3('fz', h) if g == 'h' else None; ice = (fz > .2 * r) & (r > .1) if fz is not None else np.isin(w0, (56, 57, 66, 67)) if w0 is not None else np.zeros(t2.shape, bool)
             X['r'] = fcw.rgbr(150)(r, np.clip(sn, 0, r), ndimage.maximum_filter(ice.astype(np.float32), 3), (t2 < .8).astype(np.float32)); L['n'] = fc3.fresh(np.nan_to_num(sn), np.minimum(np.nan_to_num(t2), 0))
         gp = m.acc3('gr', h) if g in 'ic' else None      # graupel (snow pellets) of the model, mm of water in the 3 hours
-        if gp is not None: X['u'] = fc3.ENC['r'](np.nan_to_num(gp))
+        cp = [x for x in (m.f('cp', q) for q in (h, h - 3) if q > 0) if x is not None] if gp is not None and r is not None else []
+        if cp: X['u'] = fc3.ENC['r'](pellets(gp, r, np.fmax.reduce(cp), m.st))      # without the energy we cannot tell showers from steady snow: no map rather than a wrong one
         d = f('d')
         if d is not None: L['d'] = d * 100
         gu = f('g')
