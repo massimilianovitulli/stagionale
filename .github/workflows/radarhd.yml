@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q numpy scipy pillow h5py pyproj eccodes
+      - run: pip install -q numpy scipy pillow h5py pyproj eccodes opencv-python-headless
       - run: git clone -q --depth 1 -b radarhd "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/hd && rm -rf /tmp/hd/.git || mkdir -p /tmp/hd
       - run: python -u tools/radar_hd.py /tmp/hd "${{ inputs.minuti || '300' }}"
         env: { GH_TOKEN: '${{ github.token }}' }

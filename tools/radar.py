@@ -64,19 +64,6 @@ def palette_png(r, out):
     idx[~np.isfinite(r)] = len(COL) + 1
     im = Image.fromarray(idx, 'P'); pal = [0, 0, 0] + [c for col in COL for c in col[:3]] + [120, 120, 130]; im.putpalette(pal + [0] * (768 - len(pal)))
     im.save(out, transparency=bytes([0] + [c[3] for c in COL] + [55])); save_val(full, os.path.join(os.path.dirname(out), 'v' + os.path.basename(out)))
-def model_rain():
-    """MV Deep consensus rain rate (mm/h) on the radar grid, 3-hour steps, from the mvdeep branch; returns a function time (ms) -> field or None"""
-    try:
-        import io
-        raw = urllib.request.urlopen(urllib.request.Request('https://raw.githubusercontent.com/massimilianovitulli/stagionale/mvdeep/rain_now.npz', headers={'User-Agent': HD['User-Agent']}), timeout=60).read()
-        z = np.load(io.BytesIO(raw)); r = z['r'].astype(np.float32) / 10; t0 = [dt.datetime.fromisoformat(x.replace('Z', '+00:00')).timestamp() * 1000 for x in z['t0']]
-        log('pioggia MV Deep per la previsione:', len(t0), 'passi dal', z['t0'][0])
-        def at(t):
-            for i, a in enumerate(t0):
-                if a <= t < a + 3 * 3600_000: return r[i]
-            return None
-        return at
-    except Exception as e: log('pioggia MV Deep non disponibile', str(e)[:120]); return None
 LT = {'st': 'none'}   # state of the lightning of this round (see lightning())
 def lt_split(frames, folder):
     """The lightning leaves radar.json (Europe alone was 618 kB of points that every phone downloaded, wanted or not) and goes to radar_lt.json,
@@ -133,7 +120,7 @@ def lightning(frames, box):
         Q = np.stack([lon0 + (xs + 0.5) / w_ * (lon1 - lon0), lat0 - (ys + 0.5) / h_ * (lat0 - lat1)], 1)
         Q = np.unique(np.round(Q, 2), axis=0); f['lt'] = [[x, y, 0] for x, y in Q.tolist()]
 def nowcast(frames):
-    """12 frames of 5 minutes after the last one, moved along the measured motion"""
+    """frames of 5 minutes after the last one, moved along the measured motion"""
     from scipy import ndimage; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import flow
     past = [f for f in frames if not f.get('fc')]
     if len(past) < 4: return []
@@ -144,19 +131,13 @@ def nowcast(frames):
     L = [f for f in past if past[-1]['t'] - f['t'] <= 31 * 60_000]; L = L if len(L) > 2 else past[-3:]; S = [np.log1p(small(load_val(os.path.join(LIVE, 'radar', 'v' + f['f'])))) for f in L]; n = len(L) - 1
     U, V = flow.mean([flow.flow(S[i], S[i + 1], (L[i + 1]['t'] - L[i]['t']) / 300_000) for i in range(n)]); U, V = flow.cap(big(U), big(V), 150 / 12 / (B['nx'] * B['dlon'] * 111.2 * np.cos(np.radians(B['lat0'] - B['ny'] * B['dlat'] / 2)) / R0.shape[1])); MOT['uv'] = (U, V); log('moto delle piogge da', n, 'coppie di immagini, medio', round(float(np.median(U)), 2), round(float(np.median(V)), 2), 'px / 5 min')
     cov = np.isfinite(R0); R = np.nan_to_num(R0); P = None; out = []
-    MOD = model_rain()
-    for k in range(1, 13):
+    # the rain of the 2 km models (tools/nowfine.py, written beside the radar by radar_loop.sh): growth, decay and, little by little, their own cells, with the grain of the radar
+    import nowfine
+    lon, lat = B['lon0'] + (np.arange(R.shape[1]) + .5) * B['nx'] * B['dlon'] / R.shape[1], B['lat0'] - (np.arange(R.shape[0]) + .5) * B['ny'] * B['dlat'] / R.shape[0]; NW = nowfine.Now(os.environ.get('RAIN2K', '/tmp/rain2k.npz'), lon, lat, R, cov, U / 5, V / 5, past[-1]['t'] / 1000, B['ny'] * B['dlat'] * 111.2 / R.shape[0]); log('modelli a 2 km:', 'sì' if NW.F else 'no')
+    for k in range(1, (24 if NW.F else 12) + 1):      # two hours where there is a model that sees rain grow and die, one where the radar is alone
         t = past[-1]['t'] + k * 300_000; P = src = flow.path(R.shape, U, V, 1, 1, P)      # along the curved paths of the rain, not on a straight line
-        F = ndimage.map_coordinates(R, src, order=1, mode='constant', cval=0.0) * (0.985 ** k)   # slow decay: cells don't live for ever
-        M = MOD(t) if MOD else None
-        if M is not None and M.shape != R.shape and abs(M.shape[0] / M.shape[1] - R.shape[0] / R.shape[1]) < .02: M = ndimage.zoom(M, (R.shape[0] / M.shape[0], R.shape[1] / M.shape[1]), order=1)
-        if M is not None and M.shape == R.shape:
-            # growth and decay along the path from the MV Deep consensus: rain moving up a slope or onto the windward side grows, on the lee side
-            # of the Apennines or the Alps it dies out (ratio of the model rain where the rain is now and where it came from)
-            Ms = ndimage.gaussian_filter(M, 3 * K); G = np.clip((Ms + 0.3) / (ndimage.map_coordinates(Ms, src, order=1, mode='nearest') + 0.3), 0.35, 2.5)
-            F = F * G ** 0.7
-            # and, as minutes go by, a growing share of the model's own rain (new cells the radar cannot see coming): 5% after 5 min, 35% after 1 hour
-            w = 0.05 + 0.30 * (k - 1) / 11; F = (1 - w) * F + w * ndimage.gaussian_filter(M, 1.5 * K)
+        F = ndimage.map_coordinates(R, src, order=1, mode='constant', cval=0.0) * (0.99 ** k)   # slow decay: cells don't live for ever
+        F = NW.at(F, src, k * 5)
         F = np.where(cov, F, np.nan)
         name = 'fc' + dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).strftime('%Y%m%d%H%M') + '.png'; palette_png(F, os.path.join(LIVE, 'radar', name))
         out.append({'t': t, 'f': name, 'fc': 1, 'max': round(float(np.nanmax(F)) if cov.any() else 0, 1)})

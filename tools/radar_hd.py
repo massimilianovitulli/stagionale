@@ -111,7 +111,7 @@ def round_(out, ix, budget=420):
             last = eccc_last()
             if not last: log('nessun dato ECCC'); continue
             last = last.replace(minute=last.minute // 12 * 12)
-        old = {f['t']: f for f in ix['regs'].get(r, {}).get('frames', [])}; keep = {}
+        was = ix['regs'].get(r, {}).get('frames', []); old = {f['t']: f for f in was if not f.get('fc')}; FC = [f for f in was if f.get('fc')]; keep = {}
         for k in range(R['n']):       # newest first: what does not fit in the time of a round comes at the next one
             t = last - dt.timedelta(minutes=st * k); ms = int(t.timestamp() * 1000)
             if ms in old: keep[ms] = old[ms]; continue
@@ -121,10 +121,32 @@ def round_(out, ix, budget=420):
             if F is None: log(r, f'{t:%H:%M}', 'non disponibile'); continue
             n = f'{t:%Y%m%d%H%M}'; keep[ms] = {'t': ms, 'n': n, 'x': cut(out, r, n, enc(F))}; new += 1; log(r, f'{t:%H:%M}', f'copertura {np.isfinite(F).mean():.0%} pioggia {np.nanmean(F >= .1):.1%} max {np.nanmax(F):.0f} mm/h', len(keep[ms]['x']), 'riquadri uguali', round(time.time() - t0), 's')
         lim = last.timestamp() * 1000 - (st * R['n']) * 6e4; keep.update({t: f for t, f in old.items() if t > lim and t not in keep}); fr = [keep[t] for t in sorted(keep)][-R['n']:]; w, nn, dw, dh = R['box']
+        if r == 'eu' and fr and (not FC or f"f{dt.datetime.fromtimestamp(fr[-1]['t'] / 1000, UTC):%H%M}" not in FC[0]['n'][12:]):
+            try: t0 = time.time(); FC = ahead(out, dt.datetime.fromtimestamp(fr[-1]['t'] / 1000, UTC), fr); new += 1; log('in', round(time.time() - t0), 's')
+            except Exception as e: FC = []; log('previsione a 1 km non riuscita', repr(e)[:200])
+        fr = fr + FC
         ix['regs'][r] = {'box': [w, dw, nn, dh], 'w': R['w'], 'h': R['h'], 'co': R['co'], 'ro': R['ro'], 'frames': fr}; names = {f['n'] for f in fr}
         for p in glob.glob(f'{out}/{r}/*.webp'):
-            if os.path.basename(p)[:12] not in names: os.remove(p)
+            if os.path.basename(p).rsplit('_', 1)[0] not in names: os.remove(p)
     ix['made'] = int(time.time() * 1000); json.dump(ix, open(f'{out}/index.json', 'w'), separators=(',', ':')); return new
+LAST = {}
+def ahead(out, last, fr):
+    """the next two hours of Europe at 1 km, every 15 minutes: the last picture along its own motion, joined to the 2 km models (tools/nowfine.py). Names <time>f<hour of the last picture>, so that a forecast is never taken for a measure"""
+    import flow, nowfine
+    T = [last - dt.timedelta(minutes=m) for m in (30, 15, 0)]
+    for t in T:
+        if t not in LAST: LAST[t] = eu(t)
+    for t in list(LAST):
+        if t not in T: LAST.pop(t)
+    if LAST[last] is None or LAST[T[1]] is None: return []
+    if not os.path.exists('/tmp/rain2k.npz') or time.time() - os.path.getmtime('/tmp/rain2k.npz') > 4800: nowfine.make('/tmp/rain2k.npz')
+    P = [np.nan_to_num(LAST[t]) for t in T if LAST[t] is not None]; K = 3; H_, W_ = P[-1].shape; sm = lambda a: np.log1p(a[:H_ // K * K, :W_ // K * K].reshape(H_ // K, K, W_ // K, K).mean((1, 3))); L = [sm(a) for a in P]
+    u, v = flow.mean([flow.flow(L[i], L[i + 1], 15) for i in range(len(L) - 1)]); kmx = REG['eu']['box'][2] / W_ * 111 * .65 * K; u, v = flow.cap(u, v, 170 / 60 / kmx); import cv2; U, V = (K * cv2.resize(q, (W_, H_), interpolation=cv2.INTER_LINEAR) for q in (u, v))
+    lo, la = axes('eu'); see = np.isfinite(LAST[last]); NW = nowfine.Now('/tmp/rain2k.npz', lo, la, P[-1], see, U, V, last.timestamp(), .01 * 111); y = None; o = []
+    for k in range(1, 9):
+        y = flow.path((H_, W_), U, V, 15, 10, y); F = cv2.remap(P[-1].astype(np.float32), y[1], y[0], cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0) * .97 ** k; F = NW.at(F, y, 15 * k); t = last + dt.timedelta(minutes=15 * k); n = f'{t:%Y%m%d%H%M}f{last:%H%M}'
+        o.append({'t': int(t.timestamp() * 1000), 'n': n, 'fc': 1, 'x': cut(out, 'eu', n, enc(np.where(see, F, np.nan)))})
+    log('previsione a 1 km', len(o), 'immagini, modelli', 'sì' if NW.F else 'no'); return o
 def publish(out):
     sh = '''cd "$0" && (test -d .git || git init -q -b radarhd) && git config user.name "Foreclime bot" && git config user.email "massimilianovitulli@users.noreply.github.com" && (git checkout -q --orphan n$RANDOM$RANDOM || true) && git add -A && git commit -qm "Radar HD $(date -u +%H:%M)" && timeout 200 git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:radarhd && du -sh --exclude=.git .'''
     r = subprocess.run(['bash', '-c', sh, out], capture_output=True, text=True); log('pubblicato' if r.returncode == 0 else 'PUBBLICAZIONE NON RIUSCITA', (r.stdout + r.stderr).replace(os.environ.get('GH_TOKEN') or '\0', '***')[-160:].strip()); return r.returncode == 0

@@ -4,6 +4,7 @@
 START=$(date +%s); i=0; PUB=0
 # beside the radar, every 2 minutes: weather alerts for the walks in progress (tools/walk_push.py; nothing to do when there are none)
 python -u tools/walk_push.py /tmp/live 3300 & WALK=$!
+(python -u tools/nowfine.py make /tmp/rain2k.npz; sleep 1500; python -u tools/nowfine.py make /tmp/rain2k.npz) &      # rain of the 2 km models for the forecast of the radar
 unset SUPABASE_SERVICE_KEY VAPID_PRIVATE_KEY      # the radar scripts do not need them
 trap 'kill $WALK 2>/dev/null' EXIT
 while [ $(( $(date +%s) - START )) -lt 3000 ]; do

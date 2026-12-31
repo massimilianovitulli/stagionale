@@ -358,11 +358,15 @@ def main(out):
         if i not in MF_: MF_[i] = ndimage.gaussian_filter(np.nan_to_num(onto((MR_[i], I['box'][3], I['box'][0], I['step'][0]), w2, h2)), .7)
         k = grow(inside, h2, w2); return k * MF_[i] + (1 - k) * grow(a, h2, w2)
     lo_, la_ = lonlat(w2, h2); view = np.cos(la_ * D2R)[:, None] * np.cos(lo_ * D2R)[None]; disc = lambda lim: ndimage.gaussian_filter((view > lim).astype(np.float32), 14); eye, seen = disc(.35), disc(.46)      # cosine of the angle from the point under the satellite (0°, 0°): beyond it the picture is too slanted
+    # the rain of the 2 km models (ICON-D2, ICON-2I-RUC) from Morocco to Denmark: where no radar sees, and for the next two hours, the same grain as the radars
+    import nowfine
+    try: FN = nowfine.Fine('/tmp/rain2k.npz', *lonlat(W, H), old=4 * 3600)
+    except Exception as e: FN = None; log('modelli a 2 km non disponibili', repr(e)[:80])
     def frame(t):
         C = cov(HO[t]); R, C = overlay(np.where(C, dec(ld(HO[t])), 0), C, t, cache); e = np.clip(ndimage.distance_transform_edt(shrink(C.astype(np.float32), 4) > .5) / 6, 0, 1); m = grow(e, H, W) * C; S = sat_at(t); A = mod(t)
         # cold cloud shields of winter fronts look like heavy rain to the infrared: the estimate cannot go far beyond the models (3 times their rain plus 1.2 mm/h, and light rain only where they have
         # none within 100 km). Where the satellite looks too low on the horizon the models alone
-        if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); lim = np.where(near > .05, 2.5, .8) + 4 * near if fine else np.where(near > .05, 1.2, .5) + 3 * near; A2 = mod2(t); A2 = grow(A, h2, w2) if A2 is None else A2; e_ = grow(eye, H, W); S = np.minimum(S, grow(lim, H, W)); S = e_ * np.maximum(S, grow(np.where(A2 < .12, 0, .6 * A2), H, W)) + (1 - e_) * grow(np.where(A2 < .1, 0, A2), H, W)      # low rain and snow clouds are not cold: the satellite misses them, part of the model stays
+        if A is not None: near = ndimage.gaussian_filter(ndimage.maximum_filter(A, 13), 3); lim = np.where(near > .05, 2.5, .8) + 4 * near if fine else np.where(near > .05, 1.2, .5) + 3 * near; A2 = mod2(t); A2 = grow(grow(A, h2, w2) if A2 is None else A2, H, W); f2 = FN.at(t.timestamp()) if FN else None; A2 = A2 if f2 is None else np.where(f2[1], f2[0], A2); e_ = grow(eye, H, W); S = np.minimum(S, grow(lim, H, W)); S = e_ * np.maximum(S, np.where(A2 < .12, 0, .6 * A2)) + (1 - e_) * np.where(A2 < .1, 0, A2)      # low rain and snow clouds are not cold: the satellite misses them, part of the model stays
         return m * R + (1 - m) * S, m
     P, meta = {}, []
     for t in base: P[t], M = frame(t)
@@ -375,10 +379,11 @@ def main(out):
     if len(near2) > 1: u2, v2_ = flow.mean([pair(x, y) for x, y in zip(near2, near2[1:])]); u2, v2_ = flow.cap(u2, v2_, 170 / 60 / (2 * PX * 111 * .65))
     else: u2 = v2_ = np.zeros((h2, w2), np.float32)
     U, V = 2 * grow(u2, H, W), 2 * grow(v2_, H, W); u, v = shrink(u2, 2) / 2, shrink(v2_, 2) / 2; wet = shrink(lg(P[b]), 4) > .1; kmh = float(np.median(np.hypot(u, v)[wet])) * 4 * PX * 111 * .65 * 60 if wet.any() else 0; log('moto delle piogge da', len(near2), 'immagini, velocità tipica', round(kmh), 'km/h')
+    NW = nowfine.Now('/tmp/rain2k.npz', *lonlat(W, H), P[b], M > .5, U, V, b.timestamp(), PX * 111 * .68); log('modelli a 2 km nella previsione:', 'sì' if NW.F else 'no')
     for k in range(1, FUT + 1):
         t = b + dt.timedelta(minutes=15 * k); F = carry(P[b], U, V, 15 * k) * .97 ** k; A = mod(t)
-        if A is not None: g = np.clip((A + .3) / (carry(A, u, v, 15 * k) + .3), .3, 2.5) ** .7; F = F * grow(g, H, W)
-        P[t] = ndimage.gaussian_filter(F, .25 * k)
+        if A is not None: g = np.clip((A + .3) / (carry(A, u, v, 15 * k) + .3), .3, 2.5) ** .7; g = grow(g, H, W); F = F * (g if NW.F is None else np.where(NW.A > 0, 1, g))
+        P[t] = NW.at(F, flow.path(P[b].shape, U, V, 15 * k), 15 * k)      # no blur that grows with the time: the grain stays the same from now to two hours
     # ---- clouds: what the satellite sees on top, the layers below from the models
     ct = sorted(HC); CU = CV = np.zeros((h2, w2), np.float32); cz = {t: ld(HC[t])[:h2, :w2].astype(np.float32) / 15 for t in ct}
     CF = {}
