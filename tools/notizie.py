@@ -43,16 +43,16 @@ def main(d):
         for off in (12, 24, 36):
             n = nm(dt.datetime.combine(day, dt.time()) + dt.timedelta(hours=off)); mine = lambda i: off == (12 if i in east else 36 if i in west else 24)
             if n not in T: continue
-            r, s = S('S', n), S('M', n)
+            six = [nm(P(n) - dt.timedelta(hours=h)) for h in (18, 12, 6, 0)]; day24 = lambda k: None if S(k, six[-1]) is None else sum(ex(x, 150) for m in six if (x := S(k, m)) is not None); r, s = day24('R'), day24('N')      # 24 hours: four totals of 6; on the first day the hours already gone are not there any more
             if r is not None:
-                for i, v, c in A.each(ex(r, 400)):
+                for i, v, c in A.each(r):
                     if not mine(i): continue
                     if j < 7: wk[i] = wk.get(i, 0) + float(v.mean())
                     if len(v) < 5: continue
                     p = float(np.percentile(v, 96)); l = lvl(p, LIM['r'])
                     if l: add('r', i, j, l, round(float(v.max())), c[v.argmax()], (v >= LIM['r'][0]).mean())
             if s is not None:
-                for i, v, c in A.each(ex(s, 150)):
+                for i, v, c in A.each(s):
                     if not mine(i) or len(v) < 5: continue
                     p, sh = float(np.percentile(v, 92)), float((v >= 2).mean()); l = lvl(p, LIM['s'])
                     if l: add('s', i, j, min(4, l + (sh > .6)), round(float(v.max())), c[v.argmax()], sh)
