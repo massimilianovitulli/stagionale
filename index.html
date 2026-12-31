@@ -4191,11 +4191,11 @@ function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = docume
 // cursor, saved and ready-made routes, alerts, GPS (rotta.js)
 let ROP = null;
 let GUP = null; const guLoad = () => GUP || (GUP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'guida.js?v=3'; s.onload = ok; s.onerror = () => { s.remove(); GUP = null; ko(); }; document.head.appendChild(s); }));   // the car navigator
-const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=8'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
+const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=9'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
 // the styles of the map "Adesso", used as a reserve when the street map does not answer
 const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=27'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
 // a walk with no route (libera.js)
-let LBP = null; const lbLoad = () => LBP = LBP || roLoad().then(() => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'libera.js?v=2'; s.onload = ok; s.onerror = () => { s.remove(); LBP = null; ko(); }; document.head.appendChild(s); })).catch(e => { LBP = null; throw e; });
+let LBP = null; const lbLoad = () => LBP = LBP || roLoad().then(() => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'libera.js?v=3'; s.onload = ok; s.onerror = () => { s.remove(); LBP = null; ko(); }; document.head.appendChild(s); })).catch(e => { LBP = null; throw e; });
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcStart(m, edit, draw) { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
@@ -4967,6 +4967,7 @@ function tvNavRow() { const k = store.get('tvNav', null), o = tvNavOpts(), ok = 
 // On the device stay only: the identifier of the saved trip and a random secret code (the database keeps the fingerprint of the code, never the code).
 // For a trial on one's own phone before switching it on for everybody: opening the app once with ?tripPushTest=1 in the address turns it on for that device only (?tripPushTest=0 turns it off)
 try { const m = /[?&]tripPushTest=([01])/.exec(location.search); if (m) store.set('tripPushTest', m[1] === '1'); } catch (e) {}
+try { const m = /[?&]walkPushTest=([01])/.exec(location.search); if (m) store.set('walkPushTest', m[1] === '1'); } catch (e) {}      // the same for the alerts of walks and rides with the screen off (rotta.js, SB)
 const tvPushOn = () => (CFG.tripPush === true || store.get('tripPushTest', false) === true) && !!SUPA() && !!CFG.vapidPublic;
 const tvPushGet = () => { const o = store.get('tvPush', null); if (o && Date.now() > o.exp) { store.set('tvPush', null); return null; } return o; };
 // the points sent: one every 25 km or so, rounded to about 1 km (two decimals), with the seconds of driving from the departure, the km and the nearest town

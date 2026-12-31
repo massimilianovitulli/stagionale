@@ -2,6 +2,10 @@
 # Radar every 5 minutes for about 50 minutes, inside one GitHub job (scheduled runs come only about once an hour when
 # GitHub is busy, so the job keeps itself going instead of waiting for the next trigger). Publishes after each round.
 START=$(date +%s); i=0; PUB=0
+# beside the radar, every 2 minutes: weather alerts for the walks in progress (tools/walk_push.py; nothing to do when there are none)
+python -u tools/walk_push.py /tmp/live 3300 & WALK=$!
+unset SUPABASE_SERVICE_KEY VAPID_PRIVATE_KEY      # the radar scripts do not need them
+trap 'kill $WALK 2>/dev/null' EXIT
 while [ $(( $(date +%s) - START )) -lt 3000 ]; do
   T0=$(date +%s)
   timeout 90 python -u tools/fulmini.py /tmp/live || echo 'fulmini non aggiornati'
