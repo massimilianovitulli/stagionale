@@ -1,9 +1,9 @@
 """The atmosphere over Europe cut in cubes, to see which model is wrong the least: every day the run of 00 UTC of ECMWF IFS, ECMWF AIFS, NOAA GFS and of the official member of the MVFS Model is kept
 on the same points (1 degree, 34-72 N, 12 W-36 E; 925, 850, 700, 500, 250 hPa and the ground) for 1, 2, 3, 4, 5, 6, 7, 8, 10 and 15 days ahead, with the analyses of ECMWF and GFS (what the atmosphere really was, as rebuilt from all the observations).
   python tools/cubo.py raccogli DIR [YYYYMMDD ...]     one file DIR/cubo_<YYYYMMDD>.npz for each day (int16; -32768 = missing)
-  python tools/cubo.py errori DIR data/cubo.json       root mean square error of each model by quantity, height and distance, over the SAME days for all of them
+  python tools/cubo.py errori DIR data/cubo.json [ARCHIVE]       root mean square error of each model by quantity, height and distance, over the SAME days for all of them
   python tools/cubo.py test
-The truth is the mean of the two analyses, so that it does not favour ECMWF or NOAA; the error against each one is written too. The official member is ONE member, like the main runs it is compared with: means of many members are smoother and are not put in the same table.
+The truth is the mean of the two analyses, so that it does not favour ECMWF or NOAA; the error against each one is written too. Two tables that are never mixed: single against single (the official member of the MVFS with the main runs of ECMWF, AIFS and GFS, at every distance) and, from the seventh day, mean against mean (the mean of the MVFS, that is of its three ensembles with the weights of tools/sysw.py, with the means of ECMWF ENS, AIFS ENS and GEFS): a mean is smoother and is wrong less by construction. The means come from the archive of the members (releases archivio-YYYYMM): 500 hPa height, 850 hPa temperature and pressure, up to the tenth day.
 Sources: ECMWF open data (CC BY 4.0), NOAA GFS and GEFS (public domain)."""
 import os, sys, re, json, glob, time, datetime as dt, concurrent.futures as cf, urllib.request, urllib.error
 import numpy as np
@@ -103,15 +103,39 @@ def gather(d, days):
         if sum(v > .8 for k, v in full.items() if k != 'mvfs') < 2: continue
         np.savez_compressed(f, member=str(m or ''), keys=np.array(KEYS), lead=np.array(LEAD), lat=LA, lon=LO, **o); n += 1
     log('giorni salvati', n); return n
-def scores(d, truth='media'):
-    """{quantity: {lead: {model: rmse, n: days}}} on the days that all the models have; persistence = the atmosphere of the start"""
-    D = {}; 
-    for f in sorted(glob.glob(f'{d}/cubo_*.npz')): D[dt.datetime.strptime(f[-12:-4], '%Y%m%d')] = np.load(f)
-    fl = lambda a: np.where(a == BAD, np.nan, a.astype(np.float32)); cw = np.cos(np.radians(LA))[:, None] * np.ones(LO.size); T = {}
+MEANS = ('mvfs', 'ens', 'aifs', 'gefs')
+def truths(D, truth):
+    fl = lambda a: np.where(a == BAD, np.nan, a.astype(np.float32)); T = {}
     for t, z in D.items():
         A = [fl(z[m][0]) for m in ('ifs', 'gfs') if m in z.files and (truth == 'media' or truth == m)]
         if len(A) == (2 if truth == 'media' else 1): T[t] = np.mean(A, 0)
-    S = {}
+    return T
+def load(d): return {dt.datetime.strptime(f[-12:-4], '%Y%m%d'): np.load(f) for f in sorted(glob.glob(f'{d}/cubo_*.npz'))}
+def rms(X, T): e = (X - T) ** 2; ok = np.isfinite(e); w = np.cos(np.radians(LA))[:, None] * ok; s = w.sum((1, 2)); return np.where(s > 0, (np.where(ok, e, 0) * w).sum((1, 2)) / np.maximum(s, 1e-9), np.nan)
+def mean_scores(D, arch, truth='media'):
+    """the same for the means of the ensembles, from the archive of the members"""
+    try: import sysw; W = lambda h: sysw.weights(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'sysw.json'), h)
+    except Exception: W = lambda h: {}
+    T = truths(D, truth); S = {}
+    for h in (168, 192, 240):
+        S[h] = {}
+        for p in sorted(glob.glob(f'{arch}/20????????')):
+            t = dt.datetime.strptime(os.path.basename(p), '%Y%m%d%H'); v = t + dt.timedelta(hours=h); f = f'{p}/f{h:03d}.npz'
+            if v not in T or not os.path.exists(f): continue
+            z = np.load(f); i = np.searchsorted(z['lat1'], LA); j = np.searchsorted(z['lon1'], LO); X = {}
+            for m in ('ens', 'aifs', 'gefs'):
+                if f'z500_{m}_mean' not in z.files: continue
+                A = np.full((len(KEYS), LA.size, LO.size), np.nan, np.float32)
+                for k, c in (('z500', lambda a: a), ('t850', lambda a: a / 10 * K['t']), ('msl', lambda a: (a / 10 - 1000) * K['msl'])): a = z[f'{k}_{m}_mean'].astype(np.float32); a[a == BAD] = np.nan; A[KEYS.index(k)] = c(a[i][:, j])
+                X[m] = A
+            if len(X) < 3: continue
+            w = W(h); w = np.array([w.get(m, 1 / 3) for m in X]); X['mvfs'] = np.tensordot(w / w.sum(), np.stack(list(X.values())), 1)
+            for m, A in X.items(): S[h].setdefault(m, {})[t] = rms(A, T[v])
+    return S
+def scores(d, truth='media'):
+    """{quantity: {lead: {model: rmse, n: days}}} on the days that all the models have; persistence = the atmosphere of the start"""
+    D = load(d)
+    fl = lambda a: np.where(a == BAD, np.nan, a.astype(np.float32)); T = truths(D, truth); S = {}
     for i, h in enumerate(LEAD):
         if h: S[h] = {}
         for t, z in D.items():
@@ -120,7 +144,7 @@ def scores(d, truth='media'):
             for m in MODELS + ('fermo',):
                 X = T.get(t) if m == 'fermo' else fl(z[m][i]) if m in z.files else None
                 if X is None: continue
-                e = (X - T[v]) ** 2; ok = np.isfinite(e); w = cw * ok; s = w.sum((1, 2)); S[h].setdefault(m, {})[t] = np.where(s > 0, np.nansum(np.where(ok, e, 0) * cw, (1, 2)) / np.maximum(s, 1e-9), np.nan)
+                S[h].setdefault(m, {})[t] = rms(X, T[v])
     return S
 def table(S, need):
     """root mean square errors over the days in common of the models in `need`"""
@@ -131,12 +155,12 @@ def table(S, need):
         if not days: continue
         o[h] = {'n': len(days), **{m: {k: round(float(np.sqrt(np.nanmean([M[m][t][i] for t in days]))) / K[base(k)], 3) for i, k in enumerate(KEYS) if np.isfinite([M[m][t][i] for t in days]).any()} for m in need + ('fermo',) if m in M and all(t in M[m] for t in days)}}
     return o
-def main_scores(d, out):
+def main_scores(d, out, arch=None):
     o = {'made': int(time.time()), 'units': {'t': '°C', 'u': 'm/s', 'v': 'm/s', 'q': 'g/kg', 'z': 'm', 't2': '°C', 'u10': 'm/s', 'v10': 'm/s', 'msl': 'hPa'}, 'truth': {}}
     for tr in ('media', 'ifs', 'gfs'):
-        S = scores(d, tr); o['truth'][tr] = {'tre': table(S, ('ifs', 'aifs', 'gfs')), 'quattro': table(S, MODELS)}
+        S = scores(d, tr); o['truth'][tr] = {'tre': table(S, ('ifs', 'aifs', 'gfs')), 'quattro': table(S, MODELS), 'medie': table(mean_scores(load(d), arch, tr), MEANS) if arch else {}}
     json.dump(o, open(out, 'w'), separators=(',', ':')); X = o['truth']['media']
-    for g in ('tre', 'quattro'):
+    for g in ('tre', 'quattro', 'medie'):
         for h, r in X[g].items(): log(g, f'+{h // 24} g', 'giorni', r['n'], {m: (r[m].get('z500'), r[m].get('t850'), r[m].get('msl')) for m in r if m != 'n'})
 def test():
     import tempfile; d = tempfile.mkdtemp(); ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t)); rng = np.random.default_rng(1); T = {k: 100 * rng.standard_normal((len(KEYS), LA.size, LO.size)) for k in range(12)}
@@ -147,9 +171,16 @@ def test():
                 if k + h // 24 < 12: o[m][i] = np.round(T[k + h // 24] + (e * h / 24 * rng.standard_normal(T[0].shape) if h else 0))
         np.savez_compressed(f'{d}/cubo_202701{k + 1:02d}.npz', **o)
     X = table(scores(d), MODELS); c('days at +1', X[24]['n'] == 9); c('error +1 of ifs 10 codes', abs(X[24]['ifs']['z500'] - 10) < .3); c('error grows', X[72]['aifs']['z500'] > 2.8 * X[24]['aifs']['z500']); c('order', X[48]['aifs']['msl'] < X[48]['ifs']['msl'] < X[48]['mvfs']['msl'] < X[48]['gfs']['msl']); c('persistence', X[24]['fermo']['z500'] > 100)
+    a_ = tempfile.mkdtemp(); la, lo = np.arange(20, 73.), np.arange(-80, 46.)
+    for k in range(2):
+        q = f'{a_}/202701{k + 1:02d}00'; os.makedirs(q); O = {'lat1': la, 'lon1': lo}; i0, j0 = np.searchsorted(la, 34), np.searchsorted(lo, -12)
+        for m, b in (('ens', 3), ('aifs', -3), ('gefs', 6)):
+            for v in ('z500', 't850', 'msl'): A = np.full((la.size, lo.size), BAD, np.int16); A[i0:, j0:][:, :LO.size][:, :A[i0:, j0:].shape[1]] = np.round((T[k + 7][KEYS.index(v)] / K[base(v)] * (1 if v == 'z500' else 10) + (10000 if v == 'msl' else 0) + b)[:, :A[i0:, j0:].shape[1]]); O[f'{v}_{m}_mean'] = A
+        np.savez(f'{q}/f168.npz', **O)
+    Y = table(mean_scores(load(d), a_), MEANS); c('means: ENS 3 m, GEFS 6 m, MVFS 2 m', abs(Y[168]['ens']['z500'] - 3) < .3 and abs(Y[168]['gefs']['z500'] - 6) < .3 and abs(Y[168]['mvfs']['z500'] - 2) < .4 and abs(Y[168]['ens']['msl'] - .3) < .06)
     c('humidity 20 °C 50% 1000 hPa 7.3 g/kg', abs(hum(20., 50., 1000.) - 7.26) < .1); print(sum(ok), 'su', len(ok)); return all(ok)
 if __name__ == '__main__':
     a = sys.argv[1]
     if a == 'test': sys.exit(0 if test() else 1)
     if a == 'raccogli': gather(sys.argv[2], sys.argv[3:])
-    if a == 'errori': main_scores(sys.argv[2], sys.argv[3])
+    if a == 'errori': main_scores(*sys.argv[2:5])

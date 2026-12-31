@@ -22,4 +22,6 @@ jobs:
           python -u tools/cubo.py raccogli /tmp/nuovi $GIORNI
           ls /tmp/nuovi/*.npz >/dev/null 2>&1 && gh release upload cubo /tmp/nuovi/*.npz --clobber || true
           mkdir -p /tmp/tutti; gh release download cubo -D /tmp/tutti -p 'cubo_*.npz' --clobber
-          python -u tools/cubo.py errori /tmp/tutti /tmp/cubo.json && gh release upload cubo /tmp/cubo.json --clobber
+          mkdir -p /tmp/arch; for t in $(gh release list --limit 50 --json tagName --jq '.[].tagName' | grep '^archivio-' | sort | tail -4); do gh release download "$t" -D /tmp/arch -p 'mv_*.tar' --clobber || true; done
+          for f in /tmp/arch/mv_*.tar; do tar -C /tmp/arch -xf "$f" && rm "$f"; done || true
+          python -u tools/cubo.py errori /tmp/tutti /tmp/cubo.json /tmp/arch && gh release upload cubo /tmp/cubo.json --clobber
