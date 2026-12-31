@@ -132,6 +132,46 @@ def mean_scores(D, arch, truth='media'):
             w = W(h); w = np.array([w.get(m, 1 / 3) for m in X]); X['mvfs'] = np.tensordot(w / w.sum(), np.stack(list(X.values())), 1)
             for m, A in X.items(): S[h].setdefault(m, {})[t] = rms(A, T[v])
     return S
+# ---- the lows of the Mediterranean, the hardest thing for Europe: seen or not, how far, how deep. A mean error hides them
+AREAS = {'ligure': (42., 45.5, 6.5, 12.), 'mediterraneo': (34., 46., -4., 36.)}      # the second one without the first
+def km(a, b): return 111.2 * np.hypot(a[0] - b[0], (a[1] - b[1]) * np.cos(np.radians((a[0] + b[0]) / 2)))
+def lows(P, deep=2.0):
+    """closed lows of a pressure field (hPa) over the Mediterranean: [(lat, lon, hPa)], deepest first: a minimum at least `deep` hPa under the mean of the points 300-450 km away. The place is refined between the points with a parabola"""
+    if not np.isfinite(P).all(): return []
+    y, x = np.meshgrid(LA, LO, indexing='ij'); o = []
+    for i in range(1, LA.size - 1):
+        for j in range(1, LO.size - 1):
+            if not (34 <= LA[i] <= 46 and -4 <= LO[j] <= 36) or P[i, j] > P[i - 1:i + 2, j - 1:j + 2].min(): continue
+            d = km((LA[i], LO[j]), (y, x)); r = (d > 300) & (d < 450)
+            if P[r].mean() - P[i, j] < deep: continue
+            f = lambda a, b, c: 0. if a - 2 * b + c <= 0 else float(np.clip(.5 * (a - c) / (a - 2 * b + c), -.5, .5)); o.append((LA[i] + f(P[i - 1, j], P[i, j], P[i + 1, j]), LO[j] + f(P[i, j - 1], P[i, j], P[i, j + 1]), float(P[i, j])))
+    o.sort(key=lambda q: q[2]); k = []
+    for q in o:
+        if all(km(q, w) > 300 for w in k): k.append(q)
+    return k
+inside = lambda q, a: (lambda b: b[0] <= q[0] <= b[1] and b[2] <= q[1] <= b[3])(AREAS[a]) and (a == 'ligure' or not inside(q, 'ligure'))
+def low_scores(d, truth='media', near=500.):
+    """{area: {hours: {model: {casi, visti, falsi, km, hPa}}}}: cases = lows of the analysis; seen = the model has one within 500 km; false = lows of the model with none of the analysis within 500 km"""
+    D = load(d); T = truths(D, truth); i0 = KEYS.index('msl'); L = {t: lows(a[i0] / K['msl'] + 1000) for t, a in T.items()}; o = {}
+    for a in AREAS:
+        for i, h in enumerate(LEAD):
+            if not h: continue
+            for t, z in D.items():
+                v = t + dt.timedelta(hours=h)
+                if v not in L: continue
+                for m in MODELS:
+                    if m not in z.files: continue
+                    P = z[m][i][i0].astype(np.float32)
+                    if (P == BAD).any(): continue
+                    G = lows(P / K['msl'] + 1000); r = o.setdefault(a, {}).setdefault(h, {}).setdefault(m, dict(giorni=0, casi=0, visti=0, falsi=0, km=[], hPa=[])); r['giorni'] += 1
+                    for q in (q for q in L[v] if inside(q, a)):
+                        r['casi'] += 1; g = min(G, key=lambda w: km(q, w), default=None)
+                        if g and km(q, g) <= near: r['visti'] += 1; r['km'].append(float(km(q, g))); r['hPa'].append(g[2] - q[2])
+                    r['falsi'] += sum(1 for g in G if inside(g, a) and all(km(q, g) > near for q in L[v]))
+    for A in o.values():
+        for H in A.values():
+            for r in H.values(): r['km'] = round(float(np.mean(r['km']))) if r['km'] else None; r['hPa'] = round(float(np.mean(r['hPa'])), 1) if r['hPa'] else None
+    return o
 def scores(d, truth='media'):
     """{quantity: {lead: {model: rmse, n: days}}} on the days that all the models have; persistence = the atmosphere of the start"""
     D = load(d)
@@ -159,9 +199,13 @@ def main_scores(d, out, arch=None):
     o = {'made': int(time.time()), 'units': {'t': '°C', 'u': 'm/s', 'v': 'm/s', 'q': 'g/kg', 'z': 'm', 't2': '°C', 'u10': 'm/s', 'v10': 'm/s', 'msl': 'hPa'}, 'truth': {}}
     for tr in ('media', 'ifs', 'gfs'):
         S = scores(d, tr); o['truth'][tr] = {'tre': table(S, ('ifs', 'aifs', 'gfs')), 'quattro': table(S, MODELS), 'medie': table(mean_scores(load(d), arch, tr), MEANS) if arch else {}}
-    json.dump(o, open(out, 'w'), separators=(',', ':')); X = o['truth']['media']
+    o['minimi'] = low_scores(d); json.dump(o, open(out, 'w'), separators=(',', ':')); X = o['truth']['media']
     for g in ('tre', 'quattro', 'medie'):
         for h, r in X[g].items(): log(g, f'+{h // 24} g', 'giorni', r['n'], {m: (r[m].get('z500'), r[m].get('t850'), r[m].get('msl')) for m in r if m != 'n'})
+def report(d, out, arch=None):
+    main_scores(d, out, arch)
+    for a, A in json.load(open(out))['minimi'].items():
+        for h, H in A.items(): log('minimi', a, f'+{int(h) // 24} g', {m: (r['casi'], r['visti'], r['falsi'], r['km'], r['hPa']) for m, r in H.items()})
 def test():
     import tempfile; d = tempfile.mkdtemp(); ok = []; c = lambda t, x: (ok.append(bool(x)), print('ok ' if x else 'NO ', t)); rng = np.random.default_rng(1); T = {k: 100 * rng.standard_normal((len(KEYS), LA.size, LO.size)) for k in range(12)}
     for k in range(10):
@@ -178,9 +222,16 @@ def test():
             for v in ('z500', 't850', 'msl'): A = np.full((la.size, lo.size), BAD, np.int16); A[i0:, j0:][:, :LO.size][:, :A[i0:, j0:].shape[1]] = np.round((T[k + 7][KEYS.index(v)] / K[base(v)] * (1 if v == 'z500' else 10) + (10000 if v == 'msl' else 0) + b)[:, :A[i0:, j0:].shape[1]]); O[f'{v}_{m}_mean'] = A
         np.savez(f'{q}/f168.npz', **O)
     Y = table(mean_scores(load(d), a_), MEANS); c('means: ENS 3 m, GEFS 6 m, MVFS 2 m', abs(Y[168]['ens']['z500'] - 3) < .3 and abs(Y[168]['gefs']['z500'] - 6) < .3 and abs(Y[168]['mvfs']['z500'] - 2) < .4 and abs(Y[168]['ens']['msl'] - .3) < .06)
+    y, x = np.meshgrid(LA, LO, indexing='ij'); B = lambda la0, lo0, dp: 1015 - dp * np.exp(-(km((la0, lo0), (y, x)) / 350) ** 2); q = lows(B(43.8, 8.7, 12)); c('one low, in its place', len(q) == 1 and km(q[0], (43.8, 8.7)) < 40 and inside(q[0], 'ligure')); c('flat field: none', lows(B(43.8, 8.7, 1)) == [])
+    e_ = tempfile.mkdtemp()
+    for k, (la0, lo0) in enumerate(((44, 9), (44, 9), (39, 5))):
+        o = {m: np.full((len(LEAD), len(KEYS), LA.size, LO.size), BAD, np.int16) for m in ('ifs', 'gfs')}
+        for m in o: o[m][0] = 0; o[m][0][KEYS.index('msl')] = np.round((B(la0, lo0, 12) - 1000) * K['msl'])
+        o['ifs'][1] = 0; o['ifs'][1][KEYS.index('msl')] = np.round((B(43, 9, 10) - 1000) * K['msl']); np.savez(f'{e_}/cubo_202701{k + 1:02d}.npz', **o)
+    r = low_scores(e_); g = r['ligure'][24]['ifs']; c('seen at 111 km, one false', (g['casi'], g['visti'], g['falsi']) == (1, 1, 1) and abs(g['km'] - 111) < 25 and 1 < g['hPa'] < 3); c('missed', r['mediterraneo'][24]['ifs']['casi'] == 1 and r['mediterraneo'][24]['ifs']['visti'] == 0)
     c('humidity 20 °C 50% 1000 hPa 7.3 g/kg', abs(hum(20., 50., 1000.) - 7.26) < .1); print(sum(ok), 'su', len(ok)); return all(ok)
 if __name__ == '__main__':
     a = sys.argv[1]
     if a == 'test': sys.exit(0 if test() else 1)
     if a == 'raccogli': gather(sys.argv[2], sys.argv[3:])
-    if a == 'errori': main_scores(*sys.argv[2:5])
+    if a == 'errori': report(*sys.argv[2:5])
