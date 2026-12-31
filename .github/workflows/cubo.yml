@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -q numpy eccodes
-      - run: python tools/cubo.py test && python tools/configurazioni.py test
+      - run: python tools/cubo.py test && python tools/configurazioni.py test && python tools/casi.py test
       - env: { GH_TOKEN: '${{ github.token }}', GIORNI: '${{ inputs.giorni }}', CUBO_MIN: '170', RIFAI: '${{ inputs.rifai }}' }
         run: |
           gh release view cubo >/dev/null 2>&1 || gh release create cubo -t "Cubi di atmosfera (dati, non è una versione dell'app)" -n "Previsioni e analisi sull'Europa a 1 grado, 5 quote e suolo, per misurare gli errori di MVFS, ECMWF IFS, AIFS e GFS. ECMWF open data (CC BY 4.0), NOAA (pubblico dominio)."
@@ -27,3 +27,4 @@ jobs:
           for f in /tmp/arch/mv_*.tar; do tar -C /tmp/arch -xf "$f" && rm "$f"; done || true
           python -u tools/cubo.py errori /tmp/tutti /tmp/cubo.json /tmp/arch && gh release upload cubo /tmp/cubo.json --clobber
           python -u tools/configurazioni.py /tmp/tutti /tmp/configurazioni.json && gh release upload cubo /tmp/configurazioni.json --clobber
+          python -u tools/casi.py /tmp/tutti /tmp/casi.json && gh release upload cubo /tmp/casi.json --clobber
