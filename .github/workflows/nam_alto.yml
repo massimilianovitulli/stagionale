@@ -1,0 +1,27 @@
+name: NAM dal suolo a 1 hPa, 60 giorni e previsione a 16
+on:
+  schedule: [{ cron: '25 5 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: nam-alto
+jobs:
+  nam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy eccodes cdsapi
+      - name: Climatologia sopra i 10 hPa (una volta sola)
+        env: { CDSAPI_KEY: '${{ secrets.CDS_API_KEY }}', GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -f pipeline/static/nam_clim_alto.json && exit 0
+          python -u tools/nam_alto.py clim pipeline/static/nam_clim_alto.json
+          git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git add pipeline/static/nam_clim_alto.json; git commit -qm "Climatologia NAM sopra i 10 hPa (ERA5 1991-2020)"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push -q && break; sleep 10; done
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git clone -q --depth 1 -b nam "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/nam && rm -rf /tmp/nam/.git || mkdir -p /tmp/nam
+          python -u tools/nam_alto.py run /tmp/nam
+          cd /tmp/nam; git init -q -b nam; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git add -A; git commit -qm "NAM $(date -u +%Y-%m-%d)"; git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" nam
