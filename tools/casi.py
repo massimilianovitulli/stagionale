@@ -78,13 +78,16 @@ def ridges(u, v, st, la0):
     return [q for _, q in sorted(out, key=lambda z: -z[0])[:7]]
 def spots(A, thr, sep, n):
     """the strongest cells of A over thr, not nearer than sep cells to each other"""
-    M = ndimage.maximum_filter(A, 2 * sep + 1); y, x = np.nonzero((A >= thr) & (A == M)); o = np.argsort(-A[y, x])[:n]; return [(int(y[i]), int(x[i]), float(A[y[i], x[i]])) for i in o]
+    M = ndimage.maximum_filter(A, 2 * sep + 1); y, x = np.nonzero((A >= thr) & (A == M)); o = np.argsort(-A[y, x]); Q = []
+    for i in o:
+        if len(Q) < n and not any(abs(y[i] - a) <= sep and abs(x[i] - b) <= sep for a, b, _ in Q): Q.append((int(y[i]), int(x[i]), float(A[y[i], x[i]])))
+    return Q
 def cores(W, VO, UH, R, st, la0, seen=None):
     """the points of strong convection of an hour: [row, col, level, speed of the updraught, rotation]. Level 1 = strong updraught (8 m/s and more), 2 = with rotation, 3 = strong rotation.
-    W = strongest updraught (m/s), VO = rotation (1/s; of the updraught where the model gives it, of the wind at 10 m in the archive), UH = updraught helicity 2-5 km (m2/s2) or None. The limits of the helicity (50 and 120) come from the American studies on models with cells of 3 km: to be checked on the Italian storms"""
+    W = strongest updraught (m/s), VO = rotation (1/s; of the updraught where the model gives it, of the wind at 10 m in the archive), UH = updraught helicity 2-5 km (m2/s2) or None. The limits of the helicity (50 and 120) come from the American studies on models with cells of 3 km: to be checked on the Italian storms. In the archive the rotation is only that of the wind at 10 m, smoothed: 12 and 16 ten-thousandths are the top 3 % of the cores of 21-22 July 2023"""
     n = max(1, int(round(6000 / (st * 111200)))); vo = ndimage.maximum_filter(np.abs(np.nan_to_num(VO)), 2 * n + 1); uh = ndimage.maximum_filter(np.abs(np.nan_to_num(UH)), 2 * n + 1) if UH is not None else None; out = []
     for a, b, w in spots(np.where(np.nan_to_num(R) >= .5, np.nan_to_num(W), 0), 8., max(3, int(round(15000 / (st * 111200)))), 40):
-        q = float(vo[a, b]); h = float(uh[a, b]) if uh is not None else None; lv = (3 if h >= 120 else 2 if h >= 50 else 1) if h is not None else (3 if q >= .006 and w >= 14 else 2 if q >= .0035 else 1); out.append([a, b, lv, round(w), round(h) if h is not None else round(q * 1e4)])
+        q = float(vo[a, b]); h = float(uh[a, b]) if uh is not None else None; lv = (3 if h >= 120 else 2 if h >= 50 else 1) if h is not None else (3 if q >= .0016 and w >= 14 else 2 if q >= .0012 else 1); out.append([a, b, lv, round(w), round(h) if h is not None else round(q * 1e4)])
     return out
 def follow(S, st, B, sp=95.):
     """where every core goes: the nearest one of the hour after that lies on a path like that of the others (sp = fastest speed, km/h); else the mean path of the hour. Adds east and north speed in km/h"""
@@ -122,8 +125,8 @@ def one(out, i):
             if V['cloud_cover_' + q] is not None: X[a] = np.clip(V['cloud_cover_' + q][k], 0, 100) * 2.54
         if all(a in X for a in 'lmk'): X['q'] = 254 * (1 - (1 - X['l'] / 254) * (1 - X['m'] / 254) * (1 - .8 * X['k'] / 254))
         if Z is not None: X['z'] = np.clip(np.nan_to_num(Z[k]), 0, 6000) / 24
-        X['i'] = (fcw.chill(T[k], np.hypot(u[k], v[k])) + 80) * 2; X['v'] = np.concatenate([v[k] * 2 + 128, u[k] * 2 + 128]); has[n] = fc3.regional('', n, L, X)
         if dh == 1 and all(a in X for a in 'lmk'): l_, m_, k_ = (X[a] / 254 for a in 'lmk'); X['c'] = (2. * l_ + 4.5 * m_ * np.clip(.3 + l_, 0, 1) + 5. * k_ * np.clip(m_, 0, 1)) * 15      # thickness of the clouds, estimated from the three layers: 1 = 1/15 km
+        X['i'] = (fcw.chill(T[k], np.hypot(u[k], v[k])) + 80) * 2; X['v'] = np.concatenate([v[k] * 2 + 128, u[k] * 2 + 128]); has[n] = fc3.regional('', n, L, X)
         if W is not None: KY = st * 111200; f1 = lambda a: ndimage.gaussian_filter(np.nan_to_num(a), .8); ST[n] = cores(W[k], np.gradient(f1(v[k]), axis=1) / (KY * math.cos(math.radians((B[1] + B[3]) / 2))) - np.gradient(f1(u[k]), axis=0) / KY, None, r, st, 0)
         E = {}; ln = ridges(u[k], v[k], st, (B[1] + B[3]) / 2)
         if ln: E['c'] = [[[round(B[0] + a * st, 2), round(B[1] + b * st, 2)] for a, b in q] for q in ln]
