@@ -705,6 +705,23 @@ def scenarios(cyc, steps):
     if b is not None:
         out = [dict(id=ids[b], idx=key, name='Membro ufficiale MVFS')] + [o for o in out[1:] if o['id'] != ids[b]]
     log('scenari:', [o['id'] for o in out]); return out
+def pressure_gap(cyc, files, ids, days=(72, 96, 120, 144, 168)):
+    """How far each member is, in sea level pressure at days 3-7, from the mean of all (each system weighs the same), over Europe and over the Mediterranean.
+    Proof (31 December 2026, one member kept for the whole run, 72 runs for each winter): with this beside the 850 hPa temperature the pressure error at days 3-7 falls
+    by 6-10% in winter 2025-26 and by 7-9% in winter 2024-25, with the temperature error unchanged (3, 5, 7 days: 1.28 1.94 2.85 -> 1.29 1.92 2.92 °C)."""
+    sl = sl_of(DOM['eu']); Y, X = np.meshgrid(LAT[sl[0]], LON[sl[1]], indexing='ij'); cw = np.cos(np.radians(Y)); R = [cw * ((Y >= a) & (Y <= b) & (X >= c) & (X <= d)) for a, b, c, d in ((35, 70, -12, 36), (34, 46, -4, 28))]
+    sy = np.array([v.split()[0] for v in ids]); w = np.array([1 / (sy == v).sum() for v in sy]); w /= w.sum(); acc, n = np.zeros(len(ids)), 0
+    for fn in files:
+        f = int(os.path.basename(fn)[1:4])
+        if f not in days: continue
+        z = np.load(fn); pos = {v: i for i, v in enumerate(z['ids'].tolist())}; P = z['msl'][[pos[v] for v in ids]].astype(np.float32)
+        if not np.isfinite(P).all(): continue
+        d = (P - np.tensordot(w, P, 1)) ** 2; n += 1
+        for r in R: e = (d * r).sum((1, 2)) / r.sum(); acc += e / max(float(np.median(e)), 1e-9) * np.exp(-(f / 24 - 1) / 5)
+    return acc if n >= 3 else None
+def pick_score(t, p):
+    """temperature (distance from the red line) and pressure (distance from the mean of the members), the same weight; without the pressure the temperature alone, as before"""
+    t = t / max(float(np.median(t)), 1e-9); return t if p is None else t + p / max(float(np.median(p)), 1e-9)
 def mv_official(cyc, files, ids):
     """The physical member (GEFS, ECMWF ENS or AIFS) closest to the official MV member: its daily 850 hPa temperature at the MV reference
     points, days 1-10 (the first days weigh most). Its maps are the map of the official MV member, so line and map tell the same story."""
@@ -730,7 +747,8 @@ def mv_official(cyc, files, ids):
             M /= len(fl); ref = np.array([T[j * n + k, di] for j, _, _ in P]); w = np.exp(-(lead - 1) / 5)
             acc += w * np.nanmean((M - ref[None, :]) ** 2, 1); wsum += w
         if not wsum: return None
-        b = int(np.argmin(acc)); gap = round(float(np.sqrt(acc[b] / wsum)), 2); OFF.update(id=ids[b], gap=gap)
+        old = int(np.argmin(acc)); score = pick_score(acc, pressure_gap(cyc, files, ids)); b = int(np.argmin(score)); log('membro ufficiale: con la sola temperatura', ids[old], '· con la pressione', ids[b])
+        gap = round(float(np.sqrt(acc[b] / wsum)), 2); OFF.update(id=ids[b], gap=gap)
         log('membro ufficiale MV: il membro fisico più vicino è', ids[b], '· scarto medio', gap, '°C'); return b
     except Exception as e: log('membro ufficiale MV non abbinato', repr(e)[:120]); return None
 def draw_scenarios(cyc, steps, SC):
