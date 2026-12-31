@@ -30,10 +30,11 @@ def togrid(): # four nearest points, weight 1/distance
     G, L = np.meshgrid(lon, lat); d, i = cKDTree(X(la, lo)).query(X(L.ravel(), G.ravel()), 12); w = 1 / np.maximum(d, 1e-3); w /= w.sum(1, keepdims=True)
     return lambda v: (v[i] * w).sum(1).reshape(NY, NX), la, lo
 OM = 'https://openmeteo.s3.amazonaws.com/data/'
+MI = lambda y, m: (y - 1970) * 12 + m - 1      # the monthly archive counts real months since 1970
 def om(model, var, dt_s):
     """every step still in the archive: {step index: values}, the newest chunk and the one before"""
     import omfiles
-    n = json.loads(get(f'{OM}{model}/static/meta.json'))['chunk_time_length']; now = int(time.time()) // dt_s; out = {}
+    n = json.loads(get(f'{OM}{model}/static/meta.json'))['chunk_time_length']; now = int(time.time()) // dt_s if dt_s else MI(*dt.date.today().timetuple()[:2]); out = {}
     for c in sorted({now // n, (now + 7) // n, (now - 2) // n}):
         b = get(f'{OM}{model}/{var}/chunk_{c}.om')
         if not b: continue
@@ -101,8 +102,8 @@ def main(out):
     run = next((today - k * DAY for k in range(4) if get(f'{GB}gefs.{today - k * DAY:%Y%m%d}/00/atmos/pgrb2ap5/geavg.t00z.pgrb2a.0p50.f840.idx')), None)
     try: old = json.load(open(out + '/index.json'))
     except Exception: old = {}
-    if run and old.get('gefs') == run.isoformat() and old.get('d0') == D['d0'] and old.get('upd') == D['updated']: log('niente di nuovo', run); return
-    G320, la, lo = togrid(); wk = {v: om('ecmwf_ec46_weekly', v, 604800) for v in ('temperature_2m_anomaly', 'pressure_msl_anomaly', 'precipitation_anomaly', 'precipitation_mean', 'temperature_2m_mean')}; mo = {v: om('ecmwf_seas5_monthly', v, 2678400) for v in ('temperature_2m_anomaly', 'pressure_msl_anomaly', 'precipitation_anomaly', 'precipitation_mean', 'temperature_2m_mean')}
+    if run and old.get('gefs') == run.isoformat() and old.get('d0') == D['d0'] and old.get('upd') == D['updated'] and old.get('v') == 2: log('niente di nuovo', run); return
+    G320, la, lo = togrid(); wk = {v: om('ecmwf_ec46_weekly', v, 604800) for v in ('temperature_2m_anomaly', 'pressure_msl_anomaly', 'precipitation_anomaly', 'precipitation_mean', 'temperature_2m_mean')}; mo = {v: om('ecmwf_seas5_monthly', v, 0) for v in ('temperature_2m_anomaly', 'pressure_msl_anomaly', 'precipitation_anomaly', 'precipitation_mean', 'temperature_2m_mean')}
     log('settimane', {v: sorted(x) for v, x in wk.items()}); log('mesi', {v: sorted(x) for v, x in mo.items()})
     # the order of the points of the file is not written anywhere: north first or south first, longitude from 0 or from -180. The one that looks like the Earth is kept, or nothing is published
     T = wk['temperature_2m_mean'][max(wk['temperature_2m_mean'])]; G0 = gefs(run, 35); m = np.mean([x['t'] for x in G0.values()], 0) - 273.15; row = np.unique(la, return_index=True, return_counts=True); best = None
@@ -114,7 +115,9 @@ def main(out):
             r = np.corrcoef(G320(T[ix]).ravel(), m.ravel())[0, 1]; log('ordine', ns, sh, round(r, 4))
             if best is None or r > best[0]: best = (r, ix)
     if best[0] < .96: raise SystemExit('ordine dei punti non riconosciuto')
-    g = lambda v: G320(v[best[1]]); wi = lambda d: ((d - EP).days * 86400) // 604800; mi = lambda y, q: ((dt.date(y, q, 1) - EP).days * 86400) // 2678400
+    g = lambda v: G320(v[best[1]]); wi = lambda d: ((d - EP).days * 86400) // 604800; mi = MI
+    nh = {k: float(v[best[1]][(la > 40) & (la < 65)].mean()) for k, v in mo['temperature_2m_mean'].items()}; log('40-65 N, mese per mese', {f'{1970 + k // 12}-{k % 12 + 1:02d}': round(x, 1) for k, x in sorted(nh.items())})
+    if len(nh) < 5 or abs((min(nh, key=nh.get) % 12 + 6) % 12 - 6) > 1: raise SystemExit('mesi fuori posto')      # the coldest must be January, or the first or last month near it
     P = []; clim = {}
     for k in range(len(KD)):
         a, b = d0 + ed[k] * DAY, d0 + ed[k + 1] * DAY; n = (b - a).days
@@ -131,7 +134,7 @@ def main(out):
     S = steps(G0, OLD, run, weeks, run, clim); [os.remove(f'{out}/{f}') for f in os.listdir(out) if re.match(r'S\d+\.png', f)]
     for a, F in S.items(): F = {k: smooth(v, .8) for k, v in F.items()}; png(f'{out}/S{a:%Y%m%d}.png', F, 'S'); log(a, 't', round(float(np.abs(F['t']).mean()), 2), 'z', round(float(np.abs(F['z']).mean()), 1), 'p', round(float(np.abs(F['p']).mean())))
     if len(P) < 6 or len(S) < 10: raise SystemExit('troppo pochi dati: resta la versione di prima')
-    json.dump({'made': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'gefs': run.isoformat(), 'upd': D['updated'], 'd0': D['d0'], 'edges': ed[:len(P) + 1], 's0': min(S).isoformat(), 'n': len(S), 'box': [LO0, LA0, NX, NY], 'enc': ENC}, open(out + '/index.json', 'w')); log('fatto', len(P), 'periodi', len(S), 'passi')
+    json.dump({'made': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'gefs': run.isoformat(), 'upd': D['updated'], 'd0': D['d0'], 'edges': ed[:len(P) + 1], 's0': min(S).isoformat(), 'n': len(S), 'v': 2, 'box': [LO0, LA0, NX, NY], 'enc': ENC}, open(out + '/index.json', 'w')); log('fatto', len(P), 'periodi', len(S), 'passi')
 def test():
     r = dt.date(2027, 1, 5); w0 = dt.date(2027, 1, 4); Z = np.zeros((2, 2)); f = lambda k: {'z': Z + k, 't': Z + 2 * k, 'p': Z + 1}
     G = {r + k * DAY: f(k) for k in range(35)}; O = {w0 + k * DAY: f(k - 1) for k in range(7)}; W = [w0 + 7 * k * DAY for k in range(5)]; S = steps(G, O, r, W, r, {w: Z + 7 for w in W}); a = S[r]; ok = 1
