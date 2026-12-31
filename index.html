@@ -590,7 +590,7 @@ let LANG = store.get('lang', null) || 'it';
 const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', ro: 'ro-RO', el: 'el-GR-u-hc-h23', cs: 'cs-CZ', hr: 'hr-HR', hu: 'hu-HU', tr: 'tr-TR', uk: 'uk-UA' }; let LOC = LOCS[LANG] || 'it-IT';
 let TRX = null;   // dictionary of the language in use (data/i18n/<lang>.json, keys = the Italian texts); null in Italian and until it has arrived
 const TRD = () => TRX || {};
-const I18V = 9;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
+const I18V = 10;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
 const langLoad = () => LANG === 'it' ? null : Promise.all([(window.I18J || Promise.reject()).catch(() => fetch(`data/i18n/${LANG}.json`).then(r => r.json())),
   new Promise((ok, ko) => { const go = n => { const c = document.createElement('script'); c.src = 'lingua.js?v=' + I18V; c.onload = ok; c.onerror = () => { c.remove(); n ? setTimeout(go, 600, n - 1) : ko(); }; document.head.appendChild(c); }; go(2); })]).then(([j]) => { TRX = j; }).catch(() => {});
 function trText(t) { return LANG === 'it' || !TRX || !t || !/[a-zàèéìòù]/i.test(t) || typeof trLang !== 'function' ? t : trLang(t); }
@@ -4186,20 +4186,20 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=27').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=5')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // cursor, saved and ready-made routes, alerts, GPS (rotta.js)
 let ROP = null;
 let GUP = null; const guLoad = () => GUP || (GUP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'guida.js?v=3'; s.onload = ok; s.onerror = () => { s.remove(); GUP = null; ko(); }; document.head.appendChild(s); }));   // the car navigator
 const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=8'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
 // the styles of the map "Adesso", used as a reserve when the street map does not answer
-const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=26'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
+const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=27'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
 // a walk with no route (libera.js)
 let LBP = null; const lbLoad = () => LBP = LBP || roLoad().then(() => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'libera.js?v=1'; s.onload = ok; s.onerror = () => { s.remove(); LBP = null; ko(); }; document.head.appendChild(s); })).catch(e => { LBP = null; throw e; });
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcStart(m, edit, draw) { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=27').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
   PCP.then(() => pcOpen(m, edit ? routeLoad() : null, draw)).catch(() => { const e = $('#rtTrails'); if (e) e.innerHTML = '<p class="note">La mappa non si è caricata: controlla la connessione.</p>'; }); }
 // ---- diary: at the end of a trip, a walk or a ride the road really done can be kept, only on this device and only if asked. No speed is kept for each point, just the mean
 const DY = { T: null, del: null };
@@ -5057,6 +5057,8 @@ const tvKey = () => [TV.a, ...TV.via, TV.b].map(p => `${(+p.lat).toFixed(3)},${(
 function tvNearest(lo, la, max) { const G = TV.allG; if (!G) return null; const kx = Math.cos(la * Math.PI / 180), ci = Math.floor(la * 4), cj = Math.floor(lo * 4); let b = null, bd = max || 0.3;
   for (let r = 0; r <= 2; r++) { for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue; const L = G.get(i * 4000 + j); if (!L) continue; for (const c of L) { const d = Math.hypot((c[2] - lo) * kx, c[1] - la); if (d < bd) { bd = d; b = c; } } } if (b && bd < r * 0.25) break; }
   return b; }
+// with the country when it is not the one of the chosen town: "Bischofshofen" alone looks like a word of another language
+let RGL = null; const tvNearC = (lo, la) => { const c = tvNearest(lo, la); if (!c) return null; const cc = c[4]; if (!cc || !/^[A-Z]{2}$/.test(cc) || cc === myCc()) return c[0]; try { RGL = RGL || new Intl.DisplayNames([LANG], { type: 'region' }); return `${c[0]}, ${RGL.of(cc)}`; } catch (e) { return c[0]; } };
 const tvNear = (lo, la) => { const c = tvNearest(lo, la); return c ? c[0] : null; };
 const tvCc = (lo, la) => { const c = tvNearest(lo, la, 0.6); return c ? c[4] : null; };
 const tvTownsLoad = () => TV.townP || (TV.townP = (async () => { try { const [Ci, W] = await Promise.all([ensureComuni(), ensureWorld()]); TV.towns = [...Ci.filter(c => (c[5] || 0) >= 12000 || c[6]).map(c => [c[0], c[2], c[3], c[5] || 0]), ...W.filter(c => c[1] !== 'IT' && (c[5] || 0) >= 25000).map(c => [LANG === 'it' ? c[0] : (c[7] || c[0]), c[2], c[3], c[5] || 0])];
@@ -5280,7 +5282,7 @@ document.addEventListener('input', e => { if (e.target.id !== 'tvT' || !TV.alts)
 async function tvWxLayer() { tvrBar(); tvNowDraw(true); tvDetDraw(); tvWx2(); }
 // weather over the street map and over the satellite, also before a route is chosen: rain and snow, visibility, wind. With a route the rain comes from the frames of the trip (tvrShow) and these follow the same moment
 const TV_WX = [['r', '🌧', 'Pioggia e neve'], ['f', '🌫', 'Visibilità'], ['v', '💨', 'Vento']], tvWxOn = () => store.get('tvWxL', 'rfv');
-const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=44')).catch(e => { F3P = null; throw e; }); };
+const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=27').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=45')).catch(e => { F3P = null; throw e; }); };
 function tvWx2() { const el = $('#tvMap'), m = TV.map; if (!el || !m || TV.mapOk !== m) return; const on = !!store.get('tvWx', true), A = TV.alts && TV.alts[TV.sel] && TV.plan && TV.plan.pts, L = tvWxOn(); let d = el.querySelector('.tvwxs'); if (!on) { if (d) d.remove(); if (typeof f3Guest === 'function') f3Guest(m, ''); return; }
   if (!d) { d = document.createElement('div'); d.className = 'tvwxs'; el.appendChild(d); } const h = TV_WX.map(([k, i, n]) => `<button data-tvwxl="${k}" class="${L.includes(k) ? 'on' : ''}" aria-pressed="${L.includes(k)}" aria-label="${trText(n)}">${i}<span> ${trText(n)}</span></button>`).join('') + (L.includes('f') ? `<small><i style="background:rgba(184,176,208,.85)"></i>${trText('foschia')} <i style="background:rgb(86,70,132)"></i>${trText('nebbia')}</small>` : ''); if (d._h !== h) { d._h = h; d.innerHTML = h; }
   clearTimeout(tvWx2.t); tvWx2.t = setTimeout(() => f3Lib().then(() => { if (TV.map === m && page === 'viaggio') f3Guest(m, A ? L.replace('r', '') : L, A && TVR.t ? TVR.t : TV.now ? Date.now() : tvT0(), store.get('tvLayer', 'map') === 'sat'); }).catch(() => {}), 150); }
@@ -5488,7 +5490,7 @@ async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!e
   try { const T = await osmTrails(lat, lon); store.set('rtSearch', { lat, lon, label, T, t: Date.now() }); rtTrailList(); }
   catch (e) { if (el.isConnected) el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
 let MMP = null;
-const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=2')); })().catch(e => { MMP = null; throw e; }));
+const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=27').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=2')); })().catch(e => { MMP = null; throw e; }));
 function mntPage() { setTimeout(() => { avaCard(); mmLoad().then(() => { const b = $('#mmBox'); if (b && !b.firstChild) { b.innerHTML = mmHtml(); mmMap(); } }).catch(() => { const b = $('#mmBox'); if (b) b.hidden = true; }); }, 0);
   return `<button class="chip" data-back style="margin-bottom:10px">‹ Indietro</button><div id="mmBox" class="mmwrap"></div><p class="note" id="mmNote" style="margin:0 4px 10px"></p><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>⛰ Montagna</h2><span class="row" style="gap:6px;flex-wrap:wrap"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici di Italia, Europa e Nord America, rifugi e bivacchi delle Alpi, dei Pirenei e della Scozia: previsione alla loro quota, neve, zero termico, pericolo valanghe e tendenza delle prossime settimane</p>
@@ -5959,22 +5961,22 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=26'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=27'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 // the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
 let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=44')).catch(e => { F3P = null; throw e; });
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=27').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=45')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (/^(giorni|storico)/.test(page) && $('#f3Wait')) { F3.m = page === 'storico' ? 'S' : page === 'giorni10' ? 10 : 3; F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
 // Season Forecast and the map of the MVFS member on the whole window (piena.js), with the helpers of the other two files
 let PNP = null;
 function pnLoad(k) { if (typeof pnPage === 'function' && typeof f3Land === 'function') return pnPage(k); const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=26').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
-  F3P = F3P || AXP.then(() => sc('fc3.js?v=44')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=14')).catch(e => { PNP = null; throw e; });
+  if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=27').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
+  F3P = F3P || AXP.then(() => sc('fc3.js?v=45')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=15')).catch(e => { PNP = null; throw e; });
   PNP.then(() => { if ({ S: 'stagionale', M: 'membro', R: 'rischi', P: 'fenomeno' }[k] === page && $('#pnWait')) $('#main').innerHTML = pnPage(k); }).catch(() => { const w = $('#pnWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="pnWait" class="skel" style="height:60vh"></div>'; }
 function adesso() {
@@ -6949,7 +6951,7 @@ async function pushToggle(on) {
 }
 // Deep Dive: a map of its own (deep.js), with the drawing of adesso.js and fc3.js
 let DDP = null, DD_K = ''; const DD_FROM = () => { const f = render.prev && render.prev !== 'deep' ? 1 : 0; if (typeof DD === 'object') { DD.from = f; DD.want = DD_K; } else DD_FROM.f = f; };
-function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || sc('adesso.js?v=26', () => typeof axStyle === 'function').then(() => sc('fc3.js?v=44', () => typeof f3Page === 'function')).then(() => sc('deep.js?v=3', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
+function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || sc('adesso.js?v=27', () => typeof axStyle === 'function').then(() => sc('fc3.js?v=45', () => typeof f3Page === 'function')).then(() => sc('deep.js?v=3', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
 const PAGES = {
   home() {
     const pl = getPlace(), H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
@@ -7509,14 +7511,14 @@ function valueAt(st, g, c) {
   return SC3.reduce((t, z, j) => t + w[z] * dec(st.k, g.d[c + j]), 0);
 }
 function badgeHtml(w, k) { if ('hkdo'.includes(k) && k.length === 1) return `<i style="width:100%;background:#5a6b80">${k === 'd' ? 'ECMWF SEAS5' : k === 'o' ? 'ECMWF EC46 · SEAS5' : 'Multi-modello C3S'}</i>`; if (isMVk(k)) return '<i style="width:100%;background:#b8860b">♛ MVFS Model</i>'; return SC3.filter(z => w[z] > 0.001).map(z => `<i style="width:${w[z] * 100}%;background:${SCOL[z]}">${w[z] >= 0.2 ? z + ' ' + Math.round(w[z] * 100) + '%' : ''}</i>`).join(''); }
-// ---- MVFS Long Range: a 7-day window that slides day by day; each period of the model counts for the days of the window it covers
-const LRW = 5;
+// ---- MVFS Long Range: a 3-day window that slides day by day; each period of the model counts for the days of the window it covers
+const LRW = 3;
 const lrT0 = () => Math.max(0, Math.floor((Date.now() - new Date(D.d0 + 'T00:00:00')) / 864e5));
 const lrMax = () => Math.max(0, D.edges[D.edges.length - 1] - LRW - lrT0());
 function lrParts(dd) { const a = lrT0() + Math.max(0, Math.min(dd, lrMax())), out = [];
   for (let k = 0; k < NP(); k++) { const o = Math.min(a + LRW, D.edges[k + 1]) - Math.max(a, D.edges[k]); if (o > 0) out.push([k, o / LRW]); } return { a, parts: out }; }
 function lrName(dd) { const { a } = lrParts(dd), d0 = new Date(D.d0 + 'T12:00:00'), s = new Date(d0.getTime() + a * 864e5), e = new Date(d0.getTime() + (a + LRW - 1) * 864e5);
-  const f = (x, m) => x.toLocaleDateString(LOC, m ? { day: 'numeric', month: 'short' } : { day: 'numeric' }); return (s.getMonth() === e.getMonth() ? `${f(s)}–${f(e, 1)}` : `${f(s, 1)} – ${f(e, 1)}`) + (dd === 0 ? ' · prossimi 5 giorni' : ''); }
+  const f = (x, m) => x.toLocaleDateString(LOC, m ? { day: 'numeric', month: 'short' } : { day: 'numeric' }); return (s.getMonth() === e.getMonth() ? `${f(s)}–${f(e, 1)}` : `${f(s, 1)} – ${f(e, 1)}`) + (dd === 0 ? ' · prossimi 3 giorni' : ''); }
 async function lrGrids(k, r, parts) { return Promise.all(parts.map(([p]) => grid(k, r, p))); }
 function lrValue(st, G, parts, c) { let v = 0; parts.forEach(([p, w], j) => v += w * valueAt(Object.assign({}, st, { p }), G[j], c)); return v; }
 // MVFS temperature as forecast 2 m daily-mean temperature (°C): cell climate (sea-level mean, corrected for the cell height) + seasonal cycle of the window + MVFS anomaly
@@ -7524,7 +7526,7 @@ const TABS = (() => { const lev = []; for (let v = -16; v <= 30; v += 2) lev.pus
   const P = ['#2a1a5e', '#3b2f99', '#2f5fcf', '#3d8fe6', '#7cbcef', '#b6dcf6', '#e3f1fb', '#fbf3d9', '#fadb9a', '#f7b866', '#f08d42', '#e0612f', '#c43a26', '#9a1c25', '#6b0f26'];
   const col = lev.slice(0, -1).map((_, i) => { const t = i / (lev.length - 2) * (P.length - 1), a = Math.floor(t), f = t - a, c1 = P[a], c2 = P[Math.min(a + 1, P.length - 1)], h = (q, k) => parseInt(q.slice(k, k + 2), 16);
     return '#' + [1, 3, 5].map(k => Math.round(h(c1, k) * (1 - f) + h(c2, k) * f).toString(16).padStart(2, '0')).join(''); });
-  return { lev, col, label: 'MVFS Model · temperatura media a 2 m prevista (°C), media dei 5 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS' }; })();
+  return { lev, col, label: 'MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS' }; })();
 const scOf = k => k === 'v' ? TABS : GM.scales[k];
 function lrCoff(dd) { const { a } = lrParts(dd), C = D.coffDaily || []; let t = 0, n = 0; for (let d = a; d < a + LRW; d++) { t += C[Math.min(d, C.length - 1)] || 0; n++; } return n ? t / n : 0; }
 async function buildField(st) {
@@ -7658,7 +7660,7 @@ function mapPage() {
       <div style="flex:1"><b id="perLab">${lrName(st.dd || 0)}</b><input type="range" min="0" max="${lrMax()}" step="1" value="${Math.min(st.dd || 0, lrMax())}" id="perRange" aria-label="Giorno di partenza della settimana">
       <div class="plabels" style="position:relative;height:14px">${[...Array(Math.floor(lrMax() / 14) + 1).keys()].map(q => { const dd = q * 14, t = new Date(new Date(D.d0 + 'T12:00:00').getTime() + (lrT0() + dd) * 864e5); return `<span style="position:absolute;left:${dd / Math.max(1, lrMax()) * 100}%;transform:translateX(${dd ? '-50%' : '0'})">${t.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })}</span>`; }).join('')}</div></div></div>
     ${legendHtml(st.k)}
-    <p class="note">Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
+    <p class="note">Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.</p></div>`;
 }
 function setMap(ch) { if (!MV.st) MV.st = mapState(); /* also before the seasonal map was ever opened: a period tab pressed from another period */ Object.assign(MV.st, ch);  store.set('map2', MV.st); MV.field = null; if ('r' in ch) { MV.view = { z: 1, ox: 0, oy: 0 }; MV.tip = null; $('#mapTip') && ($('#mapTip').style.display = 'none'); } }
 async function stepMap(dd) {

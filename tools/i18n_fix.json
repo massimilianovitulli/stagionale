@@ -2444,7 +2444,6 @@
   "La mappa non è arrivata: riprova tra poco.": "Die Karte ist nicht angekommen: gleich noch einmal versuchen.",
   "Questa mappa non è arrivata: riprova tra poco.": "Diese Karte ist nicht angekommen: gleich noch einmal versuchen.",
   "Neve in 3 ore": "Schnee in 3 Stunden",
-  "Ogni mappa è la media di 5 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Jede Karte ist das Mittel von 5 Tagen. A = mildes Szenario, B = kalt, Mittel = nach Wahrscheinlichkeit gewichtet.",
   "Scenario A (mite)": "Szenario A (mild)",
   "Usa la mia posizione": "Meinen Standort verwenden",
   "MVFS pioggia": "MVFS Regen",
@@ -3307,7 +3306,6 @@
   "Nessuna pioggia prevista": "Kein Regen erwartet",
   "vento km/h:": "Wind km/h:",
   "↑ Altri sentieri": "↑ Andere Wege",
-  " · prossimi 5 giorni": " · nächste 5 Tage",
   "🔍 Cerca": "🔍 Suchen",
   "★ Preferiti": "★ Favoriten",
   "🎚️ Scenari": "🎚️ Szenarien",
@@ -3607,7 +3605,6 @@
   "Voto per un'escursione: pioggia, temporali, raffiche e nuvole. Sotto, lo zero termico a mezzogiorno: sopra quella quota si trova gelo e, con precipitazioni, neve.": "Note für eine Wanderung: Regen, Gewitter, Böen und Wolken. Darunter die Nullgradgrenze am Mittag: Darüber herrscht Frost und Niederschlag fällt als Schnee.",
   "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Schneekarte im Moment nicht verfügbar: Versuch es später noch einmal.",
   "Previsione oraria non disponibile al momento.": "Stündliche Vorhersage im Moment nicht verfügbar.",
-  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 5 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · vorhergesagte Mitteltemperatur in 2 m (°C), Mittel über 5 Tage · Klima des Feldes, höhenkorrigiert + vorhergesagte Abweichung des MVFS-Konsenses",
   "Nessuna nevicata significativa nei prossimi 16 giorni": "Kein nennenswerter Schneefall in den nächsten 16 Tagen",
   "Affidabilità di MVFS Long Range e MVFS Season": "Zuverlässigkeit von MVFS Long Range und MVFS Season",
   "Archivio non raggiungibile in questo momento.": "Archiv im Moment nicht erreichbar.",
@@ -3616,7 +3613,6 @@
   "L'anomalia globale arriva con il prossimo aggiornamento (entro un'ora).": "Die globale Anomalie kommt mit der nächsten Aktualisierung (innerhalb einer Stunde).",
   "Le carte sono ancora in viaggio: riprova tra poco.": "Die Karten sind noch unterwegs: Versuch es gleich noch einmal.",
   "Cerca per nome, provincia, regione o paese…": "Suche nach Name, Provinz, Region oder Land…",
-  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Der Regler geht Tag für Tag: Jede Karte ist das Mittel der 5 Tage ab diesem Tag. Tippe auf einen Punkt für den Wert · zwei Finger zum Zoomen, zweimal schnell tippen für Vollbild · ▶ spielt die Tage ab. A = mildes Szenario, B = kalt, Mittel = nach Wahrscheinlichkeit gewichtet.",
   "prossimi 45 giorni · scorri i grafici verso sinistra": "nächste 45 Tage · Diagramme nach links schieben",
   "Anomalia di geopotenziale a 850 hPa (m) · A = alta, B = bassa · grigio = rilievi oltre 1.500 m, sopra la superficie di 850 hPa": "Geopotentialanomalie in 850 hPa (m) · A = Hoch, B = Tief · grau = Berge über 1.500 m",
   " e quello precedente del ": " und der vorherigen vom ",
@@ -3687,7 +3683,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Kein Wetterwechsel in den nächsten 3 Stunden.",
   "Modalità tasca": "Taschenmodus",
   "Tieni premuto per sbloccare": "Zum Entsperren gedrückt halten",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Bei ausgeschaltetem Bildschirm stoppt das Handy GPS und Hinweise: Nutze den Taschenmodus, schwarz und vor Berührungen geschützt."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Bei ausgeschaltetem Bildschirm stoppt das Handy GPS und Hinweise: Nutze den Taschenmodus, schwarz und vor Berührungen geschützt.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Jede Karte ist das Mittel von 3 Tagen. A = mildes Szenario, B = kalt, Mittel = nach Wahrscheinlichkeit gewichtet.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · vorhergesagte Mitteltemperatur in 2 m (°C), Mittel über 3 Tage · Klima des Feldes, höhenkorrigiert + vorhergesagte Abweichung des MVFS-Konsenses",
+  " · prossimi 3 giorni": " · nächste 3 Tage",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Der Regler geht Tag für Tag: Jede Karte ist das Mittel der 3 Tage ab diesem Tag. Tippe auf einen Punkt für den Wert · zwei Finger zum Zoomen, zweimal schnell tippen für Vollbild · ▶ spielt die Tage ab. A = mildes Szenario, B = kalt, Mittel = nach Wahrscheinlichkeit gewichtet.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Ab 2 Wochen zählt der Trend, nicht die einzelnen 3 Tage."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -6133,7 +6134,6 @@
   "La mappa non è arrivata: riprova tra poco.": "O mapa não chegou: tente daqui a pouco.",
   "Questa mappa non è arrivata: riprova tra poco.": "Este mapa não chegou: tente daqui a pouco.",
   "Neve in 3 ore": "Neve em 3 horas",
-  "Ogni mappa è la media di 5 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Cada mapa é a média de 5 dias. A = cenário ameno, B = frio, Média = ponderada pelas probabilidades.",
   "Scenario A (mite)": "Cenário A (ameno)",
   "Usa la mia posizione": "Usar a minha localização",
   "MVFS pioggia": "MVFS chuva",
@@ -7005,7 +7005,6 @@
   "Nessuna pioggia prevista": "Sem chuva prevista",
   "vento km/h:": "vento km/h:",
   "↑ Altri sentieri": "↑ Outros trilhos",
-  " · prossimi 5 giorni": " · próximos 5 dias",
   "🔍 Cerca": "🔍 Procurar",
   "★ Preferiti": "★ Favoritos",
   "🎚️ Scenari": "🎚️ Cenários",
@@ -7300,14 +7299,12 @@
   "Voto per un'escursione: pioggia, temporali, raffiche e nuvole. Sotto, lo zero termico a mezzogiorno: sopra quella quota si trova gelo e, con precipitazioni, neve.": "Nota para uma caminhada: chuva, trovoadas, rajadas e nuvens. Em baixo, a isotérmica zero ao meio-dia: acima dessa altitude há gelo e, com precipitação, neve.",
   "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Mapa da neve não disponível neste momento: tenta mais tarde.",
   "Previsione oraria non disponibile al momento.": "Previsão horária não disponível de momento.",
-  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 5 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · temperatura média a 2 m prevista (°C), média dos 5 dias · clima da célula corrigido pela altitude + desvio previsto pelo consenso MVFS",
   "Nessuna nevicata significativa nei prossimi 16 giorni": "Nenhuma queda de neve significativa nos próximos 16 dias",
   "Archivio non raggiungibile in questo momento.": "Arquivo não acessível neste momento.",
   "Anomalia di temperatura non disponibile in questo momento.": "Anomalia de temperatura não disponível neste momento.",
   "Banchisa non disponibile in questo momento.": "Gelo marinho não disponível neste momento.",
   "L'anomalia globale arriva con il prossimo aggiornamento (entro un'ora).": "A anomalia global chega com a próxima atualização (dentro de uma hora).",
   "Le carte sono ancora in viaggio: riprova tra poco.": "Os mapas ainda vêm a caminho: tenta de novo daqui a pouco.",
-  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "O cursor avança dia a dia: cada mapa é a média dos 5 dias a partir desse dia. Toca num ponto para ler o valor · dois dedos para ampliar, dois toques rápidos para ecrã inteiro · ▶ anima os dias. A = cenário ameno, B = frio, Média = ponderada pelas probabilidades.",
   "prossimi 45 giorni · scorri i grafici verso sinistra": "próximos 45 dias · desliza os gráficos para a esquerda",
   "Anomalia di geopotenziale a 850 hPa (m) · A = alta, B = bassa · grigio = rilievi oltre 1.500 m, sopra la superficie di 850 hPa": "Anomalia de geopotencial a 850 hPa (m) · A = alta, B = baixa · cinzento = relevo acima de 1.500 m",
   " e quello precedente del ": " e a anterior de ",
@@ -7379,7 +7376,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Sem mudança do tempo nas próximas 3 horas.",
   "Modalità tasca": "Modo bolso",
   "Tieni premuto per sbloccare": "Mantém premido para desbloquear",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Se desligares o ecrã, o telemóvel para o GPS e os avisos: usa o modo bolso, preto e protegido de toques."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Se desligares o ecrã, o telemóvel para o GPS e os avisos: usa o modo bolso, preto e protegido de toques.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Cada mapa é a média de 3 dias. A = cenário ameno, B = frio, Média = ponderada pelas probabilidades.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · temperatura média a 2 m prevista (°C), média dos 3 dias · clima da célula corrigido pela altitude + desvio previsto pelo consenso MVFS",
+  " · prossimi 3 giorni": " · próximos 3 dias",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "O cursor avança dia a dia: cada mapa é a média dos 3 dias a partir desse dia. Toca num ponto para ler o valor · dois dedos para ampliar, dois toques rápidos para ecrã inteiro · ▶ anima os dias. A = cenário ameno, B = frio, Média = ponderada pelas probabilidades.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Para lá de 2 semanas olha para a tendência, não para cada 3 dias."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -9655,7 +9657,6 @@
   "La mappa non è arrivata: riprova tra poco.": "La carte n’est pas arrivée : réessayez bientôt.",
   "Questa mappa non è arrivata: riprova tra poco.": "Cette carte n’est pas arrivée : réessayez bientôt.",
   "Neve in 3 ore": "Neige en 3 heures",
-  "Ogni mappa è la media di 5 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Chaque carte est la moyenne de 5 jours. A = scénario doux, B = froid, Moyenne = pondérée par les probabilités.",
   "Scenario A (mite)": "Scénario A (doux)",
   "Usa la mia posizione": "Utiliser ma position",
   "MVFS pioggia": "MVFS pluie",
@@ -9788,7 +9789,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Pas de changement de temps dans les 3 prochaines heures.",
   "Modalità tasca": "Mode poche",
   "Tieni premuto per sbloccare": "Appui long pour déverrouiller",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Si tu éteins l’écran, le téléphone arrête le GPS et les alertes : utilise le mode poche, noir et protégé des touches."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Si tu éteins l’écran, le téléphone arrête le GPS et les alertes : utilise le mode poche, noir et protégé des touches.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Chaque carte est la moyenne de 3 jours. A = scénario doux, B = froid, Moyenne = pondérée par les probabilités.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · température moyenne à 2 m prévue (°C), moyenne sur 3 jours · climat de la maille corrigé de l’altitude + écart prévu par le consensus MVFS",
+  " · prossimi 3 giorni": " · 3 prochains jours",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Le curseur avance jour par jour : chaque carte est la moyenne des 3 jours qui commencent ce jour-là. Touchez un point pour lire la valeur · deux doigts pour zoomer, deux appuis rapides pour l'ouvrir en plein écran · ▶ anime les jours. A = scénario doux, B = froid, Moyenne = pondérée par les probabilités.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Au-delà de 2 semaines, regarde la tendance, pas chaque période de 3 jours."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -12061,7 +12067,6 @@
   "La mappa non è arrivata: riprova tra poco.": "El mapa no ha llegado: prueba en un momento.",
   "Questa mappa non è arrivata: riprova tra poco.": "Este mapa no ha llegado: prueba en un momento.",
   "Neve in 3 ore": "Nieve en 3 horas",
-  "Ogni mappa è la media di 5 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Cada mapa es la media de 5 días. A = escenario suave, B = frío, Media = ponderada con las probabilidades.",
   "Scenario A (mite)": "Escenario A (suave)",
   "Usa la mia posizione": "Usar mi ubicación",
   "MVFS pioggia": "MVFS lluvia",
@@ -12194,7 +12199,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Sin cambios de tiempo en las próximas 3 horas.",
   "Modalità tasca": "Modo bolsillo",
   "Tieni premuto per sbloccare": "Mantén pulsado para desbloquear",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Si apagas la pantalla, el teléfono detiene el GPS y los avisos: usa el modo bolsillo, negro y a salvo de toques."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Si apagas la pantalla, el teléfono detiene el GPS y los avisos: usa el modo bolsillo, negro y a salvo de toques.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Cada mapa es la media de 3 días. A = escenario suave, B = frío, Media = ponderada con las probabilidades.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · temperatura media a 2 m prevista (°C), media de 3 días · clima de la celda corregido por la altitud + desviación prevista por el consenso MVFS",
+  " · prossimi 3 giorni": " · próximos 3 días",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "El cursor avanza día a día: cada mapa es la media de los 3 días que empiezan ese día. Toca un punto para leer el valor · dos dedos para ampliar, dos toques rápidos para abrirlo a pantalla completa · ▶ anima los días. A = escenario suave, B = frío, Media = ponderada por las probabilidades.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Más allá de 2 semanas mira la tendencia, no cada 3 días."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -14047,7 +14057,6 @@
   "La mappa non è arrivata: riprova tra poco.": "De kaart is niet binnengekomen: probeer het zo weer.",
   "Questa mappa non è arrivata: riprova tra poco.": "Deze kaart is niet binnengekomen: probeer het zo weer.",
   "Neve in 3 ore": "Sneeuw in 3 uur",
-  "Ogni mappa è la media di 5 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Elke kaart is het gemiddelde van 5 dagen. A = zacht scenario, B = koud, Gemiddelde = gewogen naar kans.",
   "Scenario A (mite)": "Scenario A (zacht)",
   "Usa la mia posizione": "Mijn locatie gebruiken",
   "MVFS pioggia": "MVFS regen",
@@ -15015,7 +15024,6 @@
   "❄ Neve fresca": "❄ Verse sneeuw",
   "Totale 72 h": "Totaal 72 uur",
   "🎲 Probabilità": "🎲 Kans",
-  " · prossimi 5 giorni": " · komende 5 dagen",
   "🔍 Cerca": "🔍 Zoeken",
   "★ Preferiti": "★ Favorieten",
   "🎚️ Scenari": "🎚️ Scenario's",
@@ -15626,7 +15634,6 @@
   "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Sneeuwkaart nu niet beschikbaar: probeer het later opnieuw.",
   "Previsione oraria non disponibile al momento.": "Verwachting per uur nu niet beschikbaar.",
   "Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.": "Kies welke scenario's je in de grafieken wilt zien en of ze naar kans worden gewogen.",
-  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 5 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · verwachte gemiddelde temperatuur op 2 m (°C), gemiddelde van 5 dagen · klimaat van het vak gecorrigeerd voor de hoogte + verwachte afwijking volgens de MVFS-consensus",
   "Nessuna nevicata significativa nei prossimi 16 giorni": "Geen noemenswaardige sneeuwval in de komende 16 dagen",
   "Affidabilità di MVFS Long Range e MVFS Season": "Betrouwbaarheid van MVFS Long Range en MVFS Season",
   "Archivio non raggiungibile in questo momento.": "Archief nu niet bereikbaar.",
@@ -15748,7 +15755,6 @@
   "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonië (Bariloche, El Calafate, Ushuaia)",
   "Fulmini visti dal satellite MTG di EUMETSAT:": "Bliksem gezien door de EUMETSAT-satelliet MTG:",
   "Nella previsione, dove si stanno spostando i temporali.": "In de verwachting, waar de onweersbuien naartoe trekken.",
-  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "De schuif gaat dag na dag: elke kaart is het gemiddelde van de 5 dagen vanaf die dag. Tik op een punt voor de waarde · twee vingers om te zoomen, twee snelle tikken voor volledig scherm · ▶ speelt de dagen af. A = zacht scenario, B = koud, Gemiddelde = gewogen naar kans.",
   "prossimi 45 giorni · scorri i grafici verso sinistra": "komende 45 dagen · schuif de grafieken naar links",
   "Anomalia di precipitazione (% rispetto alla norma 1991–2020) · marrone = più secco, verde = più umido": "Neerslagafwijking (% t.o.v. normaal 1991–2020) · bruin = droger, groen = natter",
   "Mappa: temperatura media MVFS nelle settimane 3–4 con i valori scelti.": "Kaart: gemiddelde MVFS-temperatuur in weken 3–4 met de gekozen waarden.",
@@ -15830,7 +15836,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Geen weersverandering in de komende 3 uur.",
   "Modalità tasca": "Zakmodus",
   "Tieni premuto per sbloccare": "Houd ingedrukt om te ontgrendelen",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Als je het scherm uitzet, stopt de telefoon gps en meldingen: gebruik de zakmodus, zwart en beschermd tegen aanraking."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Als je het scherm uitzet, stopt de telefoon gps en meldingen: gebruik de zakmodus, zwart en beschermd tegen aanraking.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Elke kaart is het gemiddelde van 3 dagen. A = zacht scenario, B = koud, Gemiddelde = gewogen naar kans.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · verwachte gemiddelde temperatuur op 2 m (°C), gemiddelde van 3 dagen · klimaat van het vak gecorrigeerd voor de hoogte + verwachte afwijking volgens de MVFS-consensus",
+  " · prossimi 3 giorni": " · komende 3 dagen",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "De schuif gaat dag na dag: elke kaart is het gemiddelde van de 3 dagen vanaf die dag. Tik op een punt voor de waarde · twee vingers om te zoomen, twee snelle tikken voor volledig scherm · ▶ speelt de dagen af. A = zacht scenario, B = koud, Gemiddelde = gewogen naar kans.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Voorbij 2 weken telt de trend, niet elke 3 dagen."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -17683,7 +17694,6 @@
   "La mappa non è arrivata: riprova tra poco.": "Mapa nie dotarła: spróbuj za chwilę.",
   "Questa mappa non è arrivata: riprova tra poco.": "Ta mapa nie dotarła: spróbuj za chwilę.",
   "Neve in 3 ore": "Śnieg w 3 godziny",
-  "Ogni mappa è la media di 5 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Każda mapa to średnia z 5 dni. A = scenariusz łagodny, B = zimny, Średnia = ważona prawdopodobieństwem.",
   "Scenario A (mite)": "Scenariusz A (łagodny)",
   "Usa la mia posizione": "Użyj mojej lokalizacji",
   "MVFS pioggia": "MVFS deszcz",
@@ -18651,7 +18661,6 @@
   "❄ Neve fresca": "❄ Świeży śnieg",
   "Totale 72 h": "Suma 72 h",
   "🎲 Probabilità": "🎲 Prawdopodobieństwo",
-  " · prossimi 5 giorni": " · najbliższe 5 dni",
   "🔍 Cerca": "🔍 Szukaj",
   "★ Preferiti": "★ Ulubione",
   "🎚️ Scenari": "🎚️ Scenariusze",
@@ -19262,7 +19271,6 @@
   "Mappa della neve non disponibile in questo momento: riprova più tardi.": "Mapa śniegu chwilowo niedostępna: spróbuj później.",
   "Previsione oraria non disponibile al momento.": "Prognoza godzinowa chwilowo niedostępna.",
   "Scegli quali scenari mostrare nei grafici e se pesarli con le loro probabilità.": "Wybierz, które scenariusze pokazywać na wykresach i czy ważyć je prawdopodobieństwem.",
-  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 5 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · prognozowana średnia temperatura na 2 m (°C), średnia z 5 dni · klimat pola skorygowany o wysokość + odchylenie według konsensusu MVFS",
   "Nessuna nevicata significativa nei prossimi 16 giorni": "Bez większych opadów śniegu w najbliższych 16 dniach",
   "Affidabilità di MVFS Long Range e MVFS Season": "Wiarygodność MVFS Long Range i MVFS Season",
   "Archivio non raggiungibile in questo momento.": "Archiwum chwilowo niedostępne.",
@@ -19384,7 +19392,6 @@
   "Patagonia (Bariloche, El Calafate, Ushuaia)": "Patagonia (Bariloche, El Calafate, Ushuaia)",
   "Fulmini visti dal satellite MTG di EUMETSAT:": "Wyładowania widziane przez satelitę MTG EUMETSAT:",
   "Nella previsione, dove si stanno spostando i temporali.": "W prognozie – dokąd przesuwają się burze.",
-  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 5 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Suwak przesuwa się dzień po dniu: każda mapa to średnia z 5 dni od wybranego dnia. Dotknij punktu, aby odczytać wartość · dwa palce, aby powiększyć, dwa szybkie dotknięcia na pełny ekran · ▶ animuje dni. A = scenariusz cieplejszy, B = zimny, Średnia = ważona prawdopodobieństwem.",
   "prossimi 45 giorni · scorri i grafici verso sinistra": "najbliższe 45 dni · przesuń wykresy w lewo",
   "− La Niña": "− La Niña",
   " · regola dei tre 10": " · zasada trzech dziesiątek (10)",
@@ -19461,7 +19468,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Bez zmiany pogody w ciągu najbliższych 3 godzin.",
   "Modalità tasca": "Tryb kieszeni",
   "Tieni premuto per sbloccare": "Przytrzymaj, aby odblokować",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Po wyłączeniu ekranu telefon zatrzymuje GPS i ostrzeżenia: użyj trybu kieszeni, czarnego i odpornego na dotyk."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Po wyłączeniu ekranu telefon zatrzymuje GPS i ostrzeżenia: użyj trybu kieszeni, czarnego i odpornego na dotyk.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Każda mapa to średnia z 3 dni. A = scenariusz łagodny, B = zimny, Średnia = ważona prawdopodobieństwem.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · prognozowana średnia temperatura na 2 m (°C), średnia z 3 dni · klimat pola skorygowany o wysokość + odchylenie według konsensusu MVFS",
+  " · prossimi 3 giorni": " · najbliższe 3 dni",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Suwak przesuwa się dzień po dniu: każda mapa to średnia z 3 dni od wybranego dnia. Dotknij punktu, aby odczytać wartość · dwa palce, aby powiększyć, dwa szybkie dotknięcia na pełny ekran · ▶ animuje dni. A = scenariusz cieplejszy, B = zimny, Średnia = ważona prawdopodobieństwem.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Powyżej 2 tygodni patrz na trend, nie na pojedyncze 3 dni."
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -19509,7 +19521,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "No change in the weather in the next 3 hours.",
   "Modalità tasca": "Pocket mode",
   "Tieni premuto per sbloccare": "Press and hold to unlock",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "If you turn the screen off, the phone stops GPS and alerts: use pocket mode, black and safe from touches."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "If you turn the screen off, the phone stops GPS and alerts: use pocket mode, black and safe from touches.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Each map is the mean of 3 days. A = mild scenario, B = cold, Mean = weighted by the probabilities.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · forecast 2 m mean temperature (°C), 3-day average · cell climate corrected for height + MVFS consensus anomaly",
+  " · prossimi 3 giorni": " · next 3 days",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "The slider moves day by day: each map is the average of the 3 days starting on that day. Tap a point to read the value · two fingers to zoom, two quick taps to open it full screen · ▶ animates the days. A = mild scenario, B = cold, Average = weighted by probability.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Beyond 2 weeks look at the trend, not at the single 3 days."
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -19551,7 +19568,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Ingen väderförändring de närmaste 3 timmarna.",
   "Modalità tasca": "Fickläge",
   "Tieni premuto per sbloccare": "Håll intryckt för att låsa upp",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Om du släcker skärmen stoppar telefonen GPS och varningar: använd fickläget, svart och skyddat mot tryck."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Om du släcker skärmen stoppar telefonen GPS och varningar: använd fickläget, svart och skyddat mot tryck.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Varje karta är medlet av 3 dagar. A = milt scenario, B = kallt, Medel = viktat med sannolikheterna.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · väntad medeltemperatur på 2 m (°C), medel av 3 dagar · rutans klimat korrigerat för höjden + avvikelsen enligt MVFS:s samlade bedömning",
+  " · prossimi 3 giorni": " · kommande 3 dagarna",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Reglaget går dag för dag: varje karta är medlet av de 3 dagarna från den dagen. Tryck på en punkt för att läsa värdet · två fingrar för att zooma, två snabba tryck för helskärm · ▶ spelar upp dagarna. A = milt scenario, B = kallt, Medel = viktat med sannolikheterna.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 veckor gäller trenden, inte varje 3 dagar."
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -19593,7 +19615,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Ingen væromslag de neste 3 timene.",
   "Modalità tasca": "Lommemodus",
   "Tieni premuto per sbloccare": "Hold inne for å låse opp",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Slår du av skjermen, stopper telefonen GPS og varsler: bruk lommemodus, svart og beskyttet mot trykk."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Slår du av skjermen, stopper telefonen GPS og varsler: bruk lommemodus, svart og beskyttet mot trykk.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Hvert kart er gjennomsnittet av 3 dager. A = mildt scenario, B = kaldt, Gjennomsnitt = vektet med sannsynlighetene.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · ventet middeltemperatur på 2 m (°C), gjennomsnitt av 3 dager · rutens klima korrigert for høyden + avviket ifølge MVs samlede vurdering",
+  " · prossimi 3 giorni": " · de neste 3 dagene",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Glidebryteren går dag for dag: hvert kart er gjennomsnittet av de 3 dagene fra den dagen. Trykk på et punkt for å lese verdien · to fingre for å zoome, to raske trykk for fullskjerm · ▶ spiller av dagene. A = mildt scenario, B = kaldt, Gjennomsnitt = vektet med sannsynlighetene.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Etter 2 uker gjelder trenden, ikke hver 3 dager."
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -19635,7 +19662,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Intet vejrskifte de næste 3 timer.",
   "Modalità tasca": "Lommetilstand",
   "Tieni premuto per sbloccare": "Hold nede for at låse op",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Slukker du skærmen, stopper telefonen GPS og beskeder: brug lommetilstand, sort og beskyttet mod tryk."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Slukker du skærmen, stopper telefonen GPS og beskeder: brug lommetilstand, sort og beskyttet mod tryk.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Hvert kort er gennemsnittet af 3 dage. A = mildt scenarie, B = koldt, Gennemsnit = vægtet med sandsynlighederne.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · forventet middeltemperatur i 2 m (°C), gennemsnit af 3 dage · feltets klima korrigeret for højden + afvigelsen ifølge MV's samlede vurdering",
+  " · prossimi 3 giorni": " · de næste 3 dage",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Skyderen går dag for dag: hvert kort er gennemsnittet af de 3 dage fra den dag. Tryk på et punkt for at læse værdien · to fingre for at zoome, to hurtige tryk for fuld skærm · ▶ afspiller dagene. A = mildt scenarie, B = koldt, Gennemsnit = vægtet med sandsynlighederne.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Efter 2 uger gælder tendensen, ikke hver 3 dage."
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -19654,7 +19686,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Nicio schimbare a vremii în următoarele 3 ore.",
   "Modalità tasca": "Mod buzunar",
   "Tieni premuto per sbloccare": "Ține apăsat pentru deblocare",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Dacă stingi ecranul, telefonul oprește GPS-ul și avertizările: folosește modul buzunar, negru și protejat la atingeri."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Dacă stingi ecranul, telefonul oprește GPS-ul și avertizările: folosește modul buzunar, negru și protejat la atingeri.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Fiecare hartă este media a 3 zile. A = scenariu blând, B = rece, Medie = ponderată cu probabilitățile.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · temperatura medie la 2 m prognozată (°C), media a 3 zile · clima celulei corectată după altitudine + abaterea prognozată de consensul MVFS",
+  " · prossimi 3 giorni": " · următoarele 3 zile",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Cursorul merge zi cu zi: fiecare hartă este media celor 3 zile care încep din acea zi. Atinge un punct pentru a citi valoarea · două degete pentru zoom, două atingeri rapide pentru ecran complet · ▶ animă zilele. A = scenariu blând, B = rece, Medie = ponderată cu probabilitățile.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "După 2 săptămâni uită-te la tendință, nu la fiecare 3 zile."
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -19673,7 +19710,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Καμία αλλαγή του καιρού τις επόμενες 3 ώρες.",
   "Modalità tasca": "Λειτουργία τσέπης",
   "Tieni premuto per sbloccare": "Πάτησε παρατεταμένα για ξεκλείδωμα",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Αν σβήσεις την οθόνη, το κινητό σταματά GPS και ειδοποιήσεις: χρησιμοποίησε τη λειτουργία τσέπης, μαύρη και προστατευμένη από αγγίγματα."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Αν σβήσεις την οθόνη, το κινητό σταματά GPS και ειδοποιήσεις: χρησιμοποίησε τη λειτουργία τσέπης, μαύρη και προστατευμένη από αγγίγματα.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Κάθε χάρτης είναι ο μέσος όρος 3 ημερών. A = ήπιο σενάριο, B = κρύο, Μέσος όρος = σταθμισμένος με τις πιθανότητες.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · προβλεπόμενη μέση θερμοκρασία στα 2 m (°C), μέσος 3 ημερών · κλίμα του κελιού διορθωμένο για το υψόμετρο + απόκλιση κατά το MVFS",
+  " · prossimi 3 giorni": " · επόμενες 3 ημέρες",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Ο δρομέας πάει ημέρα με την ημέρα: κάθε χάρτης είναι ο μέσος όρος των 3 ημερών από εκείνη την ημέρα. Πάτησε ένα σημείο για την τιμή · δύο δάχτυλα για ζουμ, δύο γρήγορα πατήματα για πλήρη οθόνη · ▶ κινεί τις ημέρες. A = ήπιο σενάριο, B = κρύο, Μέσος όρος = σταθμισμένος με τις πιθανότητες.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Πέρα από 2 εβδομάδες δες την τάση, όχι κάθε 3 ημέρες."
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -19692,7 +19734,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Beze změny počasí v příštích 3 hodinách.",
   "Modalità tasca": "Režim do kapsy",
   "Tieni premuto per sbloccare": "Podržením odemkneš",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Když zhasneš displej, telefon zastaví GPS i upozornění: použij režim do kapsy, černý a chráněný před dotyky."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Když zhasneš displej, telefon zastaví GPS i upozornění: použij režim do kapsy, černý a chráněný před dotyky.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Každá mapa je průměr 3 dnů. A = mírný scénář, B = chladný, Průměr = vážený pravděpodobnostmi.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · předpokládaná průměrná teplota ve 2 m (°C), průměr 3 dnů · klima buňky opravené na výšku + odchylka podle shody MVFS",
+  " · prossimi 3 giorni": " · příští 3 dny",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Posuvník jde den po dni: každá mapa je průměr 3 dnů od daného dne. Klepni na bod a přečti hodnotu · dva prsty pro přiblížení, dvě rychlá klepnutí na celou obrazovku · ▶ rozpohybuje dny. A = mírný scénář, B = chladný, Průměr = vážený pravděpodobnostmi.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Za 2 týdny sleduj trend, ne jednotlivé 3 dny."
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -19711,7 +19758,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Bez promjene vremena u sljedeća 3 sata.",
   "Modalità tasca": "Džepni način",
   "Tieni premuto per sbloccare": "Drži pritisnuto za otključavanje",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ako ugasiš zaslon, telefon zaustavlja GPS i upozorenja: koristi džepni način, crn i zaštićen od dodira."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ako ugasiš zaslon, telefon zaustavlja GPS i upozorenja: koristi džepni način, crn i zaštićen od dodira.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Svaka karta je prosjek 3 dana. A = blag scenarij, B = hladan, Prosjek = ponderiran vjerojatnostima.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · prognozirana srednja temperatura na 2 m (°C), prosjek 3 dana · klima ćelije ispravljena za visinu + odstupanje prema suglasju MVFS",
+  " · prossimi 3 giorni": " · sljedeća 3 dana",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Klizač ide dan po dan: svaka karta je prosjek 3 dana koji počinju tim danom. Dodirni točku za vrijednost · dva prsta za zumiranje, dva brza dodira za cijeli zaslon · ▶ pokreće dane. A = blag scenarij, B = hladan, Prosjek = ponderiran vjerojatnostima.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Nakon 2 tjedna gledaj trend, a ne pojedina 3 dana."
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -19730,7 +19782,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Nincs időjárás-változás a következő 3 órában.",
   "Modalità tasca": "Zseb mód",
   "Tieni premuto per sbloccare": "Tartsd nyomva a feloldáshoz",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ha kikapcsolod a képernyőt, a telefon leállítja a GPS-t és a figyelmeztetéseket: használd a zseb módot, fekete és védett az érintéstől."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ha kikapcsolod a képernyőt, a telefon leállítja a GPS-t és a figyelmeztetéseket: használd a zseb módot, fekete és védett az érintéstől.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Minden térkép 3 nap átlaga. A = enyhe forgatókönyv, B = hideg, Átlag = a valószínűségekkel súlyozva.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · várható átlaghőmérséklet 2 m-en (°C), 3 napos átlag · a cella magassággal javított éghajlata + az MVFS egyetértése szerint várt eltérés",
+  " · prossimi 3 giorni": " · következő 3 nap",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "A csúszka naponként halad: minden térkép az adott naptól számított 3 nap átlaga. Koppints egy pontra az értékért · két ujj a nagyításhoz, két gyors koppintás a teljes képernyőhöz · ▶ lejátssza a napokat. A = enyhe forgatókönyv, B = hideg, Átlag = a valószínűségekkel súlyozva.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 héten túl a tendenciát nézd, ne az egyes 3 napokat."
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -19749,7 +19806,12 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Önümüzdeki 3 saatte hava değişmiyor.",
   "Modalità tasca": "Cep modu",
   "Tieni premuto per sbloccare": "Kilidi açmak için basılı tut",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ekranı kapatırsan telefon GPS’i ve uyarıları durdurur: cep modunu kullan, siyah ve dokunmaya karşı korumalı."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Ekranı kapatırsan telefon GPS’i ve uyarıları durdurur: cep modunu kullan, siyah ve dokunmaya karşı korumalı.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Her harita 3 günün ortalamasıdır. A = ılık senaryo, B = soğuk, Ortalama = olasılıklarla ağırlıklı.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · 2 m'de beklenen ortalama sıcaklık (°C), 3 günlük ortalama · hücrenin rakıma göre düzeltilmiş iklimi + MVFS uzlaşmasının beklediği sapma",
+  " · prossimi 3 giorni": " · önümüzdeki 3 gün",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Kaydırıcı gün gün ilerler: her harita o günden başlayan 3 günün ortalamasıdır. Değeri okumak için bir noktaya dokun · yakınlaştırmak için iki parmak, tam ekran için iki hızlı dokunuş · ▶ günleri canlandırır. A = ılık senaryo, B = soğuk, Ortalama = olasılıklarla ağırlıklı.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "2 haftadan sonra tek tek 3 güne değil, eğilime bak."
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -19768,6 +19830,11 @@
   "Nessun cambio del tempo nelle prossime 3 ore.": "Без зміни погоди в найближчі 3 години.",
   "Modalità tasca": "Режим «у кишені»",
   "Tieni premuto per sbloccare": "Утримуй, щоб розблокувати",
-  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Якщо вимкнути екран, телефон зупиняє GPS і сповіщення: користуйся режимом «у кишені», чорним і захищеним від дотиків."
+  "Se spegni lo schermo il telefono ferma GPS e avvisi: usa la modalità tasca, nera e protetta dai tocchi.": "Якщо вимкнути екран, телефон зупиняє GPS і сповіщення: користуйся режимом «у кишені», чорним і захищеним від дотиків.",
+  "Ogni mappa è la media di 3 giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Кожна карта – середнє за 3 дні. A = теплий сценарій, B = холодний, Середнє = зважене за ймовірностями.",
+  "MVFS Model · temperatura media a 2 m prevista (°C), media dei 3 giorni · clima della cella corretto per la quota + scostamento previsto dal consenso MVFS": "MVFS Model · прогнозована середня температура на 2 м (°C), середнє за 3 дні · клімат комірки з поправкою на висоту + відхилення за узгодженим прогнозом MVFS",
+  " · prossimi 3 giorni": " · найближчі 3 дні",
+  "Il cursore scorre giorno per giorno: ogni mappa è la media dei 3 giorni che partono da quel giorno. Tocca un punto per leggere il valore · due dita per ingrandire, due tocchi veloci per aprirla a tutto schermo · ▶ anima i giorni. A = scenario mite, B = freddo, Media = pesata con le probabilità.": "Повзунок іде день за днем: кожна карта – середнє за 3 дні, починаючи з цього дня. Торкнись точки, щоб прочитати значення · двома пальцями збільшуй, два швидкі дотики відкривають на весь екран · ▶ анімує дні. A = теплий сценарій, B = холодний, Середнє = зважене за ймовірностями.",
+  "Oltre 2 settimane guarda la tendenza, non i singoli 3 giorni.": "Далі ніж на 2 тижні дивись на тенденцію, а не на окремі 3 дні."
  }
 }
