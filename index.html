@@ -1853,6 +1853,7 @@ async function drawRisk() {
   const cnt = [0, 0, 0, 0]; L.forEach(l => l && cnt[l[st.k]]++); const el = $('#rkCount'); if (el) el.innerHTML = [3, 2, 1].map(i => `<span><span class="sq" style="background:${LVC[i]}"></span>${LVN[i]}: <b>${cnt[i]}</b> comuni</span>`).join('');
 }
 // snow level: the 3-hourly MV Deep map (next 3 days, 2 km) with the freezing-level isolines every 100 m
+function goHail() { store.set('f3K', 'gr'); store.set('f3HD', 1); goHash('giorni3'); }      // the hail is a layer of MV Deep
 function goSnowLevel(k = 's') { store.set('f3K', k); goHash('giorni3'); }
 function riskPage() {
   if (!RD.d && !RD.asked) { RD.asked = 1; riskDailyData().then(j => { if (j && page === 'mappe' && store.get('mapMode') === 'rischi') render(); }); }
@@ -2299,7 +2300,7 @@ const REG_ISO = { it: 'IT SM VA', es: 'ES AD', pt: 'PT', fr: 'FR MC', na: 'US CA
   af: 'MA DZ TN EG LY ZA KE TZ MU SC CV AE SA QA OM BH KW JO IL LB IR', as: 'CN IN TH VN MY ID PH SG KH LA MM LK NP MV HK MO TW MN KZ UZ GE AM AZ',
   eu: 'DE AT CH BE NL LU GB IE DK NO SE FI IS PL CZ SK HU SI HR BA RS ME MK AL GR BG RO MD UA BY LT LV EE RU TR CY MT LI XK FO GI IM JE GG AX' };
 const myIsos = () => [myCc(), ...(REG_ISO[myReg()] || '').split(' ')];
-const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'garbino', 'bora', 'maestrale', 'scirocco', 'tornado_n', 'tornado', 'hail', 'dust', 'medicane', 'acqua'], 'In arrivo: stau alpino.'],
+const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'garbino', 'bora', 'maestrale', 'scirocco', 'tornado_n', 'tornado', 'dust', 'medicane', 'acqua'], 'In arrivo: stau alpino.'],
   ['es', '🇪🇸 Spagna', ['dana', 'cierzo', 'levante', 'calima', 'calima_ca'], 'Stretto di Gibilterra, Canarie e costa mediterranea.'],
   ['fr', '🇫🇷 Francia', ['cevenol', 'mistral', 'maestrale'], 'In arrivo: vent d\'autan, grandine nel Sud-Ovest.'],
   ['med', '🌊 Mediterraneo', ['medicane', 'meltemi', 'scirocco', 'dust', 'tornado'], 'In arrivo: ondate di calore marine.'],
@@ -2309,9 +2310,9 @@ const PSEC = [['it', '🇮🇹 Italia', ['ase', 'nwsnow', 'emsnow', 'foehn', 'ga
   ['sa', '🇦🇷 Sud America', ['pampero', 'zonda'], 'In arrivo: sudestada.'],
   ['jk', '🇯🇵🇰🇷 Giappone e Corea', ['jpsnow'], 'In arrivo: tifoni e fronte delle piogge di inizio estate (baiu).']];
 const premSec = st => (st.ty && PTYPE.find(t => t[0] === st.ty) && ['t:' + st.ty, '', PTYPE.find(t => t[0] === st.ty)[2], '']) || PSEC.find(s => s[0] === st.sec) || psecs()[0];
-const PTYPE = [['vento', '🌬 Vento', ['foehn', 'bora', 'maestrale', 'garbino', 'scirocco', 'mistral', 'cierzo', 'levante', 'meltemi', 'santaana', 'chinook', 'pampero', 'zonda']], ['neve', '❄ Neve', ['nwsnow', 'emsnow', 'ase', 'les', 'jpsnow']], ['pioggia', '⛈ Piogge e temporali', ['dana', 'cevenol', 'tornado_n', 'tornado', 'hail', 'tornado_us']],
+const PTYPE = [['vento', '🌬 Vento', ['foehn', 'bora', 'maestrale', 'garbino', 'scirocco', 'mistral', 'cierzo', 'levante', 'meltemi', 'santaana', 'chinook', 'pampero', 'zonda']], ['neve', '❄ Neve', ['nwsnow', 'emsnow', 'ase', 'les', 'jpsnow']], ['pioggia', '⛈ Piogge e temporali', ['dana', 'cevenol', 'tornado_n', 'tornado', 'tornado_us']],
   ['polvere', '🏜 Polvere', ['dust', 'calima', 'calima_ca', 'sabbia']], ['mare', '🌊 Mare e onde', ['acqua', 'nazare']], ['cicloni', '🌀 Cicloni', ['medicane', 'tc_atl', 'tc_pac', 'tc_ind']], ['cielo', '🌌 Cielo', ['aurora']]];
-function premState() { return Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); }
+function premState() { const s = Object.assign({ m: 'ase', i: 0, ex: false }, store.get('prem1', {})); if (s.m === 'hail') s.m = 'tornado'; return s; }
 const PKEY = m => m === 'calima_ca' ? 'calima' : m;   // maps that are a different view of the same data
 function premCases(m) { m = PKEY(m); return [...(PM.ex && PM.ex[m] ? [Object.assign({ id: 'auto', label: 'Esempio scelto automaticamente' }, PM.ex[m])] : []), ...((PM.cases || {})[m] || [])]; }
 // live premium maps: the 3-hour slots already over are not shown (the run starts at midnight or noon of the previous day); examples keep all
@@ -6973,7 +6974,7 @@ async function pushToggle(on) {
 }
 // Deep Dive: a map of its own (deep.js), with the drawing of adesso.js and fc3.js
 let DDP = null, DD_K = '', CASO_K = '';
-const CASO_L = new Set(['cierzo', 'chinook', 'santaana', 'pampero', 'zonda', 'meltemi', 'levante', 'scirocco', 'foehn', 'bora', 'maestrale', 'mistral', 'garbino', 'nwsnow', 'emsnow', 'ase', 'jpsnow', 'les', 'tornado_n']);      // the phenomena with a real event on the map of MV Deep (branch casi; texts in fc3.js, CASI_T) const DD_FROM = () => { const f = render.prev && render.prev !== 'deep' ? 1 : 0; if (typeof DD === 'object') { DD.from = f; DD.want = DD_K; } else DD_FROM.f = f; };
+const CASO_L = new Set(['cierzo', 'chinook', 'santaana', 'pampero', 'zonda', 'meltemi', 'levante', 'scirocco', 'foehn', 'bora', 'maestrale', 'mistral', 'garbino', 'nwsnow', 'emsnow', 'ase', 'jpsnow', 'les', 'tornado_n', 'hail']);      // the phenomena with a real event on the map of MV Deep (branch casi; texts in fc3.js, CASI_T) const DD_FROM = () => { const f = render.prev && render.prev !== 'deep' ? 1 : 0; if (typeof DD === 'object') { DD.from = f; DD.want = DD_K; } else DD_FROM.f = f; };
 function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || f3Lib().then(() => sc('deep.js?v=4', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
 const PAGES = {
   home() {
@@ -8421,7 +8422,7 @@ const FEATS = [
   ['❄', 'Neve dall\'Adriatico (ASE)', 'ase adriatic effect adriatic snow effect adriatico neve marche abruzzo puglia effetto mare', () => goPrem('ase')],
   ['🌬', 'Föhn', 'fohn foehn vento caldo alpi', () => goPrem('foehn')], ['🌬', 'Bora', 'bora trieste vento', () => goPrem('bora')],
   ['🌬', 'Maestrale', 'maestrale sardegna mistral vento', () => goPrem('maestrale')], ['🌬', 'Garbino', 'garbino libeccio vento caldo romagna marche', () => goPrem('garbino')],
-  ['🌪', 'Trombe d\'aria e tornado', 'tornado tromba aria marina', () => goPrem('tornado')], ['🧊', 'Grandine', 'grandine temporali', () => goPrem('hail')],
+  ['🌪', 'Trombe d\'aria e tornado', 'tornado tromba aria marina', () => goPrem('tornado')], ['🧊', 'Grandine', 'grandine temporali', () => goHail()],
   ['🏜', 'Sabbia dal Sahara', 'sabbia polvere sahara deserto', () => goPrem('dust')], ['🏜', 'Calima Spagna', 'calima spagna polvere', () => goPrem('calima')],
   ['🏜', 'Calima Canarie', 'calima canarie tenerife lanzarote', () => goPrem('calima_ca')], ['⛈', 'DANA / gota fría', 'dana gota fria valencia spagna alluvione', () => goPrem('dana')],
   ['🌊', 'Acqua alta a Venezia', 'acqua alta venezia marea mose', () => goPrem('acqua')], ['🌊', 'Onde giganti a Nazaré', 'nazare onde portogallo surf', () => goPrem('nazare')],

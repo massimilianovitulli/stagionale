@@ -6,6 +6,7 @@ import numpy as np
 from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import fc3, fcw
+from fchd import hailrisk
 UTC = dt.timezone.utc; T0 = dt.datetime(1970, 1, 1); log = lambda *a: print('[casi]', *a, flush=True)
 # model: name, credit, km, hours in a file, box of the grid (lat0, lon0, step) for the plain grids; HRRR and HRDPS have projections of their own
 MOD = {'d2': ('dwd_icon_d2', 'ICON-D2 · DWD', 2, 121, (43.18, -3.94, .02)), 'eu': ('dwd_icon_eu', 'ICON-EU · DWD', 7, 193, (29.5, -23.5, .0625)), 'i2': ('italia_meteo_arpae_icon_2i', 'ICON-2I · ItaliaMeteo-ARPAE', 2, 96, (33.7, 3., (.02, .025))), 'gl': ('dwd_icon', 'ICON · DWD', 13, 253, (-90., -180., .125)),
@@ -16,7 +17,7 @@ CASI = {
  'zonda': ('gl', '2025-06-14', 3, (-73., -36., -63., -28.), .06), 'meltemi': ('eu', '2026-07-29', 3, (21., 33.5, 31., 42.), .05), 'levante': ('eu', '2025-04-10', 3, (-9., 34., 0., 38.5), .04), 'scirocco': ('eu', '2025-03-13', 3, (7., 35.5, 20., 46.5), .045),
  'jpsnow': ('jm', '2026-01-26', 3, (128., 33., 146., 45.5), .07), 'foehn': ('d2', '2025-10-23', 2, (5., 43.2, 12., 48.), .025), 'bora': ('d2', '2025-12-23', 3, (11.5, 43.2, 17.5, 47.), .025), 'maestrale': ('eu', '2026-02-11', 3, (4., 37.5, 13., 44.5), .04),
  'mistral': ('eu', '2026-02-13', 3, (1.5, 40.5, 9., 46.), .035), 'garbino': ('i2', '2026-02-18', 3, (10.5, 39.5, 18.5, 45.), .03), 'nwsnow': ('d2', '2026-02-02', 3, (6.3, 43.2, 10.5, 46.8), .02), 'emsnow': ('d2', '2025-02-13', 2, (8.8, 43.2, 13., 46.), .02), 'ase': ('i2', '2026-01-05', 3, (11., 39.3, 19.5, 44.9), .03), 'les': ('hr', '2026-01-19', 3, (-91., 41., -73., 48.8), .05),
- 'tornado_n': ('d2', '2023-07-21', 2, (6.2, 43.7, 14.6, 47.), .02, 1)}      # the last number: hours between two pictures (3 where it is missing)
+ 'hail': ('d2', '2023-07-24', 1, (6.2, 43.7, 14.6, 47.), .02, 1), 'tornado_n': ('d2', '2023-07-21', 2, (6.2, 43.7, 14.6, 47.), .02, 1)}      # the last number: hours between two pictures (3 where it is missing)
 import fsspec
 from omfiles import OmFileReader
 FS = fsspec.filesystem('s3', anon=True); FH = {}
@@ -126,6 +127,7 @@ def one(out, i):
         if all(a in X for a in 'lmk'): X['q'] = 254 * (1 - (1 - X['l'] / 254) * (1 - X['m'] / 254) * (1 - .8 * X['k'] / 254))
         if Z is not None: X['z'] = np.clip(np.nan_to_num(Z[k]), 0, 6000) / 24
         if dh == 1 and all(a in X for a in 'lmk'): l_, m_, k_ = (X[a] / 254 for a in 'lmk'); X['c'] = (2. * l_ + 4.5 * m_ * np.clip(.3 + l_, 0, 1) + 5. * k_ * np.clip(m_, 0, 1)) * 15      # thickness of the clouds, estimated from the three layers: 1 = 1/15 km
+        if dh == 1 and CP is not None and LP is not None: X['e'] = hailrisk(CP[k], LP[k], Z[k] if Z is not None else None, st) * 80
         X['i'] = (fcw.chill(T[k], np.hypot(u[k], v[k])) + 80) * 2; X['v'] = np.concatenate([v[k] * 2 + 128, u[k] * 2 + 128]); has[n] = fc3.regional('', n, L, X)
         if W is not None: KY = st * 111200; f1 = lambda a: ndimage.gaussian_filter(np.nan_to_num(a), .8); ST[n] = cores(W[k], np.gradient(f1(v[k]), axis=1) / (KY * math.cos(math.radians((B[1] + B[3]) / 2))) - np.gradient(f1(u[k]), axis=0) / KY, None, r, st, 0)
         E = {}; ln = ridges(u[k], v[k], st, (B[1] + B[3]) / 2)

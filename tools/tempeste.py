@@ -35,6 +35,7 @@ def main(out):
         X['i'] = (fcw.chill(T, np.hypot(D['u'], D['v'])) + 80) * 2; X['v'] = np.concatenate([D['v'] * 2 + 128, D['u'] * 2 + 128])
         if D['cd'] is not None and D['ce'] is not None:      # thickness: CLDEPTH is the depth of the clouds in pressure, 1 = 700 hPa; the base is the ceiling
             b = np.clip(D['ce'], 0, 16000); p0 = 1013 * np.exp(-b / 8000); p1 = np.clip(p0 - 700 * np.clip(np.nan_to_num(D['cd']), 0, 1), 150, None); X['c'] = np.where(D['ce'] < 9000, np.clip(8 * np.log(p0 / np.minimum(p0, p1)), 0, 16), 0) * 15
+        if D['cp'] is not None and D['li'] is not None: X['e'] = fchd.hailrisk(D['cp'], D['li'], D['z'], st) * 80
         has[n] = fc3.regional('', n, L, X); E = {}; ln = casi.ridges(D['u'], D['v'], st, la0)
         if ln: E['c'] = [[[round(B[0] + a * st, 2), round(B[1] + b * st, 2)] for a, b in q] for q in ln]
         P = [(a, b, 2) for a, b, _ in casi.spots(np.nan_to_num(D['li']), 2., 8, 60)] if D['li'] is not None else []
