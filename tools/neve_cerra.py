@@ -8,12 +8,12 @@ log = lambda *a: print('[neve cerra]', *a, flush=True)
 def month(c, y, m):
     import eccodes as E
     n = calendar.monthrange(y, m)[1]; p = f'/tmp/nc_{y}{m:02d}.grib'; r = {'variable': ['snow_fall_water_equivalent'], 'level_type': 'surface_or_atmosphere', 'data_type': ['reanalysis'], 'product_type': 'forecast', 'year': [str(y)], 'month': [f'{m:02d}'], 'day': [f'{d:02d}' for d in range(1, n + 1)], 'time': ['00:00', '12:00'], 'leadtime_hour': ['12'], 'data_format': 'grib'}
-    for k in range(5):
+    for k in range(25):
         try: c.retrieve('reanalysis-cerra-single-levels', r, p); break
         except Exception as e:
             s = str(e); log(y, m, 'tentativo', k, s[:200].replace('\n', ' '))
             if any(w in s.lower() for w in ('no data', 'not available', 'none of the data', 'no matching')): return None
-            time.sleep(60 * (k + 1))
+            time.sleep(min(240, 60 * (k + 1)))
     else: raise SystemExit(f'{y}-{m}: non scaricato')
     S = None; k = 0
     with open(p, 'rb') as f:

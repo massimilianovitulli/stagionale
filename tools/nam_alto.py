@@ -19,7 +19,12 @@ def get(u, h=None):
 def clim(out):
     import cdsapi, eccodes as E
     c = cdsapi.Client(url='https://cds.climate.copernicus.eu/api', key=os.environ['CDSAPI_KEY'], quiet=True); V = {}
-    c.retrieve('reanalysis-era5-pressure-levels-monthly-means', {'product_type': ['monthly_averaged_reanalysis'], 'variable': ['geopotential'], 'pressure_level': [str(l) for l in UP + [10]], 'year': [str(y) for y in range(1991, 2021)], 'month': [f'{m:02d}' for m in range(1, 13)], 'time': ['00:00'], 'area': [90, -180, 65, 180], 'grid': ['2.5', '2.5'], 'data_format': 'grib', 'download_format': 'unarchived'}, '/tmp/zu.grib')
+    q = {'product_type': ['monthly_averaged_reanalysis'], 'variable': ['geopotential'], 'pressure_level': [str(l) for l in UP + [10]], 'year': [str(y) for y in range(1991, 2021)], 'month': [f'{m:02d}' for m in range(1, 13)], 'time': ['00:00'], 'area': [90, -180, 65, 180], 'grid': ['2.5', '2.5'], 'data_format': 'grib', 'download_format': 'unarchived'}
+    for k in range(30):      # the queue of the account may be full of our other downloads
+        try: c.retrieve('reanalysis-era5-pressure-levels-monthly-means', q, '/tmp/zu.grib'); break
+        except Exception as e:
+            log('attendo', k, str(e)[-160:].replace('\n', ' ')); time.sleep(60)
+    else: raise SystemExit('climatologia non scaricata')
     with open('/tmp/zu.grib', 'rb') as f:
         while True:
             g = E.codes_grib_new_from_file(f)
