@@ -1,0 +1,23 @@
+name: Temporali in Pianura Padana, ora per ora (ICON-D2 2 km)
+on:
+  schedule: [{ cron: '10 2,8,14,20 * * *' }]
+  workflow_dispatch: {}
+permissions: { contents: write }
+concurrency: tempeste
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow eccodes netCDF4 pyproj contourpy matplotlib opencv-python-headless
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git clone -q --depth 1 -b tempeste "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/o && rm -rf /tmp/o/.git || mkdir -p /tmp/o
+          cp /tmp/o/tempeste/index.json /tmp/old.json 2>/dev/null || true
+          python -u tools/tempeste.py /tmp/o
+          if cmp -s /tmp/o/tempeste/index.json /tmp/old.json; then echo "niente di nuovo"; exit 0; fi
+          cd /tmp/o; git init -q -b tempeste; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"
+          git add -A && git commit -qm "Temporali $(date -u +%Y-%m-%d_%H)" && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tempeste

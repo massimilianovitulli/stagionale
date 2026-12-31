@@ -8,12 +8,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import fc3, fcw
 UTC = dt.timezone.utc; T0 = dt.datetime(1970, 1, 1); log = lambda *a: print('[casi]', *a, flush=True)
 # model: name, credit, km, hours in a file, box of the grid (lat0, lon0, step) for the plain grids; HRRR and HRDPS have projections of their own
-MOD = {'d2': ('dwd_icon_d2', 'ICON-D2 · DWD', 2, 121, (43.18, -3.94, .02)), 'eu': ('dwd_icon_eu', 'ICON-EU · DWD', 7, 193, (29.5, -23.5, .0625)), 'i2': ('italia_meteo_arpae_icon_2i', 'ICON-2I · ItaliaMeteo-ARPAE', 2, 96, (33.7, 3., .02 * 760 / 760)), 'gl': ('dwd_icon', 'ICON · DWD', 13, 253, (-90., -180., .125)),
+MOD = {'d2': ('dwd_icon_d2', 'ICON-D2 · DWD', 2, 121, (43.18, -3.94, .02)), 'eu': ('dwd_icon_eu', 'ICON-EU · DWD', 7, 193, (29.5, -23.5, .0625)), 'i2': ('italia_meteo_arpae_icon_2i', 'ICON-2I · ItaliaMeteo-ARPAE', 2, 96, (33.7, 3., (.02, .025))), 'gl': ('dwd_icon', 'ICON · DWD', 13, 253, (-90., -180., .125)),
        'hr': ('ncep_hrrr_conus', 'HRRR · NOAA', 3, 145, None), 'hd': ('cmc_gem_hrdps', 'HRDPS · ECCC', 2.5, 84, None), 'jm': ('jma_msm', 'MSM · JMA', 5, 114, (22.4, 120., (.05, .0625)))}
 # event: model, first day, days, box W S E N, step of the picture
 CASI = {
  'chinook': ('hd', '2026-03-16', 3, (-119., 46.5, -107., 53.), .03), 'cierzo': ('eu', '2026-02-13', 3, (-4., 39., 5., 44.), .04), 'santaana': ('hr', '2026-10-15', 3, (-121.5, 32., -113.5, 37.5), .03), 'pampero': ('gl', '2026-09-20', 3, (-70., -42., -50., -28.), .08),
- 'zonda': ('gl', '2025-06-14', 3, (-73., -36., -63., -28.), .06), 'meltemi': ('eu', '2026-07-29', 3, (21., 33.5, 31., 42.), .05), 'levante': ('eu', '2025-04-10', 3, (-9., 34., 0., 38.5), .04), 'scirocco': ('i2', '2025-03-13', 3, (7., 35.5, 20., 46.5), .04),
+ 'zonda': ('gl', '2025-06-14', 3, (-73., -36., -63., -28.), .06), 'meltemi': ('eu', '2026-07-29', 3, (21., 33.5, 31., 42.), .05), 'levante': ('eu', '2025-04-10', 3, (-9., 34., 0., 38.5), .04), 'scirocco': ('eu', '2025-03-13', 3, (7., 35.5, 20., 46.5), .045),
  'jpsnow': ('jm', '2026-01-26', 3, (128., 33., 146., 45.5), .07), 'foehn': ('d2', '2025-10-23', 2, (5., 43.2, 12., 48.), .025), 'bora': ('d2', '2025-12-23', 3, (11.5, 43.2, 17.5, 47.), .025), 'maestrale': ('eu', '2026-02-11', 3, (4., 37.5, 13., 44.5), .04),
  'mistral': ('eu', '2026-02-13', 3, (1.5, 40.5, 9., 46.), .035), 'garbino': ('i2', '2026-02-18', 3, (10.5, 39.5, 18.5, 45.), .03), 'nwsnow': ('d2', '2026-02-02', 3, (6.3, 43.2, 10.5, 46.8), .02), 'emsnow': ('d2', '2025-02-13', 2, (8.8, 43.2, 13., 46.), .02), 'ase': ('i2', '2026-01-05', 3, (11., 39.3, 19.5, 44.9), .03), 'les': ('hr', '2026-01-19', 3, (-91., 41., -73., 48.8), .05),
  'tornado_n': ('d2', '2023-07-21', 2, (6.2, 43.7, 14.6, 47.), .02, 1)}      # the last number: hours between two pictures (3 where it is missing)
@@ -43,7 +43,7 @@ def sub(m, v, t0, nh, J, I):
     for c in range(h0 // L, (h0 + nh - 1) // L + 1):
         f = om(name, v, c, True)
         if f is None: return None
-        a, b = max(h0, c * L), min(h0 + nh, (c + 1) * L); d = np.asarray(f[J[0]:J[1], I[0]:I[1], a - c * L:b - c * L], np.float32); out = d if out is None else np.concatenate([out, d], 2)
+        a, b = max(h0, c * L), min(h0 + nh, (c + 1) * L); two = len(f.shape) == 2; ny, nx = (746, 1215) if two else f.shape[:2]; j1, i1 = min(J[1], ny), min(I[1], nx); d = np.asarray(f[:, a - c * L:b - c * L], np.float32).reshape(ny, nx, -1)[J[0]:j1, I[0]:i1] if two else np.asarray(f[J[0]:j1, I[0]:i1, a - c * L:b - c * L], np.float32); out = d if out is None else np.concatenate([out, d], 2)
     return out
 def place(m, LAT, LON):
     """fractional row and column of every point of the picture in the grid of the model (south first)"""
@@ -79,6 +79,23 @@ def ridges(u, v, st, la0):
 def spots(A, thr, sep, n):
     """the strongest cells of A over thr, not nearer than sep cells to each other"""
     M = ndimage.maximum_filter(A, 2 * sep + 1); y, x = np.nonzero((A >= thr) & (A == M)); o = np.argsort(-A[y, x])[:n]; return [(int(y[i]), int(x[i]), float(A[y[i], x[i]])) for i in o]
+def cores(W, VO, UH, R, st, la0, seen=None):
+    """the points of strong convection of an hour: [row, col, level, speed of the updraught, rotation]. Level 1 = strong updraught (8 m/s and more), 2 = with rotation, 3 = strong rotation.
+    W = strongest updraught (m/s), VO = rotation (1/s; of the updraught where the model gives it, of the wind at 10 m in the archive), UH = updraught helicity 2-5 km (m2/s2) or None. The limits of the helicity (50 and 120) come from the American studies on models with cells of 3 km: to be checked on the Italian storms"""
+    n = max(1, int(round(6000 / (st * 111200)))); vo = ndimage.maximum_filter(np.abs(np.nan_to_num(VO)), 2 * n + 1); uh = ndimage.maximum_filter(np.abs(np.nan_to_num(UH)), 2 * n + 1) if UH is not None else None; out = []
+    for a, b, w in spots(np.where(np.nan_to_num(R) >= .5, np.nan_to_num(W), 0), 8., max(3, int(round(15000 / (st * 111200)))), 40):
+        q = float(vo[a, b]); h = float(uh[a, b]) if uh is not None else None; lv = (3 if h >= 120 else 2 if h >= 50 else 1) if h is not None else (3 if q >= .006 and w >= 14 else 2 if q >= .0035 else 1); out.append([a, b, lv, round(w), round(h) if h is not None else round(q * 1e4)])
+    return out
+def follow(S, st, B, sp=95.):
+    """where every core goes: the nearest one of the hour after that lies on a path like that of the others (sp = fastest speed, km/h); else the mean path of the hour. Adds east and north speed in km/h"""
+    N = sorted(S); kx = 111.2 * math.cos(math.radians((B[1] + B[3]) / 2)) * st; ky = 111.2 * st; last = (35., 12.)
+    for i, n in enumerate(N):
+        nx = S[N[i + 1]] if i + 1 < len(N) else []; V = []
+        for c in S[n]:
+            D = [((d[1] - c[1]) * kx, (d[0] - c[0]) * ky) for d in nx]; D = [v for v in D if math.hypot(v[0] - last[0], v[1] - last[1]) < 45 and math.hypot(*v) < sp]; V.append(min(D, key=lambda v: math.hypot(v[0] - last[0], v[1] - last[1])) if D else None)
+        G = [v for v in V if v]; mean = tuple(np.median(np.array(G), 0)) if G else last; last = (.5 * last[0] + .5 * float(mean[0]), .5 * last[1] + .5 * float(mean[1]))
+        S[n] = [[round(B[0] + c[1] * st, 2), round(B[1] + c[0] * st, 2), c[2], c[3], c[4], int(round((v or mean)[0])), int(round((v or mean)[1]))] for c, v in zip(S[n], V)]
+    return S
 def one(out, i):
     m, day, days, B, st = CASI[i][:5]; dh = CASI[i][5] if len(CASI[i]) > 5 else 3; t0 = dt.datetime.fromisoformat(day); nh = days * 24 + 1; LAT, LON = np.arange(B[1], B[3] + st / 2, st), np.arange(B[0], B[2] + st / 2, st); y, x = place(m, LAT, LON)
     J = (max(0, int(y.min()) - 2), int(y.max()) + 4); I = (max(0, int(x.min()) - 2), int(x.max()) + 4); K = np.stack([y - J[0], x - I[0]]); fc3.OUT = fcw.OUT = o = f'{out}/{i}'; os.makedirs(o, exist_ok=True)
@@ -95,6 +112,7 @@ def one(out, i):
     if S is None and R is not None: S = R * np.clip((2 - T) / 1.5, 0, 1)
     ok = np.isfinite(T).any(0); e = max(2, int(.25 / st)); edge = np.minimum(np.minimum(np.arange(ok.shape[0])[:, None], np.arange(ok.shape[0])[::-1, None]), np.minimum(np.arange(ok.shape[1]), np.arange(ok.shape[1])[::-1])); fcw.pack('mask', (np.where(ndimage.binary_erosion(ok, iterations=2, border_value=1), np.clip((edge + 1) / e, 0, 1), 0) * 254)[::-1])
     acc = lambda A, k, f: f(np.nan_to_num(A[max(1, k - dh + 1):k + 1]), 0)
+    W, ST = V['updraft'] if dh == 1 else None, {}
     for k in range(1 + dh, nh + 1, dh):      # index 1 = t0
         t = t0 + dt.timedelta(hours=k - 1); n = f'{t:%Y%m%d%H}'; L, X = {'t': T[k]}, {}; r = sn = None
         if R is not None:
@@ -105,6 +123,8 @@ def one(out, i):
         if all(a in X for a in 'lmk'): X['q'] = 254 * (1 - (1 - X['l'] / 254) * (1 - X['m'] / 254) * (1 - .8 * X['k'] / 254))
         if Z is not None: X['z'] = np.clip(np.nan_to_num(Z[k]), 0, 6000) / 24
         X['i'] = (fcw.chill(T[k], np.hypot(u[k], v[k])) + 80) * 2; X['v'] = np.concatenate([v[k] * 2 + 128, u[k] * 2 + 128]); has[n] = fc3.regional('', n, L, X)
+        if dh == 1 and all(a in X for a in 'lmk'): l_, m_, k_ = (X[a] / 254 for a in 'lmk'); X['c'] = (2. * l_ + 4.5 * m_ * np.clip(.3 + l_, 0, 1) + 5. * k_ * np.clip(m_, 0, 1)) * 15      # thickness of the clouds, estimated from the three layers: 1 = 1/15 km
+        if W is not None: KY = st * 111200; f1 = lambda a: ndimage.gaussian_filter(np.nan_to_num(a), .8); ST[n] = cores(W[k], np.gradient(f1(v[k]), axis=1) / (KY * math.cos(math.radians((B[1] + B[3]) / 2))) - np.gradient(f1(u[k]), axis=0) / KY, None, r, st, 0)
         E = {}; ln = ridges(u[k], v[k], st, (B[1] + B[3]) / 2)
         if ln: E['c'] = [[[round(B[0] + a * st, 2), round(B[1] + b * st, 2)] for a, b in q] for q in ln]
         P = []; sep = max(2, int(.16 / st))
@@ -113,6 +133,9 @@ def one(out, i):
         if P: E['p'] = [[round(B[0] + b * st, 2), round(B[1] + a * st, 2), c] for a, b, c in P]
         if G is not None: E['g'] = [[round(B[0] + b * st, 2), round(B[1] + a * st, 2), int(round(c))] for a, b, c in spots(ndimage.uniform_filter(L['g'], 3), 60., max(3, int(.045 * (B[2] - B[0]) / st)), 26)]
         if E: ev[n] = E
+    if ST:
+        for n, q in follow(ST, st, B).items():
+            if q: ev.setdefault(n, {})['x'] = q
     json.dump({'v': 2, 'made': int(time.time() * 1000), 'msk': 'mask', 'run': day.replace('-', '') + '00', 'src': MOD[m][1], 'km': MOD[m][2], 'dh': dh, 'box': B, 'g': [round(B[0] - st / 2, 4), round(LON.size * st, 4), round(float(LAT[-1]) + st / 2, 4), round(LAT.size * st, 4)], 'w': LON.size, 'h': LAT.size, 'has': has, 'ev': ev}, open(o + '/index.json', 'w'), separators=(',', ':'))
     log(i, len(has), 'momenti', next(iter(has.values())), round(sum(os.path.getsize(f'{o}/{f}') for f in os.listdir(o)) / 1e6, 1), 'MB')
     # what happened, for the texts of the page: the strongest gusts and the series at a few towns
