@@ -3,7 +3,7 @@ and the same entries in tools/i18n_fix.json so a new machine pass keeps them.
 Usage from Python: from i18n_add import apply; apply({'testo italiano': {'en': ..., 'fr': ..., 'nl': ...}})"""
 import json, os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LANGS = ['en', 'fr', 'es', 'de', 'pt', 'nl', 'pl', 'sv', 'no', 'da', 'ro', 'el', 'cs', 'hr', 'hu', 'tr', 'uk', 'fi', 'sk', 'sl', 'bg']
+LANGS = ['en', 'fr', 'es', 'de', 'pt', 'nl', 'pl', 'sv', 'no', 'da', 'ro', 'el', 'cs', 'hr', 'hu', 'tr', 'uk', 'fi', 'sk', 'sl', 'bg', 'ar']
 def apply(T):
     fp = os.path.join(R, 'tools/i18n_fix.json'); FIX = json.load(open(fp))
     n = 0; new = 0
