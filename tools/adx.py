@@ -399,7 +399,7 @@ def main(out):
         s = min(cz, key=lambda x: abs((x - t).total_seconds())); d = (t - s).total_seconds() / 60; Z = cz[s] if abs(d) < 1 else carry(cz[s], CU, CV, d, order=0); Z = ndimage.gaussian_filter(Z, .8); up = lambda a, b: np.clip((Z - a) / (b - a), 0, 1); anyc, over2, over6 = up(.1, .7), up(2, 3), up(6, 7)
         # each height is seen from above: the layer on top is certain, those hidden below it come from the models
         o = np.stack([np.maximum(anyc * (1 - over2), m[..., 0] * over2), np.maximum(over2 * (1 - over6), m[..., 1] * over6), over6], -1); return seen[..., None] * o + (1 - seen[..., None]) * m
-    old = set(glob.glob(os.path.join(out, '[rkKcsm][0-9]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
+    old = set(glob.glob(os.path.join(out, '[rkKcsmz][0-9]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
     for t in sorted(P):
         f = f'r{t:%Y%m%d%H%M}.png'; e_ = enc(P[t]); save(e_, os.path.join(out, f)); keep.add(f); g_ = f.replace('r', 's'); save(small(e_), os.path.join(out, g_)); keep.add(g_); it = {'t': int(t.timestamp() * 1000), 'r': f, 's': g_, 'k': f'k{(t + dt.timedelta(minutes=30)):%Y%m%d%H}.png', **({'fc': 1} if t > b else {})}; keep.add(it['k'])
         if t.minute in (0, 30):
@@ -407,6 +407,7 @@ def main(out):
             if c is not None: g = f'c{t:%Y%m%d%H%M}.png'; Image.fromarray(np.round(np.clip(c, 0, 1) * 15).astype(np.uint8) * 17).save(os.path.join(out, g), optimize=True); keep.add(g); it['c'] = g
         if not os.path.exists(os.path.join(out, it['k'])): it.pop('k')
         elif os.path.exists(os.path.join(out, 'K' + it['k'][1:])): it['kk'] = 'K' + it['k'][1:]; keep.add(it['kk'])
+        if t <= b and t.minute in (0, 30): z_ = f.replace('r', 'z'); save(enc(shrink(np.nan_to_num(P[t]), 2)), os.path.join(out, z_)); keep.add(z_)      # measured rain at half the detail, one picture each half hour: kept 30 hours for "Com'è andato il tuo viaggio"
         meta.append(it)
     # the motion between each picture and the next, for the app: rain above, clouds below (full pixels a minute x 50 + 128). From the last picture on, the motion of the forecast
     def mpic(f, r, c): q = np.concatenate([np.stack([x[0], x[1], 0 * x[0]], -1)[::4, ::4] for x in (r, c)]); save(np.clip(np.round(q * 2 * 50) + 128, 0, 255).astype(np.uint8), os.path.join(out, f))
@@ -418,7 +419,9 @@ def main(out):
         x, y = (min(cz, key=lambda q: abs((q - k).total_seconds())) for k in (c0, c1)) if cz else (None, None); mpic(f, pair(t, t1), cpair(x, y) if cz and y > x and abs((y - x).total_seconds() - 1800) < 600 else (CU, CV))
     save(np.round(shrink(M.astype(np.float32), 4) * 255).astype(np.uint8), os.path.join(out, 'cov.png')); uv = os.path.join(out, 'mot.png'); save(np.clip(np.round(np.stack([u, v, 0 * u], -1)[::4, ::4] * 4 * 60 / 1.2) + 128, 0, 255).astype(np.uint8), uv)      # the older format, one for all
     for f in old:
-        if os.path.basename(f) not in keep: os.remove(f)
+        q_ = os.path.basename(f)
+        if q_[0] == 'z' and q_[1:13] >= f'{b - dt.timedelta(hours=30):%Y%m%d%H%M}': keep.add(q_)
+        if q_ not in keep: os.remove(f)
     wh = now.replace(minute=0, second=0, microsecond=0); wf = os.path.join(out, 'world.json'); WJ = json.load(open(wf)) if os.path.exists(wf) else None
     if not WJ or 'f2' not in WJ or WJ['h'] != f'{wh:%Y%m%d%H}' or not os.path.exists(os.path.join(out, WJ['f'])):
         try:
@@ -430,7 +433,7 @@ def main(out):
                 [os.remove(os.path.join(out, x)) for x in ((WJ or {}).get('f'), (WJ or {}).get('f2')) if x and x not in (f, f2) and os.path.exists(os.path.join(out, x))]
                 WJ = {'h': f'{wh:%Y%m%d%H}', 'f': f, **({'f2': f2} if os.path.exists(os.path.join(out, f2)) else {}), 't': int(vt.timestamp() * 1000), 'lows': L, 'tor': Z}; json.dump(WJ, open(wf, 'w')); log('mondo:', len(L), 'minimi,', len(Z), 'zone a rischio tornado, valido', vt, sorted(w_))
         except Exception as e: log('mondo non riuscito', repr(e)[:160])
-    json.dump({'v': 1, 'world': WJ, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
+    json.dump({'v': 1, 'old': sorted(q[1:13] for q in keep if q[0] == 'z'), 'world': WJ, 'box': [LO0, LA0, LO1, LA1], 'w': W, 'h': H, 'rmax': RMAX, 'made': int(time.time() * 1000), 'last': int(b.timestamp() * 1000), 'sat': th and int(th.timestamp() * 1000), 'cth': tc and int(tc.timestamp() * 1000), 'kmh': round(kmh), 'frames': meta,
                'src': 'EUMETNET OPERA · Radar-DPC (CC BY-SA 4.0) · NOAA Enterprise Rain Rate · EUMETSAT H SAF e Meteosat · Deutscher Wetterdienst ICON-EU (CC BY 4.0) · NOAA GFS'}, open(os.path.join(out, 'index.json'), 'w'), separators=(',', ':'))
     log('fatto', len(meta), 'immagini in', round(time.time() - T0), 's,', round(sum(os.path.getsize(os.path.join(out, f)) for f in keep if os.path.exists(os.path.join(out, f))) / 1e6, 1), 'MB'); return True
 

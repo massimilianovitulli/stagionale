@@ -83,11 +83,11 @@ def pieces(l, n, A, enc, q):
         for c in range(5): pack(f'h{l}{n}_{r * 5 + c}', enc(*[a[CY[r]:CY[r + 1] + 4, CX[c]:CX[c + 1] + 4] for a in P]), q)
 stack = lambda *a: np.stack(a, -1)
 def sole(lo, mi, fog, lat, lon, t):
-    """share of the sun that comes through, for the layer "Sole" (letter Y): 0 by night, else 1 + 253 x share. lo, mi, fog 0-1, lat and lon 1-D, t UTC. The high clouds do not count: a veil lets the sun through.
+    """share of the sun that comes through, for the layer "Sole" (letter Y): 0 by night, else 10 + 244 x share (far from 0, so that the compression never mixes clouds and night). lo, mi, fog 0-1, lat and lon 1-D, t UTC. The high clouds do not count: a veil lets the sun through.
     Checked on 131 stations of MeteoSwiss (200-3600 m, 9-15 UTC, Nov-Dec 2026, tools/studio_sole.py): right in 85 hours of 100 with ICON-D2 and 83 with ICON-EU; where it says sun there is sun 72-76 times, above 1800 m 82-85"""
     d = (t - t.replace(month=1, day=1, hour=0)).total_seconds() / 86400; b = 2 * np.pi * (d - 80.5) / 365.25; dec = np.radians(23.44) * np.sin(b); eq = 9.87 * np.sin(2 * b) - 7.53 * np.cos(b) - 1.5 * np.sin(b)
     la = np.radians(np.asarray(lat, np.float32))[:, None]; ha = np.radians(((t.hour + t.minute / 60 + eq / 60) - 12) * 15 + np.asarray(lon, np.float32))[None]; el = np.degrees(np.arcsin(np.sin(la) * np.sin(dec) + np.cos(la) * np.cos(dec) * np.cos(ha)))
-    s = (1 - np.clip(np.nan_to_num(lo, nan=1), 0, 1)) * (1 - np.clip(np.nan_to_num(mi, nan=1), 0, 1)); s = s if fog is None else s * (1 - np.clip(np.nan_to_num(fog) * 1.2, 0, 1)); return np.where(el > 1, (1 + 253 * s) * np.clip((el - 1) / 2, 0, 1), 0)
+    s = (1 - np.clip(np.nan_to_num(lo, nan=1), 0, 1)) * (1 - np.clip(np.nan_to_num(mi, nan=1), 0, 1)); s = s if fog is None else s * (1 - np.clip(np.nan_to_num(fog) * 1.2, 0, 1)); return np.where(el > 1, (10 + 244 * s) * np.clip((el - 1) / 2, 0, 1), 0)
 def tiles():
     return [{'g': [round(-180.05 + (CX[c] - 2) * .1, 3), round((CX[c + 1] - CX[c] + 4) * .1, 3), round(90.05 - (CY[r] - 2) * .1, 3), round((CY[r + 1] - CY[r] + 4) * .1, 3)], 'w': CX[c + 1] - CX[c] + 4, 'h': CY[r + 1] - CY[r] + 4} for r in range(2) for c in range(5)]
 rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 4) * 4), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 12) * 21, np.where(mm < .1, 0, np.round(np.clip(fz, 0, 1) * 28) * 9))      # the blue: how much of the total fell as freezing rain; where it is dry the green says if it would snow, so that the edges keep their colour
