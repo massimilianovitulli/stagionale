@@ -13,7 +13,7 @@ async function soFind(src) { const p = getPlace(), L = (await soPlaces(p, 250)).
   if (me == null && !L.some(q => q.s != null)) return { night: 1 }; if (me != null && me >= 65) return { here: 1, me };
   const a = T[0]; put(a); if (a) put(T.find(q => q.pop >= 20000 && q.d < a.d + 90)); if (a) { const b0 = soBr(p, a); put(T.find(q => Math.abs(((soBr(p, q) - b0 + 540) % 360) - 180) > 80 && q.d < Math.max(60, a.d * 2.2))); }
   const top = soTop(L), up = L.find(q => q.m && on(q) && (top == null || q.z >= top)); if (up && (!a || up.d < a.d * 1.1)) { A.unshift({ ...up, t: 1 }); } return { A: A.slice(0, 4), top: up ? top : null, me, p }; }
-const soInfo = () => openSheet(`<h3>☀ ${trText('Sole')}</h3>${['Giallo: sole. Grigio: nubi basse, nubi medie o nebbia. Un velo di nubi alte non conta.', 'Adesso: nubi viste dal satellite. Prossimi giorni: nubi previste dai modelli.', 'Montagne: rifugi e impianti. Con le nubi basse il sole può essere più vicino in alto.', 'Prova su 131 stazioni svizzere: giusto circa 85 ore su 100.'].map(x => `<p>${trText(x)}</p>`).join('')}`);
+const soInfo = () => openSheet(`<h3>☀ ${trText('Sole')}</h3>${['Giallo: sole. Grigio: nubi basse, nubi medie o nebbia. Un velo di nubi alte non conta.', 'Adesso: nubi viste dal satellite. Prossimi giorni: nubi previste dai modelli.', 'Montagne: rifugi e impianti. Con le nubi basse il sole può essere più vicino in alto.', 'Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.'].map(x => `<p>${trText(x)}</p>`).join('')}`);
 const soI = `<button type="button" class="ib" data-soi="1" aria-label="${trText('Come si legge')}">i</button>`;
 const soKm = d => `${d < 10 ? fmtN(d, 1) : Math.round(d)} km`;
 // the row under the map: el = container, src = { key, get, fly(lon, lat, zoom) }

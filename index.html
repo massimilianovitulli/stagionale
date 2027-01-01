@@ -603,7 +603,7 @@ const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', 
 let TRX = null;   // dictionary of the language in use (data/i18n/<lang>.json, keys = the Italian texts); null in Italian and until it has arrived
 const TRD = () => TRX || {};
 if (LANG === 'ar') { document.documentElement.dir = 'rtl'; const c = document.createElement('script'); c.src = 'rtl.js?v=4'; document.head.appendChild(c); }   // right to left
-const I18V = 32;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
+const I18V = 33;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
 const langLoad = () => LANG === 'it' ? null : Promise.all([(window.I18J || Promise.reject()).catch(() => fetch(`data/i18n/${LANG}.json`).then(r => r.json())),
   new Promise((ok, ko) => { const go = n => { const c = document.createElement('script'); c.src = 'lingua.js?v=' + I18V; c.onload = ok; c.onerror = () => { c.remove(); n ? setTimeout(go, 600, n - 1) : ko(); }; document.head.appendChild(c); }; go(2); })]).then(([j]) => { TRX = j; }).catch(() => {});
 function trText(t) { return LANG === 'it' || !TRX || !t || !/[a-zàèéìòù]/i.test(t) || typeof trLang !== 'function' ? t : trLang(t); }
@@ -4269,7 +4269,7 @@ function routeLoad() { if (!RT.r) RT.r = store.get(rtKey(), null); return RT.r; 
 // rivers and lakes (acqua.js), loaded when the page opens
 let AQP = null;
 function aqLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=28').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=6')).catch(e => { AQP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=29').catch(e => { AXP = null; throw e; }); AQP = AQP || Promise.all([typeof axStyle === 'function' || AXP, roLoad()]).then(() => sc('acqua.js?v=6')).catch(e => { AQP = null; throw e; });
   AQP.then(() => { if (page === 'fiumi' && $('#aqWait')) render(); }).catch(() => { const w = $('#aqWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La pagina non si è caricata: controlla la connessione.</p>'; trNode(w); } }); }
 // cursor, saved and ready-made routes, alerts, GPS (rotta.js)
 let ROP = null;
@@ -4277,7 +4277,7 @@ let ROP = null;
 let GUP = null; const guLoad = () => GUP || (GUP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'guida.js?v=5'; s.onload = ok; s.onerror = () => { s.remove(); GUP = null; ko(); }; document.head.appendChild(s); }));   // the car navigator
 const roLoad = () => ROP || (ROP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'rotta.js?v=12'; s.onload = ok; s.onerror = () => { s.remove(); ROP = null; ko(); }; document.head.appendChild(s); }));
 // the styles of the map "Adesso", used as a reserve when the street map does not answer
-const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=28'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
+const axNeed = () => typeof axStyle === 'function' ? Promise.resolve() : (AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=29'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); }));
 // a walk with no route (libera.js)
 let LBP = null; const lbLoad = () => LBP = LBP || roLoad().then(() => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'libera.js?v=5'; s.onload = ok; s.onerror = () => { s.remove(); LBP = null; ko(); }; document.head.appendChild(s); })).catch(e => { LBP = null; throw e; });
 // where the sun is, and the loop with the wind behind (fuori.js)
@@ -4285,12 +4285,12 @@ let LBP = null; const lbLoad = () => LBP = LBP || roLoad().then(() => new Promis
 const sunPos = t => { const d = new Date(t), n = (t - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5, b = 2 * Math.PI * (n - 80.5) / 365.25, eq = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b); return [23.44 * Math.PI / 180 * Math.sin(b), ((n % 1) * 24 + eq / 60 - 12) * Math.PI / 12]; };
 const sunEl = (t, lo, la) => { const [de, ha] = sunPos(t), r = Math.PI / 180; return Math.asin(Math.sin(la * r) * Math.sin(de) + Math.cos(la * r) * Math.cos(de) * Math.cos(ha + lo * r)) / r; };
 // the nearest places in the sun (sole.js), for the maps "Adesso" and "MV Deep"
-let SOP = null; const soLoad = () => SOP = SOP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'sole.js?v=1'; s.onload = ok; s.onerror = () => { s.remove(); SOP = null; ko(); }; document.head.appendChild(s); });
+let SOP = null; const soLoad = () => SOP = SOP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'sole.js?v=2'; s.onload = ok; s.onerror = () => { s.remove(); SOP = null; ko(); }; document.head.appendChild(s); });
 let ARP = null; const arLoad = () => ARP = ARP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'arco.js?v=1'; s.onload = ok; s.onerror = () => { s.remove(); ARP = null; ko(); }; document.head.appendChild(s); });
 let ESP = null; const esLoad = () => ESP = ESP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'esito.js?v=1'; s.onload = ok; s.onerror = () => { s.remove(); ESP = null; ko(); }; document.head.appendChild(s); });
 // the trip that starts now, kept on the phone to see afterwards if the forecast along the road was right (esito.js). A start within three hours of the plan moves all the hours with it
 function esSave() { try { const A = TV.alts && TV.alts[TV.sel], P = TV.plan; if (!A || !P || !P.pts || P.pts.length < 4) return; const t0 = P.pts[0].t, d = Date.now() - t0, k = Math.abs(d) < 108e5 ? d : 0, n = Math.ceil(P.pts.length / 60), L = P.pts.filter((q, i) => !q.miss && i % n === 0).map(q => { const c = A.r.C[q.i]; return [+c[1].toFixed(3), +c[0].toFixed(3), q.t + k, Math.round((q.w.p || 0) * 100) / 100, tvNear(c[0], c[1]) || '']; }); if (L.length > 3) store.set('tvLast', { a: TV.a.name, b: TV.b.name, t0: t0 + k, t1: P.pts[P.pts.length - 1].t + k, P: L }); } catch (e) {} }
-const soMap = k => { if (k === 'now') { store.set('axL', Object.assign({}, store.get('axL', {}), { su: 1, rain: 0 })); goHash('adesso'); } else { store.set('f3K', 'Y'); goHash('giorni3'); } };
+const soMap = k => { if (k === 'now') { window.AX_SO = { su: 1, rain: 0 }; goHash('adesso'); } else { store.set('f3K', 'Y'); goHash('giorni3'); } };
 let FUP = null; const fuLoad = () => FUP = FUP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'fuori.js?v=2'; s.onload = ok; s.onerror = () => { s.remove(); FUP = null; ko(); }; document.head.appendChild(s); });
 const fuFail = q => { const e = $(q); if (e) e.innerHTML = `<p class="note">${trText('Non riesco a cercare adesso: riprova tra poco.')}</p>`; };
 const scCard = () => { const h = store.get('scH', 2), d = store.get('scD', 0); return `<div class="card" id="scCard"><h2>🌤 ${trText('Scappa dal maltempo')}</h2><p class="sub">${trText('Dove trovi il sole, entro il tempo che vuoi guidare')}</p><div class="row" style="gap:8px;flex-wrap:wrap"><div class="seg" role="group" aria-label="${trText('Scappa dal maltempo')}">${[1, 2, 3].map(k => `<button type="button" data-sch="${k}" class="${k === h ? 'on' : ''}" aria-pressed="${k === h}"><span class="notr">${k} h</span></button>`).join('')}</div>${pickSel('scday', [0, 1, 2].map(k => [k, k < 2 ? trText(['Oggi', 'Domani'][k]) : new Date(Date.now() + 1728e5).toLocaleDateString(LOC, { weekday: 'long' })]), d)}</div><button type="button" class="rtnew" data-scfind="1" style="margin-top:10px">${trText('Trova il sole')}</button><p class="scm"><button type="button" class="chip" data-somap="now">🗺 ${trText('Adesso')} ›</button> <button type="button" class="chip" data-somap="deep">🗺 ${trText('Prossimi 3 giorni')} ›</button></p><div id="scOut"></div></div>`; };
@@ -4302,7 +4302,7 @@ document.addEventListener('click', e => { const T = e.target; if (!T.closest) re
 // the map where a route is drawn (percorsi.js), loaded only when asked for
 let PCP = null;
 function pcLoad() { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=28').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
+  if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=29').catch(e => { AXP = null; throw e; }); PCP = PCP || Promise.resolve(typeof axStyle === 'function' || AXP).then(() => roLoad().then(() => sc('percorsi.js?v=10'))).catch(e => { PCP = null; throw e; });
   return PCP; }
 function pcStart(m, edit, draw) { pcLoad().then(() => pcOpen(m, edit ? routeLoad() : null, draw)).catch(() => { const e = $('#rtTrails'); if (e) e.innerHTML = '<p class="note">La mappa non si è caricata: controlla la connessione.</p>'; }); }
 // ---- diary: at the end of a trip, a walk or a ride the road really done can be kept, only on this device and only if asked. No speed is kept for each point, just the mean
@@ -5407,7 +5407,7 @@ document.addEventListener('input', e => { if (e.target.id !== 'tvT' || !TV.alts)
 async function tvWxLayer() { tvrBar(); tvNowDraw(true); tvDetDraw(); tvWx2(); }
 // weather over the street map and over the satellite, also before a route is chosen: rain and snow, visibility, wind. With a route the rain comes from the frames of the trip (tvrShow) and these follow the same moment
 const TV_WX = [['r', '🌧', 'Pioggia e neve'], ['f', '🌫', 'Visibilità'], ['v', '💨', 'Vento']], tvWxOn = () => store.get('tvWxL', 'rfv');
-const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=28').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=52')).catch(e => { F3P = null; throw e; }); };
+const f3Lib = () => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=29').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve(); return F3P = F3P || AXP.then(() => sc('fc3.js?v=52')).catch(e => { F3P = null; throw e; }); };
 function tvWx2() { const el = $('#tvMap'), m = TV.map; if (!el || !m || TV.mapOk !== m) return; const on = !!store.get('tvWx', true), A = TV.alts && TV.alts[TV.sel] && TV.plan && TV.plan.pts, L = tvWxOn(); let d = el.querySelector('.tvwxs'); if (!on) { if (d) d.remove(); if (typeof f3Guest === 'function') f3Guest(m, ''); return; }
   if (!d) { d = document.createElement('div'); d.className = 'tvwxs'; el.appendChild(d); } const h = TV_WX.map(([k, i, n]) => `<button data-tvwxl="${k}" class="${L.includes(k) ? 'on' : ''}" aria-pressed="${L.includes(k)}" aria-label="${trText(n)}">${i}<span> ${trText(n)}</span></button>`).join('') + (L.includes('f') ? `<small><i style="background:rgba(184,176,208,.85)"></i>${trText('foschia')} <i style="background:rgb(86,70,132)"></i>${trText('nebbia')}</small>` : ''); if (d._h !== h) { d._h = h; d.innerHTML = h; }
   clearTimeout(tvWx2.t); tvWx2.t = setTimeout(() => f3Lib().then(() => { if (TV.map === m && page === 'viaggio') f3Guest(m, A ? L.replace('r', '') : L, A && TVR.t ? TVR.t : TV.now ? Date.now() : tvT0(), store.get('tvLayer', 'map') === 'sat'); }).catch(() => {}), 150); }
@@ -5613,7 +5613,7 @@ async function rtShowTrails(lat, lon, label) { const el = $('#rtTrails'); if (!e
   try { const T = await osmTrails(lat, lon); store.set('rtSearch', { lat, lon, label, T, t: Date.now() }); rtTrailList(); }
   catch (e) { if (el.isConnected) el.innerHTML = '<p class="note">Il servizio dei sentieri OpenStreetMap non risponde: riprova tra poco.</p>'; } }
 let MMP = null;
-const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=28').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=2')); })().catch(e => { MMP = null; throw e; }));
+const mmLoad = () => MMP || (MMP = (() => { const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); }); if (typeof axStyle !== 'function') AXP = AXP || sc('adesso.js?v=29').catch(e => { AXP = null; throw e; }); return Promise.resolve(typeof axStyle === 'function' || AXP).then(() => sc('montagna.js?v=2')); })().catch(e => { MMP = null; throw e; }));
 function mntPage() { setTimeout(() => { avaCard(); mmLoad().then(() => { const b = $('#mmBox'); if (b && !b.firstChild) { b.innerHTML = mmHtml(); mmMap(); } }).catch(() => { const b = $('#mmBox'); if (b) b.hidden = true; }); }, 0);
   return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button><div id="mmBox" class="mmwrap"></div><p class="note" id="mmNote" style="margin:0 4px 10px"></p><div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><h2>⛰ Montagna</h2><span class="row" style="gap:6px;flex-wrap:wrap"><button class="chip" data-go="percorso">🥾 Meteo del percorso</button><button class="chip" data-go="sci">♛ Classifica neve ›</button></span></div>
     <p class="sub">Impianti sciistici di Italia, Europa e Nord America, rifugi e bivacchi delle Alpi, dei Pirenei e della Scozia: previsione alla loro quota, neve, zero termico, pericolo valanghe e tendenza delle prossime settimane</p>
@@ -6085,21 +6085,21 @@ function adsResidP(m, obs) {
 let AXP = null;
 function axLoad() { const from = render.prev && !['adesso', 'radar', 'radarv'].includes(render.prev) ? 1 : 0;
   if (typeof axPage === 'function') { AX.from = from; AX.view = null; return axPage(); }   // every opening starts from the chosen place
-  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=28'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
+  AXP = AXP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'adesso.js?v=29'; s.onload = ok; s.onerror = () => { AXP = null; s.remove(); ko(); }; document.head.appendChild(s); });
   AXP.then(() => { if (['adesso', 'radar'].includes(page) && $('#axWait')) { AX.from = from; $('#main').innerHTML = axPage(); } }).catch(() => { const w = $('#axWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="axWait" class="skel" style="height:60vh"></div>'; }
 // the next 3 days: one full-screen map with every layer (fc3.js), on the country of the place; it shares the helpers of adesso.js
 let F3P = null;
 function f3Load() { if (typeof f3Page === 'function' && typeof axPage === 'function') { F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; return f3Page(); }
   const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=28').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
+  if (typeof axPage !== 'function') { AXP = AXP || sc('adesso.js?v=29').catch(e => { AXP = null; throw e; }); } else AXP = Promise.resolve();
   F3P = F3P || AXP.then(() => sc('fc3.js?v=52')).catch(e => { F3P = null; throw e; });
   F3P.then(() => { if (/^(giorni|storico|caso)/.test(page) && $('#f3Wait')) { F3.m = page === 'storico' ? 'S' : page === 'giorni10' ? 10 : 3; F3.caso = page === 'caso' ? CASO_K : ''; F3.from = render.prev && render.prev !== 'giorni3' ? 1 : 0; $('#main').innerHTML = f3Page(); } }).catch(() => { const w = $('#f3Wait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="f3Wait" class="skel" style="height:60vh"></div>'; }
 // Season Forecast and the map of the MVFS member on the whole window (piena.js), with the helpers of the other two files
 let PNP = null;
 function pnLoad(k) { if (typeof pnPage === 'function' && typeof f3Land === 'function') return pnPage(k); const sc = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });
-  if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=28').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
+  if (typeof axPage !== 'function') AXP = AXP || sc('adesso.js?v=29').catch(e => { AXP = null; throw e; }); else AXP = Promise.resolve();
   F3P = F3P || AXP.then(() => sc('fc3.js?v=52')).catch(e => { F3P = null; throw e; }); PNP = PNP || F3P.then(() => sc('piena.js?v=21')).catch(e => { PNP = null; throw e; });
   PNP.then(() => { if ({ S: 'stagionale', M: 'membro', R: 'rischi', P: 'fenomeno' }[k] === page && $('#pnWait')) $('#main').innerHTML = pnPage(k); }).catch(() => { const w = $('#pnWait'); if (w) { w.className = 'card'; w.innerHTML = '<p>La mappa non si è caricata: controlla la connessione.</p>'; trNode(w); } });
   return '<div id="pnWait" class="skel" style="height:60vh"></div>'; }

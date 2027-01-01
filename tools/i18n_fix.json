@@ -4065,7 +4065,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: kein Regenbogen in Sicht in den nächsten 2 Stunden.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: möglich gegen {h}. Schau Richtung {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: wahrscheinlich gegen {h}. Schau Richtung {d}.",
-  "È una possibilità, non una certezza.": "Es ist eine Möglichkeit, keine Gewissheit."
+  "È una possibilità, non una certezza.": "Es ist eine Möglichkeit, keine Gewissheit.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "An 131 Schweizer Stationen geprüft: etwa 83 von 100 Stunden richtig."
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -8136,7 +8137,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: nenhum arco-íris à vista nas próximas 2 horas.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: possível por volta das {h}. Olha para {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: provável por volta das {h}. Olha para {d}.",
-  "È una possibilità, non una certezza.": "É uma possibilidade, não uma certeza."
+  "È una possibilità, non una certezza.": "É uma possibilidade, não uma certeza.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testado em 131 estações suíças: certo cerca de 83 horas em 100."
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -10942,7 +10944,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c} : aucun arc-en-ciel en vue dans les 2 prochaines heures.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c} : possible vers {h}. Regardez vers {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c} : probable vers {h}. Regardez vers {d}.",
-  "È una possibilità, non una certezza.": "C'est une possibilité, pas une certitude."
+  "È una possibilità, non una certezza.": "C'est une possibilité, pas une certitude.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testé sur 131 stations suisses : juste environ 83 heures sur 100."
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -13746,7 +13749,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: ningún arcoíris a la vista en las próximas 2 horas.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: posible hacia las {h}. Mira hacia el {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: probable hacia las {h}. Mira hacia el {d}.",
-  "È una possibilità, non una certezza.": "Es una posibilidad, no una certeza."
+  "È una possibilità, non una certezza.": "Es una posibilidad, no una certeza.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Probado con 131 estaciones suizas: acierta unas 83 horas de cada 100."
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -17766,7 +17770,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: geen regenboog in zicht in de komende 2 uur.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: mogelijk rond {h}. Kijk naar {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: waarschijnlijk rond {h}. Kijk naar {d}.",
-  "È una possibilità, non una certezza.": "Het is een mogelijkheid, geen zekerheid."
+  "È una possibilità, non una certezza.": "Het is een mogelijkheid, geen zekerheid.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Getest op 131 Zwitserse stations: ongeveer 83 van de 100 uur goed."
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -21781,7 +21786,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: brak tęczy w najbliższych 2 godzinach.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: możliwa około {h}. Patrz w kierunku {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: prawdopodobna około {h}. Patrz w kierunku {d}.",
-  "È una possibilità, non una certezza.": "To możliwość, a nie pewność."
+  "È una possibilità, non una certezza.": "To możliwość, a nie pewność.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Sprawdzono na 131 stacjach w Szwajcarii: trafnie w około 83 godzinach na 100."
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -22244,7 +22250,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: no rainbow in sight in the next 2 hours.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: possible around {h}. Look towards {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: likely around {h}. Look towards {d}.",
-  "È una possibilità, non una certezza.": "It is a possibility, not a certainty."
+  "È una possibilità, non una certezza.": "It is a possibility, not a certainty.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Tested on 131 Swiss stations: right about 83 hours out of 100."
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -22710,7 +22717,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: ingen regnbåge i sikte de närmaste 2 timmarna.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: möjlig omkring {h}. Titta mot {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: trolig omkring {h}. Titta mot {d}.",
-  "È una possibilità, non una certezza.": "Det är en möjlighet, ingen säkerhet."
+  "È una possibilità, non una certezza.": "Det är en möjlighet, ingen säkerhet.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testat på 131 schweiziska stationer: rätt ungefär 83 timmar av 100."
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -23176,7 +23184,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: ingen regnbue i sikte de neste 2 timene.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: mulig rundt kl. {h}. Se mot {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: sannsynlig rundt kl. {h}. Se mot {d}.",
-  "È una possibilità, non una certezza.": "Det er en mulighet, ikke en visshet."
+  "È una possibilità, non una certezza.": "Det er en mulighet, ikke en visshet.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testet på 131 sveitsiske stasjoner: riktig omtrent 83 av 100 timer."
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -23642,7 +23651,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: ingen regnbue i sigte de næste 2 timer.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: mulig omkring kl. {h}. Kig mod {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: sandsynlig omkring kl. {h}. Kig mod {d}.",
-  "È una possibilità, non una certezza.": "Det er en mulighed, ikke en vished."
+  "È una possibilità, non una certezza.": "Det er en mulighed, ikke en vished.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testet på 131 schweiziske stationer: rigtigt cirka 83 ud af 100 timer."
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -24096,7 +24106,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: niciun curcubeu la orizont în următoarele 2 ore.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: posibil în jurul orei {h}. Privește spre {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: probabil în jurul orei {h}. Privește spre {d}.",
-  "È una possibilità, non una certezza.": "Este o posibilitate, nu o certitudine."
+  "È una possibilità, non una certezza.": "Este o posibilitate, nu o certitudine.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testat pe 131 de stații elvețiene: corect în aproximativ 83 de ore din 100."
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -24559,7 +24570,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: κανένα ουράνιο τόξο στις επόμενες 2 ώρες.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: πιθανό γύρω στις {h}. Κοίτα προς {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: πολύ πιθανό γύρω στις {h}. Κοίτα προς {d}.",
-  "È una possibilità, non una certezza.": "Είναι μια πιθανότητα, όχι βεβαιότητα."
+  "È una possibilità, non una certezza.": "Είναι μια πιθανότητα, όχι βεβαιότητα.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Δοκιμή σε 131 σταθμούς της Ελβετίας: σωστά περίπου 83 στις 100 ώρες."
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -25014,7 +25026,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: v příštích 2 hodinách žádná duha.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: možná kolem {h}. Dívej se směrem {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: pravděpodobná kolem {h}. Dívej se směrem {d}.",
-  "È una possibilità, non una certezza.": "Je to možnost, ne jistota."
+  "È una possibilità, non una certezza.": "Je to možnost, ne jistota.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Ověřeno na 131 švýcarských stanicích: správně asi 83 hodin ze 100."
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -25459,7 +25472,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: nema duge na vidiku u sljedeća 2 sata.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: moguća oko {h}. Gledaj prema {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: vjerojatna oko {h}. Gledaj prema {d}.",
-  "È una possibilità, non una certezza.": "To je mogućnost, a ne sigurnost."
+  "È una possibilità, non una certezza.": "To je mogućnost, a ne sigurnost.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Provjereno na 131 švicarskoj postaji: točno oko 83 od 100 sati."
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -25903,7 +25917,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: a következő 2 órában nem várható szivárvány.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: lehetséges {h} körül. Nézz {d} felé.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: valószínű {h} körül. Nézz {d} felé.",
-  "È una possibilità, non una certezza.": "Ez lehetőség, nem bizonyosság."
+  "È una possibilità, non una certezza.": "Ez lehetőség, nem bizonyosság.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "131 svájci állomáson ellenőrizve: 100 órából körülbelül 83-szor helyes."
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -26378,7 +26393,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: önümüzdeki 2 saatte gökkuşağı görünmüyor.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: {h} civarında mümkün. {d} yönüne bak.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: {h} civarında muhtemel. {d} yönüne bak.",
-  "È una possibilità, non una certezza.": "Bu bir olasılık, kesinlik değil."
+  "È una possibilità, non una certezza.": "Bu bir olasılık, kesinlik değil.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "İsviçre'deki 131 istasyonda sınandı: 100 saatin yaklaşık 83'ünde doğru."
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -26825,7 +26841,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: у найближчі 2 години веселки не видно.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: можлива близько {h}. Дивись у бік {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: імовірна близько {h}. Дивись у бік {d}.",
-  "È una possibilità, non una certezza.": "Це можливість, а не певність."
+  "È una possibilità, non una certezza.": "Це можливість, а не певність.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Перевірено на 131 швейцарській станції: правильно приблизно 83 годин зі 100."
  },
  "fi": {
   "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Kun malli julkaisee vain 6 tuntia, 3 tunnin arvot on arvioitu sitä edeltävästä ja seuraavasta kehityksestä.",
@@ -27263,7 +27280,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: ei sateenkaarta näkyvissä seuraavan 2 tunnin aikana.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: mahdollinen noin klo {h}. Katso suuntaan {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: todennäköinen noin klo {h}. Katso suuntaan {d}.",
-  "È una possibilità, non una certezza.": "Se on mahdollisuus, ei varmuus."
+  "È una possibilità, non una certezza.": "Se on mahdollisuus, ei varmuus.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testattu 131 sveitsiläisellä asemalla: oikein noin 83 tuntia sadasta."
  },
  "sk": {
   "domani verso le": "zajtra okolo",
@@ -27470,7 +27488,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: v najbližších 2 hodinách žiadna dúha.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: možná okolo {h}. Pozeraj smerom {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: pravdepodobná okolo {h}. Pozeraj smerom {d}.",
-  "È una possibilità, non una certezza.": "Je to možnosť, nie istota."
+  "È una possibilità, non una certezza.": "Je to možnosť, nie istota.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Overené na 131 švajčiarskych staniciach: správne asi 83 hodín zo 100."
  },
  "sl": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "močan sneg (nad kopnim, cm v 3 urah: <1 · 1–6 · nad 6)",
@@ -27567,7 +27586,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: v naslednjih 2 urah ni mavrice na vidiku.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: možna okoli {h}. Glej proti {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: verjetna okoli {h}. Glej proti {d}.",
-  "È una possibilità, non una certezza.": "To je možnost, ne gotovost."
+  "È una possibilità, non una certezza.": "To je možnost, ne gotovost.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Preverjeno na 131 švicarskih postajah: pravilno približno 83 od 100 ur."
  },
  "bg": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "силен сняг (над сушата, cm за 3 часа: <1 · 1–6 · над 6)",
@@ -27673,7 +27693,8 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: няма дъга в следващите 2 часа.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: възможна около {h}. Гледай към {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: вероятна около {h}. Гледай към {d}.",
-  "È una possibilità, non una certezza.": "Това е възможност, не сигурност."
+  "È una possibilità, non una certezza.": "Това е възможност, не сигурност.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Проверено на 131 швейцарски станции: вярно в около 83 от 100 часа."
  },
  "ar": {
   "Mare e surf": "البحر وركوب الأمواج",
@@ -27762,6 +27783,7 @@
   "{c}: nessun arcobaleno in vista nelle prossime 2 ore.": "{c}: لا قوس قزح في الساعتين القادمتين.",
   "{c}: possibile verso le {h}. Guarda verso {d}.": "{c}: ممكن نحو {h}. انظر باتجاه {d}.",
   "{c}: probabile verso le {h}. Guarda verso {d}.": "{c}: محتمل نحو {h}. انظر باتجاه {d}.",
-  "È una possibilità, non una certezza.": "إنه احتمال وليس يقينًا."
+  "È una possibilità, non una certezza.": "إنه احتمال وليس يقينًا.",
+  "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "اختُبر على 131 محطة سويسرية: صحيح في نحو 83 ساعة من 100."
  }
 }
