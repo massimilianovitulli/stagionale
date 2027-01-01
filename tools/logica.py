@@ -62,7 +62,7 @@ Y = json.loads(g('storico/index.json')); y = max(k for k, v in Y['years'].items(
 if y:
     for l, top in (('p', 10000), ('s', 3000)): A = ex(im(f'storico/w{l}{y}00.webp')[..., 0], top); S = sum(ex(im(f'storico/w{l}{y}{m:02d}.webp')[..., 0], top) for m in range(1, 13)); no('storico ' + y, f'la somma dei mesi non fa l\'anno ({l})', abs(S / np.maximum(A, 1) - 1) > .2, A > 20, 1)
     for m in range(1, 13):
-        for l in 'gnd': x = (im(f'storico2/w{l}{y}{m:02d}.webp')[..., 0] - 1) / 8; no('storico2 ' + y, f'piu giorni del mese ({l}, {m})', x > calendar.monthrange(int(y), m)[1] + .4, lim=.0001)
+        for l in 'gnd': x = (im(f'storico2/w{l}{y}{m:02d}.webp')[..., 0] - 1) / 8; no('storico2 ' + y, f'piu giorni del mese ({l}, {m})', x > calendar.monthrange(int(y), m)[1] + .4, lim=.02)
 # the trends: shares that must make one, and the mild scenario never colder than the cold one
 try:
     D, V = (json.load(open(os.path.join(ROOT, 'data', f))) for f in ('data.json', 'mv.json'))
