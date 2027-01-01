@@ -1,0 +1,22 @@
+/* Right-to-left languages (Arabic): loaded only for them. The page runs from right to left; what is a picture, a scale or a time line stays as it is. */
+(() => {
+  const H = document.documentElement; H.dir = 'rtl';
+  const ISL = 'canvas,svg,iframe,input[type=range],.maplibregl-map,.mapbox,.chart,.gscale,.vscale,.radbar,.radtrack,.radtk,.radrow,.raddock,.rkd,.rks,.dcol,.pmt,.f3bar,.f3leg p,.f3lb,.f3days,.mvobar,.skbar,.tvbar,.gauge,.hsc,.hpr,.wks,.notr bdi,.ltr';
+  const e = document.createElement('style'); e.textContent = `:is(${ISL}){direction:ltr}input,textarea{text-align:right}body,button,input,select,textarea{font-family:"Twemoji Country Flags",Inter,"Noto Sans Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif}[style*="left:-9999px"]{left:auto!important;right:-9999px!important}.notr,.ctt>b,.ctt>em{unicode-bidi:plaintext}#chatBox:not(.on){transform:translateX(-110%)!important}.famsel select,select.dd{background-position:left 12px center!important}.f3dock small,.f3dock span:has(>i){unicode-bidi:plaintext}#chatTab{border-radius:0 999px 999px 0!important}*{letter-spacing:0!important}.note,.sub,p{line-height:1.6}`; document.head.appendChild(e);
+  // the margins, paddings and borders written for left and right change side; the fixed places on the maps do not
+  const P = ['margin', 'padding', 'border'], seen = new WeakSet();
+  const flip = r => { const s = r.style; if (!s) return; for (const p of P) for (const q of p === 'border' ? ['-width', '-style', '-color'] : ['']) { const a = `${p}-left${q}`, b = `${p}-right${q}`, x = s.getPropertyValue(a), y = s.getPropertyValue(b), i = s.getPropertyPriority(a), j = s.getPropertyPriority(b); if (x === y && i === j) continue; x ? s.setProperty(b, x, i) : s.removeProperty(b); y ? s.setProperty(a, y, j) : s.removeProperty(a); }
+    const t = s.getPropertyValue('text-align'); if (t === 'left' || t === 'right') s.setProperty('text-align', t === 'left' ? 'right' : 'left', s.getPropertyPriority('text-align')); const f = s.getPropertyValue('float'); if (f === 'left' || f === 'right') s.setProperty('float', f === 'left' ? 'right' : 'left', s.getPropertyPriority('float')); };
+  // a number with its sign and unit is read from left to right, as one piece
+  const U = '(?:[\\s\\u00a0\\u202f]?(?:°C|°|%|km\\/h|m\\/s|m³\\/s|µg\\/m³|mm|cm|km|hPa|kWh|€|m(?![a-zA-Z])))?', N = '[+−–-]?\\d(?:[\\d.,:]*\\d)?' + U, RX = new RegExp('(^|[^\\w\\u2066.,:])(' + N + '(?:[\\s\\u00a0]?[–\\/−-][\\s\\u00a0]?' + N + ')*)(?![\\w\\u2069])', 'gu');
+  const iso = t => typeof t === 'string' && /\d/.test(t) && /[+−–°%\/:€-]|\d[\s\u00a0\u202f]?[a-zµ]/i.test(t) ? t.replace(/[\u2066\u2069]/g, '').replace(RX, '$1\u2066$2\u2069') : t, tr0 = window.trText;
+  const cv = CanvasRenderingContext2D.prototype; ['fillText', 'strokeText', 'measureText'].forEach(f => { const o = cv[f]; cv[f] = function (t, ...a) { return o.call(this, typeof t === 'string' ? t.replace(/[\u2066\u2069]/g, '') : t, ...a); }; });
+  const ds = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { const t = ds.call(this, l, o); return o && o.weekday === 'short' ? t.replace(/^ال/, '') : t; };   // the short names of the days are long in Arabic
+  window.trText = t => iso(tr0(t));
+  // places (left, right) change side too, except for what lies on maps, charts and scales
+  const STAY = /maplibregl|\.(ax|f3|pn|mvo|mfz|mfl|mapfull|zbtn|zoom|rad|gl|ddgb|ddtop|ddm|rks|rkd|dcol|ctt?>|tvm|tvp|tvn|tvw|tvb|ro|pc(top|dot)|legb|vscale|gscale|i2|tick|wks|hs|sb|th|mvoff|mvo|ch|vp|or[dc])|input\[type=range|#(f3|pn|ax|ro|gu|mvo|f?s|globe|gl|spl)/;
+  const place = (r, sel) => { if (!sel || STAY.test(sel)) return; const s = r.style, x = s.getPropertyValue('left'), y = s.getPropertyValue('right'); if (x === y || /%/.test(x + y)) return; const i = s.getPropertyPriority('left'), j = s.getPropertyPriority('right'); x ? s.setProperty('right', x, i) : s.removeProperty('right'); y ? s.setProperty('left', y, j) : s.removeProperty('left'); };
+  const walk = L => { for (const r of L) { if (r.selectorText && new RegExp('maplibregl').test(r.selectorText)) continue; flip(r); if (r.style) place(r, r.selectorText); if (r.cssRules && r.cssRules.length) walk(r.cssRules); } };
+  const go = () => { for (const s of document.styleSheets) { if (seen.has(s) || s.ownerNode === e) continue; try { walk(s.cssRules); seen.add(s); } catch (x) { /* a sheet of another site */ } } };
+  go(); new MutationObserver(go).observe(document.head, { childList: true });
+})();

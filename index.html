@@ -598,9 +598,10 @@ async function metNow(p, C) { if (!C || C.temperature_2m == null) return; const 
 let D = null;
 // ================= language (IT / EN) =================
 let LANG = store.get('lang', null) || 'it';
-const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', ro: 'ro-RO', el: 'el-GR-u-hc-h23', cs: 'cs-CZ', hr: 'hr-HR', hu: 'hu-HU', tr: 'tr-TR', uk: 'uk-UA', fi: 'fi-FI', sk: 'sk-SK', sl: 'sl-SI', bg: 'bg-BG' }; let LOC = LOCS[LANG] || 'it-IT';
+const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', ro: 'ro-RO', el: 'el-GR-u-hc-h23', cs: 'cs-CZ', hr: 'hr-HR', hu: 'hu-HU', tr: 'tr-TR', uk: 'uk-UA', fi: 'fi-FI', sk: 'sk-SK', sl: 'sl-SI', bg: 'bg-BG', ar: 'ar-u-hc-h23-nu-latn' }; let LOC = LOCS[LANG] || 'it-IT';
 let TRX = null;   // dictionary of the language in use (data/i18n/<lang>.json, keys = the Italian texts); null in Italian and until it has arrived
 const TRD = () => TRX || {};
+if (LANG === 'ar') { document.documentElement.dir = 'rtl'; const c = document.createElement('script'); c.src = 'rtl.js?v=1'; document.head.appendChild(c); }   // right to left
 const I18V = 23;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
 const langLoad = () => LANG === 'it' ? null : Promise.all([(window.I18J || Promise.reject()).catch(() => fetch(`data/i18n/${LANG}.json`).then(r => r.json())),
   new Promise((ok, ko) => { const go = n => { const c = document.createElement('script'); c.src = 'lingua.js?v=' + I18V; c.onload = ok; c.onerror = () => { c.remove(); n ? setTimeout(go, 600, n - 1) : ko(); }; document.head.appendChild(c); }; go(2); })]).then(([j]) => { TRX = j; }).catch(() => {});
