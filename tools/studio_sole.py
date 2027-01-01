@@ -26,7 +26,7 @@ def obs(s):
 with ThreadPoolExecutor(6) as ex: O = list(ex.map(obs, S))
 K = [i for i, o in enumerate(O) if len(o) > 800]; S = [S[i] for i in K]; O = [O[i] for i in K]; print('stazioni con sole misurato', len(S), 'sopra 1000 m', sum(s[3] > 1000 for s in S))
 H = (9, 10, 11, 12, 13, 14, 15); R = {}
-MODS = {"icon_d2": ("https://historical-forecast-api.open-meteo.com/v1/forecast", "icon_d2", ""), "icon_d2 il giorno prima": ("https://previous-runs-api.open-meteo.com/v1/forecast", "icon_d2", "_previous_day1"), "icon_eu due giorni prima": ("https://previous-runs-api.open-meteo.com/v1/forecast", "icon_eu", "_previous_day2")}
+MODS = {"icon_d2": ("https://historical-forecast-api.open-meteo.com/v1/forecast", "icon_d2", ""), "icon_eu il giorno prima": ("https://previous-runs-api.open-meteo.com/v1/forecast", "icon_eu", "_previous_day1"), "icon_eu due giorni prima": ("https://previous-runs-api.open-meteo.com/v1/forecast", "icon_eu", "_previous_day2")}
 for mod in MODS:
     U0, M0, SX = MODS[mod]
     for pi, (a, b) in enumerate(PER):
@@ -43,6 +43,7 @@ Z = np.array([s[3] for s in S])
 def sole(x, a, b): return (1 - x[:, 3]) * (1 - a * x[:, 4]) * (1 - b * x[:, 5])
 # the sun is hidden by the mountains in some hours at some stations: the hours that never pass 45 minutes in a winter are left out
 for mod in MODS:
+    if (mod, 0) not in R or (mod, 1) not in R: print('\n==', mod, 'senza dati', [(k[1], len(v)) for k, v in R.items() if k[0] == mod]); continue
     L, V = np.array(R[mod, 0]), np.array(R[mod, 1]); ok = {(i, h) for i in range(len(S)) for h in H if (lambda q: len(q) > 20 and np.percentile(q, 95) > .75)(L[(L[:, 0] == i) & (L[:, 2] == h), 6])}
     L, V = (x[[(int(r[0]), int(r[2])) in ok for r in x]] for x in (L, V)); a, b = 1, 0; V = np.concatenate([L, V]); print('\n==', mod, 'pesi nubi medie e alte', round(a, 2), round(b, 2), 'casi', len(L), len(V))
     p, o, z = sole(V, a, b), V[:, 6], Z[V[:, 0].astype(int)]
