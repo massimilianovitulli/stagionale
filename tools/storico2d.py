@@ -58,7 +58,7 @@ def disegna(d, out, y):
     if G:
         S6 = {l: [0., 0.] for l in 'gn'}; Sd = 0.; md = [m for m in range(1, 13) if all(f'g{m:02d}_0' in g.files for g in G)]
         if y != '0000' and md:      # the days of rain of CPC, corrected where they have nothing to do with the rain that fell (storico2.sana)
-            import storico2; ma, D_, Dc, R_, Rc = storico2.anno(d, int(y)); D_, _, w_ = storico2.sana(D_, Dc, R_, Rc); DS = dict(zip(ma, D_)); log(y, 'giorni di pioggia corretti su', f'{(w_[land] > .5).mean():.1%}', 'delle terre')
+            import storico2; ma, D_, Dc, R_, Rc = storico2.anno(d, int(y)); D_, _, w_ = storico2.sana(D_, Dc, R_, Rc); import calendar; D_ = [np.minimum(x_, calendar.monthrange(int(y), m_)[1]) for m_, x_ in zip(ma, D_)]; DS = dict(zip(ma, D_));      # never more days than the month has log(y, 'giorni di pioggia corretti su', f'{(w_[land] > .5).mean():.1%}', 'delle terre')
         else: DS = {}
         for m in md:
             for l in 'gn':

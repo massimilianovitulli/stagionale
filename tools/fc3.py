@@ -219,7 +219,8 @@ def america(now, T):
         f = V.get(h, {}); p = V.get(h - 3, {}); n = f'{t:%Y%m%d%H}'
         if not all(k in f for k in ('t', 'u', 'v')): log('RRFS incompleto a', h, sorted(f)); continue
         t2 = on(f['t']) - 273.15; L, X = {'t': t2}, {}; d3 = lambda k: None if k not in f else on(np.clip(f[k] - (p[k] if k in p else 0), 0, None)) if h <= 3 or k in p else None; r, sn = d3('r'), d3('sn'); g = lambda k: on(np.nan_to_num(f[k])) if k in f else None; near = ndimage.maximum_filter
-        if r is not None: cs, ci, cz = (g(k) if k in f else 0 * t2 for k in ('cs', 'ci', 'cf')); X['r'] = fcw.rgbr(150)(r, np.where(cs > .5, r, np.where(ci > .5, .45 * r, 0)), cz, (t2 < .8).astype(np.float32))
+        if r is not None: cs, ci, cz = (g(k) if k in f else 0 * t2 for k in ('cs', 'ci', 'cf')); X['r'] = fcw.rgbr(150)(r, np.where(cs > .5, r, np.where(ci > .5, .45 * r, np.where(cz > .5, 0, r * np.clip((.5 - t2) / 2, 0, 1)))), cz,      # the flags are of the last moment: where it has just stopped there are none, and the kind comes from the temperature (it was drawn as rain at -15 °C)
+            (t2 < .8).astype(np.float32))
         if sn is not None: L['n'] = sn * 100
         if 'd' in f: L['d'] = g('d') * 100
         if 'g' in f: L['g'] = g('g') * 3.6

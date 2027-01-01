@@ -162,7 +162,7 @@ def step(a):
             if any(x is None for x in A) or (only and l not in 'zsrnRNtvqG'): return
             if (l in 'lmkhi' and not three) or h > 240: kw['hi'] = False
             put(l, n, (A, enc), **kw); has.append(l); hi.append(l) if kw.get('hi', True) else None
-        do('t', [t], lambda v: np.floor((v + 60) * 2)); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [g('10fg')], lambda v: v * 3.6, q=88)
+        do('t', [t], lambda v: np.floor((v + 60) * 2)); do('v', [g('10u'), g('10v')], lambda u, v: np.concatenate([u * 2 + 128, v * 2 + 128]), q=98); do('g', [None if g('10fg') is None or g('10u') is None or g('10v') is None else np.fmax(g('10fg'), np.hypot(g('10u'), g('10v')))], lambda v: v * 3.6, q=88)
         do('8', [g('t', 850)], lambda v: np.floor((v - 213.15) * 2), hi=False); do('5', [g('t', 500)], lambda v: np.floor((v - 193.15) * 3), hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
         for l, k in (('q', 'tcc'), ('L', 'lcc'), ('M', 'mcc'), ('H', 'hcc')):
             if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=60)
@@ -195,7 +195,7 @@ def step(a):
         if clim is not None: do_a = np.load(clim); pack('wa' + n, np.floor(do_a * 4 + 128)); has.append('a')
         if frun:
             fr, fh = frun; k = fog(fr, fh, rh)
-            if k is not None: do('f', [k], lambda v: v * 254, q=82)
+            if k is not None: do('f', [k if rh is None else k * np.clip((rh - 76) / 10, 0, 1)], lambda v: v * 254, q=82)      # the fog is of another model: none where the air of this one is dry
     except Exception as e: import traceback; traceback.print_exc(); log('errore', n, repr(e)[:120])
     log(n, 'h', h, len(has), 'strati', round(time.time() - t0), 's'); return n, has, ''.join(hi)
 def anomaly(run, TM):
