@@ -478,7 +478,9 @@ const SPL_T = { it: ['Carico le previsioni…', 'Preparo le mappe…', 'Pronto']
   hu: ['Előrejelzések betöltése…', 'Térképek előkészítése…', 'Kész'], tr: ['Tahminler yükleniyor…', 'Haritalar hazırlanıyor…', 'Hazır'],
   uk: ['Завантаження прогнозів…', 'Підготовка карт…', 'Готово'],
   fi: ['Ladataan ennusteita…', 'Valmistellaan karttoja…', 'Valmis'],
-  sk: ['Načítavanie predpovedí…', 'Príprava máp…', 'Hotovo'] };
+  sk: ['Načítavanie predpovedí…', 'Príprava máp…', 'Hotovo'],
+  sl: ['Nalagam napovedi…', 'Pripravljam karte…', 'Pripravljeno'],
+  bg: ['Зареждане на прогнозите…', 'Подготвяне на картите…', 'Готово'] };
 let splV = 0.04, splG = 0.04, splT = 0, splEnd = 0;   // shown value, value reached by the real loading, caption; neither the bar nor its caption ever goes back
 function splDraw() { const e = document.getElementById('splBar'); if (!e) return false; const n = splEnd ? 100 : Math.min(99, Math.round(splV * 100)); e.style.transform = `scaleX(${splEnd ? 1 : splV})`; document.getElementById('splPc').textContent = n + '%'; document.getElementById('splPb').setAttribute('aria-valuenow', n); return true; }
 function splash01(v, t) { if (!document.getElementById('splBar')) return; splG = Math.max(splG, Math.min(1, v)); splT = Math.max(splT, t);
@@ -596,10 +598,10 @@ async function metNow(p, C) { if (!C || C.temperature_2m == null) return; const 
 let D = null;
 // ================= language (IT / EN) =================
 let LANG = store.get('lang', null) || 'it';
-const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', ro: 'ro-RO', el: 'el-GR-u-hc-h23', cs: 'cs-CZ', hr: 'hr-HR', hu: 'hu-HU', tr: 'tr-TR', uk: 'uk-UA', fi: 'fi-FI', sk: 'sk-SK' }; let LOC = LOCS[LANG] || 'it-IT';
+const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', ro: 'ro-RO', el: 'el-GR-u-hc-h23', cs: 'cs-CZ', hr: 'hr-HR', hu: 'hu-HU', tr: 'tr-TR', uk: 'uk-UA', fi: 'fi-FI', sk: 'sk-SK', sl: 'sl-SI', bg: 'bg-BG' }; let LOC = LOCS[LANG] || 'it-IT';
 let TRX = null;   // dictionary of the language in use (data/i18n/<lang>.json, keys = the Italian texts); null in Italian and until it has arrived
 const TRD = () => TRX || {};
-const I18V = 22;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
+const I18V = 23;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
 const langLoad = () => LANG === 'it' ? null : Promise.all([(window.I18J || Promise.reject()).catch(() => fetch(`data/i18n/${LANG}.json`).then(r => r.json())),
   new Promise((ok, ko) => { const go = n => { const c = document.createElement('script'); c.src = 'lingua.js?v=' + I18V; c.onload = ok; c.onerror = () => { c.remove(); n ? setTimeout(go, 600, n - 1) : ko(); }; document.head.appendChild(c); }; go(2); })]).then(([j]) => { TRX = j; }).catch(() => {});
 function trText(t) { return LANG === 'it' || !TRX || !t || !/[a-zàèéìòù]/i.test(t) || typeof trLang !== 'function' ? t : trLang(t); }
@@ -615,7 +617,7 @@ function trNode(root) {
 new MutationObserver(ms => { if (LANG !== 'it') ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? trNode(x) : x.nodeType === 3 && (x.nodeValue = trText(x.nodeValue)))); }).observe(document.body, { childList: true, subtree: true });
 function setLang(l) { LANG = l; LOC = LOCS[l] || 'it-IT'; store.set('lang', l); document.documentElement.lang = l; location.reload(); }
 // the languages of the app: code, flag, name. A new one also needs data/i18n/<code>.json, its words in lingua.js (RX7W, RXGW, CHXW), LOCS and SPL_T here, NW_T in notizie.js
-const LANGS = [['it', '🇮🇹', 'Italiano'], ['en', '🇬🇧', 'English'], ['fr', '🇫🇷', 'Français'], ['es', '🇪🇸', 'Español'], ['de', '🇩🇪', 'Deutsch'], ['pt', '🇵🇹', 'Português'], ['nl', '🇳🇱', 'Nederlands'], ['pl', '🇵🇱', 'Polski'], ['sv', '🇸🇪', 'Svenska'], ['no', '🇳🇴', 'Norsk'], ['da', '🇩🇰', 'Dansk'], ['ro', '🇷🇴', 'Română'], ['el', '🇬🇷', 'Ελληνικά'], ['cs', '🇨🇿', 'Čeština'], ['hr', '🇭🇷', 'Hrvatski'], ['hu', '🇭🇺', 'Magyar'], ['tr', '🇹🇷', 'Türkçe'], ['uk', '🇺🇦', 'Українська'], ['fi', '🇫🇮', 'Suomi'], ['sk', '🇸🇰', 'Slovenčina']];
+const LANGS = [['it', '🇮🇹', 'Italiano'], ['en', '🇬🇧', 'English'], ['fr', '🇫🇷', 'Français'], ['es', '🇪🇸', 'Español'], ['de', '🇩🇪', 'Deutsch'], ['pt', '🇵🇹', 'Português'], ['nl', '🇳🇱', 'Nederlands'], ['pl', '🇵🇱', 'Polski'], ['sv', '🇸🇪', 'Svenska'], ['no', '🇳🇴', 'Norsk'], ['da', '🇩🇰', 'Dansk'], ['ro', '🇷🇴', 'Română'], ['el', '🇬🇷', 'Ελληνικά'], ['cs', '🇨🇿', 'Čeština'], ['hr', '🇭🇷', 'Hrvatski'], ['hu', '🇭🇺', 'Magyar'], ['tr', '🇹🇷', 'Türkçe'], ['uk', '🇺🇦', 'Українська'], ['fi', '🇫🇮', 'Suomi'], ['sk', '🇸🇰', 'Slovenčina'], ['sl', '🇸🇮', 'Slovenščina'], ['bg', '🇧🇬', 'Български']];
 function langSheet(first) {
   openSheet(`<h3>Lingua · Language · Langue · Sprache</h3><div class="list">${LANGS.map(([k, f, n]) => `<button data-lang="${k}"><span class="notr">${f} ${n}</span><span>${LANG === k && !first ? '✓' : ''}</span></button>`).join('')}</div>`);
 }
@@ -2221,7 +2223,7 @@ const BEACH = { d: null, st: null };
 async function beachData() { if (!BEACH.d) BEACH.d = await fetch('data/coast.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); return BEACH.d; }
 const DIRN = d => { const r = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'][Math.round(((d % 360) + 360) % 360 / 22.5) % 16]; return dirL(r); };
 // the letters of the wind directions in each language (Italian: O = ovest; in German O is east)
-const DIR_L = { en: 'NESW', de: 'NOSW', nl: 'NOZW', pl: 'NESW', sv: 'NOSV', no: 'NØSV', da: 'NØSV', ro: 'NESV', el: 'ΒΑΝΔ', cs: 'SVJZ', hr: 'SIJZ', hu: ['É', 'K', 'D', 'Ny'], tr: 'KDGB', uk: ['Пн', 'Сх', 'Пд', 'Зх'], fi: 'PIEL', sk: 'SVJZ' }, dirL = r => { if (LANG === 'fi' && r.length === 2) return { NE: 'KO', SE: 'KA', SO: 'LO', NO: 'LU' }[r] || r; const D = DIR_L[LANG]; return D ? r.replace(/[NESO]/g, c => D['NESO'.indexOf(c)]) : r; };
+const DIR_L = { en: 'NESW', de: 'NOSW', nl: 'NOZW', pl: 'NESW', sv: 'NOSV', no: 'NØSV', da: 'NØSV', ro: 'NESV', el: 'ΒΑΝΔ', cs: 'SVJZ', hr: 'SIJZ', hu: ['É', 'K', 'D', 'Ny'], tr: 'KDGB', uk: ['Пн', 'Сх', 'Пд', 'Зх'], fi: 'PIEL', sk: 'SVJZ', sl: 'SVJZ', bg: 'СИЮЗ' }, dirL = r => { if (LANG === 'fi' && r.length === 2) return { NE: 'KO', SE: 'KA', SO: 'LO', NO: 'LU' }[r] || r; const D = DIR_L[LANG]; return D ? r.replace(/[NESO]/g, c => D['NESO'.indexOf(c)]) : r; };
 const MARE = h => h == null ? '—' : h < 0.1 ? 'calmo' : h < 0.5 ? 'quasi calmo' : h < 1.25 ? 'poco mosso' : h < 2.5 ? 'mosso' : h < 4 ? 'molto mosso' : h < 6 ? 'agitato' : 'molto agitato';
 function frameLab(t, short) { const d = new Date(t.length === 10 ? t + 'T12:00:00' : t), h = t.length > 10 ? +t.slice(11, 13) : null;
   return d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', ...(short ? {} : { month: 'short' }) }) + (h == null ? '' : ` · ${String(h).padStart(2, '0')}–${String(h + 6).padStart(2, '0')}`); }
@@ -2391,7 +2393,7 @@ const CARO = [['giorni3', 'MV Deep', 'Il tempo dei prossimi 3 giorni, nei dettag
 const caroPc = () => innerWidth >= 1100 && !tvPhone();
 const caroOwn = n => /^(Percorsi|Mare|Montagna|Fiumi)/.test(n), caroNm = n => caroOwn(n) ? trText(n) : n;
 // the news of the weather take the place of the sections (notizie.js); where they cannot be read, the sections come back
-function newsGo() { const b = $('#nws'); if (!b) return; const old = () => { if (b.isConnected) { b.outerHTML = caroSec(); caroGo(); } }; NWP = NWP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'notizie.js?v=9'; s.onload = ok; s.onerror = () => { s.remove(); NWP = null; ko(); }; document.head.appendChild(s); }); NWP.then(() => nwGo(b)).catch(e => { console.warn('notizie', e); old(); }); }
+function newsGo() { const b = $('#nws'); if (!b) return; const old = () => { if (b.isConnected) { b.outerHTML = caroSec(); caroGo(); } }; NWP = NWP || new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'notizie.js?v=10'; s.onload = ok; s.onerror = () => { s.remove(); NWP = null; ko(); }; document.head.appendChild(s); }); NWP.then(() => nwGo(b)).catch(e => { console.warn('notizie', e); old(); }); }
 let NWP = null;
 function caroHtml() { return caroPc() ? '<section class="nwsk" id="nws" style="height:clamp(380px,50vh,580px);border-radius:var(--r3);background:#0d1b30"></section>' : ''; }
 function caroSec() { if (!caroPc()) return ''; return `<section class="hcar" aria-label="${trText('Le sezioni')}"><div class="hctr" id="hCaro">${CARO.map(([k, n, t], i) => `<button class="hcs${i ? '' : ' on'}" data-caro="${k}" ${i ? 'tabindex="-1" aria-hidden="true"' : ''} aria-label="${caroNm(n)}. ${trText(t)}"><i class="hci" data-src="img/caro/${k}.webp?v=2"></i><canvas aria-hidden="true"></canvas><span class="hct"><b class="${caroOwn(n) ? '' : 'notr'}">${caroNm(n)}</b><small>${trText(t)}</small></span><span class="hcf" aria-hidden="true"></span></button>`).join('')}</div><div class="hcn">${CARO.map(([k, n], i) => `<button data-cn="${i}" class="${i ? '' : 'on'}${caroOwn(n) ? '' : ' notr'}"><span>${caroNm(n)}</span><u></u></button>`).join('')}</div><button class="hcp" data-carop aria-label="${trText('Pausa')}">${caroGo.stop ? '▶' : '❚❚'}</button></section>`; }
@@ -5808,7 +5810,7 @@ async function fillSurf() {
 }
 function sportPage() {
   const p = getPlace(), a = store.get('sportA', 'corsa');
-  return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button><div class="card"><div class="row" style="justify-content:space-between"><h2>${a === 'bici' ? '🚴' : '🏃'} Corsa e bici · ${p.name}</h2><button class="chip" data-go="citta">Cambia città ›</button></div>
+  return `<button class="chip" data-go="outdoor" style="margin-bottom:10px">‹ Outdoor</button><div class="card"><div class="row" style="justify-content:space-between"><h2>${a === 'bici' ? '🚴' : '🏃'} ${trText('Corsa e bici')} · ${p.name}</h2><button class="chip" data-go="citta">Cambia città ›</button></div>
     <p class="sub">Le ore migliori dei prossimi 3 giorni, cosa indossare, vento, fondo bagnato e aria</p><div class="seg" style="margin:6px 0 0">${[['corsa', '🏃 Corsa'], ['bici', '🚴 Bici']].map(([k, n]) => `<button class="${a === k ? 'on' : ''}" data-sport="${k}">${n}</button>`).join('')}</div>${a === 'bici' ? '<button class="chip" data-go="bici" style="margin-top:8px">🚴 Meteo lungo un percorso in bici ›</button>' : ''}</div><div id="sportOut"><div class="card"><div class="skel"></div></div></div>`;
 }
 async function fillSport() {

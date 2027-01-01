@@ -3636,7 +3636,7 @@
   "affidabilità medio-alta": "mittlere bis hohe Zuverlässigkeit",
   "affidabilità molto bassa": "sehr geringe Zuverlässigkeit",
   "buono per lavorare e seminare.": "gut für Bodenbearbeitung und Aussaat.",
-  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "starker Schneefall (über Land, cm in 3 Stunden: <1 · 1–6 · über 6)",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "starker Schnee (über Land, cm in 3 Stunden: <1 · 1–6 · über 6)",
   "· bilancio equilibrato.": "· ausgeglichene Bilanz.",
   "− alta sull'Atlantico orientale, correnti da nord": "− Hoch über dem Ostatlantik, Strömung aus Norden",
   "− aria artica verso le medie latitudini": "− arktische Luft in mittlere Breiten",
@@ -3993,7 +3993,9 @@
   "🌍 Adesso e radar": "🌍 Jetzt und Radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Jetzt an der Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Jetzt in Nordamerika",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Jetzt in Mittelamerika und der Karibik"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Jetzt in Mittelamerika und der Karibik",
+  "nessuna": "keine",
+  "tutte": "alle"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -7991,7 +7993,9 @@
   "🌍 Adesso e radar": "🌍 Agora e radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Agora em Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Agora na América do Norte",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Agora na América Central e Caraíbas"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Agora na América Central e Caraíbas",
+  "nessuna": "nenhuma",
+  "tutte": "todas"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -10724,7 +10728,10 @@
   "🌍 Adesso e radar": "🌍 Maintenant et radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Maintenant à Punta della Salute :",
   "🌍 Adesso in Nord America": "🌍 En ce moment en Amérique du Nord",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 En ce moment en Amérique centrale et aux Caraïbes"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 En ce moment en Amérique centrale et aux Caraïbes",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "neige forte (sur terre, cm en 3 heures : <1 · 1–6 · plus de 6)",
+  "nessuna": "aucune",
+  "tutte": "toutes"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -13454,7 +13461,10 @@
   "🌍 Adesso e radar": "🌍 Ahora y radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Ahora en Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Ahora en América del Norte",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Ahora en Centroamérica y el Caribe"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Ahora en Centroamérica y el Caribe",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "nieve fuerte (en tierra, cm en 3 horas: <1 · 1–6 · más de 6)",
+  "nessuna": "ninguna",
+  "tutte": "todas"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -17037,7 +17047,7 @@
   "affidabilità medio-alta": "vrij hoge betrouwbaarheid",
   "affidabilità molto bassa": "zeer lage betrouwbaarheid",
   "buono per lavorare e seminare.": "goed om te bewerken en te zaaien.",
-  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "zware sneeuw (op het land, cm in 3 uur: <1 · 1–6 · meer dan 6)",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "zware sneeuw (boven land, cm in 3 uur: <1 · 1–6 · meer dan 6)",
   "· bilancio equilibrato.": "· balans in evenwicht.",
   "− alta sull'Atlantico orientale, correnti da nord": "− hogedruk boven de oostelijke Atlantische Oceaan, stroming uit het noorden",
   "− aria artica verso le medie latitudini": "− Arctische lucht naar gematigde breedten",
@@ -17402,7 +17412,9 @@
   "🌍 Adesso e radar": "🌍 Nu en radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Nu bij Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Nu in Noord-Amerika",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu in Midden-Amerika en het Caribisch gebied"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu in Midden-Amerika en het Caribisch gebied",
+  "nessuna": "geen",
+  "tutte": "alle"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -20980,7 +20992,7 @@
   "affidabilità medio-alta": "dość wysoka wiarygodność",
   "affidabilità molto bassa": "bardzo niska wiarygodność",
   "buono per lavorare e seminare.": "dobra do uprawy i siewu.",
-  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "silny śnieg (na lądzie, cm w 3 godziny: <1 · 1–6 · ponad 6)",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "silny śnieg (nad lądem, cm w 3 godziny: <1 · 1–6 · ponad 6)",
   "· bilancio equilibrato.": "· bilans zrównoważony.",
   "− alta sull'Atlantico orientale, correnti da nord": "− wyż nad wschodnim Atlantykiem, napływ z północy",
   "− aria artica verso le medie latitudini": "− arktyczne powietrze ku średnim szerokościom",
@@ -21345,7 +21357,9 @@
   "🌍 Adesso e radar": "🌍 Teraz i radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Teraz w Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Teraz w Ameryce Północnej",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Teraz w Ameryce Środkowej i na Karaibach"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Teraz w Ameryce Środkowej i na Karaibach",
+  "nessuna": "żadne",
+  "tutte": "wszystkie"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -21734,7 +21748,10 @@
   "🌍 Adesso e radar": "🌍 Now and radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Now at Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Now in North America",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Now in Central America and the Caribbean"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Now in Central America and the Caribbean",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "heavy snow (over land, cm in 3 hours: <1 · 1–6 · over 6)",
+  "nessuna": "none",
+  "tutte": "all"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -22117,7 +22134,10 @@
   "🌍 Adesso e radar": "🌍 Nu och radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Nu vid Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Nu i Nordamerika",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu i Centralamerika och Karibien"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu i Centralamerika och Karibien",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "kraftig snö (över land, cm på 3 timmar: <1 · 1–6 · över 6)",
+  "nessuna": "inga",
+  "tutte": "alla"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -22500,7 +22520,10 @@
   "🌍 Adesso e radar": "🌍 Nå og radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Nå ved Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Nå i Nord-Amerika",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Nå i Mellom-Amerika og Karibia"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nå i Mellom-Amerika og Karibia",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "kraftig snø (over land, cm på 3 timer: <1 · 1–6 · over 6)",
+  "nessuna": "ingen",
+  "tutte": "alle"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -22883,7 +22906,10 @@
   "🌍 Adesso e radar": "🌍 Nu og radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Nu ved Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Nu i Nordamerika",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu i Mellemamerika og Caribien"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu i Mellemamerika og Caribien",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "kraftig sne (over land, cm på 3 timer: <1 · 1–6 · over 6)",
+  "nessuna": "ingen",
+  "tutte": "alle"
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -23243,7 +23269,10 @@
   "🌍 Adesso e radar": "🌍 Acum și radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Acum la Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Acum în America de Nord",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Acum în America Centrală și Caraibe"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Acum în America Centrală și Caraibe",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "ninsoare puternică (pe uscat, cm în 3 ore: <1 · 1–6 · peste 6)",
+  "nessuna": "niciuna",
+  "tutte": "toate"
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -23603,7 +23632,10 @@
   "🌍 Adesso e radar": "🌍 Τώρα και ραντάρ",
   "🌍 Adesso a Punta della Salute:": "🌍 Τώρα στην Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Τώρα στη Βόρεια Αμερική",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Τώρα στην Κεντρική Αμερική και την Καραϊβική"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Τώρα στην Κεντρική Αμερική και την Καραϊβική",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "ισχυρό χιόνι (στη στεριά, εκ. σε 3 ώρες: <1 · 1–6 · πάνω από 6)",
+  "nessuna": "καμία",
+  "tutte": "όλες"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -23963,7 +23995,10 @@
   "🌍 Adesso e radar": "🌍 Teď a radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Teď v Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Nyní v Severní Americe",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Nyní ve Střední Americe a Karibiku"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nyní ve Střední Americe a Karibiku",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "silný sníh (nad pevninou, cm za 3 hodiny: <1 · 1–6 · přes 6)",
+  "nessuna": "žádné",
+  "tutte": "všechny"
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -24323,7 +24358,10 @@
   "🌍 Adesso e radar": "🌍 Sada i radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Sada na Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Sada u Sjevernoj Americi",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Sada u Srednjoj Americi i na Karibima"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Sada u Srednjoj Americi i na Karibima",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "jak snijeg (nad kopnom, cm u 3 sata: <1 · 1–6 · više od 6)",
+  "nessuna": "nijedna",
+  "tutte": "sve"
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -24683,7 +24721,10 @@
   "🌍 Adesso e radar": "🌍 Most és radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Most a Punta della Saluténál:",
   "🌍 Adesso in Nord America": "🌍 Most Észak-Amerikában",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Most Közép-Amerikában és a Karib-térségben"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Most Közép-Amerikában és a Karib-térségben",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "erős hó (szárazföldön, cm 3 óra alatt: <1 · 1–6 · 6 felett)",
+  "nessuna": "egyik sem",
+  "tutte": "mind"
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -25043,7 +25084,10 @@
   "🌍 Adesso e radar": "🌍 Şimdi ve radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Şu an Punta della Salute'de:",
   "🌍 Adesso in Nord America": "🌍 Şu an Kuzey Amerika'da",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Şu an Orta Amerika ve Karayipler'de"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Şu an Orta Amerika ve Karayipler'de",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "yoğun kar (karada, 3 saatte cm: <1 · 1–6 · 6 üstü)",
+  "nessuna": "hiçbiri",
+  "tutte": "hepsi"
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -25403,7 +25447,10 @@
   "🌍 Adesso e radar": "🌍 Зараз і радар",
   "🌍 Adesso a Punta della Salute:": "🌍 Зараз на Пунта-делла-Салюте:",
   "🌍 Adesso in Nord America": "🌍 Зараз у Північній Америці",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Зараз у Центральній Америці та на Карибах"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Зараз у Центральній Америці та на Карибах",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "сильний сніг (над сушею, см за 3 години: <1 · 1–6 · понад 6)",
+  "nessuna": "жодної",
+  "tutte": "усі"
  },
  "fi": {
   "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Kun malli julkaisee vain 6 tuntia, 3 tunnin arvot on arvioitu sitä edeltävästä ja seuraavasta kehityksestä.",
@@ -25763,7 +25810,10 @@
   "🌍 Adesso e radar": "🌍 Nyt ja tutka",
   "🌍 Adesso a Punta della Salute:": "🌍 Nyt Punta della Salutessa:",
   "🌍 Adesso in Nord America": "🌍 Nyt Pohjois-Amerikassa",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Nyt Keski-Amerikassa ja Karibialla"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nyt Keski-Amerikassa ja Karibialla",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "runsas lumi (maalla, cm 3 tunnissa: <1 · 1–6 · yli 6)",
+  "nessuna": "ei mitään",
+  "tutte": "kaikki"
  },
  "sk": {
   "domani verso le": "zajtra okolo",
@@ -25868,6 +25918,21 @@
   "🌍 Adesso e radar": "🌍 Teraz a radar",
   "🌍 Adesso a Punta della Salute:": "🌍 Teraz v Punta della Salute:",
   "🌍 Adesso in Nord America": "🌍 Teraz v Severnej Amerike",
-  "🌍 Adesso in America centrale e Caraibi": "🌍 Teraz v Strednej Amerike a Karibiku"
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Teraz v Strednej Amerike a Karibiku",
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "silné sneženie (nad pevninou, cm za 3 hodiny: <1 · 1–6 · nad 6)",
+  "nessuna": "žiadne",
+  "tutte": "všetky"
+ },
+ "sl": {
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "močan sneg (nad kopnim, cm v 3 urah: <1 · 1–6 · nad 6)",
+  "nessuna": "nobena",
+  "tutte": "vse",
+  "ECMWF EC46 e SEAS5 tramite Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indici AO, NAO, ENSO) · CAMS (qualità dell'aria) · ERA5 (verifica) · orografia NOAA ETOPO 2022 · cartografia Natural Earth · comuni ISTAT.": "ECMWF EC46 in SEAS5 prek Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indeksi AO, NAO, ENSO) · CAMS (kakovost zraka) · ERA5 (preverjanje) · relief NOAA ETOPO 2022 · karte Natural Earth · občine ISTAT."
+ },
+ "bg": {
+  "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "силен сняг (над сушата, cm за 3 часа: <1 · 1–6 · над 6)",
+  "nessuna": "нито една",
+  "tutte": "всички",
+  "ECMWF EC46 e SEAS5 tramite Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indici AO, NAO, ENSO) · CAMS (qualità dell'aria) · ERA5 (verifica) · orografia NOAA ETOPO 2022 · cartografia Natural Earth · comuni ISTAT.": "ECMWF EC46 и SEAS5 чрез Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (индекси AO, NAO, ENSO) · CAMS (качество на въздуха) · ERA5 (проверка) · релеф NOAA ETOPO 2022 · карти Natural Earth · общини ISTAT."
  }
 }
