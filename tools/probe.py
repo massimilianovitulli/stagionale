@@ -1,9 +1,6 @@
-import urllib.request, re
-def head(u):
-    try:
-        r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime', 'Range': 'bytes=0-99'}), timeout=60); print('ok', u, r.headers.get('Content-Range'), r.headers.get('Last-Modified'))
-    except Exception as e: print('NO', u, repr(e)[:120])
-for y in (1991, 2010, 2025, 2026):
-    for v in ('cpc_global_temp/tmin', 'cpc_global_temp/tmax', 'cpc_global_precip/precip'): head(f'https://downloads.psl.noaa.gov/Datasets/{v}.{y}.nc')
-for v in ('tasmin', 'tasmax'): head(f'https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{v}/CHELSA_{v}_01_1981-2010_V.2.1.tif')
-head('https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/2022.csv.gz'); head('https://noaa-ghcn-pds.s3.amazonaws.com/csv.gz/2022.csv.gz')
+"""Probe: the ERA5 check of a finished week, 30 places in one request"""
+import sys, time; sys.path.insert(0, 'pipeline')
+import fetch as F
+P = [(x, y) for x in range(-5, 25, 5) for y in range(35, 60, 5)]; t = time.time()
+R = F.era5(P, '2026-12-21', '2026-12-27', 'temperature_2m_mean')
+print(len(P), len(R), round(time.time() - t, 1), 's'); print([(p, round(r['longitude'], 1), round(r['latitude'], 1), r['daily']['temperature_2m_mean']) for p, r in list(zip(P, R))[:4]])

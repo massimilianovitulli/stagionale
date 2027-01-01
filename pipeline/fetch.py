@@ -34,7 +34,7 @@ def _pace(w, per_min=420, per_hour=4600):
         if h + w > per_hour and m + w <= per_min: print(f'  [pace] limite orario: attendo ({h:.0f} chiamate nell\'ultima ora)', flush=True); time.sleep(60)
         else: time.sleep(5)
     _BUDGET.append((time.time(), w)); TOTAL[0] += w
-def om_points(base, pts, params, batch=150, pause=1, weight=1.0):
+def om_points(base, pts, params, batch=150, pause=1, weight=1.0, timeout=120):
     """Query an Open-Meteo endpoint for many points; returns list of JSON objects (one per point).
     weight = estimated API calls per location (Open-Meteo counts many variables/members/days as several calls)."""
     out = []
@@ -44,7 +44,7 @@ def om_points(base, pts, params, batch=150, pause=1, weight=1.0):
         b = pts[i:i + batch]
         q = dict(params, latitude=','.join(f'{y:.3f}' for x, y in b), longitude=','.join(f'{x:.3f}' for x, y in b))
         _pace(len(b) * weight)
-        d = json.loads(get(base + '?' + urllib.parse.urlencode(q)))
+        d = json.loads(get(base + '?' + urllib.parse.urlencode(q), timeout=timeout))
         out += d if isinstance(d, list) else [d]
         time.sleep(pause)
     return out
@@ -127,7 +127,8 @@ def cpc():
 def era5(pts, start, end, var='temperature_2m_max'):
     import datetime as _dt
     days = (_dt.date.fromisoformat(end) - _dt.date.fromisoformat(start)).days + 1
-    return om_points('https://archive-api.open-meteo.com/v1/archive', pts, {'start_date': start, 'end_date': end, 'daily': var}, batch=1, weight=max(1.0, days / 14 / 10))
+    return om_points('https://archive-api.open-meteo.com/v1/archive', pts, {'start_date': start, 'end_date': end, 'daily': var},
+                     batch=30 if days < 60 else 1, weight=max(1.0, days / 14 / 10), timeout=40 if days < 60 else 120)      # one point a request meant 220 requests, and the server leaves one in six hanging (1 Jan 2027: the whole run lost)
 
 def heatflux():
     """Eddy heat flux v'T' at 100 hPa, 45-75N (K m/s), from GFS (Open-Meteo pressure levels): daily values for 16 days.
