@@ -1,6 +1,6 @@
 """Today against yesterday: how much higher or lower the highest (x) and the lowest (n) temperature of a day are than those of the day before. The whole world at 0.1 degrees, from ECMWF IFS (open data, CC BY 4.0), the same
 model for both days, so that the error of a model is not taken for a change of the weather. Yesterday = the first hours of the runs of yesterday; today and tomorrow = the last run.
-The day is the day of the place: its hours move with the longitude, in steps of three. Branch 'ieri', no history: <date>_<x|n>_<piece>.webp, grey, (difference in °C) x 6 + 128; 45 pieces of 40 x 30 degrees from 180 W and 90 N, each with 2 points more on every side.
+The day is the day of the place: its hours move with the longitude, in steps of three. Branch 'ieri', no history: <date>_<x|n>_<piece>.webp, grey, (difference in °C) x 10 + 128; 45 pieces of 40 x 30 degrees from 180 W and 90 N, each with 2 points more on every side.
 The map is ieri.js.   python tools/ieri.py OUT"""
 import os, sys, json, datetime as dt, concurrent.futures as cf
 import numpy as np
@@ -40,9 +40,9 @@ for f in os.listdir(OUT):
 S = {}
 for a, b in zip(days[:-1], days[1:]):
     for k, M in (('x', MX), ('n', MN)):
-        D = ndimage.gaussian_filter(M[b] - M[a], 1, mode=('nearest', 'wrap')); S[f'{b:%d}{k}'] = [round(float(q), 1) for q in np.percentile(D, (1, 50, 99))]
+        D = ndimage.gaussian_filter(M[b] - M[a], 1.4, mode=('nearest', 'wrap')); S[f'{b:%d}{k}'] = [round(float(q), 1) for q in np.percentile(D, (1, 50, 99))]
         for la, lo, nm in ((41.9, 12.5, 'Roma'), (45.5, 9.2, 'Milano'), (40.7, 16.6, 'Matera')): i, j = round((90 - la) * 10), round((lo + 180) * 10); log(f'{b:%d}', k, nm, round(float(M[a][i, j]) - 273.15, 1), '->', round(float(M[b][i, j]) - 273.15, 1))
-        C = np.clip(np.round(D * 6) + 128, 1, 254).astype(np.uint8); P = np.concatenate([C[:1], C[:1], C], 0); P = np.concatenate([P[:, -2:], P, P[:, :2]], 1)
+        C = np.clip(np.round(D * 10) + 128, 1, 254).astype(np.uint8); P = np.concatenate([C[:1], C[:1], C], 0); P = np.concatenate([P[:, -2:], P, P[:, :2]], 1)
         for r in range(5):
-            for c in range(9): Image.fromarray(P[r * 300:r * 300 + 304, c * 400:c * 400 + 404]).save(f'{OUT}/{b:%Y-%m-%d}_{k}_{r * 9 + c}.webp', quality=88, method=4)
-json.dump({'v': 1, 'run': RUN, 'd0': f'{D0:%Y-%m-%d}', 'days': sorted({f[:10] for f in os.listdir(OUT) if f.endswith('.webp')}), 'k': 6, 'made': f'{now:%Y-%m-%dT%H:%MZ}'}, open(f'{OUT}/index.json', 'w')); open('/tmp/ieri_new', 'w').write('1'); log(S, sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) // 1024, 'KB')
+            for c in range(9): Image.fromarray(P[r * 300:r * 300 + 304, c * 400:c * 400 + 404]).save(f'{OUT}/{b:%Y-%m-%d}_{k}_{r * 9 + c}.webp', lossless=True, quality=70, method=4)
+json.dump({'v': 1, 'run': RUN, 'd0': f'{D0:%Y-%m-%d}', 'days': sorted({f[:10] for f in os.listdir(OUT) if f.endswith('.webp')}), 'k': 10, 'made': f'{now:%Y-%m-%dT%H:%MZ}'}, open(f'{OUT}/index.json', 'w')); open('/tmp/ieri_new', 'w').write('1'); log(S, sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) // 1024, 'KB')
