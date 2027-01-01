@@ -1,0 +1,23 @@
+name: Oggi rispetto a ieri (massime e minime, ECMWF)
+on:
+  schedule: [{ cron: '11 0,8,9,20,21 * * *' }]      # ECMWF is whole 7-8 hours after its run; at midnight UTC the day changes. Nothing new: it stops at once
+  workflow_dispatch: { inputs: { rifai: { default: '' } } }
+permissions: { contents: write }
+concurrency: ieri
+jobs:
+  i:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy scipy pillow eccodes
+      - run: git clone -q --depth 1 -b ieri "https://github.com/${GITHUB_REPOSITORY}.git" /tmp/ieri && rm -rf /tmp/ieri/.git || mkdir -p /tmp/ieri
+      - run: python -u tools/ieri.py /tmp/ieri
+        env: { RIFAI: '${{ inputs.rifai }}' }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          test -s /tmp/ieri_new || exit 0
+          cd /tmp/ieri; git init -q -b ieri; git config user.name "Foreclime bot"; git config user.email "massimilianovitulli@users.noreply.github.com"; git add -A; git commit -qm "Ieri $(date -u +%Y-%m-%d_%H)"; for k in 1 2 3; do git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ieri && exit 0; sleep 15; done; exit 1
