@@ -3983,7 +3983,17 @@
   "troposfera": "Troposphäre",
   "📄 Bollettino di": "📄 Bericht für",
   "ECMWF EC46 e SEAS5 tramite Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indici AO, NAO, ENSO) · CAMS (qualità dell'aria) · ERA5 (verifica) · orografia NOAA ETOPO 2022 · cartografia Natural Earth · comuni ISTAT.": "ECMWF EC46 und SEAS5 über Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (Indizes AO, NAO, ENSO) · CAMS (Luftqualität) · ERA5 (Überprüfung) · Relief NOAA ETOPO 2022 · Karten Natural Earth · Gemeinden ISTAT.",
-  "Corrente a getto · Italia": "Jetstream · Italien"
+  "Corrente a getto · Italia": "Jetstream · Italien",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Westafrika (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Zentralafrika (Kamerun, Kongo, DR Kongo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Ostafrika (Äthiopien, Kenia, Tansania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Südliches Afrika (Südafrika, Namibia, Botswana, Simbabwe, Mosambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Zentral-, West- und Südafrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Ich kann die Vorhersage gerade nicht lesen: Versuch es gleich noch einmal.",
+  "🌍 Adesso e radar": "🌍 Jetzt und Radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Jetzt an der Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Jetzt in Nordamerika",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Jetzt in Mittelamerika und der Karibik"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -7971,7 +7981,17 @@
   "troposfera": "troposfera",
   "📄 Bollettino di": "📄 Boletim de",
   "ECMWF EC46 e SEAS5 tramite Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indici AO, NAO, ENSO) · CAMS (qualità dell'aria) · ERA5 (verifica) · orografia NOAA ETOPO 2022 · cartografia Natural Earth · comuni ISTAT.": "ECMWF EC46 e SEAS5 via Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (índices AO, NAO, ENSO) · CAMS (qualidade do ar) · ERA5 (verificação) · relevo NOAA ETOPO 2022 · cartografia Natural Earth · municípios ISTAT.",
-  "Corrente a getto · Italia": "Corrente de jato · Itália"
+  "Corrente a getto · Italia": "Corrente de jato · Itália",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 África Ocidental (Senegal, Mali, Gana, Nigéria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 África Central (Camarões, Congo, RD Congo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 África Oriental (Etiópia, Quénia, Tanzânia, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 África Austral (África do Sul, Namíbia, Botsuana, Zimbabué, Moçambique)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 África central, ocidental e austral",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Agora não consigo ler a previsão: tenta de novo daqui a pouco.",
+  "🌍 Adesso e radar": "🌍 Agora e radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Agora em Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Agora na América do Norte",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Agora na América Central e Caraíbas"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -10694,7 +10714,17 @@
   "Corrente a getto · Europa": "Courant-jet · Europe",
   "Corrente a getto · Italia": "Courant-jet · Italie",
   "Pesatura modelli ▾": "Pondération des modèles ▾",
-  "Estate più calda (2021)": "Été le plus chaud (2021)"
+  "Estate più calda (2021)": "Été le plus chaud (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Afrique de l’Ouest (Sénégal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Afrique centrale (Cameroun, Congo, RD Congo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Afrique de l’Est (Éthiopie, Kenya, Tanzanie, Ouganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Afrique australe (Afrique du Sud, Namibie, Botswana, Zimbabwe, Mozambique)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Afrique centrale, occidentale et australe",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Je n'arrive pas à lire les prévisions pour l'instant : réessaie dans un moment.",
+  "🌍 Adesso e radar": "🌍 Maintenant et radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Maintenant à Punta della Salute :",
+  "🌍 Adesso in Nord America": "🌍 En ce moment en Amérique du Nord",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 En ce moment en Amérique centrale et aux Caraïbes"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -13414,7 +13444,17 @@
   "Corrente a getto · Europa": "Corriente en chorro · Europa",
   "Corrente a getto · Italia": "Corriente en chorro · Italia",
   "Pesatura modelli ▾": "Ponderación de modelos ▾",
-  "Estate più calda (2021)": "Verano más cálido (2021)"
+  "Estate più calda (2021)": "Verano más cálido (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 África occidental (Senegal, Malí, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 África central (Camerún, Congo, RD Congo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 África oriental (Etiopía, Kenia, Tanzania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 África austral (Sudáfrica, Namibia, Botsuana, Zimbabue, Mozambique)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 África central, occidental y meridional",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Ahora no consigo leer el pronóstico: inténtalo de nuevo en un momento.",
+  "🌍 Adesso e radar": "🌍 Ahora y radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Ahora en Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Ahora en América del Norte",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Ahora en Centroamérica y el Caribe"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -17352,7 +17392,17 @@
   "troposfera": "troposfeer",
   "📄 Bollettino di": "📄 Bulletin van",
   "ECMWF EC46 e SEAS5 tramite Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indici AO, NAO, ENSO) · CAMS (qualità dell'aria) · ERA5 (verifica) · orografia NOAA ETOPO 2022 · cartografia Natural Earth · comuni ISTAT.": "ECMWF EC46 en SEAS5 via Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indices AO, NAO, ENSO) · CAMS (luchtkwaliteit) · ERA5 (controle) · reliëf NOAA ETOPO 2022 · kaarten Natural Earth · gemeenten ISTAT.",
-  "Corrente a getto · Italia": "Straalstroom · Italië"
+  "Corrente a getto · Italia": "Straalstroom · Italië",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 West-Afrika (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Centraal-Afrika (Kameroen, Congo, DR Congo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Oost-Afrika (Ethiopië, Kenia, Tanzania, Oeganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Zuidelijk Afrika (Zuid-Afrika, Namibië, Botswana, Zimbabwe, Mozambique)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Centraal-, West- en Zuidelijk Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Ik kan de verwachting nu niet lezen: probeer het zo nog eens.",
+  "🌍 Adesso e radar": "🌍 Nu en radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Nu bij Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Nu in Noord-Amerika",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu in Midden-Amerika en het Caribisch gebied"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -21285,7 +21335,17 @@
   "troposfera": "troposfera",
   "📄 Bollettino di": "📄 Biuletyn:",
   "ECMWF EC46 e SEAS5 tramite Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (indici AO, NAO, ENSO) · CAMS (qualità dell'aria) · ERA5 (verifica) · orografia NOAA ETOPO 2022 · cartografia Natural Earth · comuni ISTAT.": "ECMWF EC46 i SEAS5 przez Open-Meteo (CC BY 4.0) · Copernicus C3S · NOAA CPC (wskaźniki AO, NAO, ENSO) · CAMS (jakość powietrza) · ERA5 (weryfikacja) · rzeźba terenu NOAA ETOPO 2022 · mapy Natural Earth · gminy ISTAT.",
-  "Corrente a getto · Italia": "Prąd strumieniowy · Włochy"
+  "Corrente a getto · Italia": "Prąd strumieniowy · Włochy",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Afryka Zachodnia (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Afryka Środkowa (Kamerun, Kongo, DR Konga, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Afryka Wschodnia (Etiopia, Kenia, Tanzania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Afryka Południowa (RPA, Namibia, Botswana, Zimbabwe, Mozambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Afryka Środkowa, Zachodnia i Południowa",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Nie mogę teraz odczytać prognozy: spróbuj za chwilę.",
+  "🌍 Adesso e radar": "🌍 Teraz i radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Teraz w Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Teraz w Ameryce Północnej",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Teraz w Ameryce Środkowej i na Karaibach"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -21664,7 +21724,17 @@
   "Corrente a getto · Italia": "Jet stream · Italy",
   "pioggia, vento": "rain, wind",
   "Pesatura modelli ▾": "Model weighting ▾",
-  "Estate più calda (2021)": "Hottest summer (2021)"
+  "Estate più calda (2021)": "Hottest summer (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 West Africa (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Central Africa (Cameroon, Congo, DR Congo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 East Africa (Ethiopia, Kenya, Tanzania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Southern Africa (South Africa, Namibia, Botswana, Zimbabwe, Mozambique)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Central, West and Southern Africa",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 I can't read the forecast right now: try again in a moment.",
+  "🌍 Adesso e radar": "🌍 Now and radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Now at Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Now in North America",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Now in Central America and the Caribbean"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -22037,7 +22107,17 @@
   "Corrente a getto · Italia": "Jetström · Italien",
   "pioggia, vento": "regn, vind",
   "Pesatura modelli ▾": "Modellviktning ▾",
-  "Estate più calda (2021)": "Varmaste sommaren (2021)"
+  "Estate più calda (2021)": "Varmaste sommaren (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Västafrika (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Centralafrika (Kamerun, Kongo, DR Kongo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Östafrika (Etiopien, Kenya, Tanzania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Södra Afrika (Sydafrika, Namibia, Botswana, Zimbabwe, Moçambique)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Central-, Väst- och södra Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Jag kan inte läsa prognosen just nu: försök igen om en stund.",
+  "🌍 Adesso e radar": "🌍 Nu och radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Nu vid Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Nu i Nordamerika",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu i Centralamerika och Karibien"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -22410,7 +22490,17 @@
   "Corrente a getto · Italia": "Jetstrøm · Italia",
   "pioggia, vento": "regn, vind",
   "Pesatura modelli ▾": "Vekting av modeller ▾",
-  "Estate più calda (2021)": "Varmeste sommer (2021)"
+  "Estate più calda (2021)": "Varmeste sommer (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Vest-Afrika (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Sentral-Afrika (Kamerun, Kongo, DR Kongo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Øst-Afrika (Etiopia, Kenya, Tanzania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Sørlige Afrika (Sør-Afrika, Namibia, Botswana, Zimbabwe, Mosambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Sentral-, Vest- og Sørlige Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Jeg får ikke lest varselet akkurat nå: prøv igjen om litt.",
+  "🌍 Adesso e radar": "🌍 Nå og radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Nå ved Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Nå i Nord-Amerika",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nå i Mellom-Amerika og Karibia"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -22783,7 +22873,17 @@
   "Corrente a getto · Italia": "Jetstrøm · Italien",
   "pioggia, vento": "regn, vind",
   "Pesatura modelli ▾": "Vægtning af modeller ▾",
-  "Estate più calda (2021)": "Varmeste sommer (2021)"
+  "Estate più calda (2021)": "Varmeste sommer (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Vestafrika (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Centralafrika (Cameroun, Congo, DR Congo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Østafrika (Etiopien, Kenya, Tanzania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Det sydlige Afrika (Sydafrika, Namibia, Botswana, Zimbabwe, Mozambique)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Central-, Vest- og det sydlige Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Jeg kan ikke læse prognosen lige nu: prøv igen om lidt.",
+  "🌍 Adesso e radar": "🌍 Nu og radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Nu ved Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Nu i Nordamerika",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nu i Mellemamerika og Caribien"
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -23133,7 +23233,17 @@
   "Corrente a getto · Italia": "Curent jet · Italia",
   "pioggia, vento": "ploaie, vânt",
   "Pesatura modelli ▾": "Ponderea modelelor ▾",
-  "Estate più calda (2021)": "Cea mai caldă vară (2021)"
+  "Estate più calda (2021)": "Cea mai caldă vară (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Africa de Vest (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Africa Centrală (Camerun, Congo, RD Congo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Africa de Est (Etiopia, Kenya, Tanzania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Africa Australă (Africa de Sud, Namibia, Botswana, Zimbabwe, Mozambic)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Africa Centrală, de Vest și de Sud",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Acum nu pot citi prognoza: încearcă din nou peste puțin timp.",
+  "🌍 Adesso e radar": "🌍 Acum și radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Acum la Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Acum în America de Nord",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Acum în America Centrală și Caraibe"
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -23483,7 +23593,17 @@
   "Corrente a getto · Italia": "Αεροχείμαρρος · Ιταλία",
   "pioggia, vento": "βροχή, άνεμος",
   "Pesatura modelli ▾": "Στάθμιση μοντέλων ▾",
-  "Estate più calda (2021)": "Θερμότερο καλοκαίρι (2021)"
+  "Estate più calda (2021)": "Θερμότερο καλοκαίρι (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Δυτική Αφρική (Σενεγάλη, Μάλι, Γκάνα, Νιγηρία)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Κεντρική Αφρική (Καμερούν, Κονγκό, ΛΔ Κονγκό, Ανγκόλα)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Ανατολική Αφρική (Αιθιοπία, Κένυα, Τανζανία, Ουγκάντα)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Νότια Αφρική (Ν. Αφρική, Ναμίμπια, Μποτσουάνα, Ζιμπάμπουε, Μοζαμβίκη)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Κεντρική, Δυτική και Νότια Αφρική",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Τώρα δεν μπορώ να διαβάσω την πρόβλεψη: δοκίμασε ξανά σε λίγο.",
+  "🌍 Adesso e radar": "🌍 Τώρα και ραντάρ",
+  "🌍 Adesso a Punta della Salute:": "🌍 Τώρα στην Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Τώρα στη Βόρεια Αμερική",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Τώρα στην Κεντρική Αμερική και την Καραϊβική"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -23833,7 +23953,17 @@
   "Corrente a getto · Italia": "Tryskové proudění · Itálie",
   "pioggia, vento": "déšť, vítr",
   "Pesatura modelli ▾": "Váha modelů ▾",
-  "Estate più calda (2021)": "Nejteplejší léto (2021)"
+  "Estate più calda (2021)": "Nejteplejší léto (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Západní Afrika (Senegal, Mali, Ghana, Nigérie)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Střední Afrika (Kamerun, Kongo, DR Kongo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Východní Afrika (Etiopie, Keňa, Tanzanie, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Jižní Afrika (JAR, Namibie, Botswana, Zimbabwe, Mosambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Střední, západní a jižní Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Teď nemohu načíst předpověď: zkus to za chvíli znovu.",
+  "🌍 Adesso e radar": "🌍 Teď a radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Teď v Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Nyní v Severní Americe",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nyní ve Střední Americe a Karibiku"
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -24183,7 +24313,17 @@
   "Corrente a getto · Italia": "Mlazna struja · Italija",
   "pioggia, vento": "kiša, vjetar",
   "Pesatura modelli ▾": "Ponderiranje modela ▾",
-  "Estate più calda (2021)": "Najtoplije ljeto (2021)"
+  "Estate più calda (2021)": "Najtoplije ljeto (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Zapadna Afrika (Senegal, Mali, Gana, Nigerija)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Srednja Afrika (Kamerun, Kongo, DR Kongo, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Istočna Afrika (Etiopija, Kenija, Tanzanija, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Južni dio Afrike (JAR, Namibija, Bocvana, Zimbabve, Mozambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Srednja, zapadna i južna Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Sada ne mogu pročitati prognozu: pokušaj ponovno uskoro.",
+  "🌍 Adesso e radar": "🌍 Sada i radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Sada na Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Sada u Sjevernoj Americi",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Sada u Srednjoj Americi i na Karibima"
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -24533,7 +24673,17 @@
   "Corrente a getto · Italia": "Futóáramlás · Olaszország",
   "pioggia, vento": "eső, szél",
   "Pesatura modelli ▾": "Modellsúlyok ▾",
-  "Estate più calda (2021)": "Legmelegebb nyár (2021)"
+  "Estate più calda (2021)": "Legmelegebb nyár (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Nyugat-Afrika (Szenegál, Mali, Ghána, Nigéria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Közép-Afrika (Kamerun, Kongó, Kongói DK, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Kelet-Afrika (Etiópia, Kenya, Tanzánia, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Dél-Afrika térsége (Dél-Afrika, Namíbia, Botswana, Zimbabwe, Mozambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Közép-, Nyugat- és Dél-Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Most nem tudom beolvasni az előrejelzést: próbáld újra kicsit később.",
+  "🌍 Adesso e radar": "🌍 Most és radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Most a Punta della Saluténál:",
+  "🌍 Adesso in Nord America": "🌍 Most Észak-Amerikában",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Most Közép-Amerikában és a Karib-térségben"
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -24883,7 +25033,17 @@
   "Corrente a getto · Italia": "Jet akımı · İtalya",
   "pioggia, vento": "yağmur, rüzgâr",
   "Pesatura modelli ▾": "Model ağırlıkları ▾",
-  "Estate più calda (2021)": "En sıcak yaz (2021)"
+  "Estate più calda (2021)": "En sıcak yaz (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Batı Afrika (Senegal, Mali, Gana, Nijerya)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Orta Afrika (Kamerun, Kongo, Kongo DC, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Doğu Afrika (Etiyopya, Kenya, Tanzanya, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Güney Afrika bölgesi (Güney Afrika, Namibya, Botsvana, Zimbabve, Mozambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Orta, Batı ve Güney Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Şu an tahminleri okuyamıyorum: birazdan tekrar dene.",
+  "🌍 Adesso e radar": "🌍 Şimdi ve radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Şu an Punta della Salute'de:",
+  "🌍 Adesso in Nord America": "🌍 Şu an Kuzey Amerika'da",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Şu an Orta Amerika ve Karayipler'de"
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -25233,7 +25393,17 @@
   "Corrente a getto · Italia": "Струминна течія · Італія",
   "pioggia, vento": "дощ, вітер",
   "Pesatura modelli ▾": "Вага моделей ▾",
-  "Estate più calda (2021)": "Найспекотніше літо (2021)"
+  "Estate più calda (2021)": "Найспекотніше літо (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Західна Африка (Сенегал, Малі, Гана, Нігерія)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Центральна Африка (Камерун, Конго, ДР Конго, Ангола)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Східна Африка (Ефіопія, Кенія, Танзанія, Уганда)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Південна Африка (ПАР, Намібія, Ботсвана, Зімбабве, Мозамбік)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Центральна, Західна та Південна Африка",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Зараз не вдається прочитати прогнози: спробуй трохи пізніше.",
+  "🌍 Adesso e radar": "🌍 Зараз і радар",
+  "🌍 Adesso a Punta della Salute:": "🌍 Зараз на Пунта-делла-Салюте:",
+  "🌍 Adesso in Nord America": "🌍 Зараз у Північній Америці",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Зараз у Центральній Америці та на Карибах"
  },
  "fi": {
   "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Kun malli julkaisee vain 6 tuntia, 3 tunnin arvot on arvioitu sitä edeltävästä ja seuraavasta kehityksestä.",
@@ -25583,7 +25753,17 @@
   "Corrente a getto · Italia": "Suihkuvirtaus · Italia",
   "pioggia, vento": "sade, tuuli",
   "Pesatura modelli ▾": "Mallien painotus ▾",
-  "Estate più calda (2021)": "Kuumin kesä (2021)"
+  "Estate più calda (2021)": "Kuumin kesä (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Länsi-Afrikka (Senegal, Mali, Ghana, Nigeria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Keski-Afrikka (Kamerun, Kongo, Kongon dem. tasavalta, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Itä-Afrikka (Etiopia, Kenia, Tansania, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Eteläinen Afrikka (Etelä-Afrikka, Namibia, Botswana, Zimbabwe, Mosambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Keski-, Länsi- ja Etelä-Afrikka",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 En pysty nyt lukemaan ennustetta: yritä hetken kuluttua uudelleen.",
+  "🌍 Adesso e radar": "🌍 Nyt ja tutka",
+  "🌍 Adesso a Punta della Salute:": "🌍 Nyt Punta della Salutessa:",
+  "🌍 Adesso in Nord America": "🌍 Nyt Pohjois-Amerikassa",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Nyt Keski-Amerikassa ja Karibialla"
  },
  "sk": {
   "domani verso le": "zajtra okolo",
@@ -25678,6 +25858,16 @@
   "Corrente a getto · Italia": "Dýzové prúdenie · Taliansko",
   "pioggia, vento": "dážď, vietor",
   "Pesatura modelli ▾": "Váha modelov ▾",
-  "Estate più calda (2021)": "Najteplejšie leto (2021)"
+  "Estate più calda (2021)": "Najteplejšie leto (2021)",
+  "🌍 Africa occidentale (Senegal, Mali, Ghana, Nigeria)": "🌍 Západná Afrika (Senegal, Mali, Ghana, Nigéria)",
+  "🌍 Africa centrale (Camerun, Congo, RD Congo, Angola)": "🌍 Stredná Afrika (Kamerun, Kongo, KDR, Angola)",
+  "🌍 Africa orientale (Etiopia, Kenya, Tanzania, Uganda)": "🌍 Východná Afrika (Etiópia, Keňa, Tanzánia, Uganda)",
+  "🌍 Africa australe (Sudafrica, Namibia, Botswana, Zimbabwe, Mozambico)": "🌍 Južná Afrika (JAR, Namíbia, Botswana, Zimbabwe, Mozambik)",
+  "🌍 Africa centrale, occidentale e meridionale": "🌍 Stredná, západná a južná Afrika",
+  "🌍 Adesso non riesco a leggere le previsioni: riprova tra poco.": "🌍 Teraz nemôžem načítať predpoveď: skús to o chvíľu znova.",
+  "🌍 Adesso e radar": "🌍 Teraz a radar",
+  "🌍 Adesso a Punta della Salute:": "🌍 Teraz v Punta della Salute:",
+  "🌍 Adesso in Nord America": "🌍 Teraz v Severnej Amerike",
+  "🌍 Adesso in America centrale e Caraibi": "🌍 Teraz v Strednej Amerike a Karibiku"
  }
 }
