@@ -24214,7 +24214,16 @@
   " membri MVFS": " μέλη MVFS",
   "Fino al ": "Έως ",
   " · pronto": " · έτοιμο",
-  " voto medio ": " μέση βαθμολογία "
+  " voto medio ": " μέση βαθμολογία ",
+  "temporale da bora in atto": "καταιγίδα με Bora σε εξέλιξη",
+  "temporale da bora possibile": "πιθανή καταιγίδα με Bora",
+  "neve con la bora": "χιόνι με Bora",
+  "pioggia con la bora": "βροχή με Bora",
+  "Compaiono anche i fenomeni che la bora porta con sé, solo quando il modello li vede: d'estate i temporali innescati dalla sua aria fredda, d'inverno neve, pioggia, spruzzi che gelano e burrasca in mare.": "Εμφανίζονται και τα φαινόμενα που φέρνει η Bora, μόνο όταν τα βλέπει το μοντέλο: το καλοκαίρι καταιγίδες από τον ψυχρό της αέρα, τον χειμώνα χιόνι, βροχή, σταγονίδια που παγώνουν και θύελλα στη θάλασσα.",
+  "Bora": "Bora",
+  "Vento di caduta da ENE che entra dalle porte del Carso su Friuli Venezia Giulia, Istria e alto Adriatico, spinto dall'alta pressione sui Balcani (differenza Zagabria–Trieste). Azzurro: bora chiara (cielo sereno, anticiclonica); grigio: bora scura (nuvole e precipitazioni, ciclonica). I numeri sono le raffiche più forti (km/h).": "Καταβάτης από ΑΒΑ που μπαίνει από τις πύλες του Καρστ σε Φρίουλι Βενέτσια Τζούλια, Ίστρια και βόρεια Αδριατική, από τις υψηλές πιέσεις στα Βαλκάνια (διαφορά Ζάγκρεμπ–Τεργέστη). Γαλάζιο: ανέφελη Bora (αίθριος, αντικυκλωνική)· γκρι: σκοτεινή Bora (σύννεφα και υετός, κυκλωνική). Οι αριθμοί είναι οι ισχυρότερες ριπές (km/h).",
+  "bora chiara": "ανέφελη Bora",
+  "bora scura": "σκοτεινή Bora"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
