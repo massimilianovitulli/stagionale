@@ -150,6 +150,7 @@ def europe(now, T):
         if x('ww') is not None:      # fog where the model says so; mist (1-5 km) where the air is over 95 % and it does not rain, as the WMO defines it
             mist = np.clip((fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2)) - 94) / 4, 0, 1) * .45 if x('td_2m') is not None else 0 * t2; mist = mist * (np.nan_to_num(L.get('r', 0 * t2)) < .2)
             X['f'] = np.maximum(ndimage.gaussian_filter(np.isin(np.round(np.nan_to_num(x('ww'))), (45, 48)).astype(np.float32), .8) * .93, ndimage.gaussian_filter(mist, .8)) * 254
+        if 'l' in X and 'm' in X: X['Y'] = fcw.sole(X['l'] / 254, X['m'] / 254, X['f'] / 254 if 'f' in X else None, lat, lon, t)
         ws = np.hypot(x('u_10m'), x('v_10m')); X['i'] = (fcw.chill(t2, ws) + 80) * 2
         if x('td_2m') is not None: X['h'] = (fcw.heat(t2, fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2))) + 80) * 2
         if x('hzerocl') is not None: X['z'] = np.clip(np.nan_to_num(x('hzerocl')), 0, 6000) / 24
@@ -158,7 +159,7 @@ def europe(now, T):
     st = .0625; return {'v': 2, 'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
 def regional(g, n, L, X):
     """writes the layers of a regional grid (south first): L values with the codes of ENC, X already coded; the waves have only the height, x 15"""
-    fcw.OUT = OUT; Q = {'t': None, 'a': None, 'g': 92, 'l': 72, 'm': 72, 'k': 72, 'q': 72, 'f': 88, 'h': None, 'i': None, 'z': 96, 's': 96}; C = {**{k: (np.where(np.isfinite(v), np.clip(np.round(np.nan_to_num(v) * 7.5) * 2, 2, 254), 0) if k == 'o' else np.round(ENC[k](v) / 3) * 3 if k in 'nd' else ENC[k](v)) for k, v in L.items() if k not in X}, **X}
+    fcw.OUT = OUT; Q = {'t': None, 'a': None, 'g': 92, 'l': 72, 'm': 72, 'k': 72, 'q': 72, 'f': 88, 'Y': 80, 'h': None, 'i': None, 'z': 96, 's': 96}; C = {**{k: (np.where(np.isfinite(v), np.clip(np.round(np.nan_to_num(v) * 7.5) * 2, 2, 254), 0) if k == 'o' else np.round(ENC[k](v) / 3) * 3 if k in 'nd' else ENC[k](v)) for k, v in L.items() if k not in X}, **X}
     for k, v in C.items(): fcw.pack(g + k + n, v[::-1], Q.get(k))
     return sorted(C)
 # ------------------------------------------------------------------ RRFS, United States
@@ -228,6 +229,7 @@ def america(now, T):
         ws = on(np.hypot(f['u'], f['v'])); X['i'] = (fcw.chill(t2, ws) + 80) * 2; rh = None
         if 'td' in f: rh = fcw.rhum(t2, np.minimum(g('td') - 273.15, t2)); X['h'] = (fcw.heat(t2, rh) + 80) * 2
         if 'vis' in f and rh is not None and r is not None: X['f'] = np.clip(1 - g('vis') / 5000, 0, 1) * np.clip((rh - 85) / 6, 0, 1) * np.clip((2 - r) / 1.5, 0, 1) * 254
+        if 'l' in X and 'm' in X: X['Y'] = fcw.sole(X['l'] / 254, X['m'] / 254, X['f'] / 254 if 'f' in X else None, LAT, LON, t)
         if 'z' in f: X['z'] = np.clip(np.nan_to_num(on(f['z'])), 0, 6000) / 24
         X['v'] = np.concatenate([on(f['v']) * 2 + 128, on(f['u']) * 2 + 128]); has[n] = regional('u', n, L, X)
     log('RRFS pronto in', round(time.time() - t0), 's', len(has)); return {'v': 2, 'msk': 'umask', 'run': f'{run:%Y%m%d%H}', 'src': 'NOAA RRFS', 'g': [float(LON[0]) - st / 2, LON.size * st, float(LAT[-1]) + st / 2, LAT.size * st], 'w': LON.size, 'h': LAT.size, 'has': has}

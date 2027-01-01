@@ -82,6 +82,12 @@ def pieces(l, n, A, enc, q):
     for r in range(2):
         for c in range(5): pack(f'h{l}{n}_{r * 5 + c}', enc(*[a[CY[r]:CY[r + 1] + 4, CX[c]:CX[c + 1] + 4] for a in P]), q)
 stack = lambda *a: np.stack(a, -1)
+def sole(lo, mi, fog, lat, lon, t):
+    """share of the sun that comes through, for the layer "Sole" (letter Y): 0 by night, else 1 + 253 x share. lo, mi, fog 0-1, lat and lon 1-D, t UTC. The high clouds do not count: a veil lets the sun through.
+    Checked on 131 stations of MeteoSwiss (200-3600 m, 9-15 UTC, Nov-Dec 2026, tools/studio_sole.py): right in 85 hours of 100 with ICON-D2 and 83 with ICON-EU; where it says sun there is sun 72-76 times, above 1800 m 82-85"""
+    d = (t - t.replace(month=1, day=1, hour=0)).total_seconds() / 86400; b = 2 * np.pi * (d - 80.5) / 365.25; dec = np.radians(23.44) * np.sin(b); eq = 9.87 * np.sin(2 * b) - 7.53 * np.cos(b) - 1.5 * np.sin(b)
+    la = np.radians(np.asarray(lat, np.float32))[:, None]; ha = np.radians(((t.hour + t.minute / 60 + eq / 60) - 12) * 15 + np.asarray(lon, np.float32))[None]; el = np.degrees(np.arcsin(np.sin(la) * np.sin(dec) + np.cos(la) * np.cos(dec) * np.cos(ha)))
+    s = (1 - np.clip(np.nan_to_num(lo, nan=1), 0, 1)) * (1 - np.clip(np.nan_to_num(mi, nan=1), 0, 1)); s = s if fog is None else s * (1 - np.clip(np.nan_to_num(fog) * 1.2, 0, 1)); return np.where(el > 1, (1 + 253 * s) * np.clip((el - 1) / 2, 0, 1), 0)
 def tiles():
     return [{'g': [round(-180.05 + (CX[c] - 2) * .1, 3), round((CX[c + 1] - CX[c] + 4) * .1, 3), round(90.05 - (CY[r] - 2) * .1, 3), round((CY[r + 1] - CY[r] + 4) * .1, 3)], 'w': CX[c + 1] - CX[c] + 4, 'h': CY[r + 1] - CY[r] + 4} for r in range(2) for c in range(5)]
 rgbr = lambda top: lambda mm, sn, fz, cold: stack(np.where(mm < .1, 0, np.round(lg(mm, top) / 4) * 4), np.round(np.where(mm < .1, cold, np.clip(sn / np.maximum(mm, .01), 0, 1)) * 12) * 21, np.where(mm < .1, 0, np.round(np.clip(fz, 0, 1) * 28) * 9))      # the blue: how much of the total fell as freezing rain; where it is dry the green says if it would snow, so that the edges keep their colour
@@ -151,6 +157,7 @@ def step(a):
         do('8', [g('t', 850)], lambda v: np.floor((v - 213.15) * 2), hi=False); do('5', [g('t', 500)], lambda v: np.floor((v - 193.15) * 3), hi=False); do('j', [g('u', 250), g('v', 250)], lambda u, v: np.concatenate([u + 128, v + 128]), q=98, hi=False)
         for l, k in (('q', 'tcc'), ('L', 'lcc'), ('M', 'mcc'), ('H', 'hcc')):
             if g(k) is not None and (l == 'q' or three): l_ = {'L': 'l', 'M': 'm', 'H': 'k'}.get(l, l); do(l_, [g(k)], lambda v: v * 254, q=60)
+        if three and g('lcc') is not None and g('mcc') is not None: do('Y', [sole(g('lcc'), g('mcc'), None, 90 - .1 * np.arange(1801), -180 + .1 * np.arange(3600), run + dt.timedelta(hours=h))], lambda v: v, q=72)
         if g('sd') is not None: rs = g('rsn') if g('rsn') is not None else 250.; sn = g('sd') * 1e5 / np.clip(rs, 60, 500); do('d', [np.where(np.nan_to_num(sn) < .5, 0, sn)], lambda v: np.round(lg(v, 600) / 2) * 2)
         if g('swh') is not None and g('mwd') is not None:
             hs = g('swh'); d = np.radians(g('mwd')); sea = np.isfinite(hs); near = lambda x: np.where(sea, x, 0); do('o', [near(hs), near(-np.sin(d)), near(-np.cos(d)), sea.astype(np.float32)], lambda v, x, y, s: stack(np.where(s > .3, np.clip(v / np.maximum(s, .3) * 15, 1, 254), 0), np.where(s > .3, np.round(x / np.maximum(s, .3) * 15) * 8 + 128, 128), np.where(s > .3, np.round(y / np.maximum(s, .3) * 15) * 8 + 128, 128)), hi=False); fo = lambda v, x, y, s: np.where(s > .3, np.clip(np.round(v / np.maximum(s, .3) * 7.5) * 2, 2, 254), 0); pieces('o', n, [near(hs), 0 * hs, 0 * hs, sea.astype(np.float32)], fo, None); hi.append('o')

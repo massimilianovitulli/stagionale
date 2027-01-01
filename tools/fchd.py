@@ -193,6 +193,7 @@ def main(g, out):
             rh = np.clip(rh, 1, 100); X['h'] = (fcw.heat(t2, rh) + 80) * 2; X['x'] = rh * 2; mist = np.clip((rh - 94) / 4, 0, 1) * .45 * (np.nan_to_num(r if r is not None else 0 * t2) < .2); vis = f('vis')
             if vis is not None: X['f'] = np.clip(1 - vis / 5000, 0, 1) * np.clip((rh - 85) / 6, 0, 1) * np.clip((2 - np.nan_to_num(r)) / 1.5, 0, 1) * 254
             elif w0 is not None: X['f'] = np.maximum(ndimage.gaussian_filter(np.isin(w0, (45, 48)).astype(np.float32), .8) * .93, ndimage.gaussian_filter(np.nan_to_num(mist), .8)) * 254
+        if 'l' in X and 'm' in X: X['Y'] = fcw.sole(X['l'] / 254, X['m'] / 254, X['f'] / 254 if 'f' in X else None, m.LAT, m.LON, t)
         zt, sl = f('z'), f('sl'); gr = np.clip(np.nan_to_num(z), 0, None) if z is not None else 0 * t2
         if zt is not None:
             zt = np.nan_to_num(zt); X['z'] = np.clip(np.maximum(zt, 0), 0, 6000) / 24

@@ -26,13 +26,15 @@ def obs(s):
 with ThreadPoolExecutor(6) as ex: O = list(ex.map(obs, S))
 K = [i for i, o in enumerate(O) if len(o) > 800]; S = [S[i] for i in K]; O = [O[i] for i in K]; print('stazioni con sole misurato', len(S), 'sopra 1000 m', sum(s[3] > 1000 for s in S))
 H = (9, 10, 11, 12, 13, 14, 15); R = {}
-for mod in ('icon_d2', 'icon_eu'):
+MODS = {"icon_d2": ("https://historical-forecast-api.open-meteo.com/v1/forecast", "icon_d2", ""), "icon_d2 il giorno prima": ("https://previous-runs-api.open-meteo.com/v1/forecast", "icon_d2", "_previous_day1"), "icon_eu due giorni prima": ("https://previous-runs-api.open-meteo.com/v1/forecast", "icon_eu", "_previous_day2")}
+for mod in MODS:
+    U0, M0, SX = MODS[mod]
     for pi, (a, b) in enumerate(PER):
         for i in range(0, len(S), 20):
-            q = S[i:i + 20]; u = f'https://historical-forecast-api.open-meteo.com/v1/forecast?latitude={",".join("%.4f" % s[1] for s in q)}&longitude={",".join("%.4f" % s[2] for s in q)}&elevation={",".join(["nan"] * len(q))}&start_date={a}&end_date={b}&hourly=cloud_cover_low,cloud_cover_mid,cloud_cover_high&models={mod}&cell_selection=nearest&timezone=GMT'
+            q = S[i:i + 20]; u = f'{U0}?latitude={",".join("%.4f" % s[1] for s in q)}&longitude={",".join("%.4f" % s[2] for s in q)}&elevation={",".join(["nan"] * len(q))}&start_date={a}&end_date={b}&hourly={",".join(f"cloud_cover_{c}{SX}" for c in ("low", "mid", "high"))}&models={M0}&cell_selection=nearest&timezone=GMT'
             J = json.loads(get(u)); J = J if isinstance(J, list) else [J]
             for k, j in enumerate(J):
-                h = j['hourly']; T = [dt.datetime.fromisoformat(t) for t in h['time']]; C = np.array([[np.nan if v is None else v for v in h['cloud_cover_' + c]] for c in ('low', 'mid', 'high')]) / 100
+                h = j['hourly']; T = [dt.datetime.fromisoformat(t) for t in h['time']]; C = np.array([[np.nan if v is None else v for v in h['cloud_cover_' + c + SX]] for c in ('low', 'mid', 'high')]) / 100
                 for n in range(1, len(T)):
                     o = O[i + k].get(T[n])
                     if T[n].hour in H and o is not None and np.isfinite(C[:, n - 1:n + 1]).all(): R.setdefault((mod, pi), []).append((i + k, T[n].toordinal(), T[n].hour, *C[:, n - 1:n + 1].mean(1), o / 60))
@@ -40,9 +42,9 @@ for mod in ('icon_d2', 'icon_eu'):
 Z = np.array([s[3] for s in S])
 def sole(x, a, b): return (1 - x[:, 3]) * (1 - a * x[:, 4]) * (1 - b * x[:, 5])
 # the sun is hidden by the mountains in some hours at some stations: the hours that never pass 45 minutes in a winter are left out
-for mod in ('icon_d2', 'icon_eu'):
+for mod in MODS:
     L, V = np.array(R[mod, 0]), np.array(R[mod, 1]); ok = {(i, h) for i in range(len(S)) for h in H if (lambda q: len(q) > 20 and np.percentile(q, 95) > .75)(L[(L[:, 0] == i) & (L[:, 2] == h), 6])}
-    L, V = (x[[(int(r[0]), int(r[2])) in ok for r in x]] for x in (L, V)); best = min(((np.mean(np.abs(sole(L, a, b) - L[:, 6])), a, b) for a in np.arange(.3, 1.01, .1) for b in np.arange(0, .81, .1))); _, a, b = best; print('\n==', mod, 'pesi nubi medie e alte', round(a, 2), round(b, 2), 'casi', len(L), len(V))
+    L, V = (x[[(int(r[0]), int(r[2])) in ok for r in x]] for x in (L, V)); a, b = 1, 0; V = np.concatenate([L, V]); print('\n==', mod, 'pesi nubi medie e alte', round(a, 2), round(b, 2), 'casi', len(L), len(V))
     p, o, z = sole(V, a, b), V[:, 6], Z[V[:, 0].astype(int)]
     for n, m in (('tutte', z > 0), ('sotto 600 m', z < 600), ('600-1000', (z >= 600) & (z < 1000)), ('1000-1800', (z >= 1000) & (z < 1800)), ('sopra 1800', z >= 1800)):
         A, B_ = p[m] >= .5, o[m] >= .5; print(f'{n:12} n {m.sum():6} sole vero {B_.mean():.2f} previsto {A.mean():.2f} · giusti {(A == B_).mean():.2f} · quando dice sole c\'è {(A & B_).sum() / max(1, A.sum()):.2f} · sole trovato {(A & B_).sum() / max(1, B_.sum()):.2f} · con soglia 70%: {(o[m][p[m] >= .7] >= .5).mean():.2f}')
