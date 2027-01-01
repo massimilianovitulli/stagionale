@@ -82,6 +82,15 @@ def pieces(l, n, A, enc, q):
     for r in range(2):
         for c in range(5): pack(f'h{l}{n}_{r * 5 + c}', enc(*[a[CY[r]:CY[r + 1] + 4, CX[c]:CX[c + 1] + 4] for a in P]), q)
 stack = lambda *a: np.stack(a, -1)
+def wetbulb(t, rh):
+    """wet-bulb temperature from temperature (°C) and relative humidity (%), Stull 2011"""
+    r = np.clip(rh, 5, 100); return t * np.arctan(.151977 * np.sqrt(r + 8.313659)) + np.arctan(t + r) - np.arctan(r - 1.676331) + .00391838 * r ** 1.5 * np.arctan(.023101 * r) - 4.686035
+def below(v, gr, t, t0, st):
+    """level of a temperature (v, metres) where the ground is already colder than it. There ICON writes the height of the ground (snow level) or zero (freezing level): on the map the lines became the contour lines of the mountains, or holes over them.
+    The cold air does not climb with the relief, so there the level lies under the ground: as much lower as the ground is colder than t0 (t = its temperature, or wet bulb), 6.5 °C each 1000 m. Smoothed over some 8 km with what lies around; st = degrees of the grid"""
+    from scipy import ndimage
+    cold = (v <= gr + 150) | (v <= 0) | ~np.isfinite(v); cold &= t < t0 + .5; low = np.minimum(gr, gr + (t - t0) / .0065); f = np.where(cold, low, v); ok = np.isfinite(f).astype(np.float32); f = np.nan_to_num(f); s = max(1., .072 / st); m = ndimage.gaussian_filter(f.astype(np.float32), s) / np.maximum(ndimage.gaussian_filter(ok, s), .01)
+    return np.clip(np.where(cold, np.minimum(m, gr), np.where(ok > 0, f, m)), 0, None)
 def sole(lo, mi, fog, lat, lon, t):
     """share of the sun that comes through, for the layer "Sole" (letter Y): 0 by night, else 10 + 244 x share (far from 0, so that the compression never mixes clouds and night). lo, mi, fog 0-1, lat and lon 1-D, t UTC. The high clouds do not count: a veil lets the sun through.
     Checked on 131 stations of MeteoSwiss (200-3600 m, 9-15 UTC, Nov-Dec 2026, tools/studio_sole.py): right in 85 hours of 100 with ICON-D2 and 83 with ICON-EU; where it says sun there is sun 72-76 times, above 1800 m 82-85"""

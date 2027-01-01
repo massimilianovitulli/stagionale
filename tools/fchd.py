@@ -196,9 +196,9 @@ def main(g, out):
         if 'l' in X and 'm' in X: X['Y'] = fcw.sole(X['l'] / 254, X['m'] / 254, X['f'] / 254 if 'f' in X else None, m.LAT, m.LON, t)
         zt, sl = f('z'), f('sl'); gr = np.clip(np.nan_to_num(z), 0, None) if z is not None else 0 * t2
         if zt is not None:
-            zt = np.nan_to_num(zt); X['z'] = np.clip(np.maximum(zt, 0), 0, 6000) / 24
-            if sl is not None and g != 'b': w = np.nan_to_num(sl, nan=9999); X['s'] = np.clip(np.where(w > 9000, np.where(zt > gr + 700, zt - 300, gr), np.where(w < 0, gr, w)), 0, 6000) / 24
-            elif sl is not None: X['s'] = np.clip(np.nan_to_num(sl) - 100, 0, 6000) / 24
+            zt = np.nan_to_num(zt); X['z'] = np.clip(fcw.below(zt, gr, t2, 0, m.st), 0, 6000) / 24; tw = fcw.wetbulb(t2, rh if rh is not None else 80)
+            if sl is not None and g != 'b': w = np.nan_to_num(sl, nan=9999); X['s'] = np.clip(fcw.below(np.where(w > 9000, np.where(zt > gr + 700, zt - 300, gr), np.where(w < 0, gr, w)), gr, tw, 1.3, m.st), 0, 6000) / 24
+            elif sl is not None: X['s'] = np.clip(fcw.below(np.nan_to_num(sl) - 100, gr, tw, 1.3, m.st), 0, 6000) / 24
         X['v'] = np.concatenate([v * 2 + 128, u * 2 + 128]); has_ = fc3.regional('', n, L, X); q = past.get(n, {})
         if r is not None and 'r' in q and os.path.exists(f'{out}/r{n}.webp'):
             now_ = red(f'{out}/r{n}.webp')

@@ -153,8 +153,9 @@ def europe(now, T):
         if 'l' in X and 'm' in X: X['Y'] = fcw.sole(X['l'] / 254, X['m'] / 254, X['f'] / 254 if 'f' in X else None, lat, lon, t)
         ws = np.hypot(x('u_10m'), x('v_10m')); X['i'] = (fcw.chill(t2, ws) + 80) * 2
         if x('td_2m') is not None: X['h'] = (fcw.heat(t2, fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2))) + 80) * 2
-        if x('hzerocl') is not None: X['z'] = np.clip(np.nan_to_num(x('hzerocl')), 0, 6000) / 24
-        if x('snowlmt') is not None and x('hzerocl') is not None: w_ = np.nan_to_num(x('snowlmt'), nan=9999); hs_ = np.clip(np.nan_to_num(V[('hsurf', 0)]), 0, None); X['s'] = np.clip(np.where(w_ > 9000, np.where(np.nan_to_num(x('hzerocl')) > hs_ + 700, np.nan_to_num(x('hzerocl')) - 300, hs_), w_), 0, 6000) / 24      # 9999: no limit in the air, it snows down to the ground, whose height is given
+        hs_ = np.clip(np.nan_to_num(V[('hsurf', 0)]), 0, None) if V.get(('hsurf', 0)) is not None else 0 * t2; zt_ = fcw.below(np.nan_to_num(x('hzerocl'), nan=-1), hs_, t2, 0, .0625) if x('hzerocl') is not None else None
+        if zt_ is not None: X['z'] = np.clip(zt_, 0, 6000) / 24
+        if x('snowlmt') is not None and x('hzerocl') is not None: w_ = np.nan_to_num(x('snowlmt'), nan=9999); tw_ = fcw.wetbulb(t2, fcw.rhum(t2, np.minimum(x('td_2m') - 273.15, t2)) if x('td_2m') is not None else 80); X['s'] = np.clip(fcw.below(np.where(w_ > 9000, np.where(np.nan_to_num(x('hzerocl')) > hs_ + 700, np.nan_to_num(x('hzerocl')) - 300, hs_), w_), hs_, tw_, 1.3, .0625), 0, 6000) / 24      # 9999: no limit in the air, it snows down to the ground, whose height is given
         X['v'] = np.concatenate([x('v_10m') * 2 + 128, x('u_10m') * 2 + 128]); has[n] = regional('e', n, L, X)
     st = .0625; return {'v': 2, 'run': f'{run:%Y%m%d%H}', 'src': 'DWD ICON-EU', 'g': [float(lon[0]) - st / 2, lon.size * st, float(lat[-1]) + st / 2, lat.size * st], 'w': lon.size, 'h': lat.size, 'has': has}
 def regional(g, n, L, X):
