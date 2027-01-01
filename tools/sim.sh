@@ -1,0 +1,2 @@
+xcrun simctl list devices available | grep iPhone | head -20; D=$(xcrun simctl list devices available | grep -m1 "iPhone 1[5-7]" | grep -oE "[0-9A-F-]{36}"); xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1; i=0
+for h in "" "#citta" "#adesso" "#giorni3" "#deep" "#ieri" "#stagionale" "#membro"; do xcrun simctl openurl $D "https://foreclime.com/$h"; for s in 6 20; do sleep $([ $s = 6 ] && echo 6 || echo 14); xcrun simctl io $D screenshot shot/s${i}_$s.png >/dev/null 2>&1; done; i=$((i+1)); done; sips -Z 1100 shot/s*.png >/dev/null

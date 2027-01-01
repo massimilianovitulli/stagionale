@@ -1,9 +1,33 @@
-import urllib.request, re
-def head(u):
-    try:
-        r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Foreclime', 'Range': 'bytes=0-99'}), timeout=60); print('ok', u, r.headers.get('Content-Range'), r.headers.get('Last-Modified'))
-    except Exception as e: print('NO', u, repr(e)[:120])
-for y in (1991, 2010, 2025, 2026):
-    for v in ('cpc_global_temp/tmin', 'cpc_global_temp/tmax', 'cpc_global_precip/precip'): head(f'https://downloads.psl.noaa.gov/Datasets/{v}.{y}.nc')
-for v in ('tasmin', 'tasmax'): head(f'https://os.zhdk.cloud.switch.ch/chelsav2/GLOBAL/climatologies/1981-2010/{v}/CHELSA_{v}_01_1981-2010_V.2.1.tif')
-head('https://www.ncei.noaa.gov/pub/data/ghcn/daily/by_year/2022.csv.gz'); head('https://noaa-ghcn-pds.s3.amazonaws.com/csv.gz/2022.csv.gz')
+import asyncio, time, json, sys
+from playwright.async_api import async_playwright
+U='https://foreclime.com/'
+PG=['','#citta','#adesso','#giorni3','#giorni10','#deep','#stagionale','#membro','#ieri','#viaggi','#outdoor','#storico']
+async def main():
+    async with async_playwright() as p:
+        b=await p.webkit.launch(); print('webkit',b.version)
+        cx=await b.new_context(**{k:v for k,v in p.devices['iPhone 14'].items() if k!='default_browser_type'},locale='it-IT',timezone_id='Europe/Rome')
+        pg=await cx.new_page(); t0=time.time(); R={}; L=[]
+        pg.on('pageerror',lambda e:L.append('ERR '+str(e)[:300])); pg.on('console',lambda m:m.type in('error','warning') and L.append(m.type+' '+m.text[:300]))
+        pg.on('request',lambda r:R.__setitem__(r,time.time()))
+        pg.on('requestfailed',lambda r:L.append('FAIL '+r.url[:140]+' '+str(r.failure)[:80]))
+        S=[]
+        async def done(r):
+            try: s=(await r.sizes())['responseBodySize']
+            except Exception: s=-1
+            S.append((time.time()-R.get(r,t0),s,r.url[:110],r.resource_type))
+        pg.on('requestfinished',lambda r:asyncio.ensure_future(done(r)))
+        await pg.add_init_script("""try{localStorage.setItem('lang','"it"');localStorage.setItem('world','"home"');localStorage.setItem('onb','1');localStorage.setItem('tutorialDone','1');localStorage.setItem('place',JSON.stringify({name:'Milano',lat:45.4642,lon:9.19,elev:120,prov:'MI'}))}catch(e){};
+window.__long=[];(()=>{let l=performance.now();const f=()=>{const n=performance.now();if(n-l>200)window.__long.push([Math.round(l),Math.round(n-l)]);l=n;requestAnimationFrame(f)};requestAnimationFrame(f)})()""")
+        for i,h in enumerate(PG):
+            L.clear(); S.clear(); t=time.time(); await pg.evaluate("window.__long=[]") if i else None
+            if i==0: await pg.goto(U,wait_until='commit')
+            else: await pg.evaluate("h=>{location.hash=h}",h)
+            await pg.wait_for_timeout(14000 if i==0 else 12000)
+            q=await pg.evaluate("""()=>({long:window.__long,n:document.querySelectorAll('img').length,bad:[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.src).map(i=>i.src.slice(0,120)).slice(0,6),pend:[...document.images].filter(i=>!i.complete).map(i=>i.loading+' '+i.src.slice(0,100)).slice(0,6),cv:[...document.querySelectorAll('canvas')].map(c=>[c.id||c.className,c.width,c.height]).slice(0,12),fcp:(performance.getEntriesByName('first-contentful-paint')[0]||{}).startTime,tx:(document.querySelector('#main')||document.body).innerText.slice(0,70)})""")
+            print('\n===',h or 'home','MB',round(sum(max(0,x[1]) for x in S)/1e6,2),'richieste',len(S)); print(json.dumps(q,ensure_ascii=False)[:1500])
+            for x in sorted(S,reverse=True)[:5]: print('  lenta',round(x[0],1),x[1],x[2],x[3])
+            for x in L[:12]: print('  ',x)
+            await pg.screenshot(path=f'shot/w{i}.png')
+        await b.close()
+import os; os.makedirs('shot',exist_ok=True)
+asyncio.run(main())
