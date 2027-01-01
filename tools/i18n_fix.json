@@ -22476,7 +22476,17 @@
   "{n} gradi in meno di ieri a quest'ora": "{n} grader kallare än i går vid den här tiden",
   "{n} gradi in più di ieri a quest'ora": "{n} grader varmare än i går vid den här tiden",
   "Adesso rispetto a ieri alla stessa ora": "Nu jämfört med i går samma tid",
-  "Domani rispetto a oggi alla stessa ora": "I morgon jämfört med i dag samma tid"
+  "Domani rispetto a oggi alla stessa ora": "I morgon jämfört med i dag samma tid",
+  "alto:": "mycket hög:",
+  "elevato:": "hög:",
+  "moderato:": "måttlig:",
+  "Surplus di": "Överskott:",
+  "Deficit di": "Underskott:",
+  "voto medio ": "medelbetyg ",
+  " membri MVFS": " MVFS-medlemmar",
+  "Fino al ": "Till ",
+  " · pronto": " · klar",
+  " voto medio ": " medelbetyg "
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -22904,7 +22914,17 @@
   "{n} gradi in meno di ieri a quest'ora": "{n} grader kaldere enn i går på denne tiden",
   "{n} gradi in più di ieri a quest'ora": "{n} grader varmere enn i går på denne tiden",
   "Adesso rispetto a ieri alla stessa ora": "Nå sammenlignet med i går på samme tid",
-  "Domani rispetto a oggi alla stessa ora": "I morgen sammenlignet med i dag på samme tid"
+  "Domani rispetto a oggi alla stessa ora": "I morgen sammenlignet med i dag på samme tid",
+  "alto:": "svært høy:",
+  "elevato:": "høy:",
+  "moderato:": "moderat:",
+  "Surplus di": "Overskudd:",
+  "Deficit di": "Underskudd:",
+  "voto medio ": "gjennomsnittskarakter ",
+  " membri MVFS": " MVFS-medlemmer",
+  "Fino al ": "Til ",
+  " · pronto": " · klar",
+  " voto medio ": " gjennomsnittskarakter "
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -23332,7 +23352,17 @@
   "{n} gradi in meno di ieri a quest'ora": "{n} grader koldere end i går på denne tid",
   "{n} gradi in più di ieri a quest'ora": "{n} grader varmere end i går på denne tid",
   "Adesso rispetto a ieri alla stessa ora": "Nu sammenlignet med i går på samme tid",
-  "Domani rispetto a oggi alla stessa ora": "I morgen sammenlignet med i dag på samme tid"
+  "Domani rispetto a oggi alla stessa ora": "I morgen sammenlignet med i dag på samme tid",
+  "alto:": "meget høj:",
+  "elevato:": "høj:",
+  "moderato:": "moderat:",
+  "Surplus di": "Overskud:",
+  "Deficit di": "Underskud:",
+  "voto medio ": "gennemsnitskarakter ",
+  " membri MVFS": " MVFS-medlemmer",
+  "Fino al ": "Til ",
+  " · pronto": " · klar",
+  " voto medio ": " gennemsnitskarakter "
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -23748,7 +23778,17 @@
   "≋ gelicidio": "≋ ploaie care îngheață",
   "🧊 gelicidio: pioggia che gela sulla strada": "🧊 ploaie care îngheață pe drum (polei)",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Dacă e un pericol imediat, sună la {n} (în Uniunea Europeană; în alte părți, la numărul de urgență din țara ta). Și vorbește imediat cu cineva în care ai încredere: nu duce această greutate fără ajutor.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Dacă treci printr-un moment greu sau e o urgență, caută pe cineva alături: sună la {n} sau la o persoană în care ai încredere."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Dacă treci printr-un moment greu sau e o urgență, caută pe cineva alături: sună la {n} sau la o persoană în care ai încredere.",
+  "alto:": "foarte ridicat:",
+  "elevato:": "ridicat:",
+  "moderato:": "moderat:",
+  "Surplus di": "Surplus:",
+  "Deficit di": "Deficit:",
+  "voto medio ": "notă medie ",
+  " membri MVFS": " membri MVFS",
+  "Fino al ": "Până la ",
+  " · pronto": " · gata",
+  " voto medio ": " notă medie "
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -24164,7 +24204,17 @@
   "≋ gelicidio": "≋ παγοβροχή",
   "🧊 gelicidio: pioggia che gela sulla strada": "🧊 παγοβροχή: παγώνει στον δρόμο",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Αν υπάρχει άμεσος κίνδυνος, κάλεσε το {n} (στην Ευρωπαϊκή Ένωση· αλλού τον αριθμό έκτακτης ανάγκης της χώρας σου). Και μίλα αμέσως με κάποιον που εμπιστεύεσαι: μη σηκώνεις αυτό το βάρος χωρίς βοήθεια.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Αν περνάς δύσκολα ή υπάρχει έκτακτη ανάγκη, ζήτησε βοήθεια: κάλεσε το {n} ή κάποιον που εμπιστεύεσαι."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Αν περνάς δύσκολα ή υπάρχει έκτακτη ανάγκη, ζήτησε βοήθεια: κάλεσε το {n} ή κάποιον που εμπιστεύεσαι.",
+  "alto:": "πολύ υψηλό:",
+  "elevato:": "υψηλό:",
+  "moderato:": "μέτριο:",
+  "Surplus di": "Πλεόνασμα:",
+  "Deficit di": "Έλλειμμα:",
+  "voto medio ": "μέση βαθμολογία ",
+  " membri MVFS": " μέλη MVFS",
+  "Fino al ": "Έως ",
+  " · pronto": " · έτοιμο",
+  " voto medio ": " μέση βαθμολογία "
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -24581,7 +24631,17 @@
   "🧊 gelicidio: pioggia che gela sulla strada": "🧊 mrznoucí déšť: na silnici namrzá",
   "⚠ Piena possibile: il massimo è atteso": "⚠ Možná povodeň: kulminace se čeká",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Hrozí-li bezprostřední nebezpečí, zavolej {n} (v Evropské unii; jinde tísňové číslo své země). A hned si promluv s někým, komu věříš: nemusíš to nést bez pomoci.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Prožíváš-li těžkou chvíli nebo jde o naléhavou situaci, řekni si o pomoc: zavolej {n} nebo někomu, komu věříš."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Prožíváš-li těžkou chvíli nebo jde o naléhavou situaci, řekni si o pomoc: zavolej {n} nebo někomu, komu věříš.",
+  "alto:": "velmi vysoké:",
+  "elevato:": "zvýšené:",
+  "moderato:": "střední:",
+  "Surplus di": "Přebytek:",
+  "Deficit di": "Nedostatek:",
+  "voto medio ": "průměrná známka ",
+  " membri MVFS": " členů MVFS",
+  "Fino al ": "Do ",
+  " · pronto": " · připraveno",
+  " voto medio ": " průměrná známka "
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -24988,7 +25048,17 @@
   "Adesso rispetto a ieri alla stessa ora": "Sada u odnosu na jučer u isto vrijeme",
   "Domani rispetto a oggi alla stessa ora": "Sutra u odnosu na danas u isto vrijeme",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Ako postoji neposredna opasnost, nazovi {n} (u Europskoj uniji; drugdje broj za hitne slučajeve svoje zemlje). I odmah razgovaraj s nekim kome vjeruješ: ne moraš to nositi bez pomoći.",
-  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Ako prolaziš kroz težak trenutak ili je hitno, potraži pomoć: nazovi {n} ili nekoga kome vjeruješ."
+  "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Ako prolaziš kroz težak trenutak ili je hitno, potraži pomoć: nazovi {n} ili nekoga kome vjeruješ.",
+  "alto:": "vrlo visoko:",
+  "elevato:": "povišeno:",
+  "moderato:": "umjereno:",
+  "Surplus di": "Višak:",
+  "Deficit di": "Manjak:",
+  "voto medio ": "prosječna ocjena ",
+  " membri MVFS": " članova MVFS",
+  "Fino al ": "Do ",
+  " · pronto": " · spremno",
+  " voto medio ": " prosječna ocjena "
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -25394,7 +25464,17 @@
   "{n} gradi in più di ieri a quest'ora": "{n} fokkal melegebb, mint tegnap ilyenkor",
   "Adesso rispetto a ieri alla stessa ora": "Most a tegnapi azonos órához képest",
   "Domani rispetto a oggi alla stessa ora": "Holnap a mai azonos órához képest",
-  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "A helyeidhez most nincs lavinajelentés (a hegyvidéken kívül vagy szezonon kívül)."
+  "Nessun bollettino valanghe per le tue località in questo momento (fuori dalle zone di montagna o fuori stagione).": "A helyeidhez most nincs lavinajelentés (a hegyvidéken kívül vagy szezonon kívül).",
+  "alto:": "nagyon magas:",
+  "elevato:": "magas:",
+  "moderato:": "mérsékelt:",
+  "Surplus di": "Többlet:",
+  "Deficit di": "Hiány:",
+  "voto medio ": "átlagos értékelés ",
+  " membri MVFS": " MVFS-tag",
+  "Fino al ": "Eddig: ",
+  " · pronto": " · kész",
+  " voto medio ": " átlagos értékelés "
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -25831,7 +25911,17 @@
   ": qualche temporale possibile.": ": birkaç gök gürültülü fırtına olası.",
   "No: nei prossimi 7 giorni non sono previsti temporali.": "Hayır: önümüzdeki 7 günde gök gürültülü fırtına beklenmiyor.",
   "Sotto, l'energia convettiva (CAPE) massima del giorno: oltre 800 J/kg l'aria è instabile, oltre 1.500 i temporali possono essere forti, con grandine e raffiche.": "Altta günün en yüksek konvektif enerjisi (CAPE): 800 J/kg üzerinde hava kararsızdır, 1.500 üzerinde gök gürültülü fırtınalar dolu ve hamlelerle kuvvetli olabilir.",
-  "Sì, {g} a {c} si scende a {t}°: gelo e ghiaccio possibili.": "Evet, {c}, {g}: {t} dereceye iner, don ve buz olası."
+  "Sì, {g} a {c} si scende a {t}°: gelo e ghiaccio possibili.": "Evet, {c}, {g}: {t} dereceye iner, don ve buz olası.",
+  "alto:": "çok yüksek:",
+  "elevato:": "yüksek:",
+  "moderato:": "orta:",
+  "Surplus di": "Fazla:",
+  "Deficit di": "Eksik:",
+  "voto medio ": "ortalama puan ",
+  " membri MVFS": " MVFS üyesi",
+  "Fino al ": "Son tarih: ",
+  " · pronto": " · hazır",
+  " voto medio ": " ortalama puan "
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -26240,7 +26330,17 @@
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Якщо є безпосередня небезпека, телефонуй за номером {n} (у Європейському Союзі; в інших країнах – за номером екстреної допомоги твоєї країни). І одразу поговори з кимось, кому довіряєш: не залишайся з цим тягарем на самоті.",
   "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Якщо ж у тебе зараз важкий момент або надзвичайна ситуація, не залишайся на самоті: телефонуй за номером {n} або людині, якій довіряєш.",
   "Se sei in difficoltà adesso, chiama il {n}.": "Якщо тобі зараз потрібна допомога, телефонуй за номером {n}.",
-  "Se sei in pericolo chiama subito il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese).": "Якщо ти в небезпеці, одразу телефонуй за номером {n} (у Європейському Союзі; в інших країнах – за номером екстреної допомоги твоєї країни)."
+  "Se sei in pericolo chiama subito il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese).": "Якщо ти в небезпеці, одразу телефонуй за номером {n} (у Європейському Союзі; в інших країнах – за номером екстреної допомоги твоєї країни).",
+  "alto:": "дуже високий:",
+  "elevato:": "підвищений:",
+  "moderato:": "помірний:",
+  "Surplus di": "Надлишок:",
+  "Deficit di": "Нестача:",
+  "voto medio ": "середня оцінка ",
+  " membri MVFS": " членів MVFS",
+  "Fino al ": "До ",
+  " · pronto": " · готово",
+  " voto medio ": " середня оцінка "
  },
  "fi": {
   "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Kun malli julkaisee vain 6 tuntia, 3 tunnin arvot on arvioitu sitä edeltävästä ja seuraavasta kehityksestä.",
@@ -26813,7 +26913,23 @@
   "⚠ Piena possibile: il massimo è atteso": "⚠ Možná povodeň: kulminácia sa očakáva",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Ak hrozí bezprostredné nebezpečenstvo, zavolaj {n} (v Európskej únii; inde tiesňové číslo svojej krajiny). A hneď sa porozprávaj s niekým, komu veríš: nemusíš to niesť bez pomoci.",
   "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Ak prežívaš ťažkú chvíľu alebo ide o naliehavú situáciu, požiadaj o pomoc: zavolaj {n} alebo niekomu, komu veríš.",
-  "‹ Montagna": "‹ Hory"
+  "‹ Montagna": "‹ Hory",
+  "alto:": "veľmi vysoké:",
+  "elevato:": "zvýšené:",
+  "moderato:": "stredné:",
+  "Surplus di": "Prebytok:",
+  "Deficit di": "Nedostatok:",
+  "voto medio ": "priemerné hodnotenie ",
+  " membri MVFS": " členov MVFS",
+  "Fino al ": "Do ",
+  " · pronto": " · pripravené",
+  "Pollini oggi: ": "Peľ dnes: ",
+  ", periodo ": ", obdobie ",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri ": "Dnes: pravdepodobnosť stratosférického oteplenia v členoch ",
+  " (lo storico ERA5 si scarica nei prossimi aggiornamenti)": " (história ERA5 sa stiahne pri ďalších aktualizáciách)",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri": "Dnes: pravdepodobnosť stratosférického oteplenia v členoch",
+  "(lo storico ERA5 si scarica nei prossimi aggiornamenti)": "(história ERA5 sa stiahne pri ďalších aktualizáciách)",
+  " voto medio ": " priemerné hodnotenie "
  },
  "sl": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "močan sneg (nad kopnim, cm v 3 urah: <1 · 1–6 · nad 6)",
@@ -26866,7 +26982,23 @@
   "Proteggi piante e tubi esposti; al mattino attenzione al ghiaccio su strade e marciapiedi.": "Zaščiti rastline in nezaščitene cevi; zjutraj pazi na led na cestah in pločnikih.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Če obstaja neposredna nevarnost, pokliči {n} (v Evropski uniji; drugod številko za klic v sili svoje države). In takoj se pogovori z nekom, ki mu zaupaš: tega ti ni treba nositi brez pomoči.",
   "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Če doživljaš težke trenutke ali gre za nujno stanje, poišči pomoč: pokliči {n} ali nekoga, ki mu zaupaš.",
-  "‹ Montagna": "‹ Gore"
+  "‹ Montagna": "‹ Gore",
+  "alto:": "zelo visoko:",
+  "elevato:": "povišano:",
+  "moderato:": "zmerno:",
+  "Surplus di": "Presežek:",
+  "Deficit di": "Primanjkljaj:",
+  "voto medio ": "povprečna ocena ",
+  " membri MVFS": " članov MVFS",
+  "Fino al ": "Do ",
+  " · pronto": " · pripravljeno",
+  "Pollini oggi: ": "Cvetni prah danes: ",
+  ", periodo ": ", obdobje ",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri ": "Danes: verjetnost stratosferske otoplitve v članih ",
+  " (lo storico ERA5 si scarica nei prossimi aggiornamenti)": " (zgodovina ERA5 se prenese ob naslednjih posodobitvah)",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri": "Danes: verjetnost stratosferske otoplitve v članih",
+  "(lo storico ERA5 si scarica nei prossimi aggiornamenti)": "(zgodovina ERA5 se prenese ob naslednjih posodobitvah)",
+  " voto medio ": " povprečna ocena "
  },
  "bg": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "силен сняг (над сушата, cm за 3 часа: <1 · 1–6 · над 6)",
@@ -26928,7 +27060,23 @@
   "Sta' lontano da creste, alberi isolati e acqua; se senti il tuono, mettiti al riparo.": "Стой далеч от планински хребети, самотни дървета и вода; ако чуеш гръм, потърси подслон.",
   "Se c'è un pericolo immediato chiama il {n} (nell'Unione Europea; altrove il numero di emergenza del tuo Paese). E parlane subito con qualcuno di cui ti fidi: non restare da solo con questo peso.": "Ако има непосредствена опасност, обади се на {n} (в Европейския съюз; другаде на спешния номер на твоята страна). И веднага говори с човек, на когото вярваш: не е нужно да носиш това без помощ.",
   "Se invece stai passando un brutto momento o c'è un'emergenza, non restare da solo: chiama il {n} o una persona di cui ti fidi.": "Ако преживяваш труден момент или има спешен случай, потърси помощ: обади се на {n} или на човек, на когото вярваш.",
-  "‹ Montagna": "‹ Планини"
+  "‹ Montagna": "‹ Планини",
+  "alto:": "много високо:",
+  "elevato:": "повишено:",
+  "moderato:": "умерено:",
+  "Surplus di": "Излишък:",
+  "Deficit di": "Недостиг:",
+  "voto medio ": "средна оценка ",
+  " membri MVFS": " членове на MVFS",
+  "Fino al ": "До ",
+  " · pronto": " · готово",
+  "Pollini oggi: ": "Полени днес: ",
+  ", periodo ": ", период ",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri ": "Днес: вероятност за стратосферно затопляне в членовете ",
+  " (lo storico ERA5 si scarica nei prossimi aggiornamenti)": " (архивът ERA5 се изтегля при следващите актуализации)",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri": "Днес: вероятност за стратосферно затопляне в членовете",
+  "(lo storico ERA5 si scarica nei prossimi aggiornamenti)": "(архивът ERA5 се изтегля при следващите актуализации)",
+  " voto medio ": " средна оценка "
  },
  "ar": {
   "Mare e surf": "البحر وركوب الأمواج",
@@ -26973,6 +27121,22 @@
   "{n} gradi in più di ieri a quest'ora": "أدفأ من أمس في هذا الوقت بـ {n}°",
   "Adesso rispetto a ieri alla stessa ora": "الآن مقارنةً بأمس في الساعة نفسها",
   "Domani rispetto a oggi alla stessa ora": "غدًا مقارنةً باليوم في الساعة نفسها",
-  "‹ Montagna": "‹ الجبال"
+  "‹ Montagna": "‹ الجبال",
+  "alto:": "مرتفع جدًا:",
+  "elevato:": "مرتفع:",
+  "moderato:": "معتدل:",
+  "Surplus di": "فائض:",
+  "Deficit di": "نقص:",
+  "voto medio ": "متوسط التقييم ",
+  " membri MVFS": " عضوًا في MVFS",
+  "Fino al ": "حتى ",
+  " · pronto": " · جاهز",
+  "Pollini oggi: ": "حبوب اللقاح اليوم: ",
+  ", periodo ": "، الفترة ",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri ": "اليوم: احتمال احترار الستراتوسفير في الأعضاء ",
+  " (lo storico ERA5 si scarica nei prossimi aggiornamenti)": " (يُنزَّل أرشيف ERA5 في التحديثات القادمة)",
+  "Oggi: probabilità di riscaldamento stratosferico nei membri": "اليوم: احتمال احترار الستراتوسفير في الأعضاء",
+  "(lo storico ERA5 si scarica nei prossimi aggiornamenti)": "(يُنزَّل أرشيف ERA5 في التحديثات القادمة)",
+  " voto medio ": " متوسط التقييم "
  }
 }
