@@ -42,7 +42,7 @@ EN_RX.push(
 EN_RX.push(
  [/^pioggia ([\d.,]+) mm$/, 'rain $1 mm'],
  [/^evapotraspirazione ([\d.,]+) mm$/, 'evapotranspiration $1 mm'],
- [/(?<![,:])(^|\s)circa (?=[\d−+-])/g, '$1about '],
+ [/(^\s?|[^,:]\s)circa (?=[\d−+-])/g, '$1about '],
 );
 EN_RX.push(
  [/^Inverno (\S+)$/, 'Winter $1'],
@@ -131,7 +131,7 @@ const XRX2 = (() => { const R = [
  [/^1\) A ogni aggiornamento \(ogni giorno\) .*parametri\. Versione (.+) · aggiornato il (.+)\.$/, "1) À chaque mise à jour (chaque jour), nous prenons les anomalies d'EC46, SEAS5 et GEFS sur une grille européenne (5° en Europe, 1,5° en Italie). 2) Quand une période se termine, nous comparons ce que chaque modèle avait prévu avec les données observées (ERA5). 3) Le MVFS Model corrige l'erreur moyenne de chaque modèle et donne plus de poids à ceux qui se sont le moins trompés à cette échéance. 4) Il ajoute l'effet des indices atmosphériques, avec des coefficients affinés à chaque vérification. 5) Les spaghettis viennent des membres réels des modèles, recentrés sur MVFS et perturbés dans les intervalles des paramètres. Version $1 · mis à jour le $2.", '1) En cada actualización (cada día) tomamos las anomalías de EC46, SEAS5 y GEFS en una rejilla europea (5° en Europa, 1,5° en Italia). 2) Cuando termina un periodo, comparamos lo que cada modelo había previsto con los datos observados (ERA5). 3) El MVFS Model corrige el error medio de cada modelo y da más peso a los que menos se equivocaron a ese plazo. 4) Añade el efecto de los índices atmosféricos, con coeficientes que se afinan en cada verificación. 5) Los espaguetis nacen de los miembros reales de los modelos, recentrados en MVFS y perturbados dentro de los intervalos de los parámetros. Versión $1 · actualizado el $2.'],
  [/^pioggia ([\d.,]+) mm$/, 'pluie $1 mm', 'lluvia $1 mm'],
  [/^evapotraspirazione ([\d.,]+) mm$/, 'évapotranspiration $1 mm', 'evapotranspiración $1 mm'],
- [/(?<![,:])(^|\s)circa (?=[\d−+-])/g, '$1environ ', '$1aprox. '],
+ [/(^\s?|[^,:]\s)circa (?=[\d−+-])/g, '$1environ ', '$1aprox. '],
  [/^dal (.+) · somiglianza (\d+)%$/, 'depuis le $1 · similitude $2 %', 'desde el $1 · similitud $2%'],
  [/^Grazie! Segnalazione inviata(?: \(posizione: (.+)\))?\.$/, (m, a) => 'Merci ! Signalement envoyé' + (a ? ` (position : ${a})` : '') + '.', (m, a) => '¡Gracias! Aviso enviado' + (a ? ` (posición: ${a})` : '') + '.'],
  [/^Ultime 6 ore · (\d+) segnalazioni in Italia$/, 'Dernières 6 heures · $1 signalements en Italie', 'Últimas 6 horas · $1 avisos en Italia'],
@@ -208,7 +208,7 @@ const RXG = G => { const S = G.s, D = TRD(), T_ = x => G.w[x] || D[x] || (D[x.ch
  [/peso (\d+)% · verso /g, S[23]], [/^norma ([^ ]+) · range /, S[24]], [/^qui ([\d.,]+) m$/, S[25]], [/Proteggi ortaggi in pieno campo e piante sensibili; in primavera il rischio maggiore è per fiori e germogli\./, S[26]],
  [/^1\) A ogni aggiornamento \(ogni giorno\) .*parametri\. Versione (.+) · aggiornato il (.+)\.$/, (m, a, b) => full('1) A ogni aggiornamento (ogni giorno)') + ' ' + S[50].replace('$1', a).replace('$2', b)],
  [/^Prezzi predefiniti: gas ([\d.,]+) €\/Smc \(ARERA.+stima indicativa\.$/, (m, a) => full('Prezzi predefiniti: gas').replace(/1[.,]79/, a)],
- [/^evapotraspirazione ([\d.,]+) mm$/, S[27]], [/(?<![,:])(^|\s)circa (?=[\d−+-])/g, '$1' + S[28]], [/^dal (.+) · somiglianza (\d+)%$/, S[29]],
+ [/^evapotraspirazione ([\d.,]+) mm$/, S[27]], [/(^\s?|[^,:]\s)circa (?=[\d−+-])/g, '$1' + S[28]], [/^dal (.+) · somiglianza (\d+)%$/, S[29]],
  [/^Grazie! Segnalazione inviata(?: \(posizione: (.+)\))?\.$/, (m, a) => T_('Grazie! Segnalazione inviata') + (a ? ` (${T_('Posizione')}: ${a})` : '') + '.'], [/^Ultime 6 ore · (\d+) segnalazioni in Italia$/, S[30]],
  [/(^|· )quota ([\d.,]+) m · /, (m, a, b) => a + S[31].replace('$1', b)], [/cella di 5 km(.*) a ([\d.,]+) m$/, S[32]], [/^Surplus di (.+)$/, S[33]], [/^Deficit di (.+)$/, S[34]],
  [new RegExp('^(.+): (' + LV + ')$'), (m, a, b) => T_(a) + ': ' + G.w[b]], [new RegExp('(^|\\s)(' + LV + ') \\((\\d+%)\\)'), (m, a, b, c) => a + G.w[b] + ' (' + c + ')'],
@@ -225,8 +225,9 @@ const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // the phrases of the dictionary found inside longer texts: worked out at the first use, when the dictionary is there
 let PHR_ = null; const phrRe = () => { if (PHR_) return PHR_;
  const PHR = Object.keys(TRD()).filter(k => !k.startsWith('__') && (/[\s.,:;()'"·→]/.test(k.trim()) || k.length > 8)).sort((a, b) => b.length - a.length);
- return (PHR_ = new RegExp(PHR.map(k => (/^[A-Za-zÀ-ÿ]/.test(k) ? '(?<![A-Za-zÀ-ÿ])' : '') + esc(k) + (/[A-Za-zÀ-ÿ]$/.test(k) ? '(?![A-Za-zÀ-ÿ])' : '')).join('|'), 'g')); };
-const MONTH_RE = /(?<=\d[°º]? |[–\-/]|^)(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)(?!\p{L})|(?<!\p{L})(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)(?= ?\d|[–\-/])/gu;   // the short month only beside a number or a dash: alone it is also a word of other languages (Hungarian ott, Danish set, Portuguese mar)
+ // a word that starts no phrase is skipped whole, so a phrase never begins in the middle of a word (a look-behind would stop the whole file on an iPhone older than iOS 16.4)
+ return (PHR_ = new RegExp('(' + PHR.map(k => esc(k) + (/[A-Za-zÀ-ÿ]$/.test(k) ? '(?![A-Za-zÀ-ÿ])' : '')).join('|') + ')|[A-Za-zÀ-ÿ]+', 'g')); };
+const MON_ = new Set('gen feb mar apr mag giu lug ago set ott nov dic'.split(' ')), monFix = (t, f) => t.replace(/\p{L}+/gu, (m, o, a) => MON_.has(m) && (/(\d[°º]? |[–\-/]|^)$/.test(a.slice(Math.max(0, o - 3), o)) || /^( ?\d|[–\-/])/.test(a.slice(o + m.length, o + m.length + 2))) ? f(m) : m);   // the short month only beside a number or a dash: alone it is also a word of other languages (Hungarian ott, Danish set, Portuguese mar)
 // wind in mph for the UK (and its islands), as people there read it on road signs and on the BBC
 let MPH_ = null; const MPH = () => MPH_ !== null ? MPH_ : (MPH_ = LANG === 'en' && (() => { try { return ['GB', 'IM', 'JE', 'GG', 'US'].includes(myCc()); } catch (e) { return null; } })());
 const toMph = t => t.replace(/(\d+(?:[.,]\d+)?)(\s?[–-]\s?(\d+(?:[.,]\d+)?))?(\s?)km\/h/g, (m, a, r, b, sp) => { const c = x => Math.round(parseFloat(x.replace(',', '.')) / 1.609); return c(a) + (b ? '–' + c(b) : '') + sp + 'mph'; });
@@ -264,7 +265,7 @@ const RX7 = W => { const T_ = x => (TRD()[x] || TRD()[x.replace(/^./, c => c.toU
   [/^ tra (\d+) giorni \(100% = capacità di campo\)\.$/, (m, n) => W.fc(n)],
   [/^Terreno (.+?): appassimento sotto il (\d+)%, capacità di campo (\d+)%, saturo verso il (\d+)%\. L'umidità viene da un modello con un suolo medio della zona, quindi è indicativa\. Le soglie di semina sono minime indicative\.$/, (m, t, a, b, c) => W.soil(lc(T_(t)), a, b, c)],
   [/^(Blocco .+?)\. Con un blocco sull'Europa o sulla Russia l'aria fredda può scendere verso l'Italia\.$/, (m, a) => a.split('; ').map((x, i) => x.replace(/^[Bb]locco (sull'Atlantico|sull'Europa|sulla Russia) (?:in (\d+) giorni, da (.+?) a (.+)|(.+))$/, (q, w, n, d1, d2, d) => (i && LANG !== 'de' ? lc(W.block[w]) : W.block[w]) + ' ' + (n ? W.blockDays(n, d1, d2) : d))).join('; ') + W.blockEnd],
-  [/^Nella settimana (.+?): nessuna zona con rischio elevato di (.+)\.$/, (m, w, r) => W.noRisk(W.week + ' ' + w.replace(MONTH_RE, x => TRD()[x] || x), lc(T_(r)))],
+  [/^Nella settimana (.+?): nessuna zona con rischio elevato di (.+)\.$/, (m, w, r) => W.noRisk(W.week + ' ' + monFix(w, x => TRD()[x] || x), lc(T_(r)))],
   [/^(pioggia|vento|freddo|caldo|neve|gelo|polveri sottili|temporali|nebbia|ghiaccio)(, (pioggia|vento|freddo|caldo|neve|gelo|polveri sottili|temporali|nebbia|ghiaccio))+$/, m => m.split(', ').map(x => TRD()[x] || x).join(', ')],
   [/^(Oggi|Domani|[^:]+): nessuna zona con rischio elevato di (.+)\.$/, (m, w, r) => W.noRisk(T_(w), lc(T_(r)))],
   [/^Modello delle (\S+) · (\d+) stazioni \(dati delle (\S+)\)$/, (m, a, n, b) => W.model(a, n, b)],
@@ -286,7 +287,7 @@ function trLang0(t) {
   for (const [r, f] of rx7()) if (r.test(t)) { t = t.replace(r, f); return MPH() ? toMph(t) : t; }
   for (const [r, f] of (LANG === 'en' ? EN_RX : XRX[LANG] || rxg())) t = t.replace(r, f);
   k = t.trim(); if (D_[k]) { t = t.replace(k, D_[k]); return MPH() ? toMph(t) : t; }
-  t = t.replace(phrRe(), m => D_[m] || m).replace(MONTH_RE, m => D_[m] || m);
+  t = monFix(t.replace(phrRe(), (m, q) => q ? D_[q] || q : m), m => D_[m] || m);
   if (MPH()) t = toMph(t);
   return LANG === 'en' ? t.replace(/(\d),(\d)/g, '$1.$2') : t;
 }
@@ -528,7 +529,7 @@ const CHKW = {"en":["where is,where are,find,where can,where do,i can't find,can
 let CHKR = null; const chKR = () => { if (CHKR) return CHKR; const L = CHKW[LANG]; if (!L) return CHKR = { f: null, k: [] }; const n = w => chN(w).trim(); return CHKR = { f: new RegExp(' (' + L[0].split(',').map(n).sort((a, b) => b.length - a.length).join('|') + ') '), k: Object.entries(L[1]).map(([it, ws]) => [it, ws.split(',').map(n)]) }; };
 // a beginning of three letters or fewer must be the whole word ("sí", "kar", "by")
 window.chKW = txt => { const R = chKR(), t = chN(txt); if (!R.f) return { f: false, w: [] }; const f = R.f.test(t) || / (map|maps|kart|karte|karten|kaart|kaarten|carte|cartes|mapa|mapas|mapy|karta|kartan|kartor|kartet|kort|kortet|harta|harti|harita\w*|terkep\w*|chart\w*) /.test(t), W = t.replace(R.f, ' ').trim().split(' '); return { f, w: R.k.filter(([, L]) => L.some(k => k.includes(' ') ? t.includes(' ' + k) : W.some(w => k.length <= 3 ? w === k || (w.startsWith(k) && /^(kart|kort|kaart|map|hart)/.test(w.slice(k.length))) : w.startsWith(k)))).map(x => x[0]) }; };
-window.chX = n => { const L = CHXW[LANG]; if (!L) return n; if (!CHXR) CHXR = L.map(([a, b]) => [new RegExp('(?<= )(?:' + a + ')(?= )', 'g'), b]); for (const [r, b] of CHXR) n = n.replace(r, b); return n; };
+window.chX = n => { const L = CHXW[LANG]; if (!L) return n; if (!CHXR) CHXR = L.map(([a, b]) => [new RegExp(' (?:' + a + ')(?= )', 'g'), ' ' + b]); for (const [r, b] of CHXR) n = n.replace(r, b); return n; };
 window.TUT_EN = [
   ['👋', 'Welcome aboard! A quick tour, we promise', 'Each step opens the right section behind this card: do have a peek while you read. If you get lost, the tour lives in More › Tutorial.', 'home', ''],
   ['🏠', 'Today\'s weather, no beating about the bush', 'At the top of Home is your place: now, today, tomorrow and the day after. Tap it and we\'ll walk you through hour by hour and the next 14 days.', 'home', 'b'],

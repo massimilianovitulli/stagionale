@@ -598,7 +598,7 @@ let LANG = store.get('lang', null) || 'it';
 const LOCS = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', pt: 'pt-PT', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', no: 'nb-NO', da: 'da-DK', ro: 'ro-RO', el: 'el-GR-u-hc-h23', cs: 'cs-CZ', hr: 'hr-HR', hu: 'hu-HU', tr: 'tr-TR', uk: 'uk-UA', fi: 'fi-FI' }; let LOC = LOCS[LANG] || 'it-IT';
 let TRX = null;   // dictionary of the language in use (data/i18n/<lang>.json, keys = the Italian texts); null in Italian and until it has arrived
 const TRD = () => TRX || {};
-const I18V = 18;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
+const I18V = 19;   // version of lingua.js (the rules for the texts built from pieces): one more at every change of that file
 const langLoad = () => LANG === 'it' ? null : Promise.all([(window.I18J || Promise.reject()).catch(() => fetch(`data/i18n/${LANG}.json`).then(r => r.json())),
   new Promise((ok, ko) => { const go = n => { const c = document.createElement('script'); c.src = 'lingua.js?v=' + I18V; c.onload = ok; c.onerror = () => { c.remove(); n ? setTimeout(go, 600, n - 1) : ko(); }; document.head.appendChild(c); }; go(2); })]).then(([j]) => { TRX = j; }).catch(() => {});
 function trText(t) { return LANG === 'it' || !TRX || !t || !/[a-zàèéìòù]/i.test(t) || typeof trLang !== 'function' ? t : trLang(t); }
@@ -3752,9 +3752,9 @@ async function rtLoad() {
   const n = $('#rtNote'); if (n && GL.rtTime) n.textContent = `Temperatura dell'aria a 2 m adesso (${new Date(GL.rtTime + 'Z').toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}, modelli Open-Meteo)`;
 }
 function gTexture(LAND) {
-  if (!LAND) return null; const key = [LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.anF, GL.layers.a && !!GL.rtF, GL.layers.m && !!GL.sstF, GL.layers.s && !!GL.snF, GL.layers.s && !!GL.iceF, GL.mode, !!GL.saF, !!GL.ixS].join();
+  if (!LAND) return null; const small = innerWidth < 900 && !GL.fs && GL.z < 1.5, key = [small, LAND === GL.land50 ? 50 : 110, GL.layers.t && !!MVD, GL.layers.w && !!(GL.d && GL.d.tw), GL.layers.v && !!GL.d, GL.layers.r && !!GL.anF, GL.layers.a && !!GL.rtF, GL.layers.m && !!GL.sstF, GL.layers.s && !!GL.snF, GL.layers.s && !!GL.iceF, GL.mode, !!GL.saF, !!GL.ixS].join();
   if (GL.tex && GL.tex.key === key) return GL.tex;
-  const W = 2048, H = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const W = small ? 1024 : 2048, H = W / 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true });
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff';
   LAND.forEach(r => { c.beginPath(); r.forEach(([lo, la], i) => { const X = (lo + 180) / 360 * W, Y = (90 - la) / 180 * H; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); c.fill(); });
   const m = c.getImageData(0, 0, W, H).data, T = new Uint8ClampedArray(W * H * 3);
@@ -3828,6 +3828,8 @@ o=vec4(min(vec3(1.),textureGrad(t,q,dx,dy).rgb*L)*e,e);}`)); g.linkProgram(P);
 }
 function drawGlobe(t) {
   const cv = $('#globeCv'); if (!cv) { cancelAnimationFrame(GL.raf); GL.raf = null; return; }
+  // it rests while it is not on the screen, and turns at 24 pictures a second (30 under a finger): on an iPhone every picture is copied from the graphics card, and at full speed it slowed down the whole Home
+  if (t) { const r = cv.getBoundingClientRect(); if (document.hidden || r.bottom < -60 || r.top > innerHeight + 60 || document.body.classList.contains('axon')) { GL.last = t; clearTimeout(GL.zz); GL.zz = setTimeout(() => { GL.raf = requestAnimationFrame(drawGlobe); }, 350); return; } if (GL.tf && t - GL.tf < (GL.ptr.size ? 30 : 40)) { GL.raf = requestAnimationFrame(drawGlobe); return; } GL.tf = t; }
   // full screen: the whole window, the globe fitted to the shorter side, and fewer pixels so it keeps turning smoothly
   const fs = !!cv.closest('.mapfull'), w = cv.clientWidth, wide = !fs && cv.closest('.hm') && window.innerWidth >= 1100, h = fs ? window.innerHeight : wide ? Math.max(300, cv.parentElement.clientHeight - 6) : (cv.closest('.hm') ? Math.min(w * 0.52, 360) : w * 0.86), dpr = Math.min(2, window.devicePixelRatio || 1); cv.style.position = wide ? 'absolute' : ''; GL.fs = fs;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; }
@@ -3910,7 +3912,7 @@ async function setupGlobe() {
   GL.zoomTo = zoomTo;
   document.querySelectorAll('[data-glz]').forEach(b => b.onclick = e => { e.stopPropagation(); const v = b.dataset.glz; zoomTo(v === '0' ? 1 : GL.z * (v === '+' ? 1.5 : 1 / 1.5)); if (v === '0') { GL.lon0 = 10; GL.lat0 = 38; } });
   zoomTo(GL.z);
-  cancelAnimationFrame(GL.raf); GL.raf = requestAnimationFrame(drawGlobe);
+  clearTimeout(GL.zz); cancelAnimationFrame(GL.raf); GL.raf = requestAnimationFrame(drawGlobe);
 }
 function globeCard() {
   const tile = (k, ic, n) => `<button class="gltile ${GL.layers[k] ? 'on' : ''}" data-gl="${k}"><span>${ic}</span>${n}</button>`;
@@ -4095,7 +4097,7 @@ function offNoArea(A, pls, now) { const seen = new Set(), out = [];
   return out.join(''); }
 // an official warning is in force for one of the places on the Home: the line of the weather card must not say that nothing strong is expected
 // Every alert of the Home is one symbol beside the line of today against yesterday: a touch opens all of them. The official ones that are orange or worse stay written in full under the card too
-let OFF_MAX = 0; const AL_SVG = '<svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true"><path d="M12 3.2 22 20.4H2z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 9.3v5.2" stroke="#1b2430" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="17.7" r="1.35" fill="#1b2430"/></svg>';
+let OFF_MAX = 0; const AL_SVG = '<svg viewBox="0 0 24 24" width="25" height="25" style="width:25px;height:25px" aria-hidden="true"><path d="M12 3.2 22 20.4H2z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 9.3v5.2" stroke="#1b2430" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="17.7" r="1.35" fill="#1b2430"/></svg>';
 const halFix = () => { const e = $('#hAlert'); if (!e) return; const own = alertBanner.n || 0, L = OFF_MAX || (own ? 1 : 0), bad = alertBanner.bad; e.innerHTML = L ? `<button type="button" class="alsym" data-alopen="1" style="color:${OFF_COL[L]}" aria-label="${trText(OFF_MAX ? OFF_LV[L] : 'Avvisi per te')}: ${trText('apri')}">${AL_SVG}</button>` : bad ? `<small class="albad">${trText('Avvisi non disponibili adesso')}</small>` : ''; };
 async function offAlerts(id, only) {
   const el = $(id || '#hOff'); if (!el) return; const D = await offLoad(), A = (D && D.alerts) || []; A.forEach(q => { /* Norway writes the hours in the title as raw dates: they are already on the line above */ const M = (q.head || '').match(/\d{4}-\d\d-\d\dT[\d:]+(?:Z|[+-]\d\d:\d\d)/g); if (!M) return; if (!q.from && M[1]) q.from = M[0]; q.head = q.head.replace(/,?\s*\d{4}-\d\d-\d\dT[\d:]+(?:Z|[+-]\d\d:\d\d)/g, ''); }); if (!el.isConnected) return;
@@ -6526,7 +6528,7 @@ const GRK = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ:
 const CYR = Object.assign(Object.fromEntries([...'абвгґдежзиіклмнопрстуфхцчшщьыэъё'].map((c, i) => [c, 'a b v h g d e zh z y i k l m n o p r s t u f kh ts ch sh shch  y e  e'.split(' ')[i]])), { є: 'ie', ї: 'i', й: 'i', ю: 'iu', я: 'ia' }), CYR0 = { є: 'ye', ї: 'yi', й: 'y', ю: 'yu', я: 'ya' };
 const latin = t => /[а-яіїєґё]/i.test(t) ? t.toLowerCase().replace(/([а-яіїєґё])['’ʼ`](?=[а-яіїєґё])/g, '$1').replace(/(^|[^а-яіїєґё])([єїйюя])/g, (m, a, b) => a + CYR0[b]).replace(/зг/g, 'zgh').replace(/[а-яіїєґё]/g, c => CYR[c]) : t;
 const chN = t => ' ' + latin(String(t)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/đ/g, 'd').replace(/ı/g, 'i').replace(/[α-ω]/g, c => GRK[c] || c).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
-const chDie = n => LANG === 'de' || LANG === 'nl' ? n.replace(/(?<! (?:to|i|will|gonna|wanna|could|should|might|just|can|and|or|ll)) die(?= )/g, '') : n;   // the article "die" of German and Dutch is not the English verb: "wie ändere ich die Sprache" got the answer for a person in danger
+const chDie = n => LANG === 'de' || LANG === 'nl' ? n.replace(/( (?:to|i|will|gonna|wanna|could|should|might|just|can|and|or|ll))? die(?= )/g, (m, a) => a ? m : '') : n;   // the article "die" of German and Dutch is not the English verb: "wie ändere ich die Sprache" got the answer for a person in danger
 const chQ = t => window.chX ? chX(chDie(chN(t))) : chN(t);   // the words of the message; in the newer languages turned into the ones these lists know (CHXW in lingua.js)
 const CH_CRISIS = [
   // hurting oneself
@@ -7041,7 +7043,7 @@ async function pushToggle(on) {
 let DDP = null, DD_K = '', CASO_K = '';
 const CASO_L = new Set(['cierzo', 'chinook', 'santaana', 'pampero', 'zonda', 'meltemi', 'levante', 'scirocco', 'foehn', 'bora', 'maestrale', 'mistral', 'garbino', 'nwsnow', 'emsnow', 'ase', 'jpsnow', 'les', 'tornado_n', 'hail']);      // the phenomena with a real event on the map of MV Deep (branch casi; texts in fc3.js, CASI_T)
 const DD_FROM = () => { const f = render.prev && render.prev !== 'deep' ? 1 : 0; if (typeof DD === 'object') { DD.from = f; DD.want = DD_K; } else DD_FROM.f = f; };
-function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || f3Lib().then(() => sc('deep.js?v=4', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
+function ddFetch() { const sc = (src, ok) => ok() ? Promise.resolve() : new Promise((y, n) => { const s = document.createElement('script'); s.src = src; s.onload = y; s.onerror = () => { s.remove(); n(); }; document.head.appendChild(s); }); return DDP = DDP || f3Lib().then(() => sc('deep.js?v=5', () => typeof ddPage === 'function')).then(() => { DD.from = DD_FROM.f; DD.want = DD_K; }).catch(e => { DDP = null; throw e; }); }
 const PAGES = {
   home() {
     const pl = getPlace(), H = (D.verif || {}).history || [], avg = H.length ? (H.reduce((t, h) => t + h.grade, 0) / H.length).toFixed(1).replace('.', ',') : null;
@@ -7885,14 +7887,15 @@ const GLOSS = {
   'MJO': 'Oscillazione Madden-Julian: un\'onda di temporali tropicali che gira attorno all\'equatore in 30-60 giorni e influenza anche il tempo europeo a distanza di settimane.',
   'tendenza': 'Una proiezione di come sarà il periodo rispetto alla norma (più caldo, più freddo, più piovoso), non una previsione giorno per giorno.'
 };
-const GLOSS_RE = new RegExp('(?<![\\wÀ-ÿ])(' + Object.keys(GLOSS).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\wÀ-ÿ])', 'i');
+// no look-behind in these expressions: an iPhone older than iOS 16.4 does not read the page at all
+const GLOSS_RE = new RegExp('(^|[^\\wÀ-ÿ])(' + Object.keys(GLOSS).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\wÀ-ÿ])', 'i');
 function glossify(root) {
   if (!root) return; const used = new Set([...root.querySelectorAll('.gl')].map(e => e.dataset.gl)), keyOf = t => Object.keys(GLOSS).find(k => k.toLowerCase() === t.toLowerCase());
   const W = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeValue.trim().length < 3 || n.parentElement.closest('button, a, select, option, input, textarea, svg, canvas, .gl, h1, h2, h3, .seg, .chips, .mgbar, label, summary, .legend, .pmt, .maptip, .hero, script, style, table') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   const nodes = []; while (W.nextNode()) nodes.push(W.currentNode);
   for (const n of nodes) {
-    let m = n.nodeValue.match(GLOSS_RE), guard = 0;
-    while (m && guard++ < 3) { const k = keyOf(m[1]); if (k && !used.has(k)) break; const rest = n.nodeValue.slice(m.index + m[1].length), m2 = rest.match(GLOSS_RE); m = m2 ? Object.assign(m2, { index: m.index + m[1].length + m2.index }) : null; }
+    const gm = t => { const q = t.match(GLOSS_RE); return q && Object.assign([q[2], q[2]], { index: q.index + q[1].length }); }; let m = gm(n.nodeValue), guard = 0;
+    while (m && guard++ < 3) { const k = keyOf(m[1]); if (k && !used.has(k)) break; const rest = n.nodeValue.slice(m.index + m[1].length), m2 = gm(rest); m = m2 ? Object.assign(m2, { index: m.index + m[1].length + m2.index }) : null; }
     if (!m) continue; const k = keyOf(m[1]); if (!k || used.has(k)) continue; used.add(k);
     const after = n.splitText(m.index); after.nodeValue = after.nodeValue.slice(m[1].length);
     const b = document.createElement('span'); b.className = 'gl'; b.dataset.gl = k; b.setAttribute('role', 'button'); b.tabIndex = 0; b.textContent = m[1]; n.parentNode.insertBefore(b, after);
@@ -7916,7 +7919,7 @@ function techFold(root) {
     if (txt.length < 170 && /CC BY|CC0|licenz|via Open-Meteo|dati (?:di|da) /i.test(txt) && !USE_RE.test(txt)) { const d = document.createElement('details'); d.className = 'techd'; d.innerHTML = `<summary>ℹ Fonti</summary><div class="note">${n.innerHTML}</div>`; n.replaceWith(d); return; }
     if (FOLDP.has(page) && txt.length > 95 && !n.closest('[role=status], .mvrow > summary') && !n.classList.contains('keep')) { const pv = n.previousElementSibling; if (pv && pv.matches('details.techd[data-fo]')) { pv.appendChild(n); return; } const d = document.createElement('details'); d.className = 'techd'; d.dataset.fo = 1; d.innerHTML = `<summary>ℹ Come si legge</summary>`; n.replaceWith(d); d.appendChild(n); return; }
     if (txt.length < 170 || !TECH_RE.test(txt)) return;
-    const parts = n.innerHTML.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÚÈÉ«"(])/), use = [], tech = [];
+    const parts = n.innerHTML.replace(/([.!?])\s+(?=[A-ZÀ-ÚÈÉ«"(])/g, '$1\u0001').split('\u0001'), use = [], tech = [];
     parts.forEach(x => { const t = x.replace(/<[^>]+>/g, ''); (USE_RE.test(t) && !TECH_RE.test(t) ? use : tech).push(x); });
     if (!tech.length || tech.join(' ').replace(/<[^>]+>/g, '').length < 90) return;
     const d = document.createElement('details'); d.className = 'techd'; d.innerHTML = `<summary>ℹ Come è fatta</summary><div class="note">${tech.join(' ')}</div>`;
