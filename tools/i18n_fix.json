@@ -4030,7 +4030,14 @@
   "Raff.": "Böen",
   "Note": "Hinweise",
   "Voto del percorso con partenza alle {h}": "Bewertung der Strecke bei Start um {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Gefühlte Temperatur unterwegs: von {a} bis {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Gefühlte Temperatur unterwegs: von {a} bis {b}.",
+  "Quasi come ieri a quest'ora": "Fast wie gestern um diese Zeit",
+  "1 grado in meno di ieri a quest'ora": "1 Grad kälter als gestern um diese Zeit",
+  "1 grado in più di ieri a quest'ora": "1 Grad wärmer als gestern um diese Zeit",
+  "{n} gradi in meno di ieri a quest'ora": "{n} Grad kälter als gestern um diese Zeit",
+  "{n} gradi in più di ieri a quest'ora": "{n} Grad wärmer als gestern um diese Zeit",
+  "Adesso rispetto a ieri alla stessa ora": "Jetzt im Vergleich zu gestern, gleiche Uhrzeit",
+  "Domani rispetto a oggi alla stessa ora": "Morgen im Vergleich zu heute, gleiche Uhrzeit"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -8065,7 +8072,14 @@
   "Raff.": "Raj.",
   "Note": "Notas",
   "Voto del percorso con partenza alle {h}": "Nota do percurso com partida às {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Temperatura sentida na estrada: de {a} a {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Temperatura sentida na estrada: de {a} a {b}.",
+  "Quasi come ieri a quest'ora": "Quase como ontem a esta hora",
+  "1 grado in meno di ieri a quest'ora": "1 grau a menos do que ontem a esta hora",
+  "1 grado in più di ieri a quest'ora": "1 grau a mais do que ontem a esta hora",
+  "{n} gradi in meno di ieri a quest'ora": "{n} graus a menos do que ontem a esta hora",
+  "{n} gradi in più di ieri a quest'ora": "{n} graus a mais do que ontem a esta hora",
+  "Adesso rispetto a ieri alla stessa ora": "Agora em relação a ontem à mesma hora",
+  "Domani rispetto a oggi alla stessa ora": "Amanhã em relação a hoje à mesma hora"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -10836,7 +10850,14 @@
   "Raff.": "Raf.",
   "Note": "Notes",
   "Voto del percorso con partenza alle {h}": "Note du parcours avec départ à {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Température ressentie sur la route : de {a} à {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Température ressentie sur la route : de {a} à {b}.",
+  "Quasi come ieri a quest'ora": "Presque comme hier à cette heure",
+  "1 grado in meno di ieri a quest'ora": "1 degré de moins qu'hier à cette heure",
+  "1 grado in più di ieri a quest'ora": "1 degré de plus qu'hier à cette heure",
+  "{n} gradi in meno di ieri a quest'ora": "{n} degrés de moins qu'hier à cette heure",
+  "{n} gradi in più di ieri a quest'ora": "{n} degrés de plus qu'hier à cette heure",
+  "Adesso rispetto a ieri alla stessa ora": "Maintenant par rapport à hier à la même heure",
+  "Domani rispetto a oggi alla stessa ora": "Demain par rapport à aujourd'hui à la même heure"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -13604,7 +13625,14 @@
   "Raff.": "Rachas",
   "Note": "Notas",
   "Voto del percorso con partenza alle {h}": "Nota de la ruta saliendo a las {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Sensación térmica en el camino: de {a} a {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Sensación térmica en el camino: de {a} a {b}.",
+  "Quasi come ieri a quest'ora": "Casi como ayer a esta hora",
+  "1 grado in meno di ieri a quest'ora": "1 grado menos que ayer a esta hora",
+  "1 grado in più di ieri a quest'ora": "1 grado más que ayer a esta hora",
+  "{n} gradi in meno di ieri a quest'ora": "{n} grados menos que ayer a esta hora",
+  "{n} gradi in più di ieri a quest'ora": "{n} grados más que ayer a esta hora",
+  "Adesso rispetto a ieri alla stessa ora": "Ahora respecto a ayer a la misma hora",
+  "Domani rispetto a oggi alla stessa ora": "Mañana respecto a hoy a la misma hora"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -17589,7 +17617,14 @@
   "Raff.": "Stoten",
   "Note": "Opm.",
   "Voto del percorso con partenza alle {h}": "Score van de route bij vertrek om {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Gevoelstemperatuur onderweg: van {a} tot {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Gevoelstemperatuur onderweg: van {a} tot {b}.",
+  "Quasi come ieri a quest'ora": "Bijna als gisteren rond deze tijd",
+  "1 grado in meno di ieri a quest'ora": "1 graad kouder dan gisteren rond deze tijd",
+  "1 grado in più di ieri a quest'ora": "1 graad warmer dan gisteren rond deze tijd",
+  "{n} gradi in meno di ieri a quest'ora": "{n} graden kouder dan gisteren rond deze tijd",
+  "{n} gradi in più di ieri a quest'ora": "{n} graden warmer dan gisteren rond deze tijd",
+  "Adesso rispetto a ieri alla stessa ora": "Nu vergeleken met gisteren op hetzelfde uur",
+  "Domani rispetto a oggi alla stessa ora": "Morgen vergeleken met vandaag op hetzelfde uur"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -21569,7 +21604,14 @@
   "Raff.": "Porywy",
   "Note": "Uwagi",
   "Voto del percorso con partenza alle {h}": "Ocena trasy przy starcie o {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Temperatura odczuwalna na trasie: od {a} do {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Temperatura odczuwalna na trasie: od {a} do {b}.",
+  "Quasi come ieri a quest'ora": "Prawie jak wczoraj o tej porze",
+  "1 grado in meno di ieri a quest'ora": "O 1 stopień chłodniej niż wczoraj o tej porze",
+  "1 grado in più di ieri a quest'ora": "O 1 stopień cieplej niż wczoraj o tej porze",
+  "{n} gradi in meno di ieri a quest'ora": "O {n} st. chłodniej niż wczoraj o tej porze",
+  "{n} gradi in più di ieri a quest'ora": "O {n} st. cieplej niż wczoraj o tej porze",
+  "Adesso rispetto a ieri alla stessa ora": "Teraz w porównaniu z wczoraj o tej samej godzinie",
+  "Domani rispetto a oggi alla stessa ora": "Jutro w porównaniu z dziś o tej samej godzinie"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -21996,7 +22038,14 @@
   "Raff.": "Gusts",
   "Note": "Notes",
   "Voto del percorso con partenza alle {h}": "Route score leaving at {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Feels-like temperature along the road: from {a} to {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Feels-like temperature along the road: from {a} to {b}.",
+  "Quasi come ieri a quest'ora": "About the same as this time yesterday",
+  "1 grado in meno di ieri a quest'ora": "1° colder than this time yesterday",
+  "1 grado in più di ieri a quest'ora": "1° warmer than this time yesterday",
+  "{n} gradi in meno di ieri a quest'ora": "{n}° colder than this time yesterday",
+  "{n} gradi in più di ieri a quest'ora": "{n}° warmer than this time yesterday",
+  "Adesso rispetto a ieri alla stessa ora": "Now vs the same time yesterday",
+  "Domani rispetto a oggi alla stessa ora": "Tomorrow vs the same time today"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -22417,7 +22466,14 @@
   "Raff.": "Byar",
   "Note": "Anm.",
   "Voto del percorso con partenza alle {h}": "Ruttens betyg med start {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Upplevd temperatur längs vägen: från {a} till {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Upplevd temperatur längs vägen: från {a} till {b}.",
+  "Quasi come ieri a quest'ora": "Ungefär som i går vid den här tiden",
+  "1 grado in meno di ieri a quest'ora": "1 grad kallare än i går vid den här tiden",
+  "1 grado in più di ieri a quest'ora": "1 grad varmare än i går vid den här tiden",
+  "{n} gradi in meno di ieri a quest'ora": "{n} grader kallare än i går vid den här tiden",
+  "{n} gradi in più di ieri a quest'ora": "{n} grader varmare än i går vid den här tiden",
+  "Adesso rispetto a ieri alla stessa ora": "Nu jämfört med i går samma tid",
+  "Domani rispetto a oggi alla stessa ora": "I morgon jämfört med i dag samma tid"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -22838,7 +22894,14 @@
   "Raff.": "Kast",
   "Note": "Merk",
   "Voto del percorso con partenza alle {h}": "Rutens karakter med start {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Følt temperatur langs veien: fra {a} til {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Følt temperatur langs veien: fra {a} til {b}.",
+  "Quasi come ieri a quest'ora": "Omtrent som i går på denne tiden",
+  "1 grado in meno di ieri a quest'ora": "1 grad kaldere enn i går på denne tiden",
+  "1 grado in più di ieri a quest'ora": "1 grad varmere enn i går på denne tiden",
+  "{n} gradi in meno di ieri a quest'ora": "{n} grader kaldere enn i går på denne tiden",
+  "{n} gradi in più di ieri a quest'ora": "{n} grader varmere enn i går på denne tiden",
+  "Adesso rispetto a ieri alla stessa ora": "Nå sammenlignet med i går på samme tid",
+  "Domani rispetto a oggi alla stessa ora": "I morgen sammenlignet med i dag på samme tid"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -23259,7 +23322,14 @@
   "Raff.": "Stød",
   "Note": "Noter",
   "Voto del percorso con partenza alle {h}": "Rutens karakter med start {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Følt temperatur undervejs: fra {a} til {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Følt temperatur undervejs: fra {a} til {b}.",
+  "Quasi come ieri a quest'ora": "Næsten som i går på denne tid",
+  "1 grado in meno di ieri a quest'ora": "1 grad koldere end i går på denne tid",
+  "1 grado in più di ieri a quest'ora": "1 grad varmere end i går på denne tid",
+  "{n} gradi in meno di ieri a quest'ora": "{n} grader koldere end i går på denne tid",
+  "{n} gradi in più di ieri a quest'ora": "{n} grader varmere end i går på denne tid",
+  "Adesso rispetto a ieri alla stessa ora": "Nu sammenlignet med i går på samme tid",
+  "Domani rispetto a oggi alla stessa ora": "I morgen sammenlignet med i dag på samme tid"
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -23657,7 +23727,14 @@
   "Raff.": "Rafale",
   "Note": "Note",
   "Voto del percorso con partenza alle {h}": "Nota traseului cu plecare la {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Temperatura resimțită pe drum: de la {a} la {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Temperatura resimțită pe drum: de la {a} la {b}.",
+  "Quasi come ieri a quest'ora": "Aproape ca ieri la ora asta",
+  "1 grado in meno di ieri a quest'ora": "Cu 1 grad mai rece decât ieri la ora asta",
+  "1 grado in più di ieri a quest'ora": "Cu 1 grad mai cald decât ieri la ora asta",
+  "{n} gradi in meno di ieri a quest'ora": "Cu {n} grade mai rece decât ieri la ora asta",
+  "{n} gradi in più di ieri a quest'ora": "Cu {n} grade mai cald decât ieri la ora asta",
+  "Adesso rispetto a ieri alla stessa ora": "Acum față de ieri la aceeași oră",
+  "Domani rispetto a oggi alla stessa ora": "Mâine față de azi la aceeași oră"
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -24055,7 +24132,14 @@
   "Raff.": "Ριπές",
   "Note": "Σημ.",
   "Voto del percorso con partenza alle {h}": "Βαθμός διαδρομής με αναχώρηση στις {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Αισθητή θερμοκρασία στη διαδρομή: από {a} έως {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Αισθητή θερμοκρασία στη διαδρομή: από {a} έως {b}.",
+  "Quasi come ieri a quest'ora": "Σχεδόν όπως χθες αυτή την ώρα",
+  "1 grado in meno di ieri a quest'ora": "1 βαθμό πιο κρύο από χθες αυτή την ώρα",
+  "1 grado in più di ieri a quest'ora": "1 βαθμό πιο ζεστά από χθες αυτή την ώρα",
+  "{n} gradi in meno di ieri a quest'ora": "{n} βαθμούς πιο κρύο από χθες αυτή την ώρα",
+  "{n} gradi in più di ieri a quest'ora": "{n} βαθμούς πιο ζεστά από χθες αυτή την ώρα",
+  "Adesso rispetto a ieri alla stessa ora": "Τώρα σε σχέση με χθες την ίδια ώρα",
+  "Domani rispetto a oggi alla stessa ora": "Αύριο σε σχέση με σήμερα την ίδια ώρα"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -24453,7 +24537,14 @@
   "Raff.": "Nárazy",
   "Note": "Pozn.",
   "Voto del percorso con partenza alle {h}": "Hodnocení trasy se startem v {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Pocitová teplota na trase: od {a} do {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Pocitová teplota na trase: od {a} do {b}.",
+  "Quasi come ieri a quest'ora": "Skoro jako včera touto dobou",
+  "1 grado in meno di ieri a quest'ora": "O 1 stupeň chladněji než včera touto dobou",
+  "1 grado in più di ieri a quest'ora": "O 1 stupeň tepleji než včera touto dobou",
+  "{n} gradi in meno di ieri a quest'ora": "O {n} °C chladněji než včera touto dobou",
+  "{n} gradi in più di ieri a quest'ora": "O {n} °C tepleji než včera touto dobou",
+  "Adesso rispetto a ieri alla stessa ora": "Teď oproti včerejšku ve stejnou hodinu",
+  "Domani rispetto a oggi alla stessa ora": "Zítra oproti dnešku ve stejnou hodinu"
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -24851,7 +24942,14 @@
   "Raff.": "Udari",
   "Note": "Napom.",
   "Voto del percorso con partenza alle {h}": "Ocjena rute s polaskom u {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Osjetna temperatura duž puta: od {a} do {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Osjetna temperatura duž puta: od {a} do {b}.",
+  "Quasi come ieri a quest'ora": "Gotovo kao jučer u ovo doba",
+  "1 grado in meno di ieri a quest'ora": "1 stupanj hladnije nego jučer u ovo doba",
+  "1 grado in più di ieri a quest'ora": "1 stupanj toplije nego jučer u ovo doba",
+  "{n} gradi in meno di ieri a quest'ora": "{n} °C hladnije nego jučer u ovo doba",
+  "{n} gradi in più di ieri a quest'ora": "{n} °C toplije nego jučer u ovo doba",
+  "Adesso rispetto a ieri alla stessa ora": "Sada u odnosu na jučer u isto vrijeme",
+  "Domani rispetto a oggi alla stessa ora": "Sutra u odnosu na danas u isto vrijeme"
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -25249,7 +25347,14 @@
   "Raff.": "Lökések",
   "Note": "Megj.",
   "Voto del percorso con partenza alle {h}": "Az útvonal értékelése {h}-kor indulva",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Hőérzet az út mentén: {a} és {b} között."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Hőérzet az út mentén: {a} és {b} között.",
+  "Quasi come ieri a quest'ora": "Nagyjából mint tegnap ilyenkor",
+  "1 grado in meno di ieri a quest'ora": "1 fokkal hidegebb, mint tegnap ilyenkor",
+  "1 grado in più di ieri a quest'ora": "1 fokkal melegebb, mint tegnap ilyenkor",
+  "{n} gradi in meno di ieri a quest'ora": "{n} fokkal hidegebb, mint tegnap ilyenkor",
+  "{n} gradi in più di ieri a quest'ora": "{n} fokkal melegebb, mint tegnap ilyenkor",
+  "Adesso rispetto a ieri alla stessa ora": "Most a tegnapi azonos órához képest",
+  "Domani rispetto a oggi alla stessa ora": "Holnap a mai azonos órához képest"
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -25647,7 +25752,14 @@
   "Raff.": "Hamle",
   "Note": "Notlar",
   "Voto del percorso con partenza alle {h}": "{h} kalkışıyla rotanın puanı",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Yol boyunca hissedilen sıcaklık: {a} ile {b} arası."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Yol boyunca hissedilen sıcaklık: {a} ile {b} arası.",
+  "Quasi come ieri a quest'ora": "Dün bu saatle hemen hemen aynı",
+  "1 grado in meno di ieri a quest'ora": "Dün bu saate göre 1 derece daha soğuk",
+  "1 grado in più di ieri a quest'ora": "Dün bu saate göre 1 derece daha sıcak",
+  "{n} gradi in meno di ieri a quest'ora": "Dün bu saate göre {n} derece daha soğuk",
+  "{n} gradi in più di ieri a quest'ora": "Dün bu saate göre {n} derece daha sıcak",
+  "Adesso rispetto a ieri alla stessa ora": "Dün aynı saate göre şimdi",
+  "Domani rispetto a oggi alla stessa ora": "Bugün aynı saate göre yarın"
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -26045,7 +26157,14 @@
   "Raff.": "Пориви",
   "Note": "Прим.",
   "Voto del percorso con partenza alle {h}": "Оцінка маршруту зі стартом о {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Відчутна температура дорогою: від {a} до {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Відчутна температура дорогою: від {a} до {b}.",
+  "Quasi come ieri a quest'ora": "Майже як учора о цій порі",
+  "1 grado in meno di ieri a quest'ora": "На 1 градус холодніше, ніж учора о цій порі",
+  "1 grado in più di ieri a quest'ora": "На 1 градус тепліше, ніж учора о цій порі",
+  "{n} gradi in meno di ieri a quest'ora": "На {n} °C холодніше, ніж учора о цій порі",
+  "{n} gradi in più di ieri a quest'ora": "На {n} °C тепліше, ніж учора о цій порі",
+  "Adesso rispetto a ieri alla stessa ora": "Зараз порівняно з учора о тій самій годині",
+  "Domani rispetto a oggi alla stessa ora": "Завтра порівняно із сьогодні о тій самій годині"
  },
  "fi": {
   "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Kun malli julkaisee vain 6 tuntia, 3 tunnin arvot on arvioitu sitä edeltävästä ja seuraavasta kehityksestä.",
@@ -26443,7 +26562,14 @@
   "Raff.": "Puuskat",
   "Note": "Huom.",
   "Voto del percorso con partenza alle {h}": "Reitin arvosana lähdöllä klo {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Tuntuu kuin matkan varrella: {a}–{b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Tuntuu kuin matkan varrella: {a}–{b}.",
+  "Quasi come ieri a quest'ora": "Lähes kuin eilen tähän aikaan",
+  "1 grado in meno di ieri a quest'ora": "1 asteen kylmempää kuin eilen tähän aikaan",
+  "1 grado in più di ieri a quest'ora": "1 asteen lämpimämpää kuin eilen tähän aikaan",
+  "{n} gradi in meno di ieri a quest'ora": "{n} astetta kylmempää kuin eilen tähän aikaan",
+  "{n} gradi in più di ieri a quest'ora": "{n} astetta lämpimämpää kuin eilen tähän aikaan",
+  "Adesso rispetto a ieri alla stessa ora": "Nyt verrattuna eiliseen samaan aikaan",
+  "Domani rispetto a oggi alla stessa ora": "Huomenna verrattuna tähän päivään samaan aikaan"
  },
  "sk": {
   "domani verso le": "zajtra okolo",
@@ -26586,7 +26712,14 @@
   "Raff.": "Nárazy",
   "Note": "Pozn.",
   "Voto del percorso con partenza alle {h}": "Hodnotenie trasy so štartom o {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Pocitová teplota na trase: od {a} do {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Pocitová teplota na trase: od {a} do {b}.",
+  "Quasi come ieri a quest'ora": "Skoro ako včera o tomto čase",
+  "1 grado in meno di ieri a quest'ora": "O 1 stupeň chladnejšie ako včera o tomto čase",
+  "1 grado in più di ieri a quest'ora": "O 1 stupeň teplejšie ako včera o tomto čase",
+  "{n} gradi in meno di ieri a quest'ora": "O {n} °C chladnejšie ako včera o tomto čase",
+  "{n} gradi in più di ieri a quest'ora": "O {n} °C teplejšie ako včera o tomto čase",
+  "Adesso rispetto a ieri alla stessa ora": "Teraz oproti včerajšku v rovnakú hodinu",
+  "Domani rispetto a oggi alla stessa ora": "Zajtra oproti dnešku v rovnakú hodinu"
  },
  "sl": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "močan sneg (nad kopnim, cm v 3 urah: <1 · 1–6 · nad 6)",
@@ -26627,7 +26760,14 @@
   "Raff.": "Sunki",
   "Note": "Opombe",
   "Voto del percorso con partenza alle {h}": "Ocena poti z odhodom ob {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Občutena temperatura na poti: od {a} do {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Občutena temperatura na poti: od {a} do {b}.",
+  "Quasi come ieri a quest'ora": "Skoraj kot včeraj ob tem času",
+  "1 grado in meno di ieri a quest'ora": "1 stopinjo hladneje kot včeraj ob tem času",
+  "1 grado in più di ieri a quest'ora": "1 stopinjo topleje kot včeraj ob tem času",
+  "{n} gradi in meno di ieri a quest'ora": "{n} °C hladneje kot včeraj ob tem času",
+  "{n} gradi in più di ieri a quest'ora": "{n} °C topleje kot včeraj ob tem času",
+  "Adesso rispetto a ieri alla stessa ora": "Zdaj v primerjavi z včeraj ob isti uri",
+  "Domani rispetto a oggi alla stessa ora": "Jutri v primerjavi z danes ob isti uri"
  },
  "bg": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "силен сняг (над сушата, cm за 3 часа: <1 · 1–6 · над 6)",
@@ -26668,7 +26808,14 @@
   "Raff.": "Пориви",
   "Note": "Бел.",
   "Voto del percorso con partenza alle {h}": "Оценка на маршрута при тръгване в {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "Усещана температура по пътя: от {a} до {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "Усещана температура по пътя: от {a} до {b}.",
+  "Quasi come ieri a quest'ora": "Почти като вчера по това време",
+  "1 grado in meno di ieri a quest'ora": "С 1 градус по-студено от вчера по това време",
+  "1 grado in più di ieri a quest'ora": "С 1 градус по-топло от вчера по това време",
+  "{n} gradi in meno di ieri a quest'ora": "С {n} градуса по-студено от вчера по това време",
+  "{n} gradi in più di ieri a quest'ora": "С {n} градуса по-топло от вчера по това време",
+  "Adesso rispetto a ieri alla stessa ora": "Сега спрямо вчера в същия час",
+  "Domani rispetto a oggi alla stessa ora": "Утре спрямо днес в същия час"
  },
  "ar": {
   "Mare e surf": "البحر وركوب الأمواج",
@@ -26705,6 +26852,13 @@
   "Raff.": "الهبّات",
   "Note": "ملاحظات",
   "Voto del percorso con partenza alle {h}": "تقييم المسار عند الانطلاق الساعة {h}",
-  "Temperatura percepita lungo la strada: da {a} a {b}.": "الحرارة المحسوسة على الطريق: من {a} إلى {b}."
+  "Temperatura percepita lungo la strada: da {a} a {b}.": "الحرارة المحسوسة على الطريق: من {a} إلى {b}.",
+  "Quasi come ieri a quest'ora": "تقريبًا كما أمس في هذا الوقت",
+  "1 grado in meno di ieri a quest'ora": "أبرد بدرجة واحدة من أمس في هذا الوقت",
+  "1 grado in più di ieri a quest'ora": "أدفأ بدرجة واحدة من أمس في هذا الوقت",
+  "{n} gradi in meno di ieri a quest'ora": "أبرد من أمس في هذا الوقت بـ {n}°",
+  "{n} gradi in più di ieri a quest'ora": "أدفأ من أمس في هذا الوقت بـ {n}°",
+  "Adesso rispetto a ieri alla stessa ora": "الآن مقارنةً بأمس في الساعة نفسها",
+  "Domani rispetto a oggi alla stessa ora": "غدًا مقارنةً باليوم في الساعة نفسها"
  }
 }
