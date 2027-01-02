@@ -68,4 +68,24 @@ try:
     D, V = (json.load(open(os.path.join(ROOT, 'data', f))) for f in ('data.json', 'mv.json'))
     no('tendenze', 'le probabilita non fanno 100', np.array([abs(D['probs'][a][i] + D['probs'][b][i] - 1) > .02 for a, b in D['pairs'] for i in range(len(D['periods']))]), lim=0); no('tendenze', 'quota neve piu bassa nello scenario mite', np.array([a < b - 50 for s in D['snowline'].values() for a, b in zip(s['A'], s['B'])]), lim=0); no('tendenze', 'i pesi dei modelli non fanno 100', np.array([abs(sum(w[q][i] for w in V['weights'].values()) - 1) > .02 for q in 'tp' for i in range(len(V['periods']))]), lim=0)
 except Exception as e: print('tendenze non lette', repr(e)[:120])
+# the sea: gusts and steepness of the waves (a wave steeper than about 1 to 12 breaks)
+try:
+    J = json.loads(g('mare/index.json')); gl = lambda l, r, k: np.asarray(Image.open(io.BytesIO(g(f'mare/{l}_{r}_{k}.png')))).astype(np.float32); un = lambda a, hi: np.where(a > 0, (a - 1) / 253 * hi, np.nan)
+    for r in 'we':
+        for k in (0, 6, 11):
+            H_, P_, W_, G_ = (un(gl(l, r, k), hi) for l, hi in (('wave', 15.18), ('wper', 25.3), ('wind', 253), ('gust', 253))); w_ = f'mare {r} {k}'
+            no(w_, 'raffica piu debole del vento', G_ < W_ - 3, lim=.05); ok = np.isfinite(H_) & (H_ > 1) & np.isfinite(P_); no(w_, 'onda troppo ripida per il suo periodo', H_ / (1.56 * np.maximum(P_, .1) ** 2) > .095, ok, .1); no(w_, 'mare piatto al largo con vento forte', (H_ < .5) & (W_ > 60) & ndimage.binary_erosion(np.isfinite(H_), iterations=12), lim=.05)
+except Exception as e: print('mare non letto', repr(e)[:120])
+# the months ahead: the three cases make one, and so do the regimes
+try:
+    J = json.loads(g('stagione/index.json'))
+    for m in J['m']:
+        no(f'stagione {m["l"]}', 'i regimi non fanno 100', np.array([abs(sum(m['r']) - 1) > .02, abs(sum(m['f']) - 1) > .02]), lim=0)
+        for q in 'tp': A = im(f'stagione/{q}_{m["l"]}.webp'); no(f'stagione {q} {m["l"]}', 'sopra e sotto il solito insieme oltre 100', A[..., 0] + A[..., 1] > 253, lim=0)
+except Exception as e: print('stagione non letta', repr(e)[:120])
+# Deep Dive: no phenomenon out of its months
+try:
+    F = json.loads(g('fcw/fen.json')); L = {q['k']: q for q in json.load(open(os.path.join(ROOT, 'data', 'fenomeni.json')))}
+    no('deep dive', 'fenomeno previsto fuori dai suoi mesi', np.array([c in '123' and bool(L[k].get('mo')) and int(t[4:6]) not in L[k]['mo'] for k, v in F['s'].items() if k in L for t, c in zip(F['t'], ''.join(map(str, v)))]), lim=0)
+except Exception as e: print('deep dive non letto', repr(e)[:120])
 print(f'{N[0]} controlli, {len(BAD)} errori'); sys.exit(1 if BAD else 0)
