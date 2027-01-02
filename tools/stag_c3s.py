@@ -6,7 +6,7 @@ import os, sys, json, time, datetime as dt, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import c3s
 from PIL import Image
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); C = {'ecmwf': 'ECMWF', 'ukmo': 'Met Office', 'meteo_france': 'Météo-France', 'dwd': 'DWD', 'cmcc': 'CMCC', 'ncep': 'NOAA', 'jma': 'JMA', 'eccc': 'ECCC', 'bom': 'BoM'}
-V = ['2m_temperature_anomaly', 'total_precipitation_anomalous_rate_of_accumulation', 'mean_sea_level_pressure_anomaly']; LA, LO = np.arange(90, -91, -1.), np.arange(-180, 180, 1.)
+CW = np.cos(np.radians(np.arange(90, -91, -1.)))[:, None] * np.ones(360); V = ['2m_temperature_anomaly', 'total_precipitation_anomalous_rate_of_accumulation', 'mean_sea_level_pressure_anomaly']; LA, LO = np.arange(90, -91, -1.), np.arange(-180, 180, 1.)
 def log(*a): print('[stagione]', *a, flush=True)
 def read(f):
     """{'t','p','m': (members, months, 181, 360)} north first, from 180 W"""
@@ -73,10 +73,12 @@ def main():
         X = [q[:, :, l] for q in Q.values() if q.shape[2] > l]
         if not X: continue
         q = np.mean(X, 0); mo = MM[l]
-        for i, k in enumerate('tpm'): pic(f'{k}_{l}', q[i, 0] * 250, q[i, 1] * 250, np.zeros_like(q[i, 0]))
+        dry = (E['pm'][mo] < .15) * 255.      # less than about 5 mm in the whole month as a rule: wetter or drier than usual means nothing there
+        for i, k in enumerate('tpm'): pic(f'{k}_{l}', q[i, 0] * 250, q[i, 1] * 250, dry if k == 'p' else np.zeros_like(dry))
         g = 'w' if mo + 1 in (10, 11, 12, 1, 2, 3) else 's'; cen = R[g + '_cen']; w = R['wt']; F = []
         for c in old['c']:
             a = np.load(f'{OUT}/m_{c}.npy').astype(np.float32)
+            if a.shape[1] >= l: x = (np.asarray(Image.open(f'{OUT}/{c}_{l}.webp').convert('RGB'))[..., 2].astype(float) - 128) / 10; a[:, l - 1] -= float((x * CW).sum() / CW.sum())      # the air does not grow: the mean pressure of the world stays the same (BoM had it 0.7 hPa too low, January 2027)
             if a.shape[1] < l: continue
             a = a[:, l - 1][:, ::-1].reshape(len(a), -1); r = (a * w) @ (cen * w).T / (np.linalg.norm(a * w, axis=1)[:, None] * np.linalg.norm(cen * w, axis=1)[None]); z = r.argmax(1); z[r.max(1) < .3] = 4; F.append(np.bincount(z, minlength=5) / len(z)); old['c'][c].setdefault('r', {})[str(l)] = [round(float(x), 3) for x in F[-1]]
         yy = y + (m - 1 + l) // 12; old['m'].append({'l': l, 'y': yy, 'm': mo + 1, 'g': g, 'r': [round(float(x), 3) for x in np.mean(F, 0)], 'f': [round(float(x), 3) for x in R[g + '_F30'][mo]], 'n': len(X), 'N': int(sum(old['c'][c]['n'] for c in old['c']))}); log(old['m'][-1])

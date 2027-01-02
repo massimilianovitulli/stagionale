@@ -4068,7 +4068,9 @@
   "È una possibilità, non una certezza.": "Es ist eine Möglichkeit, keine Gewissheit.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "An 131 Schweizer Stationen geprüft: etwa 83 von 100 Stunden richtig.",
   "con pioggia mista a neve": "mit Schneeregen",
-  "totale {n} mm": "insgesamt {n} mm"
+  "totale {n} mm": "insgesamt {n} mm",
+  "pioggia mista a neve": "Schneeregen",
+  "qui in questo mese non piove quasi mai": "hier regnet es in diesem Monat fast nie"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -8142,7 +8144,9 @@
   "È una possibilità, non una certezza.": "É uma possibilidade, não uma certeza.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testado em 131 estações suíças: certo cerca de 83 horas em 100.",
   "con pioggia mista a neve": "com chuva e neve misturadas",
-  "totale {n} mm": "{n} mm no total"
+  "totale {n} mm": "{n} mm no total",
+  "pioggia mista a neve": "chuva e neve misturadas",
+  "qui in questo mese non piove quasi mai": "aqui quase nunca chove neste mês"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -10951,7 +10955,9 @@
   "È una possibilità, non una certezza.": "C'est une possibilité, pas une certitude.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testé sur 131 stations suisses : juste environ 83 heures sur 100.",
   "con pioggia mista a neve": "avec pluie et neige mêlées",
-  "totale {n} mm": "{n} mm au total"
+  "totale {n} mm": "{n} mm au total",
+  "pioggia mista a neve": "pluie et neige mêlées",
+  "qui in questo mese non piove quasi mai": "ici, il ne pleut presque jamais ce mois-ci"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -13758,7 +13764,9 @@
   "È una possibilità, non una certezza.": "Es una posibilidad, no una certeza.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Probado con 131 estaciones suizas: acierta unas 83 horas de cada 100.",
   "con pioggia mista a neve": "con aguanieve",
-  "totale {n} mm": "{n} mm en total"
+  "totale {n} mm": "{n} mm en total",
+  "pioggia mista a neve": "aguanieve",
+  "qui in questo mese non piove quasi mai": "aquí casi nunca llueve en este mes"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -17781,7 +17789,9 @@
   "È una possibilità, non una certezza.": "Het is een mogelijkheid, geen zekerheid.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Getest op 131 Zwitserse stations: ongeveer 83 van de 100 uur goed.",
   "con pioggia mista a neve": "met natte sneeuw",
-  "totale {n} mm": "in totaal {n} mm"
+  "totale {n} mm": "in totaal {n} mm",
+  "pioggia mista a neve": "natte sneeuw",
+  "qui in questo mese non piove quasi mai": "hier regent het in deze maand bijna nooit"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -21799,7 +21809,9 @@
   "È una possibilità, non una certezza.": "To możliwość, a nie pewność.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Sprawdzono na 131 stacjach w Szwajcarii: trafnie w około 83 godzinach na 100.",
   "con pioggia mista a neve": "z deszczem ze śniegiem",
-  "totale {n} mm": "łącznie {n} mm"
+  "totale {n} mm": "łącznie {n} mm",
+  "pioggia mista a neve": "deszcz ze śniegiem",
+  "qui in questo mese non piove quasi mai": "w tym miesiącu prawie nigdy tu nie pada"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -22265,7 +22277,9 @@
   "È una possibilità, non una certezza.": "It is a possibility, not a certainty.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Tested on 131 Swiss stations: right about 83 hours out of 100.",
   "con pioggia mista a neve": "sleety",
-  "totale {n} mm": "{n} mm in total"
+  "totale {n} mm": "{n} mm in total",
+  "pioggia mista a neve": "sleet",
+  "qui in questo mese non piove quasi mai": "it hardly ever rains here in this month"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -22734,7 +22748,9 @@
   "È una possibilità, non una certezza.": "Det är en möjlighet, ingen säkerhet.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testat på 131 schweiziska stationer: rätt ungefär 83 timmar av 100.",
   "con pioggia mista a neve": "med snöblandat regn",
-  "totale {n} mm": "totalt {n} mm"
+  "totale {n} mm": "totalt {n} mm",
+  "pioggia mista a neve": "snöblandat regn",
+  "qui in questo mese non piove quasi mai": "här regnar det nästan aldrig den här månaden"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -23203,7 +23219,9 @@
   "È una possibilità, non una certezza.": "Det er en mulighet, ikke en visshet.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testet på 131 sveitsiske stasjoner: riktig omtrent 83 av 100 timer.",
   "con pioggia mista a neve": "med sludd",
-  "totale {n} mm": "totalt {n} mm"
+  "totale {n} mm": "totalt {n} mm",
+  "pioggia mista a neve": "sludd",
+  "qui in questo mese non piove quasi mai": "her regner det nesten aldri denne måneden"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -23672,7 +23690,9 @@
   "È una possibilità, non una certezza.": "Det er en mulighed, ikke en vished.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testet på 131 schweiziske stationer: rigtigt cirka 83 ud af 100 timer.",
   "con pioggia mista a neve": "med slud",
-  "totale {n} mm": "i alt {n} mm"
+  "totale {n} mm": "i alt {n} mm",
+  "pioggia mista a neve": "slud",
+  "qui in questo mese non piove quasi mai": "her regner det næsten aldrig i denne måned"
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -24129,7 +24149,9 @@
   "È una possibilità, non una certezza.": "Este o posibilitate, nu o certitudine.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testat pe 131 de stații elvețiene: corect în aproximativ 83 de ore din 100.",
   "con pioggia mista a neve": "cu lapoviță",
-  "totale {n} mm": "{n} mm în total"
+  "totale {n} mm": "{n} mm în total",
+  "pioggia mista a neve": "lapoviță",
+  "qui in questo mese non piove quasi mai": "aici aproape că nu plouă niciodată în această lună"
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -24595,7 +24617,9 @@
   "È una possibilità, non una certezza.": "Είναι μια πιθανότητα, όχι βεβαιότητα.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Δοκιμή σε 131 σταθμούς της Ελβετίας: σωστά περίπου 83 στις 100 ώρες.",
   "con pioggia mista a neve": "με χιονόνερο",
-  "totale {n} mm": "{n} mm συνολικά"
+  "totale {n} mm": "{n} mm συνολικά",
+  "pioggia mista a neve": "χιονόνερο",
+  "qui in questo mese non piove quasi mai": "εδώ αυτόν τον μήνα δεν βρέχει σχεδόν ποτέ"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -25053,7 +25077,9 @@
   "È una possibilità, non una certezza.": "Je to možnost, ne jistota.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Ověřeno na 131 švýcarských stanicích: správně asi 83 hodin ze 100.",
   "con pioggia mista a neve": "s deštěm se sněhem",
-  "totale {n} mm": "celkem {n} mm"
+  "totale {n} mm": "celkem {n} mm",
+  "pioggia mista a neve": "déšť se sněhem",
+  "qui in questo mese non piove quasi mai": "v tomto měsíci tu téměř nikdy neprší"
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -25501,7 +25527,9 @@
   "È una possibilità, non una certezza.": "To je mogućnost, a ne sigurnost.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Provjereno na 131 švicarskoj postaji: točno oko 83 od 100 sati.",
   "con pioggia mista a neve": "sa susnježicom",
-  "totale {n} mm": "ukupno {n} mm"
+  "totale {n} mm": "ukupno {n} mm",
+  "pioggia mista a neve": "susnježica",
+  "qui in questo mese non piove quasi mai": "ovdje u ovom mjesecu gotovo nikad ne pada kiša"
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -25948,7 +25976,9 @@
   "È una possibilità, non una certezza.": "Ez lehetőség, nem bizonyosság.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "131 svájci állomáson ellenőrizve: 100 órából körülbelül 83-szor helyes.",
   "con pioggia mista a neve": "havas esővel",
-  "totale {n} mm": "összesen {n} mm"
+  "totale {n} mm": "összesen {n} mm",
+  "pioggia mista a neve": "havas eső",
+  "qui in questo mese non piove quasi mai": "ebben a hónapban itt szinte soha nem esik"
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -26426,7 +26456,9 @@
   "È una possibilità, non una certezza.": "Bu bir olasılık, kesinlik değil.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "İsviçre'deki 131 istasyonda sınandı: 100 saatin yaklaşık 83'ünde doğru.",
   "con pioggia mista a neve": "karla karışık yağmurlu",
-  "totale {n} mm": "toplam {n} mm"
+  "totale {n} mm": "toplam {n} mm",
+  "pioggia mista a neve": "karla karışık yağmur",
+  "qui in questo mese non piove quasi mai": "burada bu ay neredeyse hiç yağmur yağmaz"
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -26876,7 +26908,9 @@
   "È una possibilità, non una certezza.": "Це можливість, а не певність.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Перевірено на 131 швейцарській станції: правильно приблизно 83 годин зі 100.",
   "con pioggia mista a neve": "з дощем і снігом",
-  "totale {n} mm": "разом {n} мм"
+  "totale {n} mm": "разом {n} мм",
+  "pioggia mista a neve": "дощ зі снігом",
+  "qui in questo mese non piove quasi mai": "тут у цьому місяці майже ніколи не буває дощу"
  },
  "fi": {
   "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Kun malli julkaisee vain 6 tuntia, 3 tunnin arvot on arvioitu sitä edeltävästä ja seuraavasta kehityksestä.",
@@ -27317,7 +27351,9 @@
   "È una possibilità, non una certezza.": "Se on mahdollisuus, ei varmuus.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Testattu 131 sveitsiläisellä asemalla: oikein noin 83 tuntia sadasta.",
   "con pioggia mista a neve": "räntäsateinen",
-  "totale {n} mm": "yhteensä {n} mm"
+  "totale {n} mm": "yhteensä {n} mm",
+  "pioggia mista a neve": "räntä",
+  "qui in questo mese non piove quasi mai": "täällä ei sada juuri koskaan tässä kuussa"
  },
  "sk": {
   "domani verso le": "zajtra okolo",
@@ -27527,7 +27563,9 @@
   "È una possibilità, non una certezza.": "Je to možnosť, nie istota.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Overené na 131 švajčiarskych staniciach: správne asi 83 hodín zo 100.",
   "con pioggia mista a neve": "s dažďom so snehom",
-  "totale {n} mm": "spolu {n} mm"
+  "totale {n} mm": "spolu {n} mm",
+  "pioggia mista a neve": "dážď so snehom",
+  "qui in questo mese non piove quasi mai": "v tomto mesiaci tu takmer nikdy neprší"
  },
  "sl": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "močan sneg (nad kopnim, cm v 3 urah: <1 · 1–6 · nad 6)",
@@ -27627,7 +27665,9 @@
   "È una possibilità, non una certezza.": "To je možnost, ne gotovost.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Preverjeno na 131 švicarskih postajah: pravilno približno 83 od 100 ur.",
   "con pioggia mista a neve": "z dežjem in snegom",
-  "totale {n} mm": "skupaj {n} mm"
+  "totale {n} mm": "skupaj {n} mm",
+  "pioggia mista a neve": "dež s snegom",
+  "qui in questo mese non piove quasi mai": "v tem mesecu tu skoraj nikoli ne dežuje"
  },
  "bg": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "силен сняг (над сушата, cm за 3 часа: <1 · 1–6 · над 6)",
@@ -27736,7 +27776,9 @@
   "È una possibilità, non una certezza.": "Това е възможност, не сигурност.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "Проверено на 131 швейцарски станции: вярно в около 83 от 100 часа.",
   "con pioggia mista a neve": "с дъжд и сняг",
-  "totale {n} mm": "общо {n} мм"
+  "totale {n} mm": "общо {n} мм",
+  "pioggia mista a neve": "дъжд и сняг",
+  "qui in questo mese non piove quasi mai": "тук през този месец почти никога не вали"
  },
  "ar": {
   "Mare e surf": "البحر وركوب الأمواج",
@@ -27828,6 +27870,8 @@
   "È una possibilità, non una certezza.": "إنه احتمال وليس يقينًا.",
   "Prova su 131 stazioni svizzere: giusto circa 83 ore su 100.": "اختُبر على 131 محطة سويسرية: صحيح في نحو 83 ساعة من 100.",
   "con pioggia mista a neve": "مع مطر ممزوج بالثلج",
-  "totale {n} mm": "المجموع {n} مم"
+  "totale {n} mm": "المجموع {n} مم",
+  "pioggia mista a neve": "مطر ممزوج بالثلج",
+  "qui in questo mese non piove quasi mai": "نادرًا ما تمطر هنا في هذا الشهر"
  }
 }

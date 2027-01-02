@@ -141,9 +141,14 @@ def nd_smooth(W, la):                       # the joint between the two NOAA gri
     for c in (52.5, -15.0):
         i = int((G['w']['lat0'] - c) / G['w']['dy']); s = slice(i - 6, i + 6); a = W[i - 12:i + 12]; ok = np.isfinite(a); b = nd.gaussian_filter1d(np.where(ok, a, 0), 2, axis=0) / np.maximum(nd.gaussian_filter1d(ok.astype(np.float32), 2, axis=0), 1e-3); W[s] = np.where(ok[6:18], b[6:18], np.nan)
     return W
+zn = lambda q: q and (np.where(q[0] < .5, np.nan, q[0]), q[1])      # GWAM writes 0 under the ice: there is no period there, not waves of 0 seconds
+def steep(t, h):
+    """no wave is steeper than 1 to 12.5: it breaks. Where the two models disagree so much (ice edge, closed bays), or the period is missing, the usual period of a wind sea of that height"""
+    if t is None or h is None: return t
+    lim = np.sqrt(np.maximum(h, 0) / (1.56 * .08)); new = np.sqrt(np.maximum(h, 0) / (1.56 * .05)); return np.where((h > .3) & ~(t >= lim), new, t).astype(np.float32)
 def period(k):
-    Q = [h for h in hours(k) if h.hour % 3 == 0]; W = nmax(par(lambda h: (lambda r: put(grib(get(dw('gwam', 'tm10', r, h))), 'w', True) if r else None)(pick(GW, h)), Q))
-    E = nmax(par(lambda h: (lambda r: put(grib(get(dw('ewam', 'tm10', r, h))), 'e') if r and h - r <= 78 * H1 else None)(pick(EW, h)), hours(k)[:6:2])); return W, mix(E, W)
+    Q = [h for h in hours(k) if h.hour % 3 == 0]; W = nmax(par(lambda h: (lambda r: put(zn(grib(get(dw('gwam', 'tm10', r, h)))), 'w', True) if r else None)(pick(GW, h)), Q))
+    E = nmax(par(lambda h: (lambda r: put(zn(grib(get(dw('ewam', 'tm10', r, h)))), 'e') if r and h - r <= 78 * H1 else None)(pick(EW, h)), hours(k)[:6:2])); return W, mix(E, W)
 def full(q):                                # GFS has values on land too
     a, f = q; lo, la = cen(G['w']); a = np.concatenate([a, a[:, :2]], 1); J, I = np.meshgrid((lo - f['lo']) % 360 / f['dx'], (f['la'] - la) / f['dy']); return nd.map_coordinates(a, [I, J], order=1).astype(np.float32)
 def wind(k):
@@ -160,15 +165,18 @@ def wind(k):
             eS.append(np.hypot(u, v) * 3.6)
             if h == H[3] or eU is None: eU, eV = u, v
         if g is not None: eG.append(g * 3.6)
+    if GU is not None: GU = np.fmax(GU, S)      # the gust of GFS can be weaker than its mean wind
     w = (S, GU, U, V); bl = lambda e, f: w2e(f) if e is None else tri(e) * FD + w2e(f) * (1 - FD); return w, tuple(bl(a, b) for a, b in zip((nmax(eS), nmax(eG), eU, eV), w))
 def direc(U, V, r, k):
     s = 2; U, V = (nd.uniform_filter(x, s)[::s, ::s] for x in (U, V)); d = np.degrees(np.arctan2(-U, -V)) % 360; Image.fromarray((1 + np.round(d / 360 * 240) % 240).astype(np.uint8), 'L').save(f'{OUT}/dir_{r}_{k}.png', compress_level=9)
 LAB = [f.strftime('%Y-%m-%dT%H:%M') for f in FR]; J = {'v': 1, 't0': int(FR[0].timestamp()), 'made': int(time.time()), 'ver': NOW.strftime('%Y%m%d%H%M'), 'updated': NOW.strftime('%Y-%m-%d'), 'grid': G, 'layers': {}, 'runs': {}}
-done = {'wave': 0, 'wper': 0, 'wind': 0}
+HW = (None, None); done = {'wave': 0, 'wper': 0, 'wind': 0}
 for k in range(12):
     for name, fn in (('wave', waves), ('wper', period), ('wind', wind)):
         try:
             a, b = fn(k)
+            if name == 'wave': HW = (a, b)
+            if name == 'wper': a, b = (steep(x, y) for x, y in zip((a, b), HW))
             if name == 'wind':
                 for r, q in (('w', a), ('e', b)): save(q[0], 'wind', r, k); save(q[1], 'gust', r, k); direc(q[2], q[3], r, k)
             else: save(inland(a, 6), name, 'w', k); save(inland(b, 5), name, 'e', k)
