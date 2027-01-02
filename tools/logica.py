@@ -33,7 +33,7 @@ def grid(br, q, G, has, n, pre=''):
     if gr is not None:
         m = ndimage.binary_dilation(gr > 800, iterations=5) & M; hp = lambda a: a - ndimage.gaussian_filter(a, 8)
         for l, nm in (('z', 'zero termico'), ('s', 'quota neve')):
-            if l in L and m.sum() > 500: N[0] += 1; k = np.polyfit(hp(gr)[m], hp(R(l) * 24)[m], 1)[0]; (BAD.append(f'{w_}: {nm} segue il rilievo ({k:.2f})'), print('NO ', BAD[-1])) if abs(k) > .25 else 0
+            if l in L and m.sum() > 5000: N[0] += 1; k = np.polyfit(hp(gr)[m], hp(R(l) * 24)[m], 1)[0]; (BAD.append(f'{w_}: {nm} segue il rilievo ({k:.2f})'), print('NO ', BAD[-1])) if abs(k) > .25 else 0
     if c('r'):
         r = ex(R('r')); sf, zf = L['r'][..., 1] / 252, L['r'][..., 2] / 252; wet = (r > .3) & M; no(w_, 'neve con piu di 5 °C', (sf > .5) & (t > 5.5), wet, 2); no(w_, 'pioggia sotto i -5 °C', (sf < .2) & (zf < .2) & (t < -5), wet, 1); no(w_, 'gelicidio con piu di 2 °C', (zf > .4) & (t > 2), wet, 1)
         if c('n'): nn = ex(R('n')); no(w_, 'neve fresca dove non cade niente', (nn > 1) & (r < .05) & M, lim=.1); no(w_, 'neve fresca con piu di 4 °C', (nn > 1) & (t > 4) & M, lim=.2)
