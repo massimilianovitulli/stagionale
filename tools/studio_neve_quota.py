@@ -1,20 +1,18 @@
-"""Study (by hand, workflow "probe"): how high does the snow usually reach in December-March over the Italian mountains? From the real soundings (balloons) 2011-2026, archive of Iowa State University.
+"""Study (by hand, workflow "probe"): how high does the snow usually reach in December-March over the Italian mountains? From the real soundings (balloons) 2011-2026, NOAA archive IGRA 2.
 The Season Forecast takes it from the January means of the stations, moved to the sea level: in the Alps and the Po valley the cold air of the plain made it 0 m."""
-import urllib.request as U, csv, io, time, numpy as np
-S = {'LIML': 'Milano', 'LIMN': 'Novara', 'LIMZ': 'Cuneo', 'LIPI': 'Udine', 'LIPD': 'Udine', 'LIPB': 'Bolzano', 'LIPC': 'Cervia', 'LIRE': 'Roma Pratica', 'LIBR': 'Brindisi', 'LIBN': 'Galatina', 'LICT': 'Trapani', 'LIEE': 'Decimomannu', 'LSMP': 'Payerne', 'LOWI': 'Innsbruck'}
+import urllib.request as U, io, zipfile, numpy as np
+S = {'ITM00016080': 'Milano', 'ITM00016113': 'Cuneo', 'ITM00016044': 'Udine', 'ITM00016045': 'Rivolto', 'ITM00016144': 'S. Pietro Capofiume', 'ITM00016245': 'Roma Pratica', 'ITM00016320': 'Brindisi', 'ITM00016429': 'Trapani', 'ITM00016560': 'Cagliari', 'SZM00006610': 'Payerne', 'AUM00011120': 'Innsbruck'}
 def wb(t, d): rh = np.clip(100 * np.exp(17.625 * d / (243.04 + d) - 17.625 * t / (243.04 + t)), 5, 100); return t * np.arctan(.151977 * np.sqrt(rh + 8.313659)) + np.arctan(t + rh) - np.arctan(rh - 1.676331) + .00391838 * rh ** 1.5 * np.arctan(.023101 * rh) - 4.686035, rh
 for s, nm in S.items():
-    O = {}
-    for y in range(2011, 2026):
-        u = f'https://mesonet.agron.iastate.edu/cgi-bin/request/raob.py?station={s}&sts={y}-12-01T00:00Z&ets={y + 1}-03-31T23:00Z&dl=1'
-        try: t = U.urlopen(U.Request(u, headers={'User-Agent': 'foreclime.com'}), timeout=120).read().decode()
-        except Exception as e: print(s, y, repr(e)[:70]); break
-        for r in csv.DictReader(io.StringIO(t)):
-            try: p, h, a, b = (float(r[k]) for k in ('pressure_mb', 'height_m', 'tmpc', 'dwpc'))
-            except Exception: continue
-            if p >= 500 and h < 6000: O.setdefault(r.get('validUTC') or r.get('valid'), []).append((h, a, b))
-        time.sleep(1)
-        if y == 2012 and not O: break
+    try: t = zipfile.ZipFile(io.BytesIO(U.urlopen(U.Request(f'https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/access/data-por/{s}-data.txt.zip', headers={'User-Agent': 'foreclime.com'}), timeout=300).read())); t = t.read(t.namelist()[0]).decode('latin1')
+    except Exception as e: print(s, nm, 'mese', repr(e)[:90]); continue
+    O = {}; L = None
+    for l in t.split('\n'):
+        if l[:1] == '#':
+            y, mo = int(l[13:17]), int(l[18:20]); L = O.setdefault(l[13:26], []) if y >= 1991 and mo in (12, 1, 2, 3) else None
+        elif L is not None and len(l) > 38:
+            h, a, d = int(l[16:21]), int(l[22:27]), int(l[34:39])
+            if h > -100 and h < 6000 and a > -2000 and d >= 0: L.append((h, a / 10, (a - d) / 10))
     R = {}
     for k, L in O.items():
         L = np.array(sorted(L))
