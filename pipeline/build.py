@@ -201,7 +201,7 @@ def main():
             t_ls = Tm + dT; msl = Mm + dP
             p_ls = np.clip(Ppct - 6.0 * dP, -95, 250)
             z = 8.0 * msl + 2.5 * t_ls
-            F_[nm] = C.downscale(t_ls, p_ls, z, days, coff, slead[-1], nm)
+            F_[nm] = C.downscale(t_ls, p_ls, z, days, coff, slead[-1], nm, mid.timetuple().tm_yday)
         for n in ('C', 'D'):
             if n not in F_: F_[n] = F_['A' if n == 'C' else 'B']
         for k_, key in C.KEYS.items():
@@ -220,7 +220,7 @@ def main():
             rec[n] = dict(areas={k_: float(f['tmax'][m].mean()) for k_, m in MASK.items()},
                           reg={k_: dict(tmean=float(f['tmean'][m].mean()), p=float(f['panom'][m].mean()), z=float(f['z'][m].mean()), snow=float(f['snow'][m].mean()), fog=float(f['fog'][m].mean()), stag=float(f['stag'][m].mean())) for k_, m in RMASK.items()},
                           mnt={k_: float(np.median(f['snowlevel'][m])) for k_, m in MMASK.items()},
-                          mnt0={k_: float(np.median(np.clip((C.TSL[m] + coff - 0.8) / 0.0055 - 500, 0, 3500))) for k_, m in MMASK.items()},
+                          mnt0={k_: float(np.median(C.snow_level(coff, mid.timetuple().tm_yday)[m])) for k_, m in MMASK.items()},
                           sea={k_: dict(u=float(f['u'][m].mean()), v=float(f['v'][m].mean()), sp=float(np.hypot(f['u'][m], f['v'][m]).mean())) for k_, m in SMASK.items()},
                           jet={'Europa': float(f['uj'][(C.LO >= -10) & (C.LO <= 30) & (C.LA >= 40) & (C.LA <= 60)].mean()), 'Italia': float(f['uj'][(C.LO >= 6) & (C.LO <= 19) & (C.LA >= 37) & (C.LA <= 47)].mean())})
         stats['iv'].append(rec)

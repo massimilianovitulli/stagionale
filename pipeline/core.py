@@ -59,7 +59,17 @@ def geo_wind(z):
     f = 2 * 7.292e-5 * np.sin(np.radians(LA))
     return -9.81 / f * np.gradient(z, axis=0) / (-DY_M), 9.81 / f * np.gradient(z, axis=1) / DX_M
 
-def downscale(t_ls, p_ls, z, days, clim_off, slead, scen='A'):
+# usual height of the snow (m) when it rains or snows, on the 15th of each month, at 46, 41.5 and 38 N: median of the soundings with damp air, 1991-2026 (Milan, Udine, Rome, Brindisi, Trapani, Cagliari; tools/studio_neve_quota.py).
+# Before, it came from the January means of the valley stations moved to the sea level: the cold air that lies in the plain made the usual height of the Alps 0 m. Outside Italy, where there is no such check, the old way stays, with a soft edge
+_QN = np.array([[1075, 950, 1275, 1550, 2075, 2650, 3000, 3150, 2725, 2425, 1875, 1250], [1400, 1250, 1225, 1540, 2100, 2650, 3200, 3300, 2950, 2525, 1925, 1525], [1400, 1300, 1450, 1700, 2200, 2800, 3200, 3400, 3000, 2500, 2100, 1650]], float)
+_QW = np.clip(np.minimum(np.minimum(LO - 3.5, 21.5 - LO), np.minimum(LA - 33.5, 50. - LA)) / 2.5, 0, 1)
+def snow_level(clim_off, doy=None, dt_=0.):
+    old = (TSL + clim_off + dt_ - 0.8) / 0.0055 - 500
+    if doy is None: return np.clip(old, 0, 3500)
+    x = (doy - 15) / 30.44 % 12; i = int(x); a = _QN[:, i] + (x - i) * (_QN[:, (i + 1) % 12] - _QN[:, i])
+    return np.clip(old * (1 - _QW) + (np.interp(LA, [38, 41.5, 46], a[::-1]) + dt_ / 0.0065) * _QW, 0, 3500)
+
+def downscale(t_ls, p_ls, z, days, clim_off, slead, scen='A', doy=None):
     """t_ls: 2 m temperature anomaly (°C), p_ls: precipitation anomaly (%), z: 850 hPa geopotential anomaly (m), all on the 5-km grid."""
     u, v = geo_wind(z)
     zl = ndimage.gaussian_filter(z, 25)
@@ -84,7 +94,7 @@ def downscale(t_ls, p_ls, z, days, clim_off, slead, scen='A'):
     season = np.clip(1 - clim_off / 8.0, 0.15, 1.0)
     fogc = (0.42 * FOGS + 0.05 * LAND * (ELEV < 300)) * season
     fog = np.clip(days * fogc * np.clip(np.exp(z / 30), 0.35, 2.0) * (1 - 0.004 * np.clip(panom, 0, 100)), 0, 0.95 * days) * (ELEV < 1200)
-    snowlevel = np.clip((TSL + clim_off + tmean - 0.8) / 0.0055 - 500, 0, 3500)
+    snowlevel = snow_level(clim_off, doy, ndimage.gaussian_filter(t_ls, 6))      # the anomaly of the air above, not that of the cold air in the valleys
     stag = np.clip(0.55 * (1 / (1 + np.exp(-(z - 5) / 10))) + 0.45 * BASIN - 0.004 * np.clip(panom, 0, 100), 0, 1) * LAND
     return dict(tmax=tmax, tmin=tmin, tmean=tmean, panom=panom, snow=snow, sclim=sclim, z=z, uj=2.5 * uj, vj=2.5 * vj, u=u, v=v,
                 fog=fog, snowlevel=snowlevel, stag=stag)
