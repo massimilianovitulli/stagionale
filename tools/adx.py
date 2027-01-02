@@ -10,10 +10,10 @@ Next 2 h every point moves with the speed and direction measured in the last 45 
          mountains: rain grows on the windward slope and dies on the lee.
 Clouds   cloud top height every 15 minutes (EUMETSAT, CC BY 4.0) carried in the same way; under a high top the lower layers come from the models. No infrared picture is used.
 All pictures share one Mercator box, so the map draws them without distortion. Files:
-  r<time>.png   grey, half as fine as 0.02 degrees: 0 dry, 1-254 rain rate on the log scale of the radars (tools/radar.py)
+  r<time>.webp  grey, half as fine as 0.02 degrees: 0 dry, 1-254 rain rate on the log scale of the radars (tools/radar.py)
   k<hour>.png   RGB, a quarter of the size: R share of snow, G share of freezing rain (0-255), B air temperature at the height of the ground, (T + 52) * 2.5
   w<hour>.png   RGB, the whole world 720x361 (0.5 degrees, north at the top, from -180): R and G wind at 10 m, 128 + 2 * (m/s east, north); B temperature as above (GFS)
-  c<time>.png   RGB, half of the size: R low, G middle, B high cloud (0-255)
+  c<time>.webp  RGB, half of the size (e<time>.webp: a quarter): R low, G middle, B high cloud (0-255)
   cov.png       grey, a quarter of the size: how much of the last frame is radar (255) or satellite estimate (0)
   index.json"""
 import os, sys, io, re, json, time, glob, math, datetime as dt, urllib.request, urllib.parse
@@ -40,6 +40,7 @@ def get(url, timeout=90, tries=2):
 def enc(r): v = np.round(1 + 253 * np.log1p(np.clip(np.nan_to_num(r), 0, RMAX)) / np.log1p(RMAX)); return np.where(np.nan_to_num(r) < 0.05, 0, v).astype(np.uint8)
 def dec(v): r = np.expm1((v.astype(np.float32) - 1) / 253 * np.log1p(RMAX)); r[v == 0] = 0; return r
 def save(a, p): Image.fromarray(a).save(p, optimize=True)
+def webp(a, p): Image.fromarray(a).save(p, 'WEBP', lossless=True, method=4, exact=True)      # the same numbers in 15-25% fewer bytes than PNG
 def shrink(a, k): h, w = a.shape; return a[:h // k * k, :w // k * k].reshape(h // k, k, w // k, k).mean((1, 3))
 def small(e, k=4):
     """the picture for the map seen from far: a plain average with the dry points around makes half of the light rain disappear; here a square with rain in at least a sixth keeps a rain between its mean and its strongest"""
@@ -399,14 +400,16 @@ def main(out):
         s = min(cz, key=lambda x: abs((x - t).total_seconds())); d = (t - s).total_seconds() / 60; Z = cz[s] if abs(d) < 1 else carry(cz[s], CU, CV, d, order=0); Z = ndimage.gaussian_filter(Z, .8); up = lambda a, b: np.clip((Z - a) / (b - a), 0, 1); anyc, over2, over6 = up(.1, .7), up(2, 3), up(6, 7)
         # each height is seen from above: the layer on top is certain, those hidden below it come from the models
         o = np.stack([np.maximum(anyc * (1 - over2), m[..., 0] * over2), np.maximum(over2 * (1 - over6), m[..., 1] * over6), over6], -1); return seen[..., None] * o + (1 - seen[..., None]) * m
-    old = set(glob.glob(os.path.join(out, '[rkKcsmz][0-9]*.png'))) - {os.path.join(out, 'cov.png')}; keep = set()
+    old = set(glob.glob(os.path.join(out, '[rkKcsmze][0-9]*.*'))) - {os.path.join(out, 'cov.png')}; keep = set()
     for t in sorted(P):
-        f = f'r{t:%Y%m%d%H%M}.png'; e_ = enc(P[t]); save(e_, os.path.join(out, f)); keep.add(f); g_ = f.replace('r', 's'); save(small(e_), os.path.join(out, g_)); keep.add(g_); it = {'t': int(t.timestamp() * 1000), 'r': f, 's': g_, 'k': f'k{(t + dt.timedelta(minutes=30)):%Y%m%d%H}.png', **({'fc': 1} if t > b else {})}; keep.add(it['k'])
+        f = f'r{t:%Y%m%d%H%M}.png'; e_ = enc(P[t]); w_ = f[:-3] + 'webp'; webp(e_, os.path.join(out, w_)); keep.add(w_); g_ = f.replace('r', 's'); save(small(e_), os.path.join(out, g_)); keep.add(g_); it = {'t': int(t.timestamp() * 1000), 'r': w_, 's': g_, 'k': f'k{(t + dt.timedelta(minutes=30)):%Y%m%d%H}.png', **({'fc': 1} if t > b else {})}; keep.add(it['k'])
         if t.minute in (0, 30):
             c = clouds(t)
-            if c is not None: g = f'c{t:%Y%m%d%H%M}.png'; Image.fromarray(np.round(np.clip(c, 0, 1) * 15).astype(np.uint8) * 17).save(os.path.join(out, g), optimize=True); keep.add(g); it['c'] = g
+            if c is not None: c = np.clip(c, 0, 1); g, e = f'c{t:%Y%m%d%H%M}.webp', f'e{t:%Y%m%d%H%M}.webp'; q16 = lambda x: np.round(x * 15).astype(np.uint8) * 17; webp(q16(c), os.path.join(out, g)); webp(q16(np.stack([shrink(c[..., i], 2) for i in range(3)], -1)), os.path.join(out, e)); keep |= {g, e}; it['c'], it['e'] = g, e      # e: half the detail, for slow lines and for the first look
         if not os.path.exists(os.path.join(out, it['k'])): it.pop('k')
-        elif os.path.exists(os.path.join(out, 'K' + it['k'][1:])): it['kk'] = 'K' + it['k'][1:]; keep.add(it['kk'])
+        elif os.path.exists(os.path.join(out, 'K' + it['k'][1:])): 
+            K_ = os.path.join(out, 'K' + it['k'][1:]); Kw = K_[:-3] + 'webp'; keep |= {os.path.basename(K_), os.path.basename(Kw)}; it['kk'] = os.path.basename(Kw)
+            if not os.path.exists(Kw) or os.path.getmtime(Kw) < os.path.getmtime(K_): webp(np.array(Image.open(K_)), Kw)
         if t <= b and t.minute in (0, 30): z_ = f.replace('r', 'z'); save(enc(shrink(np.nan_to_num(P[t]), 2)), os.path.join(out, z_)); keep.add(z_)      # measured rain at half the detail, one picture each half hour: kept 30 hours for "Com'è andato il tuo viaggio"
         meta.append(it)
     # the motion between each picture and the next, for the app: rain above, clouds below (full pixels a minute x 50 + 128). From the last picture on, the motion of the forecast

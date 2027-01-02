@@ -4070,7 +4070,9 @@
   "con pioggia mista a neve": "mit Schneeregen",
   "totale {n} mm": "insgesamt {n} mm",
   "pioggia mista a neve": "Schneeregen",
-  "qui in questo mese non piove quasi mai": "hier regnet es in diesem Monat fast nie"
+  "qui in questo mese non piove quasi mai": "hier regnet es in diesem Monat fast nie",
+  "Prossimo aggiornamento": "Nächste Aktualisierung",
+  "in arrivo": "kommt gleich"
  },
  "pt": {
   "🌱 Sono alle prime armi": "🌱 Estou a começar",
@@ -8146,7 +8148,9 @@
   "con pioggia mista a neve": "com chuva e neve misturadas",
   "totale {n} mm": "{n} mm no total",
   "pioggia mista a neve": "chuva e neve misturadas",
-  "qui in questo mese non piove quasi mai": "aqui quase nunca chove neste mês"
+  "qui in questo mese non piove quasi mai": "aqui quase nunca chove neste mês",
+  "Prossimo aggiornamento": "Próxima atualização",
+  "in arrivo": "a caminho"
  },
  "fr": {
   "Developed by Massimiliano Vitulli": "Développé par Massimiliano Vitulli",
@@ -10957,7 +10961,9 @@
   "con pioggia mista a neve": "avec pluie et neige mêlées",
   "totale {n} mm": "{n} mm au total",
   "pioggia mista a neve": "pluie et neige mêlées",
-  "qui in questo mese non piove quasi mai": "ici, il ne pleut presque jamais ce mois-ci"
+  "qui in questo mese non piove quasi mai": "ici, il ne pleut presque jamais ce mois-ci",
+  "Prossimo aggiornamento": "Prochaine mise à jour",
+  "in arrivo": "en cours d’arrivée"
  },
  "es": {
   "Developed by Massimiliano Vitulli": "Desarrollado por Massimiliano Vitulli",
@@ -13766,7 +13772,9 @@
   "con pioggia mista a neve": "con aguanieve",
   "totale {n} mm": "{n} mm en total",
   "pioggia mista a neve": "aguanieve",
-  "qui in questo mese non piove quasi mai": "aquí casi nunca llueve en este mes"
+  "qui in questo mese non piove quasi mai": "aquí casi nunca llueve en este mes",
+  "Prossimo aggiornamento": "Próxima actualización",
+  "in arrivo": "en camino"
  },
  "nl": {
   "Pericolo valanghe": "Lawinegevaar",
@@ -17791,7 +17799,9 @@
   "con pioggia mista a neve": "met natte sneeuw",
   "totale {n} mm": "in totaal {n} mm",
   "pioggia mista a neve": "natte sneeuw",
-  "qui in questo mese non piove quasi mai": "hier regent het in deze maand bijna nooit"
+  "qui in questo mese non piove quasi mai": "hier regent het in deze maand bijna nooit",
+  "Prossimo aggiornamento": "Volgende update",
+  "in arrivo": "onderweg"
  },
  "pl": {
   "Pericolo valanghe": "Zagrożenie lawinowe",
@@ -21811,7 +21821,9 @@
   "con pioggia mista a neve": "z deszczem ze śniegiem",
   "totale {n} mm": "łącznie {n} mm",
   "pioggia mista a neve": "deszcz ze śniegiem",
-  "qui in questo mese non piove quasi mai": "w tym miesiącu prawie nigdy tu nie pada"
+  "qui in questo mese non piove quasi mai": "w tym miesiącu prawie nigdy tu nie pada",
+  "Prossimo aggiornamento": "Następna aktualizacja",
+  "in arrivo": "w drodze"
  },
  "en": {
   "Pioggia in mm al giorno · previsione del modello migliore disponibile (Open-Meteo)": "Rain in mm per day · forecast from the best model available (Open-Meteo)",
@@ -22279,7 +22291,9 @@
   "con pioggia mista a neve": "sleety",
   "totale {n} mm": "{n} mm in total",
   "pioggia mista a neve": "sleet",
-  "qui in questo mese non piove quasi mai": "it hardly ever rains here in this month"
+  "qui in questo mese non piove quasi mai": "it hardly ever rains here in this month",
+  "Prossimo aggiornamento": "Next update",
+  "in arrivo": "on its way"
  },
  "sv": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Färgen övergår längs floden från en känd punkt till nästa.",
@@ -22750,7 +22764,9 @@
   "con pioggia mista a neve": "med snöblandat regn",
   "totale {n} mm": "totalt {n} mm",
   "pioggia mista a neve": "snöblandat regn",
-  "qui in questo mese non piove quasi mai": "här regnar det nästan aldrig den här månaden"
+  "qui in questo mese non piove quasi mai": "här regnar det nästan aldrig den här månaden",
+  "Prossimo aggiornamento": "Nästa uppdatering",
+  "in arrivo": "på väg"
  },
  "no": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Fargen glir langs elven fra ett kjent punkt til det neste.",
@@ -23221,7 +23237,9 @@
   "con pioggia mista a neve": "med sludd",
   "totale {n} mm": "totalt {n} mm",
   "pioggia mista a neve": "sludd",
-  "qui in questo mese non piove quasi mai": "her regner det nesten aldri denne måneden"
+  "qui in questo mese non piove quasi mai": "her regner det nesten aldri denne måneden",
+  "Prossimo aggiornamento": "Neste oppdatering",
+  "in arrivo": "på vei"
  },
  "da": {
   "Il colore scorre lungo il fiume tra un punto noto e l'altro.": "Farven glider langs floden fra et kendt punkt til det næste.",
@@ -23692,7 +23710,9 @@
   "con pioggia mista a neve": "med slud",
   "totale {n} mm": "i alt {n} mm",
   "pioggia mista a neve": "slud",
-  "qui in questo mese non piove quasi mai": "her regner det næsten aldrig i denne måned"
+  "qui in questo mese non piove quasi mai": "her regner det næsten aldrig i denne måned",
+  "Prossimo aggiornamento": "Næste opdatering",
+  "in arrivo": "på vej"
  },
  "ro": {
   "Neve Emilia e Appennino": "Zăpadă în Emilia",
@@ -24151,7 +24171,9 @@
   "con pioggia mista a neve": "cu lapoviță",
   "totale {n} mm": "{n} mm în total",
   "pioggia mista a neve": "lapoviță",
-  "qui in questo mese non piove quasi mai": "aici aproape că nu plouă niciodată în această lună"
+  "qui in questo mese non piove quasi mai": "aici aproape că nu plouă niciodată în această lună",
+  "Prossimo aggiornamento": "Următoarea actualizare",
+  "in arrivo": "pe drum"
  },
  "el": {
   "Neve Emilia e Appennino": "Χιόνι στην Εμίλια",
@@ -24619,7 +24641,9 @@
   "con pioggia mista a neve": "με χιονόνερο",
   "totale {n} mm": "{n} mm συνολικά",
   "pioggia mista a neve": "χιονόνερο",
-  "qui in questo mese non piove quasi mai": "εδώ αυτόν τον μήνα δεν βρέχει σχεδόν ποτέ"
+  "qui in questo mese non piove quasi mai": "εδώ αυτόν τον μήνα δεν βρέχει σχεδόν ποτέ",
+  "Prossimo aggiornamento": "Επόμενη ενημέρωση",
+  "in arrivo": "καθ’ οδόν"
  },
  "cs": {
   "Neve Emilia e Appennino": "Sníh v Emilii",
@@ -25079,7 +25103,9 @@
   "con pioggia mista a neve": "s deštěm se sněhem",
   "totale {n} mm": "celkem {n} mm",
   "pioggia mista a neve": "déšť se sněhem",
-  "qui in questo mese non piove quasi mai": "v tomto měsíci tu téměř nikdy neprší"
+  "qui in questo mese non piove quasi mai": "v tomto měsíci tu téměř nikdy neprší",
+  "Prossimo aggiornamento": "Příští aktualizace",
+  "in arrivo": "už se chystá"
  },
  "hr": {
   "Neve Emilia e Appennino": "Snijeg u Emiliji",
@@ -25529,7 +25555,9 @@
   "con pioggia mista a neve": "sa susnježicom",
   "totale {n} mm": "ukupno {n} mm",
   "pioggia mista a neve": "susnježica",
-  "qui in questo mese non piove quasi mai": "ovdje u ovom mjesecu gotovo nikad ne pada kiša"
+  "qui in questo mese non piove quasi mai": "ovdje u ovom mjesecu gotovo nikad ne pada kiša",
+  "Prossimo aggiornamento": "Sljedeće ažuriranje",
+  "in arrivo": "stiže uskoro"
  },
  "hu": {
   "Neve Emilia e Appennino": "Hó Emiliában",
@@ -25978,7 +26006,9 @@
   "con pioggia mista a neve": "havas esővel",
   "totale {n} mm": "összesen {n} mm",
   "pioggia mista a neve": "havas eső",
-  "qui in questo mese non piove quasi mai": "ebben a hónapban itt szinte soha nem esik"
+  "qui in questo mese non piove quasi mai": "ebben a hónapban itt szinte soha nem esik",
+  "Prossimo aggiornamento": "Következő frissítés",
+  "in arrivo": "hamarosan érkezik"
  },
  "tr": {
   "Neve Emilia e Appennino": "Emilia'da kar",
@@ -26458,7 +26488,9 @@
   "con pioggia mista a neve": "karla karışık yağmurlu",
   "totale {n} mm": "toplam {n} mm",
   "pioggia mista a neve": "karla karışık yağmur",
-  "qui in questo mese non piove quasi mai": "burada bu ay neredeyse hiç yağmur yağmaz"
+  "qui in questo mese non piove quasi mai": "burada bu ay neredeyse hiç yağmur yağmaz",
+  "Prossimo aggiornamento": "Sonraki güncelleme",
+  "in arrivo": "yolda"
  },
  "uk": {
   "Neve Emilia e Appennino": "Сніг в Емілії",
@@ -26910,7 +26942,9 @@
   "con pioggia mista a neve": "з дощем і снігом",
   "totale {n} mm": "разом {n} мм",
   "pioggia mista a neve": "дощ зі снігом",
-  "qui in questo mese non piove quasi mai": "тут у цьому місяці майже ніколи не буває дощу"
+  "qui in questo mese non piove quasi mai": "тут у цьому місяці майже ніколи не буває дощу",
+  "Prossimo aggiornamento": "Наступне оновлення",
+  "in arrivo": "незабаром"
  },
  "fi": {
   "Dove il modello pubblica solo le 6 ore, le 3 ore sono stimate dall'andamento prima e dopo.": "Kun malli julkaisee vain 6 tuntia, 3 tunnin arvot on arvioitu sitä edeltävästä ja seuraavasta kehityksestä.",
@@ -27353,7 +27387,9 @@
   "con pioggia mista a neve": "räntäsateinen",
   "totale {n} mm": "yhteensä {n} mm",
   "pioggia mista a neve": "räntä",
-  "qui in questo mese non piove quasi mai": "täällä ei sada juuri koskaan tässä kuussa"
+  "qui in questo mese non piove quasi mai": "täällä ei sada juuri koskaan tässä kuussa",
+  "Prossimo aggiornamento": "Seuraava päivitys",
+  "in arrivo": "tulossa pian"
  },
  "sk": {
   "domani verso le": "zajtra okolo",
@@ -27565,7 +27601,9 @@
   "con pioggia mista a neve": "s dažďom so snehom",
   "totale {n} mm": "spolu {n} mm",
   "pioggia mista a neve": "dážď so snehom",
-  "qui in questo mese non piove quasi mai": "v tomto mesiaci tu takmer nikdy neprší"
+  "qui in questo mese non piove quasi mai": "v tomto mesiaci tu takmer nikdy neprší",
+  "Prossimo aggiornamento": "Ďalšia aktualizácia",
+  "in arrivo": "už čoskoro"
  },
  "sl": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "močan sneg (nad kopnim, cm v 3 urah: <1 · 1–6 · nad 6)",
@@ -27667,7 +27705,9 @@
   "con pioggia mista a neve": "z dežjem in snegom",
   "totale {n} mm": "skupaj {n} mm",
   "pioggia mista a neve": "dež s snegom",
-  "qui in questo mese non piove quasi mai": "v tem mesecu tu skoraj nikoli ne dežuje"
+  "qui in questo mese non piove quasi mai": "v tem mesecu tu skoraj nikoli ne dežuje",
+  "Prossimo aggiornamento": "Naslednja posodobitev",
+  "in arrivo": "prihaja kmalu"
  },
  "bg": {
   "neve forte (sulla terraferma, cm in 3 ore: <1 · 1–6 · oltre 6)": "силен сняг (над сушата, cm за 3 часа: <1 · 1–6 · над 6)",
@@ -27778,7 +27818,9 @@
   "con pioggia mista a neve": "с дъжд и сняг",
   "totale {n} mm": "общо {n} мм",
   "pioggia mista a neve": "дъжд и сняг",
-  "qui in questo mese non piove quasi mai": "тук през този месец почти никога не вали"
+  "qui in questo mese non piove quasi mai": "тук през този месец почти никога не вали",
+  "Prossimo aggiornamento": "Следващо обновяване",
+  "in arrivo": "идва скоро"
  },
  "ar": {
   "Mare e surf": "البحر وركوب الأمواج",
@@ -27872,7 +27914,9 @@
   "con pioggia mista a neve": "مع مطر ممزوج بالثلج",
   "totale {n} mm": "المجموع {n} مم",
   "pioggia mista a neve": "مطر ممزوج بالثلج",
-  "qui in questo mese non piove quasi mai": "نادرًا ما تمطر هنا في هذا الشهر"
+  "qui in questo mese non piove quasi mai": "نادرًا ما تمطر هنا في هذا الشهر",
+  "Prossimo aggiornamento": "التحديث القادم",
+  "in arrivo": "في الطريق"
  },
  "sr": {
   "Neve Emilia e Appennino": "Sneg u Emiliji",
@@ -28322,7 +28366,9 @@
   "con pioggia mista a neve": "sa susnežicom",
   "totale {n} mm": "ukupno {n} mm",
   "pioggia mista a neve": "susnežica",
-  "qui in questo mese non piove quasi mai": "ovde u ovom mesecu gotovo nikad ne pada kiša"
+  "qui in questo mese non piove quasi mai": "ovde u ovom mesecu gotovo nikad ne pada kiša",
+  "Prossimo aggiornamento": "Sledeće ažuriranje",
+  "in arrivo": "stiže uskoro"
  },
  "ru": {
   "Neve Emilia e Appennino": "Снег в Эмилии и Апеннинах",
@@ -28774,6 +28820,8 @@
   "con pioggia mista a neve": "с дождём и снегом",
   "totale {n} mm": "всего {n} мм",
   "pioggia mista a neve": "дождь со снегом",
-  "qui in questo mese non piove quasi mai": "здесь в этом месяце дождя почти не бывает"
+  "qui in questo mese non piove quasi mai": "здесь в этом месяце дождя почти не бывает",
+  "Prossimo aggiornamento": "Следующее обновление",
+  "in arrivo": "уже скоро"
  }
 }
