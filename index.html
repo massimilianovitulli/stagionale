@@ -9148,7 +9148,9 @@ window.addEventListener('resize', () => { if (page === 'mappe') { const mm0 = st
 if ('serviceWorker' in navigator) { try {
   const had = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded && !(navigator.onLine && Date.now() - window.SPL0 < 6e4)) { reloaded = true; location.reload(); } }); // a new version took over: show it at once (just after opening online the page is already the new one: no second loading)
+  const walking = () => (typeof LB !== 'undefined' && LB.on) || (typeof RV !== 'undefined' && RV.on) || (typeof GU !== 'undefined' && GU.on);
+  // a new version took over: it is shown when the app comes back in front, never under the fingers nor during a walk or a trip (just after opening online the page is already the new one: no second loading)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloaded || (navigator.onLine && Date.now() - window.SPL0 < 6e4)) return; reloaded = true; let hid = document.hidden; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = true; else if (hid && !walking()) location.reload(); }); });
 } catch (e) {} }
 </script>
 </body>

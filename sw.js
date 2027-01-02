@@ -1,5 +1,5 @@
 // Service worker: app shell cached on install, data refreshed network-first (weekly updates), maps cached as viewed.
-const VERSION = 'v202701021502';
+const VERSION = 'v202701021616';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon.svg', './icons/wordmark-white.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL).then(() => langFiles(c))).then(() => self.skipWaiting()));
@@ -15,12 +15,10 @@ self.addEventListener('fetch', e => {
   // map images of the runs: the address carries the run (?r= or ?v=), so a picture already seen comes from the device
   if (url.hostname === 'raw.githubusercontent.com' && /\.(png|jpg|webp)$/.test(url.pathname) && /[?&][rv]=/.test(url.search) && !e.request.headers.has('range')) { e.respondWith(mapImg(e.request)); return; }
   if (url.origin !== location.origin) return;
-  // the page itself is network-first, so a new version shows up at the first opening (cache only when offline)
-  if (/\/(index\.html)?$/.test(url.pathname)) {
-    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', cp)); return r; })
-      .catch(() => caches.match('./index.html').then(h => h || caches.match('./'))));
-    return;
-  }
+  // the page itself is network-first, so a new version shows up at the first opening; on a line that does not answer it opens from the copy on the phone, and the new one is there next time
+  if (/\/(index\.html)?$/.test(url.pathname)) { e.respondWith(soon(e, fetch(e.request, { cache: 'no-cache' }), './index.html', 2500, 336)); return; }
+  // the words of the app: they change only with a new version
+  if (/\/data\/i18n\/[a-z]{2}\.json$/.test(url.pathname)) { e.respondWith(soon(e, fetch(e.request), e.request, 1500, 336)); return; }
   if (/widget\.html$/.test(url.pathname)) return;   // the embeddable widget: always from the network
   // borders, towns and other files that hardly ever change: at once from the device, refreshed behind
   if (/\/data\/(geo\/.+|comuni|mondo|citta_eu|coast)\.json$|\/grid\/[a-z]+_region\.json$/.test(url.pathname)) {
@@ -29,14 +27,24 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (/\.json$/.test(url.pathname)) {
-    e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r; })
-      .catch(() => caches.match(e.request)));
-    return;
+    e.respondWith(soon(e, fetch(e.request), e.request, 3000, 18)); return;
   }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
     if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); } return r;
   })));
 });
+
+// the network, but not for ever: after ms the copy of the device is used, if it is not older than some hours; the download goes on behind it and renews the copy. Without network, any copy will do
+let LATE = 0;      // the line did not answer a moment ago: the next files wait less
+function soon(e, net, key, ms, hours) {
+  if (Date.now() - LATE < 3e4) ms = 400;
+  const copy = () => caches.match(key).then(h => h || (key === './index.html' ? caches.match('./') : h));
+  const got = net.then(r => { if (r.ok) { const cp = r.clone(); e.waitUntil(caches.open(VERSION).then(c => c.put(key, cp)).catch(() => {})); } return r; }); e.waitUntil(got.catch(() => {}));
+  return new Promise((ok, ko) => {
+    const t = setTimeout(() => (LATE = Date.now()) && copy().then(h => { if (h && Date.now() - Date.parse(h.headers.get('date') || 0) < hours * 36e5) ok(h); }).catch(() => {}), ms);
+    got.then(r => { clearTimeout(t); if (r.status >= 500) copy().then(h => ok(h || r), () => ok(r)); else ok(r); }, x => { clearTimeout(t); copy().then(h => h ? ok(h) : ko(x), ko); });
+  });
+}
 
 // up to 3 hours old, at most 300 pictures; asked with CORS so that they do not count as opaque (heavy) entries
 async function mapImg(q) {
