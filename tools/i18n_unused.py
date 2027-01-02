@@ -5,7 +5,7 @@ It only LISTS candidates: texts can be put together at run time or come from a s
 and --apply removes the candidates from data/i18n/<l>.json only (never from index.html), after a look at the list.
 Usage: python tools/i18n_unused.py [--apply] [--list]"""
 import os, re, sys, json, glob
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); LANGS = ['en', 'fr', 'es', 'de', 'pt', 'nl', 'pl', 'sv', 'no', 'da', 'ro', 'el', 'cs', 'hr', 'hu', 'tr', 'uk', 'fi', 'sk', 'sl', 'bg', 'ar', 'sr']
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); LANGS = ['en', 'fr', 'es', 'de', 'pt', 'nl', 'pl', 'sv', 'no', 'da', 'ro', 'el', 'cs', 'hr', 'hu', 'tr', 'uk', 'fi', 'sk', 'sl', 'bg', 'ar', 'sr', 'ru']
 code = '\n'.join(open(os.path.join(R, f), encoding='utf-8').read() for f in ['index.html'] + [os.path.basename(f) for f in glob.glob(os.path.join(R, '*.js')) if os.path.basename(f) not in ('sw.js', 'lingua.js')])
 keys = set()
 other = {l: json.load(open(os.path.join(R, f'data/i18n/{l}.json'), encoding='utf-8')) for l in LANGS}
